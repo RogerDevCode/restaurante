@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Propuesta Comercial MiPyMEs y Anexo SENIAT — Restaurante 2026</title>
+  <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAD3ElEQVR4Xu2WXUxTWRSFm97b9pYnf8aMJqJR1CczD75NohKdxBgNFgka0RhxBAXRGQ3+oKK2akAtKCCKyk+iQchIawMdxdECcUZzmWSCJvrQkAwxoYhaBWn1oYnJ8mywCOf2llbvoys56VPPt89Z++y7dLrvikeV7kX68marUObyiOcc3YL9j6BwujEoFtd3i6eueURbrdVgrVvE/+2bJVy+k66vdHv1Fc1gcAilDjA4GBxCUT0YHKKtDuLxGohHr0A8fMlrPHQxnd8nflX/NUeoapX1lX8iDjgMBZUw7C+HIf+cLO2zz+G3jU1X7yXrq1r93wCHYa8dht/O+MXdRcn89tE1Ag9pAIdxVxGMuSdDYvaJGItg167RycNwGHfYYMo+5peyCie2IxbPk8puIqflIUr+eYKSvx8j91YHkorqVOHG7GMw/noExswCmeeN00i3q8OnlTSivPMZfEMf8CLwZb197sLHtlkI3p2BjLM5EeGmzAKYNh+AcVO++uuI9tSSLjgh974ahXb1vUb1v89Q3fkUIU8i0CoMr9D9RMw7UhERbtqUD1PGHi/PHRENGRX4D+zkYbjXPwjL9dvjPO91TR0t4GPbbFhbOtTgMK3fjYS0POWw+jzhFHDynK6d4D0DQ1h4vlHRcCknt8HnmoL+5qmod5/B3IOlqnApPQ9SWo6V5+uEslvtkeDUcGHPM5s8Crhaw6nC1+ZAsmS383ydWOLw8nB6arnuh6OeawSHlLJN2QcMHuDh9M7t7KlRAVeZDRrBIa3KDPB8nXC6IcDDacjYH3SNFCA/1QoO88rNygLYJ9XLw2nC7XR14MXQe3T5XmkFh3nFRqUFDN7Ow8lzmnB974LDRaRecWgBh/mXjAhNyMIEDw97Xv7gP1ZAEN6Xb/CTrUoBX3NgHXzOSeh3TcYN5wnM21EYBb4BCcvXW3m+jpJMJDhd+7SDZZB7fOhnN9HjH8DWWue4k/c6Jo0ZRLNga2hRhZuXrUPCkjTlICJRkuHhYc/nF16A/H8vKyIwvLqe96GmvRM1bfLw+P0yimdiQVaBKtycvFbpf1gUoyLBw57/+HsxKu49Qh+biP2DrJBB+h3CQI+TnTwRwdbp2Lg/VR2+NA3mJRb1jxGJYlQk+FjP5+8txs7aJpS621Da7EHe5QYs2H446rUTPGGxJfrnmEQZjmKUGjy+bh8LT/VLS1MmDiQkynAUozSEh6SfU2KMZJ9FGY5ilAZwf9zwsCjDUYz6erhFjvnao4liFCWZmOHsqU3Y7V8jSjIUJiRLlofBu6XVW4IMHmTwbvPyDR6acKpD5rtU9Akcmz99I6P0fAAAAABJRU5ErkJggg==">
+  <style>
+    :root {
+      --bg-page: #0b1120;
+      --bg-card: #131c31;
+      --bg-card-alt: #1a2540;
+      --border: rgba(148, 163, 184, 0.18);
+      --primary: #38bdf8;
+      --primary-strong: #0284c7;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --text-main: #f8fafc;
+      --text-muted: #cbd5e1;
+      --text-soft: #94a3b8;
+      --radius: 14px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      font-size: 16px;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: radial-gradient(circle at 20% 0%, #172554 0%, var(--bg-page) 65%);
+      color: var(--text-main);
+      line-height: 1.5;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: absolute !important;
+      clip-path: inset(50%) !important;
+      overflow: hidden !important;
+      width: 1px !important;
+      height: 1px !important;
+      margin: -1px !important;
+      padding: 0 !important;
+      border: 0 !important;
+      white-space: nowrap !important;
+    }
+
+    .progress-bar-top {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 4px;
+      width: 10%;
+      background: linear-gradient(90deg, var(--primary), var(--success), var(--warning));
+      transition: width 0.25s ease;
+      z-index: 1000;
+    }
+
+    .top-header {
+      position: fixed;
+      top: 12px;
+      left: 20px;
+      right: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      z-index: 900;
+      pointer-events: none;
+    }
+
+    .cover-logo-box {
+      display: inline-flex;
+      align-items: center;
+      align-self: flex-start;
+      background: rgba(255, 255, 255, 0.96);
+      padding: 8px 16px;
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .cover-logo-box img {
+      display: block;
+      height: 46px;
+      width: auto;
+    }
+
+    .brand-chip img {
+      display: block;
+      width: 22px;
+      height: 22px;
+      border-radius: 4px;
+    }
+
+    .brand-chip, .print-btn {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      font-size: 0.85rem;
+      font-weight: 600;
+      backdrop-filter: blur(10px);
+    }
+
+    .print-btn {
+      cursor: pointer;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .print-btn:hover {
+      background: var(--primary-strong);
+      border-color: var(--primary);
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    .deck {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: 72px 48px 92px;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      overflow-y: auto;
+    }
+
+    .slide.active {
+      display: flex;
+    }
+
+    .slide-inner {
+      width: 100%;
+      max-width: 1100px;
+      margin: auto 0;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      align-self: flex-start;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--primary);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .badge.annex {
+      background: rgba(245, 158, 11, 0.16);
+      color: #fbbf24;
+      border-color: rgba(245, 158, 11, 0.45);
+    }
+
+    .badge.ready {
+      background: rgba(16, 185, 129, 0.16);
+      color: #34d399;
+      border-color: rgba(16, 185, 129, 0.45);
+    }
+
+    h1 {
+      font-size: clamp(2rem, 4vw, 3.1rem);
+      font-weight: 800;
+      line-height: 1.15;
+      color: #ffffff;
+    }
+
+    h2 {
+      font-size: clamp(1.55rem, 2.8vw, 2.2rem);
+      font-weight: 800;
+      line-height: 1.2;
+      color: #ffffff;
+    }
+
+    h3 {
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 6px;
+    }
+
+    .lead {
+      font-size: 1.08rem;
+      color: var(--text-muted);
+      max-width: 820px;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .pill {
+      padding: 8px 14px;
+      border-radius: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .pill strong {
+      color: #ffffff;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .card.highlight-green {
+      border-color: rgba(16, 185, 129, 0.45);
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.1), var(--bg-card));
+    }
+
+    .card.highlight-amber {
+      border-color: rgba(245, 158, 11, 0.45);
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.1), var(--bg-card));
+    }
+
+    .card.highlight-blue {
+      border-color: rgba(56, 189, 248, 0.45);
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.1), var(--bg-card));
+    }
+
+    .card p, .card li {
+      font-size: 0.94rem;
+      color: var(--text-muted);
+    }
+
+    .clean-list {
+      list-style: disc;
+      padding-left: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .kpi-value {
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--primary);
+      line-height: 1.1;
+    }
+
+    .kpi-value.green { color: #34d399; }
+    .kpi-value.amber { color: #fbbf24; }
+
+    /* Flujo de estaciones */
+    .station-flow {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr auto 1fr;
+      align-items: stretch;
+      gap: 12px;
+    }
+
+    .flow-arrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    /* Tablas accesibles y responsivas */
+    .table-wrapper {
+      width: 100%;
+      overflow-x: auto;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      container-type: inline-size;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9rem;
+    }
+
+    caption {
+      padding: 12px 16px;
+      text-align: left;
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: var(--primary);
+      background: var(--bg-card-alt);
+      border-bottom: 1px solid var(--border);
+    }
+
+    th, td {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    thead th {
+      background: var(--bg-card-alt);
+      color: #ffffff;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    tbody th {
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    tbody td {
+      color: var(--text-muted);
+    }
+
+    .tag {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .tag-ok {
+      background: rgba(16, 185, 129, 0.18);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+    }
+
+    .tag-annex {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.4);
+    }
+
+    .callout {
+      padding: 16px 20px;
+      border-radius: var(--radius);
+      border-left: 4px solid var(--warning);
+      background: rgba(245, 158, 11, 0.1);
+      color: var(--text-main);
+      font-size: 0.95rem;
+    }
+
+    .callout.info {
+      border-left-color: var(--primary);
+      background: rgba(56, 189, 248, 0.1);
+    }
+
+    .callout.success {
+      border-left-color: var(--success);
+      background: rgba(16, 185, 129, 0.1);
+    }
+
+    .nav-bar {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      z-index: 950;
+    }
+
+    .nav-btn {
+      min-width: 44px;
+      min-height: 44px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .nav-btn:hover:not(:disabled) {
+      background: var(--primary-strong);
+      border-color: var(--primary);
+    }
+
+    .nav-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .nav-counter {
+      min-width: 72px;
+      text-align: center;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .slide-dots {
+      display: flex;
+      gap: 6px;
+    }
+
+    .dot-btn {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 0;
+      background: rgba(148, 163, 184, 0.35);
+      cursor: pointer;
+    }
+
+    .dot-btn[aria-current="step"] {
+      background: var(--primary);
+      transform: scale(1.2);
+    }
+
+    @media (max-width: 900px) {
+      .slide { padding: 72px 20px 92px; }
+      .grid-2, .grid-3, .grid-4, .station-flow { grid-template-columns: 1fr; }
+      .flow-arrow { transform: rotate(90deg); padding: 4px 0; }
+      .slide-dots { display: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .progress-bar-top, .print-btn, .nav-btn { transition: none; }
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+        color: #0f172a;
+        overflow: visible;
+      }
+      .top-header, .nav-bar, .progress-bar-top { display: none !important; }
+      .deck { height: auto; width: auto; }
+      .slide {
+        position: static;
+        display: flex !important;
+        padding: 24px 0;
+        page-break-after: always;
+        break-after: page;
+        overflow: visible;
+      }
+      .slide:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+      h1, h2, h3, .kpi-value, tbody th, thead th, .pill strong { color: #0f172a !important; }
+      .lead, .card p, .card li, tbody td, .pill { color: #334155 !important; }
+      .card, .table-wrapper, .pill, .callout {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      thead th, caption { background: #e2e8f0 !important; color: #0f172a !important; }
+      .badge, .tag { border: 1px solid #64748b !important; color: #0f172a !important; background: #e2e8f0 !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="progress-bar-top" id="topProgress" aria-hidden="true"></div>
+
+  <header class="top-header">
+    <div class="brand-chip"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAD3ElEQVR4Xu2WXUxTWRSFm97b9pYnf8aMJqJR1CczD75NohKdxBgNFgka0RhxBAXRGQ3+oKK2akAtKCCKyk+iQchIawMdxdECcUZzmWSCJvrQkAwxoYhaBWn1oYnJ8mywCOf2llbvoys56VPPt89Z++y7dLrvikeV7kX68marUObyiOcc3YL9j6BwujEoFtd3i6eueURbrdVgrVvE/+2bJVy+k66vdHv1Fc1gcAilDjA4GBxCUT0YHKKtDuLxGohHr0A8fMlrPHQxnd8nflX/NUeoapX1lX8iDjgMBZUw7C+HIf+cLO2zz+G3jU1X7yXrq1r93wCHYa8dht/O+MXdRcn89tE1Ag9pAIdxVxGMuSdDYvaJGItg167RycNwGHfYYMo+5peyCie2IxbPk8puIqflIUr+eYKSvx8j91YHkorqVOHG7GMw/noExswCmeeN00i3q8OnlTSivPMZfEMf8CLwZb197sLHtlkI3p2BjLM5EeGmzAKYNh+AcVO++uuI9tSSLjgh974ahXb1vUb1v89Q3fkUIU8i0CoMr9D9RMw7UhERbtqUD1PGHi/PHRENGRX4D+zkYbjXPwjL9dvjPO91TR0t4GPbbFhbOtTgMK3fjYS0POWw+jzhFHDynK6d4D0DQ1h4vlHRcCknt8HnmoL+5qmod5/B3IOlqnApPQ9SWo6V5+uEslvtkeDUcGHPM5s8Crhaw6nC1+ZAsmS383ydWOLw8nB6arnuh6OeawSHlLJN2QcMHuDh9M7t7KlRAVeZDRrBIa3KDPB8nXC6IcDDacjYH3SNFCA/1QoO88rNygLYJ9XLw2nC7XR14MXQe3T5XmkFh3nFRqUFDN7Ow8lzmnB974LDRaRecWgBh/mXjAhNyMIEDw97Xv7gP1ZAEN6Xb/CTrUoBX3NgHXzOSeh3TcYN5wnM21EYBb4BCcvXW3m+jpJMJDhd+7SDZZB7fOhnN9HjH8DWWue4k/c6Jo0ZRLNga2hRhZuXrUPCkjTlICJRkuHhYc/nF16A/H8vKyIwvLqe96GmvRM1bfLw+P0yimdiQVaBKtycvFbpf1gUoyLBw57/+HsxKu49Qh+biP2DrJBB+h3CQI+TnTwRwdbp2Lg/VR2+NA3mJRb1jxGJYlQk+FjP5+8txs7aJpS621Da7EHe5QYs2H446rUTPGGxJfrnmEQZjmKUGjy+bh8LT/VLS1MmDiQkynAUozSEh6SfU2KMZJ9FGY5ilAZwf9zwsCjDUYz6erhFjvnao4liFCWZmOHsqU3Y7V8jSjIUJiRLlofBu6XVW4IMHmTwbvPyDR6acKpD5rtU9Akcmz99I6P0fAAAAABJRU5ErkJggg==" width="22" height="22" alt=""><span>CAPIP Sistemas · Restaurante 2026</span></div>
+    <button type="button" class="print-btn" onclick="window.print()">Imprimir / Guardar PDF</button>
+  </header>
+
+  <main class="deck" id="deck">
+    <p id="slideAnnouncer" class="visually-hidden" aria-live="polite"></p>
+
+    <!-- DIAPOSITIVA 1: PORTADA -->
+    <section class="slide active" aria-labelledby="s1-title">
+      <div class="slide-inner">
+        <div class="cover-logo-box">
+          <img src="data:image/png;base64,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" width="220" height="55" alt="CAPIP Sistemas C.A.">
+        </div>
+        <span class="badge">Propuesta Comercial · MiPyMEs y PyMEs (Venezuela)</span>
+        <h1 id="s1-title">Restaurante 2026: Control Total de Salón, Cocina y Caja Bimonetaria</h1>
+        <p class="lead">
+          Sistema diseñado para restaurantes, pollerías y comercios de comida.
+          Opera hoy con su tickera estándar de 80 mm y queda preparado para la nueva normativa del SENIAT.
+        </p>
+
+        <div class="pill-row">
+          <div class="pill">Estaciones: <strong>1 Caja + Cocina + 4 Mesoneros</strong></div>
+          <div class="pill">Moneda: <strong>USD y VES (Tasa BCV)</strong></div>
+          <div class="pill">Impresión: <strong>Tickera propia de 80 mm</strong></div>
+          <div class="pill">Alcance: <strong>Módulo Base Hoy + Anexo SENIAT</strong></div>
+        </div>
+
+        <div class="grid-3">
+          <div class="card highlight-blue">
+            <div class="kpi-value">Hoy</div>
+            <h3>Contrato Base Operativo</h3>
+            <p>Usted controla pedidos, cocina, pagos en divisas o bolívares, Cierre Z y Libro de Ventas desde el primer día.</p>
+          </div>
+          <div class="card highlight-green">
+            <div class="kpi-value green">80 mm</div>
+            <h3>Reutiliza su Tickera</h3>
+            <p>El sistema imprime comandas, pre-cuentas y tickets en su impresora térmica actual de 80 columnas.</p>
+          </div>
+          <div class="card highlight-amber">
+            <div class="kpi-value amber">Anexo</div>
+            <h3>Módulo Adicional SENIAT</h3>
+            <p>La conexión fiscal digital se contrata aparte cuando el SENIAT publique su interfaz definitiva.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DIAPOSITIVA 2: PROBLEMAS QUE RESUELVE -->
+    <section class="slide" aria-labelledby="s2-title">
+      <div class="slide-inner">
+        <span class="badge">Diagnóstico Operativo</span>
+        <h2 id="s2-title">Problemas comunes en restaurantes y pollerías</h2>
+        <p class="lead">Un negocio con alta rotación pierde dinero cuando trabaja con comandas de papel o cajas sin control bimonetario.</p>
+
+        <div class="grid-3">
+          <div class="card">
+            <h3>1. Pagos mezclados en USD y VES</h3>
+            <p><strong>Problema:</strong> El cliente paga parte en efectivo USD y parte en Pago Móvil. Los errores de cálculo generan descuadres diarios.</p>
+            <p><strong>Solución:</strong> El sistema calcula el saldo mixto en ambas monedas a tasa BCV en tiempo real.</p>
+          </div>
+          <div class="card">
+            <h3>2. Desorden entre salón y cocina</h3>
+            <p><strong>Problema:</strong> Los mesoneros pierden tiempo llevando papeles a cocina. Cocina recibe pedidos repetidos o incompletos.</p>
+            <p><strong>Solución:</strong> Cada mesonero toma la orden desde una tablet. Cocina recibe solo los platos nuevos.</p>
+          </div>
+          <div class="card">
+            <h3>3. Fugas y anulaciones sin rastro</h3>
+            <p><strong>Problema:</strong> Cuentas borradas o modificadas sin autorización reducen la ganancia real del dueño.</p>
+            <p><strong>Solución:</strong> Toda anulación queda registrada con usuario, motivo, monto y clave de supervisor.</p>
+          </div>
+        </div>
+
+        <div class="callout info">
+          <strong>Resultado directo:</strong> Menos tiempo por mesa atendida, cero platos olvidados y cierre de caja exacto al final de la jornada.
+        </div>
+      </div>
+    </section>
+
+    <!-- DIAPOSITIVA 3: ARQUITECTURA DEL LOCAL -->
+    <section class="slide" aria-labelledby="s3-title">
+      <div class="slide-inner">
+        <span class="badge">Operación del Local</span>
+        <h2 id="s3-title">Flujo de trabajo: 4 Mesoneros, Cocina y 1 Caja</h2>
+        <p class="lead">Todo el equipo trabaja conectado dentro de la red Wi-Fi local del restaurante. No depende de internet externo para atender mesas.</p>
+
+        <div class="station-flow">
+          <div class="card highlight-blue">
+            <h3>4 Mesoneros (Tablets PWA)</h3>
+            <ul class="clean-list">
+              <li>Abren la <strong>Cuenta de Mesa</strong> desde el celular o tablet.</li>
+              <li>Envían la <strong>Comanda</strong> directa a cocina sin caminar al mostrador.</li>
+              <li>Muestran la pre-cuenta al comensal en segundos.</li>
+            </ul>
+          </div>
+
+          <div class="flow-arrow" aria-hidden="true">→</div>
+
+          <div class="card highlight-green">
+            <h3>Estación Cocina (Impresora o Pantalla)</h3>
+            <ul class="clean-list">
+              <li>Recibe solo el incremento de la ronda nueva.</li>
+              <li>Nunca reimprime lo que ya está en preparación.</li>
+              <li>Muestra notas claras: "sin salsa", "para llevar", etc.</li>
+            </ul>
+          </div>
+
+          <div class="flow-arrow" aria-hidden="true">→</div>
+
+          <div class="card highlight-amber">
+            <h3>Caja Principal (PC + Tickera 80 mm)</h3>
+            <ul class="clean-list">
+              <li>Cobra en USD, Bolívares o pago combinado.</li>
+              <li>Emite el ticket de 80 mm en la impresora del cliente.</li>
+              <li>Ejecuta el <strong>Cierre Z</strong> y genera el Libro de Ventas.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="callout success">
+          <strong>Continuidad operativa:</strong> Si falla el servicio de internet, las tablets, cocina y caja siguen trabajando sin interrupción en la red interna.
+        </div>
+      </div>
+    </section>
+
+    <!-- DIAPOSITIVA 4: CAJA BIMONETARIA -->
+    <section class="slide" aria-labelledby="s4-title">
+      <div class="slide-inner">
+        <span class="badge">Gestión Financiera Diaria</span>
+        <h2 id="s4-title">Cobro exacto en USD y VES (Bolívares)</h2>
+        <p class="lead">El sistema atiende la realidad comercial venezolana: el comensal paga en la moneda que disponga en el momento.</p>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>Tasa BCV y Cálculo Exacto</h3>
+            <ul class="clean-list">
+              <li>Usted actualiza la tasa oficial del BCV en segundos.</li>
+              <li>Cada <strong>Cuenta de Mesa</strong> guarda la tasa aplicada en el cobro.</li>
+              <li>El cálculo redondea a 2 decimales para cuadrar cada bolívar y cada dólar.</li>
+              <li>Separación automática de platos con <strong>IVA (16%)</strong> y productos <strong>Exentos</strong>.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Pagos Combinados en una Sola Cuenta</h3>
+            <ul class="clean-list">
+              <li>Acepta efectivo USD, efectivo VES, punto de venta, Pago Móvil y transferencias.</li>
+              <li>Permite dividir una cuenta entre varios medios de pago.</li>
+              <li>El Cierre Z agrupa los ingresos totales por moneda y método de pago.</li>
+              <li>Reportes históricos con trazabilidad por fecha, mesa y cajero.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DIAPOSITIVA 5: SEGURIDAD, AUDITORÍA Y LIBRO DE VENTAS -->
+    <section class="slide" aria-labelledby="s5-title">
+      <div class="slide-inner">
+        <span class="badge">Control y Contabilidad</span>
+        <h2 id="s5-title">Seguridad antifraude y Libro de Ventas listo</h2>
+        <p class="lead">El dueño protege el inventario y la caja. El contador recibe la información ordenada sin trabajo manual.</p>
+
+        <div class="grid-3">
+          <div class="card">
+            <h3>3 Niveles de Anulación</h3>
+            <ul class="clean-list">
+              <li><strong>Ítem en cocina:</strong> ajusta la preparación antes de cobrar.</li>
+              <li><strong>Cuenta no pagada:</strong> registra fuga o retiro sin tocar caja.</li>
+              <li><strong>Factura cobrada:</strong> requiere supervisor y genera contra-asiento contable.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Sello Criptográfico Interno</h3>
+            <ul class="clean-list">
+              <li>Cada factura, anulación y Cierre Z se encadena con firma <strong>HmacSHA256</strong>.</li>
+              <li>Impide borrar registros de forma silenciosa en la base de datos.</li>
+              <li>Una mesa nunca puede tener dos cuentas abiertas a la vez.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Libro de Ventas (22 Columnas)</h3>
+            <ul class="clean-list">
+              <li>Genera el reporte quincenal o mensual para el contador.</li>
+              <li>Exporta en <strong>Excel/CSV, PDF y HTML</strong>.</li>
+              <li>Detecta saltos de correlativo e incluye resumen para Forma 30.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DIAPOSITIVA 6: ALCANCE CONTRATO ACTUAL (TAL COMO ESTÁ) -->
+    <section class="slide" aria-labelledby="s6-title">
+      <div class="slide-inner">
+        <span class="badge ready">Contrato Actual · Entrega Inmediata</span>
+        <h2 id="s6-title">Qué incluye el sistema tal como está hoy</h2>
+        <p class="lead">Este es el alcance operativo que se instala y entrega funcionando en su negocio bajo el contrato base.</p>
+
+        <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="cap-base">
+          <table>
+            <caption id="cap-base">Componentes incluidos en el Contrato Base (Entrega inmediata)</caption>
+            <thead>
+              <tr>
+                <th scope="col">Módulo</th>
+                <th scope="col">Capacidad incluida</th>
+                <th scope="col">Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Gestión de Salón y Caja (PC)</th>
+                <td>Salas, mesas, catálogo de platos/categorías, cobro dual USD/VES y Cierre Z diario.</td>
+                <td><span class="tag tag-ok">Operativo Hoy</span></td>
+              </tr>
+              <tr>
+                <th scope="row">Comanderas Móviles (4 Mesoneros)</th>
+                <td>Aplicación web móvil (PWA) para tablets o teléfonos en red local Wi-Fi.</td>
+                <td><span class="tag tag-ok">Operativo Hoy</span></td>
+              </tr>
+              <tr>
+                <th scope="row">Cocina (Comandas / KDS)</th>
+                <td>Envío incremental a impresora de cocina o pantalla digital de despacho.</td>
+                <td><span class="tag tag-ok">Operativo Hoy</span></td>
+              </tr>
+              <tr>
+                <th scope="row">Tickera Estándar de 80 mm</th>
+                <td>Emisión de comandas, pre-cuentas, comprobantes de venta y reportes de cierre.</td>
+                <td><span class="tag tag-ok">Operativo Hoy</span></td>
+              </tr>
+              <tr>
+                <th scope="row">Auditoría y Libro de Ventas</th>
+                <td>Anulación asistida, reporte de anulados, Libro de Ventas 22 columnas (Excel/PDF/HTML) y respaldos diarios.</td>
+                <td><span class="tag tag-ok">Operativo Hoy</span></td>
+              </tr>
+              <tr>
+                <th scope="row">Estructura Interna Base SENIAT</th>
+                <td>Campos fiscales en base de datos (v18), cálculo base IGTF y ledger criptográfico ya preinstalados.</td>
+                <td><span class="tag tag-ok">Preinstalado</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- DIAPOSITIVA 7: ANEXO SENIAT — MARCO NORMATIVO -->
+    <section class="slide" aria-labelledby="s7-title">
+      <div class="slide-inner">
+        <span class="badge annex">Anexo Comercial · Módulo Adicional</span>
+        <h2 id="s7-title">Anexo: Adecuación a Facturación Digital SENIAT</h2>
+        <p class="lead">
+          La <strong>Providencia SNAT/2026/00093</strong> (Gaceta N.° 43.484, octubre 2026) da plazo hasta <strong>abril de 2027</strong> para adecuar los sistemas.
+        </p>
+
+        <div class="grid-2">
+          <div class="card highlight-amber">
+            <h3>Por qué va como Anexo Adicional</h3>
+            <ul class="clean-list">
+              <li>El SENIAT aún está adecuando y aclarando los canales técnicos de interacción con los sistemas administrativos.</li>
+              <li>La norma permite elegir entre <strong>Portal SENIAT</strong>, <strong>Proveedor Tecnológico Autorizado (PTA)</strong> o máquina fiscal.</li>
+              <li>Separar este módulo protege su presupuesto hoy: usted no paga por integraciones que todavía dependen de definiciones del ente oficial.</li>
+            </ul>
+          </div>
+          <div class="card highlight-green">
+            <h3>Por qué su inversión de hoy está segura</h3>
+            <ul class="clean-list">
+              <li>La base de datos de <strong>Restaurante 2026</strong> ya tiene listas las columnas de número de control, sello digital, QR, IGTF y contingencia.</li>
+              <li>Al activar el Anexo, usted actualiza el módulo sobre la misma instalación y mantiene todo su historial.</li>
+              <li>Con SNAT/2026/00093 usted conserva su <strong>tickera de 80 mm</strong> y evita comprar máquinas fiscales costosas.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DIAPOSITIVA 8: LOS 5 ENTREGABLES DEL ANEXO SENIAT -->
+    <section class="slide" aria-labelledby="s8-title">
+      <div class="slide-inner">
+        <span class="badge annex">Anexo SENIAT · Alcance Técnico</span>
+        <h2 id="s8-title">Qué activará el Módulo Adicional SENIAT</h2>
+        <p class="lead">Cuando el ente oficial defina la interfaz final o el cliente contrate su PTA, el Anexo incorpora cinco capacidades puntuales:</p>
+
+        <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="cap-anexo">
+          <table>
+            <caption id="cap-anexo">Comparativa: Base Preinstalada hoy vs. Activación del Anexo SENIAT</caption>
+            <thead>
+              <tr>
+                <th scope="col">Requisito Normativo</th>
+                <th scope="col">Base lista en el sistema hoy</th>
+                <th scope="col">Alcance del Anexo Adicional</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">1. Conexión SENIAT / PTA</th>
+                <td>Claves de URL, token y timeout configurables en base de datos.</td>
+                <td><span class="tag tag-annex">Anexo</span> Cliente REST seguro + retransmisión automática tras corte de red.</td>
+              </tr>
+              <tr>
+                <th scope="row">2. Número de Control Fiscal</th>
+                <td>Columna <code>numero_control</code> y validación de saltos creadas.</td>
+                <td><span class="tag tag-annex">Anexo</span> Asignación oficial del PTA o rango autorizado en cada factura.</td>
+              </tr>
+              <tr>
+                <th scope="row">3. Código QR en Ticket 80 mm</th>
+                <td>Campos <code>sello_digital</code> y <code>url_validacion</code> en BD.</td>
+                <td><span class="tag tag-annex">Anexo</span> Impresión de QR de validación fiscal y leyenda legal en su tickera 80 mm.</td>
+              </tr>
+              <tr>
+                <th scope="row">4. Cobro IGTF (3% Divisas)</th>
+                <td>Motor de cálculo <code>IgtfRecord</code> y columnas en pagos listas.</td>
+                <td><span class="tag tag-annex">Anexo</span> Activación en pantalla de cobro y desglose impreso (si es Sujeto Pasivo Especial).</td>
+              </tr>
+              <tr>
+                <th scope="row">5. Notas de Crédito Fiscales</th>
+                <td>Contra-asiento contable, auditoría y campo <code>nc_numero_control</code>.</td>
+                <td><span class="tag tag-annex">Anexo</span> Emisión formal de ticket/PDF "Nota de Crédito" vinculada a la factura afectada.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- DIAPOSITIVA 9: BENEFICIO ECONÓMICO MIPYME -->
+    <section class="slide" aria-labelledby="s9-title">
+      <div class="slide-inner">
+        <span class="badge annex">Anexo SENIAT · Retorno para MiPyMEs</span>
+        <h2 id="s9-title">Ventaja financiera: Tickera 80 mm vs. Máquina Fiscal</h2>
+        <p class="lead">La Providencia SNAT/2026/00093 elimina la obligación de comprar máquina fiscal si el comercio emite por vía digital autorizada.</p>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>Esquema Tradicional (Máquina Fiscal)</h3>
+            <ul class="clean-list">
+              <li>Exige comprar equipo fiscal homologado dedicado por caja.</li>
+              <li>Genera gastos recurrentes de memoria fiscal, sellos y servicio técnico autorizado.</li>
+              <li>Si la impresora falla, la caja se detiene hasta recibir visita técnica.</li>
+            </ul>
+          </div>
+          <div class="card highlight-green">
+            <h3>Esquema Restaurante 2026 + Anexo</h3>
+            <ul class="clean-list">
+              <li>Usa su <strong>tickera estándar de 80 mm</strong> actual.</li>
+              <li>Reemplazo económico e inmediato si la impresora sufre daño físico.</li>
+              <li>Incluye protocolo de <strong>contingencia</strong> si falla el internet, para sincronizar luego.</li>
+            </ul>
+          </div>
+        </div>
+
+        <figure class="card" style="padding: 16px 20px;" aria-label="Comparativa visual de complejidad y costos entre Máquina Fiscal y Tickera 80 mm">
+          <svg viewBox="0 0 760 120" width="100%" height="120" role="img" aria-labelledby="svg-comp-title">
+            <title id="svg-comp-title">Comparativa de Hardware: Máquina Fiscal vs. Tickera 80 mm con Anexo SENIAT</title>
+            <text x="0" y="20" fill="#cbd5e1" font-size="13" font-weight="700">Inversión y Mantenimiento de Hardware</text>
+            <text x="0" y="54" fill="#f8fafc" font-size="13" font-weight="600">Máquina Fiscal</text>
+            <rect x="170" y="38" width="520" height="22" rx="6" fill="rgba(239,68,68,0.25)" stroke="#ef4444" stroke-width="1"/>
+            <rect x="170" y="38" width="468" height="22" rx="6" fill="#ef4444"/>
+            <text x="646" y="54" fill="#fca5a5" font-size="12" font-weight="700">Alto costo + servicio técnico</text>
+
+            <text x="0" y="94" fill="#f8fafc" font-size="13" font-weight="600">Tickera 80 mm + PTA</text>
+            <rect x="170" y="78" width="520" height="22" rx="6" fill="rgba(16,185,129,0.2)" stroke="#10b981" stroke-width="1"/>
+            <rect x="170" y="78" width="175" height="22" rx="6" fill="#10b981"/>
+            <text x="355" y="94" fill="#6ee7b7" font-size="12" font-weight="700">Reutiliza su impresora actual</text>
+          </svg>
+        </figure>
+
+        <div class="callout">
+          <strong>Nota de alcance contractual:</strong> Las tarifas del Proveedor Tecnológico Autorizado (PTA) o imprenta digital, y la revisión tributaria final del contador del negocio, son contratadas por el cliente al momento de activar el Anexo.
+        </div>
+      </div>
+    </section>
+
+    <!-- DIAPOSITIVA 10: CIERRE Y SIGUIENTES PASOS -->
+    <section class="slide" aria-labelledby="s10-title">
+      <div class="slide-inner">
+        <span class="badge ready">Plan de Arranque</span>
+        <h2 id="s10-title">Cómo empezamos en su restaurante</h2>
+        <p class="lead">Implementación rápida por etapas para que su negocio facture y controle operaciones sin fricciones.</p>
+
+        <div class="grid-3">
+          <div class="card highlight-blue">
+            <div class="kpi-value">Paso 1</div>
+            <h3>Instalación Base</h3>
+            <p>Configuramos el equipo de caja, la tickera de 80 mm, la cocina y las 4 tablets de mesoneros con su menú y precios.</p>
+          </div>
+          <div class="card highlight-green">
+            <div class="kpi-value green">Paso 2</div>
+            <h3>Operación Diaria</h3>
+            <p>Capacitamos a su equipo en un turno. Empieza el control de mesas, pagos USD/VES, Cierre Z y Libro de Ventas.</p>
+          </div>
+          <div class="card highlight-amber">
+            <div class="kpi-value amber">Paso 3</div>
+            <h3>Activación Anexo SENIAT</h3>
+            <p>Antes de abril 2027, cuando el SENIAT aclare su canal oficial o usted elija PTA, activamos el Módulo Fiscal sobre el mismo sistema.</p>
+          </div>
+        </div>
+
+        <div class="callout success">
+          <strong>Resumen ejecutivo:</strong> Resuelva hoy el control de su salón, cocina y caja bimonetaria. Active la homologación SENIAT como anexo adicional en el momento oportuno.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="nav-bar" aria-label="Navegación de diapositivas">
+    <button type="button" class="nav-btn" id="prevBtn" aria-label="Diapositiva anterior">←</button>
+    <div class="slide-dots" id="slideDots" aria-label="Ir a diapositiva"></div>
+    <span class="nav-counter" id="navCounter">1 / 10</span>
+    <button type="button" class="nav-btn" id="nextBtn" aria-label="Siguiente diapositiva">→</button>
+  </nav>
+
+  <footer class="visually-hidden">
+    CAPIP Sistemas C.A. · Presentación Comercial Restaurante 2026 y Anexo SENIAT SNAT/2026/00093.
+  </footer>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const total = slides.length;
+      const prevBtn = document.getElementById('prevBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const counter = document.getElementById('navCounter');
+      const progress = document.getElementById('topProgress');
+      const dotsWrap = document.getElementById('slideDots');
+      const announcer = document.getElementById('slideAnnouncer');
+      let current = 0;
+
+      slides.forEach((slide, idx) => {
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.className = 'dot-btn';
+        const heading = slide.querySelector('h1, h2');
+        const label = heading ? heading.textContent.trim() : `Diapositiva ${idx + 1}`;
+        dot.setAttribute('aria-label', `Diapositiva ${idx + 1}: ${label}`);
+        dot.addEventListener('click', () => goTo(idx));
+        dotsWrap.appendChild(dot);
+      });
+
+      const dots = Array.from(dotsWrap.querySelectorAll('.dot-btn'));
+
+      function goTo(index) {
+        current = Math.max(0, Math.min(total - 1, index));
+        slides.forEach((slide, i) => {
+          slide.classList.toggle('active', i === current);
+        });
+        dots.forEach((dot, i) => {
+          if (i === current) {
+            dot.setAttribute('aria-current', 'step');
+          } else {
+            dot.removeAttribute('aria-current');
+          }
+        });
+        counter.textContent = `${current + 1} / ${total}`;
+        progress.style.width = `${((current + 1) / total) * 100}%`;
+        prevBtn.disabled = current === 0;
+        nextBtn.disabled = current === total - 1;
+
+        const heading = slides[current].querySelector('h1, h2');
+        if (heading) {
+          announcer.textContent = `Diapositiva ${current + 1} de ${total}: ${heading.textContent.trim()}`;
+        }
+      }
+
+      prevBtn.addEventListener('click', () => goTo(current - 1));
+      nextBtn.addEventListener('click', () => goTo(current + 1));
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight' || e.key === 'PageDown' || (e.key === ' ' && e.target === document.body)) {
+          e.preventDefault();
+          goTo(current + 1);
+        } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+          e.preventDefault();
+          goTo(current - 1);
+        } else if (e.key === 'Home') {
+          e.preventDefault();
+          goTo(0);
+        } else if (e.key === 'End') {
+          e.preventDefault();
+          goTo(total - 1);
+        }
+      });
+
+      goTo(0);
+    })();
+  </script>
+</body>
+</html>

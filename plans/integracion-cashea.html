@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Plan de integración de Cashea — Restaurante 2026</title>
+  <style>
+    :root { color-scheme: light; --ink:#1d2939; --muted:#526174; --line:#d9e2ec; --paper:#fff; --bg:#f3f6fa; --blue:#1459a6; --teal:#087e75; --amber:#9a5b00; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.62 system-ui,-apple-system,"Segoe UI",sans-serif; }
+    main { max-width:1000px; margin:32px auto; padding:0 20px 48px; }
+    header, section { background:var(--paper); border:1px solid var(--line); border-radius:14px; padding:24px 28px; margin:0 0 18px; box-shadow:0 4px 18px #142b4a0a; }
+    h1 { font-size:clamp(1.8rem,4vw,2.5rem); line-height:1.15; margin:.15em 0 .35em; }
+    h2 { font-size:1.35rem; margin:0 0 .65em; }
+    h3 { font-size:1.05rem; margin:1.1em 0 .35em; }
+    p { margin:.5em 0; }
+    a { color:var(--blue); text-decoration-thickness:1px; text-underline-offset:2px; }
+    .eyebrow { color:var(--blue); font-weight:750; letter-spacing:.08em; text-transform:uppercase; font-size:.78rem; }
+    .meta,.small { color:var(--muted); font-size:.92rem; }
+    .callout { border-left:4px solid var(--teal); background:#eefaf8; padding:12px 16px; border-radius:8px; }
+    .gate { border-left-color:#d18a19; background:#fff8e9; }
+    .pill { display:inline-block; border-radius:999px; padding:3px 10px; font-size:.8rem; font-weight:700; background:#e7f0fb; color:#164e89; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px; }
+    .card { border:1px solid var(--line); border-radius:10px; padding:15px; background:#fcfdff; }
+    .card h3 { margin-top:0; }
+    ul,ol { padding-left:1.35rem; }
+    li { margin:.28em 0; }
+    table { width:100%; border-collapse:collapse; margin:.8em 0; }
+    th,td { border:1px solid var(--line); padding:10px 12px; text-align:left; vertical-align:top; }
+    th { background:#edf3f9; }
+    code { background:#eef2f6; padding:.1em .35em; border-radius:4px; }
+    footer { color:var(--muted); font-size:.88rem; padding:4px 4px 0; }
+    @media(max-width:640px) { main{margin:14px auto;padding:0 12px 30px} header,section{padding:19px} table{display:block;overflow-x:auto} }
+    @media print { body{background:#fff} main{max-width:none;margin:0;padding:0} header,section{box-shadow:none;break-inside:avoid} a{color:inherit} }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="eyebrow">Restaurante 2026 · propuesta de producto y técnica</div>
+    <h1>Plan para incorporar Cashea</h1>
+    <p>Agregar Cashea como alternativa de pago en la facturación de pedidos, con estado verificable, conciliación de liquidaciones y tratamiento correcto en caja y Cierre Z.</p>
+    <p class="meta">Preparado el 1 de diciembre de 2026 · Alcance inicial: comercio afiliado en Venezuela, ventas presenciales en caja.</p>
+    <div class="callout gate"><strong>Puerta previa al desarrollo:</strong> Cashea indica que la integración y las pruebas empiezan después de aprobar al comercio. La documentación pública no expone una API técnica utilizable. Antes de codificar hay que obtener del equipo de Cashea el protocolo vigente, acceso de pruebas y condiciones comerciales firmadas.</div>
+  </header>
+
+  <section>
+    <h2>Resumen ejecutivo</h2>
+    <p>La recomendación es construir una integración oficial del flujo presencial de caja, encapsulada detrás de un adaptador Cashea. El cajero crea una operación para el total final, el cliente autoriza desde la app usando el QR único de esa caja, y Restaurante solo finaliza la Factura al recibir confirmación verificable de aceptación. La interfaz y el modelo deben distinguir el monto que se recibe en caja del monto financiado y pendiente de liquidación.</p>
+    <p>El comercio debe validar primero su afiliación, la elegibilidad de sus servicios de restaurante y la compra mínima publicada de US$25 o equivalente en bolívares a tasa BCV. La inicial varía por cliente y el número de cuotas se fija en el contrato. No se debe fijar esa inicial en el POS ni alterar el precio por elegir Cashea.</p>
+  </section>
+
+  <section>
+    <h2>Qué sabemos y qué falta confirmar</h2>
+    <table>
+      <thead><tr><th>Tema</th><th>Información pública consultada</th><th>Validación necesaria con Cashea</th></tr></thead>
+      <tbody>
+        <tr><td>Afiliación y caja</td><td>Solicitan RIF, registro mercantil y documentos de representantes; se aprueba al comercio y luego se inicia integración y pruebas. Las sucursales y cajas se asocian, certifican responsables y reciben QRs dinámicos únicos por caja.</td><td>Cuántas cajas/sucursales se habilitan; proceso de certificación; requisitos específicos para restaurante, delivery y pedidos rápidos.</td></tr>
+        <tr><td>Compra</td><td>Mínimo publicado: US$25 o equivalente en Bs a tasa BCV. El usuario paga una inicial variable y el resto en cuotas sin intereses cada 14 días. La cantidad de cuotas depende del contrato y puede variar por producto.</td><td>Cómo se calcula el mínimo con IVA, propina, descuentos y pagos mixtos; si aplica a todas las modalidades de línea y a servicios de restaurante.</td></tr>
+        <tr><td>Integración técnica</td><td>La FAQ dice que integrar el sistema administrativo permite transmitir órdenes y dar seguimiento; el proceso técnico comienza tras aprobar al comercio.</td><td>API/SDK, autenticación, ambiente sandbox, QR o creación de orden, estados, webhooks/consulta, idempotencia, timeout, reversos, devoluciones, conciliación y versionado.</td></tr>
+        <tr><td>Liquidación y comisiones</td><td>El sitio comercial publica activación de US$50 + IVA, comisión tecnológica de 2% o 5%, y tarifa de adelanto de 2%–4% sobre lo adelantado. La FAQ describe pagos semanales de cuotas impagas asumidas por Cashea; los términos concretos dependen del contrato.</td><td>Modalidad Base o Express disponible, calendario, tasa/cambio, cuenta receptora, cálculo de neto, detalle por venta y cuotas, tratamiento de retenciones y tarifas aplicables a este comercio.</td></tr>
+        <tr><td>Devoluciones y cambios</td><td>Las operaciones y condiciones se gestionan según reglas de Cashea y contrato del aliado.</td><td>API y pasos operativos autorizados para anular una solicitud, devolver una venta ya aceptada, ajustar una factura o manejar devolución parcial.</td></tr>
+      </tbody>
+    </table>
+    <p class="small">Los términos públicos no son totalmente uniformes: una FAQ describe comisión acordada y ausencia de suscripción o costo de integración, mientras la página comercial publica activación y cargos porcentuales. Tratar el contrato vigente del comercio como fuente operativa y pedir una cotización escrita antes de presupuestar.</p>
+  </section>
+
+  <section>
+    <h2>Alternativas consideradas</h2>
+    <div class="grid">
+      <article class="card"><h3>1. Integración oficial en caja <span class="pill">Recomendada</span></h3><p>Usar exclusivamente el mecanismo que Cashea entregue y certifique para crear órdenes, mostrar/usar el QR de cada caja y confirmar el resultado. Mantiene trazabilidad y respeta la integración que Cashea pide a los comercios.</p></article>
+      <article class="card"><h3>2. Registro manual fuera del POS</h3><p>El cajero usa la app o portal por separado y marca el cobro a mano en Restaurante. Puede servir como procedimiento de contingencia solo si Cashea lo autoriza por escrito; es propenso a duplicados, errores de importe y falsas confirmaciones, y no satisface por sí mismo la integración del sistema que la FAQ exige.</p></article>
+      <article class="card"><h3>3. Automatizar la web/app de Cashea</h3><p>Scraping, macros o automatización de pantalla. Se descarta: no hay contrato técnico público que lo soporte y sería frágil para datos de clientes, seguridad y conciliación.</p></article>
+    </div>
+    <p><strong>Decisión propuesta:</strong> alternativa 1, con una fase inicial de descubrimiento comercial/técnico que detiene el desarrollo si Cashea no habilita documentación, sandbox y certificación para el flujo presencial.</p>
+  </section>
+
+  <section>
+    <h2>Encaje con Restaurante</h2>
+    <ul>
+      <li>La app es Java 21 + Swing + JDBC/MySQL, con capas Vista → Controlador → Servicio → DAO. Nuevas dependencias se ensamblan por constructor en <code>restaurante.Restaurante</code>; las vistas no deben llamar directamente a DAOs.</li>
+      <li>El cobro final permite varios medios y monedas y guarda el desglose en <code>pedido_pagos</code>. El Cierre Z agrupa pagos por método. Por eso, “Cashea” no se debe tratar como efectivo recibido cuando parte de la venta queda financiada o se liquida después.</li>
+      <li>La Factura sigue siendo una venta definitiva. La integración debe finalizarla una sola vez, tras una autorización confirmada y una transacción local consistente. Una respuesta desconocida por timeout debe quedar “pendiente de verificación”, no como cobrada ni como rechazada.</li>
+      <li>El componente financiero deberá representar por separado: inicial efectivamente cobrada con los medios disponibles en caja; saldo financiado por Cashea; liquidación bruta/neto y comisión/adelanto cuando se acrediten. La definición contable y fiscal de estos registros se valida con administración/SENIAT y con las reglas vigentes del proyecto antes de implementarlos.</li>
+      <li>Guardar identificador externo, caja/sucursal, estado, marcas de tiempo, total solicitado, moneda/tasa usada, referencia de factura y clave de idempotencia. No guardar credenciales del usuario ni datos sensibles de la app del comprador.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Fases de trabajo</h2>
+    <ol>
+      <li><strong>Afiliación y validación comercial.</strong> Tramitar la afiliación del comercio; entregar documentos; confirmar por escrito elegibilidad de restaurante y tipos de servicio; obtener cargos, modalidad de liquidación, mínimo, política de devoluciones y habilitación de cada sucursal/caja. Definir si el piloto será en salón, retiro o delivery.</li>
+      <li><strong>Descubrimiento técnico con Cashea.</strong> Solicitar manual vigente, contrato API/SDK, credenciales de sandbox, guía de QR dinámico por terminal, estados autoritativos, callback/consulta, idempotencia, cancelación, devolución, conciliación, manejo de indisponibilidad y proceso de certificación. Dibujar secuencia técnica con Cashea antes de construir.</li>
+      <li><strong>Diseño funcional y contable.</strong> Definir interacción del cajero, comprobantes, split entre inicial y saldo financiado, liquidaciones y comisiones. Resolver expresamente el umbral US$25/BCV y facturas con múltiples medios. Confirmar impacto en Cierre Z, libro de ventas, reportes y anulaciones.</li>
+      <li><strong>Modelo y servicio de integración.</strong> Añadir un puerto de pagos y adaptador Cashea en Servicio/infraestructura, con inyección por constructor. Persistir el intento remoto, estados de vida e idempotencia; una operación externa repetida no debe crear doble orden ni doble factura. Aplicar migraciones idempotentes y mantener iguales los dos scripts de migración exigidos por el proyecto.</li>
+      <li><strong>Flujo Swing.</strong> En Finalizar Pedido, mostrar “Cashea” solo cuando esté habilitado; validar total y sucursal/caja; crear solicitud en SwingWorker (sin bloquear EDT); guiar al cajero/cliente hacia QR; mostrar espera, aprobado, rechazado, vencido o verificando; permitir reconsultar estado sin duplicar cobro. No reintentar automáticamente una solicitud cuyo resultado sea incierto.</li>
+      <li><strong>Conciliación y operación.</strong> Incorporar reporte por fecha/caja/venta con total, inicial, financiado, tarifa, liquidación esperada, liquidación recibida, diferencia y referencia externa. Permitir marcar una liquidación como revisada con usuario y auditoría, sin editar ni borrar registros históricos. Añadir alertas de descuadre y procedimiento de contingencia autorizado.</li>
+      <li><strong>Piloto y certificación.</strong> Certificar con el equipo Cashea y operar en una sola caja o sucursal; comparar cada venta y liquidación contra el portal/reporte oficial; validar flujos de rechazo, timeout, cancelación, devolución y cierre. Ampliar a las demás cajas cuando cierre la conciliación y el equipo pueda operar las excepciones.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Criterios para aceptar el piloto</h2>
+    <ul>
+      <li>Cada orden aprobada se vincula a una sola Factura y no se contabiliza como pago antes de una confirmación verificable de Cashea.</li>
+      <li>Reintentos y recuperación de timeout no producen órdenes, Facturas ni pagos duplicados.</li>
+      <li>El detalle por método separa efectivo recibido, monto financiado y liquidaciones; el Cierre Z distingue ventas Cashea y efectivo realmente percibido.</li>
+      <li>El monto, IVA, inicial y tipo de cambio cumplen las reglas vigentes y el precio es idéntico al de otros medios de pago.</li>
+      <li>Hay trazabilidad de autorización, liquidación, tarifa, reverso/devolución y cambios de estado.</li>
+      <li>El flujo soporta servicio no disponible y resultado incierto sin liberar el consumo como pagado hasta verificarlo.</li>
+      <li>Conciliación sin diferencias inexplicadas durante el periodo de piloto acordado y aceptación/certificación escrita de Cashea.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Riesgos y respuesta</h2>
+    <table><thead><tr><th>Riesgo</th><th>Respuesta prevista</th></tr></thead><tbody>
+      <tr><td>API privada o proceso de integración demorado</td><td>Tratar acceso técnico y sandbox como puerta de entrada; no fijar alcance de código hasta recibir especificación. La página oficial avisa que aprobación puede demorar varios días.</td></tr>
+      <tr><td>Cuenta menor al mínimo publicado</td><td>Bloquear la opción de Cashea antes de crear una orden y mostrar el mínimo/regla configurada por la integración; validar si el umbral se calcula con total fiscal e impuestos.</td></tr>
+      <tr><td>Pagos o cambios de configuración no conciliados</td><td>Guardar snapshots y eventos externos; comparar reporte de Cashea con libro local; alertar diferencias. La comunidad reporta experiencias de demoras y dudas sobre cuentas receptoras; son relatos no verificados y deben tratarse como señal operativa, no como especificación.</td></tr>
+      <tr><td>Indisponibilidad / respuesta ambigua</td><td>Estado pendiente de verificación; consulta por referencia/idempotencia; impedir segundo intento de cobro hasta resolver.</td></tr>
+      <tr><td>Costos o modalidad distintos a lo esperado</td><td>Presupuesto y reglas de liquidación salen del contrato particular, no de porcentajes generales del sitio.</td></tr>
+    </tbody></table>
+  </section>
+
+  <section>
+    <h2>Fuentes consultadas</h2>
+    <h3>Cashea</h3>
+    <ul>
+      <li><a href="https://www.cashea.app/preguntas-frecuentes/c/como-funciona-cashea-para-comercios">Cómo funciona Cashea para comercios</a> — afiliación, inicio de integración/pruebas, mínimo, precio y liquidación de cuotas impagas.</li>
+      <li><a href="https://www.cashea.app/preguntas-frecuentes/c/cashea-en-mi-establecimiento">Cashea en mi establecimiento</a> — sucursales, certificación de gerentes/supervisores, QR único por caja e integración del sistema administrativo.</li>
+      <li><a href="https://www.cashea.app/preguntas-frecuentes/c/vender-con-cashea">Vender con Cashea</a> — mínimo US$25, inicial, cuotas, medios de pago y condiciones.</li>
+      <li><a href="https://www.cashea.app/comercios">Página para comercios</a> — documentos de afiliación y tarifas publicadas.</li>
+      <li><a href="https://intercom.help/cashea/es/articles/6203665-cual-es-la-politica-de-privacidad-y-terminos-y-condiciones-de-cashea">Términos y condiciones de Cashea</a> — líneas, cuotas, compra en tienda y moneda de referencia; porcentajes de inicial pueden cambiar, por lo que se deben confirmar al momento de la implementación.</li>
+    </ul>
+    <h3>Comunidad y señales operativas</h3>
+    <ul>
+      <li><a href="https://www.reddit.com/r/AskVenezuela/comments/1w5c8a7/question_about_cashea_whats_the_general_sentiment/">r/AskVenezuela: experiencia y percepción de Cashea</a> — comentarios sobre escaneo de QR, validación del titular y fallas ocasionales; opiniones individuales.</li>
+      <li><a href="https://www.reddit.com/r/venezuela/comments/1lfsfwf/c%C3%B3mo_verifica_cashea_los_pagos_de_las_cuotas/">r/venezuela: cómo verifica Cashea los pagos</a> — especulación de usuarios sobre cuentas bancarias y APIs; no confirma el mecanismo oficial.</li>
+      <li><a href="https://elcambiove.com/noticias/cashea-pagos-comercios/">El Cambio VE: reportes de comercios sobre pagos y configuraciones</a> — nota del 23/11/2026 que recoge quejas de aliados y la respuesta pública de Cashea; testimonios reportados, no hechos auditados independientemente.</li>
+      <li><a href="https://elpitazo.net/economia/cashea-responde-a-el-pitazo-sobre-los-retrasos-en-pagos-su-financiamiento-y-quien-supervisa-sus-operaciones/">El Pitazo: respuesta de Cashea sobre modalidades de pago</a> — explica Base y Express según las respuestas de la empresa.</li>
+    </ul>
+    <p class="small">La búsqueda en Context7 no encontró documentación de Cashea: el único resultado fue “Cashera”, otro gateway y producto distinto. No se usó como fuente técnica. No se encontró documentación pública con endpoints, autenticación o SDK; confirmarlo directamente con Cashea es el primer entregable técnico.</p>
+  </section>
+
+  <footer>Documento de planificación. Los requisitos, tarifas, montos mínimos y procedimientos de Cashea cambian y deben volver a confirmarse con la documentación y contrato entregados al comercio antes de iniciar la implementación.</footer>
+</main>
+</body>
+</html>
