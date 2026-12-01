@@ -59,6 +59,8 @@ export TZ='UTC'
 # efímero para no chocar con el servicio de producción en 49200.
 CLASE_JAVA=(env -u DISPLAY java -Drestaurante.instancia.puerto=0 -cp "$RAIZ/build/classes:$RAIZ/librerias/*" restaurante.Restaurante)
 MYSQL=(env MYSQL_PWD="$MYSQL_PASSWORD" mysql --protocol=TCP -h127.0.0.1 -P3306 -urestaurante_test_app restaurante_test -N -B)
+VERSION_ESPERADA="$(sed -n 's/.*VERSION_ESQUEMA = \([0-9][0-9]*\);.*/\1/p' "$RAIZ/src/infraestructura/MigradorEsquemaJdbc.java" | head -n1)"
+[ -n "$VERSION_ESPERADA" ] || { echo "No se pudo leer VERSION_ESQUEMA de MigradorEsquemaJdbc.java" >&2; exit 1; }
 
 mysql_exec() {
     "${COMPOSE[@]}" exec -T db "${MYSQL[@]}" -e "$1" </dev/null
@@ -267,7 +269,7 @@ igual "0" "$(mysql_exec "SELECT COUNT(*) FROM login_intentos WHERE usuario_id=99
 igual "1" "$(mysql_exec "SELECT COUNT(*) FROM login_intentos WHERE usuario_id=1 AND intentos=2")" "intento válido preservado"
 igual "0" "$(mysql_exec "SELECT COUNT(*) FROM configuracion_sistema WHERE clave='_sec_login_basura'")" "clave _sec_login_* purgada"
 igual "OPCION_B" "$(mysql_exec "SELECT valor FROM configuracion_sistema WHERE clave='modo_atencion'")" "configuracion_sistema.modo_atencion intacto"
-igual "APLICADA" "$(mysql_exec "SELECT estado FROM schema_migrations WHERE version=15")" "schema_migrations v15 APLICADA"
+igual "APLICADA" "$(mysql_exec "SELECT estado FROM schema_migrations WHERE version=$VERSION_ESPERADA")" "schema_migrations v$VERSION_ESPERADA APLICADA"
 igual "OPERATIVO" "$(mysql_exec "SELECT estado FROM restaurante_control WHERE id=1")" "estado de control OPERATIVO"
 igual "NULL" "$(mysql_exec "SELECT IFNULL(operacion_id,'NULL') FROM restaurante_control WHERE id=1")" "sin operación de mantenimiento colgada"
 igual "0" "$(mysql_exec "SELECT COUNT(*) FROM categorias WHERE activo <> 1 OR activo IS NULL")" "categorias.activo restaurado como default 1"
@@ -304,11 +306,11 @@ foto "$DIRECTORIO/foto3.txt"
 comparar_fotos "$DIRECTORIO/foto2.txt" "$DIRECTORIO/foto3.txt" "datos estables tras segunda corrida"
 
 echo "== 7. Reanudación de migración interrumpida (EN_CURSO + artefacto faltante) =="
-mysql_exec "UPDATE schema_migrations SET estado='EN_CURSO', paso_actual='asegurar_esquema' WHERE version=15"
+mysql_exec "UPDATE schema_migrations SET estado='EN_CURSO', paso_actual='asegurar_esquema' WHERE version=$VERSION_ESPERADA"
 mysql_exec "DROP TABLE comandas_marchas_detalle; DROP TABLE comandas_marchas;"
 RC="$(correr_migracion "$DIRECTORIO/run3.log")"
 igual "0" "$RC" "run3 termina con código 0"
-igual "APLICADA" "$(mysql_exec "SELECT estado FROM schema_migrations WHERE version=15")" "v15 vuelve a APLICADA"
+igual "APLICADA" "$(mysql_exec "SELECT estado FROM schema_migrations WHERE version=$VERSION_ESPERADA")" "v$VERSION_ESPERADA vuelve a APLICADA"
 afirmar "tabla reparada tras interrupción: comandas_marchas" existe_tabla comandas_marchas
 igual "2" "$(contar_backups)" "la reanudación creó su propio respaldo (total 2)"
 foto "$DIRECTORIO/foto4.txt"
@@ -328,8 +330,8 @@ mysql_root "INSERT INTO redteam_futura.schema_migrations (version,nombre,checksu
 RC="$(correr_migracion "$DIRECTORIO/guardC.log" DB_URL='jdbc:mysql://127.0.0.1:3307/redteam_futura?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC' DB_NAME=redteam_futura MYSQL_DATABASE=redteam_futura)"
 if [ "$RC" = "0" ]; then fallo "la migración no debe aceptar una BD más nueva"; fi
 grep -qE "m.s nueva que esta aplicaci.n" "$DIRECTORIO/guardC.log" || { cat "$DIRECTORIO/guardC.log" >&2; fallo "guardC no rechazó por versión futura"; }
-igual "0" "$(mysql_root "SELECT COUNT(*) FROM redteam_futura.schema_migrations WHERE version=15")" "BD futura sin rastro de migración aplicada"
-echo "  OK: una BD de versión futura se rechaza sin escribir esquema v15"
+igual "0" "$(mysql_root "SELECT COUNT(*) FROM redteam_futura.schema_migrations WHERE version=$VERSION_ESPERADA")" "BD futura sin rastro de migración aplicada"
+echo "  OK: una BD de versión futura se rechaza sin escribir esquema v$VERSION_ESPERADA"
 
 igual "2" "$(contar_backups)" "las guardas no crearon respaldos"
 
