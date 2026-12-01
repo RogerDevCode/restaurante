@@ -20,6 +20,12 @@ public class ErrorAplicacionException extends RuntimeException {
                 new IllegalArgumentException(mensaje), Level.WARNING);
     }
 
+    public static ErrorAplicacionException configuracionNoEncontrada() {
+        String mensaje = "No existe la configuración de la empresa.";
+        return new ErrorAplicacionException(mensaje,
+                new IllegalStateException("La tabla config no contiene un registro."), Level.WARNING);
+    }
+
     public static boolean resultadoUnaFila(int filasAfectadas, String operacion) {
         if (filasAfectadas == 1) {
             return true;

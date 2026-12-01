@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Revisión de salida a producción · CASHEA</title>
+  <style>
+    :root { color-scheme: light; --ink:#172033; --muted:#5b6578; --line:#dce2ec; --paper:#fff; --bg:#f3f6fb; --green:#08784f; --green-bg:#e7f6ef; --amber:#8b5500; --amber-bg:#fff3d8; --blue:#2456a6; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif; }
+    main { width:min(900px, calc(100% - 32px)); margin:40px auto; }
+    header, section { background:var(--paper); border:1px solid var(--line); border-radius:16px; padding:26px 30px; margin-bottom:18px; box-shadow:0 8px 26px #1720330b; }
+    .eyebrow { color:var(--blue); font-size:.78rem; font-weight:750; letter-spacing:.12em; text-transform:uppercase; }
+    h1 { margin:.35rem 0 .25rem; font-size:clamp(1.8rem,4vw,2.5rem); line-height:1.15; }
+    h2 { margin:0 0 12px; font-size:1.2rem; }
+    p { margin:.45rem 0; }
+    .date { color:var(--muted); }
+    .status { display:inline-flex; align-items:center; gap:8px; margin-top:14px; padding:8px 12px; border-radius:999px; color:var(--green); background:var(--green-bg); font-weight:750; }
+    .status::before { content:""; width:9px; height:9px; border-radius:50%; background:currentColor; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; margin-top:16px; }
+    .metric { border:1px solid var(--line); border-radius:12px; padding:14px; }
+    .metric strong { display:block; font-size:1.35rem; }
+    .metric span { color:var(--muted); font-size:.9rem; }
+    ul { margin:.4rem 0 0; padding-left:1.25rem; }
+    li { margin:.45rem 0; }
+    .condition { background:var(--amber-bg); border-color:#f0d08b; }
+    .condition h2 { color:var(--amber); }
+    footer { color:var(--muted); font-size:.86rem; padding:4px 4px 24px; }
+    @media (max-width:560px) { main { width:min(100% - 20px, 900px); margin:12px auto; } header,section { padding:20px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="eyebrow">Restaurante 2026 · Revisión técnica de salida</div>
+      <h1>Método de pago CASHEA</h1>
+      <p class="date">Fecha: 1 de diciembre de 2026</p>
+      <div class="status">Apto para salida controlada, dentro del alcance indicado</div>
+      <p>La aplicación permite registrar CASHEA como medio de pago y conservar ese dato en la cuenta cobrada y sus reportes.</p>
+    </header>
+
+    <section>
+      <h2>Qué quedó verificado</h2>
+      <div class="grid">
+        <div class="metric"><strong>847</strong><span>pruebas unitarias · 0 fallas, 0 errores</span></div>
+        <div class="metric"><strong>70</strong><span>pruebas de integración MySQL · 0 fallas, 0 errores</span></div>
+        <div class="metric"><strong>CASHEA_E2E_OK</strong><span>cobro probado por la pantalla de caja</span></div>
+        <div class="metric"><strong>E2E_OK</strong><span>jornada fiscal completa, incluido el cierre Z</span></div>
+      </div>
+      <ul>
+        <li>La compilación del ejecutable JAR terminó correctamente.</li>
+        <li>La prueba de instalación limpia completó el alta inicial y el cobro CASHEA.</li>
+        <li>La ausencia de datos de empresa durante la instalación inicial queda registrada como advertencia, no como error crítico.</li>
+        <li>Las pruebas corrieron contra bases temporales. La base operativa no fue modificada.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Alcance para el restaurante</h2>
+      <p>CASHEA se registra como medio de pago en bolívares y sigue el proceso de cobro y cierre que ya usa el sistema.</p>
+      <p>Antes de registrar el cobro, el cajero debe confirmar el pago en la aplicación CASHEA. El sistema del restaurante no consulta CASHEA, no valida la transacción en línea y no concilia pagos automáticamente.</p>
+    </section>
+
+    <section class="condition">
+      <h2>Condiciones antes del primer servicio</h2>
+      <ul>
+        <li>Registrar los datos del negocio y una tasa de cambio válida en Configuración.</li>
+        <li>Hacer un cobro de prueba controlado en la caja que se usará en el restaurante y revisar la factura y el cierre del día.</li>
+        <li>Capacitar al cajero para verificar primero el pago dentro de CASHEA y luego registrarlo en el sistema.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Estado de la entrega</h2>
+      <p>La revisión certifica el código y las pruebas automatizadas para registrar CASHEA como método de pago manual. No certifica una conexión con la plataforma CASHEA ni una transacción real en la cuenta del restaurante.</p>
+      <p>El JAR fue generado en <code>dist/Restaurante.jar</code>. No se instaló ni se reinició la aplicación de producción.</p>
+    </section>
+
+    <footer>Resultado basado en las pruebas ejecutadas sobre este árbol del proyecto el 1 de diciembre de 2026. Las pruebas omitidas por requerir condiciones especiales no cuentan como aprobadas: 31 unitarias y 1 de integración.</footer>
+  </main>
+</body>
+</html>

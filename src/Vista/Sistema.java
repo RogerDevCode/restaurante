@@ -2010,7 +2010,7 @@ public final class Sistema extends javax.swing.JFrame {
         tablaPagosFac.getColumnModel().getColumn(1).setPreferredWidth(70);
         tablaPagosFac.getColumnModel().getColumn(2).setPreferredWidth(120);
         tablaPagosFac.getColumnModel().getColumn(0).setCellEditor(new javax.swing.DefaultCellEditor(
-                new javax.swing.JComboBox<>(new String[]{"EFECTIVO_BS", "EFECTIVO_USD", "TRANSFERENCIA", "TARJETA", "PAGO_MOVIL", "CORTESIA"})));
+                new javax.swing.JComboBox<>(new String[]{"EFECTIVO_BS", "EFECTIVO_USD", "TRANSFERENCIA", "TARJETA", "PAGO_MOVIL", "CASHEA", "CORTESIA"})));
         tablaPagosFac.getColumnModel().getColumn(1).setCellEditor(new javax.swing.DefaultCellEditor(
                 new javax.swing.JComboBox<>(new String[]{"VES", "USD"})));
         tablaPagosFac.getColumnModel().getColumn(2).setCellEditor(new javax.swing.DefaultCellEditor(new javax.swing.JTextField()));
@@ -4962,6 +4962,7 @@ public final class Sistema extends javax.swing.JFrame {
             case "EFECTIVO_USD" -> "Efectivo $";
             case "EFECTIVO" -> "Efectivo";
             case "PAGO_MOVIL" -> "Pago móvil";
+            case "CASHEA" -> "CASHEA";
             case "TARJETA" -> "Tarjeta";
             case "TRANSFERENCIA" -> "Transferencia";
             case "CORTESIA" -> "Cortesía";
@@ -8507,6 +8508,7 @@ public final class Sistema extends javax.swing.JFrame {
             case "PUNTO_VENTA", "TARJETA", "TARJETA_DEBITO", "TARJETA_CREDITO" -> "Tarjeta";
             case "TRANSFERENCIA", "TRANSFERENCIA_BANCARIA" -> "Transf.";
             case "BIOPAGO" -> "BioPago";
+            case "CASHEA" -> "CASHEA";
             default -> {
                 String limpio = metodo.replace('_', ' ').toLowerCase(java.util.Locale.ROOT);
                 yield Character.toUpperCase(limpio.charAt(0)) + limpio.substring(1);

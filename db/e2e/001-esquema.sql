@@ -24,9 +24,9 @@ DROP TABLE IF EXISTS `config`;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `config` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
-  `ruc` varchar(30) COLLATE utf8_spanish_ci NOT NULL,
+  `ruc` varchar(255) COLLATE utf8_spanish_ci NOT NULL,
   `nombre` varchar(255) COLLATE utf8_spanish_ci NOT NULL,
-  `telefono` varchar(30) COLLATE utf8_spanish_ci NOT NULL,
+  `telefono` varchar(255) COLLATE utf8_spanish_ci NOT NULL,
   `direccion` text COLLATE utf8_spanish_ci NOT NULL,
   `mensaje` varchar(255) COLLATE utf8_spanish_ci NOT NULL,
   `tasa_dolar` decimal(12,4) NOT NULL DEFAULT 36.5000,
@@ -81,14 +81,27 @@ CREATE TABLE `pedidos` (
   `efectivo_usd` decimal(14,2) DEFAULT NULL,
   `id_mesonero` int(11) DEFAULT NULL,
   `mesonero_nombre` varchar(150) COLLATE utf8_spanish_ci DEFAULT NULL,
+  `numero_control` varchar(30) COLLATE utf8_spanish_ci DEFAULT NULL,
+  `sello_digital` text COLLATE utf8_spanish_ci DEFAULT NULL,
+  `url_validacion` varchar(500) COLLATE utf8_spanish_ci DEFAULT NULL,
+  `estado_fiscal` enum('PENDIENTE_TRANSMISION','TRANSMITIDA','CONTINGENCIA','RECHAZADA','NO_APLICA') COLLATE utf8_spanish_ci NOT NULL DEFAULT 'NO_APLICA',
+  `es_contingencia` tinyint(1) NOT NULL DEFAULT 0,
+  `nro_talonario` varchar(30) COLLATE utf8_spanish_ci DEFAULT NULL,
+  `transmitida_en` datetime DEFAULT NULL,
+  `igtf_total_usd` decimal(18,2) NOT NULL DEFAULT 0.00,
+  `igtf_total_bs` decimal(18,2) NOT NULL DEFAULT 0.00,
+  `nc_numero_control` varchar(30) COLLATE utf8_spanish_ci DEFAULT NULL,
+  `nc_transmitida_en` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `id_sala` (`id_sala`),
   KEY `idx_pedidos_estado_fecha` (`estado`,`fecha`),
   KEY `idx_pedidos_cliente_doc` (`cliente_documento`),
   KEY `idx_pedidos_mesonero` (`id_mesonero`),
+  KEY `idx_pedidos_estado_fiscal` (`estado_fiscal`),
+  KEY `idx_pedidos_daemon_reintento` (`estado_fiscal`,`id`),
   UNIQUE KEY `uq_pedidos_mesa_pendiente` (`id_sala_pendiente`,`num_mesa_pendiente`),
   CONSTRAINT `pedidos_ibfk_1` FOREIGN KEY (`id_sala`) REFERENCES `salas` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8 COLLATE=utf8_spanish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_spanish_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 CREATE TABLE `pedido_liquidaciones` (
@@ -179,6 +192,9 @@ CREATE TABLE `pedido_pagos` (
   `es_legado` tinyint(1) NOT NULL DEFAULT 1,
   `id_liquidacion` bigint(20) DEFAULT NULL,
   `idempotency_key` varchar(100) COLLATE utf8_spanish_ci DEFAULT NULL,
+  `igtf_porcentaje` decimal(5,2) NOT NULL DEFAULT 0.00,
+  `igtf_monto_usd` decimal(18,2) NOT NULL DEFAULT 0.00,
+  `igtf_monto_bs` decimal(18,2) NOT NULL DEFAULT 0.00,
   `creado_en` timestamp NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`id`),
   KEY `idx_pedido_pagos_pedido` (`id_pedido`),
@@ -610,6 +626,46 @@ CREATE TABLE `schema_migrations` (
   `iniciada_en` timestamp NOT NULL DEFAULT current_timestamp(),
   `aplicada_en` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`version`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_spanish_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `ledger_fiscal_ancla`
+--
+
+DROP TABLE IF EXISTS `ledger_fiscal_ancla`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `ledger_fiscal_ancla` (
+  `id` int(11) NOT NULL,
+  `secuencia` bigint(20) NOT NULL DEFAULT 0,
+  `hash_actual` varchar(64) COLLATE utf8_spanish_ci NOT NULL,
+  `actualizado_en` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_spanish_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+
+--
+-- Table structure for table `ledger_fiscal`
+--
+
+DROP TABLE IF EXISTS `ledger_fiscal`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `ledger_fiscal` (
+  `secuencia` bigint(20) NOT NULL,
+  `tipo_evento` varchar(30) COLLATE utf8_spanish_ci NOT NULL,
+  `referencia_id` int(11) NOT NULL,
+  `correlativo` varchar(60) COLLATE utf8_spanish_ci NOT NULL,
+  `payload_canonico` text COLLATE utf8_spanish_ci NOT NULL,
+  `hash_anterior` varchar(64) COLLATE utf8_spanish_ci NOT NULL,
+  `hash_actual` varchar(64) COLLATE utf8_spanish_ci NOT NULL,
+  `key_epoch_id` varchar(64) COLLATE utf8_spanish_ci NOT NULL,
+  `creado_en` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`secuencia`),
+  KEY `idx_ledger_referencia` (`tipo_evento`,`referencia_id`),
+  KEY `idx_ledger_creado` (`creado_en`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_spanish_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 

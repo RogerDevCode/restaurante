@@ -79,6 +79,7 @@ public class DialogoCobroPedido extends JDialog {
         ESTILOS.put(Metodo.PAGO_MOVIL, new EstiloMetodo("📱 Pago Móvil", "btnCobroPagoMovil", new Color(142, 68, 173), KeyEvent.VK_F5));
         ESTILOS.put(Metodo.TRANSFERENCIA, new EstiloMetodo("🏦 Transferencia", "btnCobroTransferencia", new Color(22, 160, 133), KeyEvent.VK_F6));
         ESTILOS.put(Metodo.CORTESIA, new EstiloMetodo("🎁 Cortesía", "btnCobroCortesia", new Color(211, 84, 0), KeyEvent.VK_F7));
+        ESTILOS.put(Metodo.CASHEA, new EstiloMetodo("CASHEA", "btnCobroCashea", new Color(231, 184, 44), KeyEvent.VK_F9));
     }
 
     // ---------------------------------------------------------------- datos del pedido
@@ -274,9 +275,9 @@ public class DialogoCobroPedido extends JDialog {
         pnl.add(titMetodos);
         pnl.add(Box.createVerticalStrut(4));
 
-        JPanel gridMetodos = new JPanel(new GridLayout(3, 2, 6, 6));
+        JPanel gridMetodos = new JPanel(new GridLayout(4, 2, 6, 6));
         gridMetodos.setOpaque(false);
-        gridMetodos.setMaximumSize(new Dimension(Short.MAX_VALUE, 120));
+        gridMetodos.setMaximumSize(new Dimension(Short.MAX_VALUE, 160));
         alinear(gridMetodos);
         for (Metodo m : Metodo.values()) {
             JButton b = crearBotonMetodo(m);

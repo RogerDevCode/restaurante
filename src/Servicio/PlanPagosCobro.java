@@ -38,6 +38,7 @@ public final class PlanPagosCobro {
         TARJETA("VES", false, "Punto / Tarjeta"),
         PAGO_MOVIL("VES", false, "Pago Móvil"),
         TRANSFERENCIA("VES", false, "Transferencia"),
+        CASHEA("VES", false, "CASHEA"),
         CORTESIA("VES", false, "Cortesía");
 
         private final String moneda;

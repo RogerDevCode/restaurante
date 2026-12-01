@@ -1166,6 +1166,7 @@ public final class GeneradorPdfPedido {
                 case "EFECTIVO_BS" -> "Efectivo Bs.";
                 case "EFECTIVO_USD" -> "Efectivo USD";
                 case "PAGO_MOVIL" -> "Pago móvil";
+                case "CASHEA" -> "CASHEA";
                 case "CORTESIA" -> "Cortesía / Casa";
                 default -> pago.metodo();
             };

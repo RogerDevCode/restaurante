@@ -952,9 +952,7 @@ public class LoginDao implements AutenticacionRepositorio {
             throw new DataAccessException("No se pudo consultar la configuración.", ex);
         }
         if (configuracion == null) {
-            throw new ErrorAplicacionException(
-                    "No existe la configuración de la empresa.",
-                    new IllegalStateException("La tabla config no contiene un registro."));
+            throw ErrorAplicacionException.configuracionNoEncontrada();
         }
         aplicarConfiguracionClaveValor(configuracion);
         return configuracion;
@@ -991,9 +989,7 @@ public class LoginDao implements AutenticacionRepositorio {
             throw new DataAccessException("No se pudo consultar la configuración.", ex);
         }
         if (configuracion == null) {
-            throw new ErrorAplicacionException(
-                    "No existe la configuración de la empresa.",
-                    new IllegalStateException("La tabla config no contiene un registro."));
+            throw ErrorAplicacionException.configuracionNoEncontrada();
         }
         return configuracion;
     }
@@ -1029,9 +1025,7 @@ public class LoginDao implements AutenticacionRepositorio {
             throw new DataAccessException("No se pudo consultar la configuración.", ex);
         }
         if (configuracion == null) {
-            throw new ErrorAplicacionException(
-                    "No existe la configuración de la empresa.",
-                    new IllegalStateException("La tabla config no contiene un registro."));
+            throw ErrorAplicacionException.configuracionNoEncontrada();
         }
         return configuracion;
     }
@@ -1064,9 +1058,7 @@ public class LoginDao implements AutenticacionRepositorio {
             throw new DataAccessException("No se pudo consultar la configuración.", ex);
         }
         if (configuracion == null) {
-            throw new ErrorAplicacionException(
-                    "No existe la configuración de la empresa.",
-                    new IllegalStateException("La tabla config no contiene un registro."));
+            throw ErrorAplicacionException.configuracionNoEncontrada();
         }
         return configuracion;
     }
@@ -1096,9 +1088,7 @@ public class LoginDao implements AutenticacionRepositorio {
             throw new DataAccessException("No se pudo consultar la configuración.", ex);
         }
         if (configuracion == null) {
-            throw new ErrorAplicacionException(
-                    "No existe la configuración de la empresa.",
-                    new IllegalStateException("La tabla config no contiene un registro."));
+            throw ErrorAplicacionException.configuracionNoEncontrada();
         }
         return configuracion;
     }
@@ -1127,9 +1117,7 @@ public class LoginDao implements AutenticacionRepositorio {
             throw new DataAccessException("No se pudo consultar la configuración.", ex);
         }
         if (configuracion == null) {
-            throw new ErrorAplicacionException(
-                    "No existe la configuración de la empresa.",
-                    new IllegalStateException("La tabla config no contiene un registro."));
+            throw ErrorAplicacionException.configuracionNoEncontrada();
         }
         return configuracion;
     }
@@ -1156,9 +1144,7 @@ public class LoginDao implements AutenticacionRepositorio {
             throw new DataAccessException("No se pudo consultar la configuración.", ex);
         }
         if (configuracion == null) {
-            throw new ErrorAplicacionException(
-                    "No existe la configuración de la empresa.",
-                    new IllegalStateException("La tabla config no contiene un registro."));
+            throw ErrorAplicacionException.configuracionNoEncontrada();
         }
         aplicarConfiguracionClaveValor(configuracion);
         return configuracion;
