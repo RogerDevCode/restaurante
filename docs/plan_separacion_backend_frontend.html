@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Plan de Arquitectura · Separación Backend / Frontend — Restaurante 2026</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #132033;
+      --muted: #526176;
+      --line: #dbe3ee;
+      --paper: #ffffff;
+      --bg: #f3f6fb;
+      --brand: #0f5f5c;
+      --brand-soft: #e6f4f3;
+      --accent: #2456a6;
+      --accent-soft: #eaf1fc;
+      --amber: #8b5500;
+      --amber-soft: #fff4dd;
+      --green: #0a7a4f;
+      --green-soft: #e7f6ef;
+      --mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 15.5px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    .layout {
+      width: min(1120px, calc(100% - 32px));
+      margin: 28px auto 56px;
+      display: grid;
+      gap: 18px;
+    }
+    .card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 24px 28px;
+      box-shadow: 0 8px 24px rgba(19, 32, 51, 0.05);
+    }
+    .eyebrow {
+      color: var(--brand);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+    }
+    h1 { margin: 6px 0 8px; font-size: clamp(1.7rem, 3.2vw, 2.35rem); line-height: 1.15; }
+    h2 { margin: 0 0 14px; font-size: 1.22rem; display: flex; align-items: center; gap: 8px; }
+    h3 { margin: 14px 0 6px; font-size: 1.02rem; }
+    p { margin: 6px 0; color: var(--ink); }
+    .muted { color: var(--muted); }
+    code {
+      font-family: var(--mono);
+      font-size: 0.88em;
+      background: #eef3f9;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 12px; border-radius: 999px;
+      font-size: 0.84rem; font-weight: 600;
+      background: var(--accent-soft); color: var(--accent);
+    }
+    .pill.brand { background: var(--brand-soft); color: var(--brand); }
+    .pill.green { background: var(--green-soft); color: var(--green); }
+    .pill.amber { background: var(--amber-soft); color: var(--amber); }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+    .box {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px;
+      background: #fbfcfe;
+    }
+    .box strong { display: block; margin-bottom: 4px; font-size: 1rem; }
+
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.93rem; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); background: #f8fafd; }
+    tr:last-child td { border-bottom: 0; }
+
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .filter-btn {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .filter-btn.active { background: var(--brand); border-color: var(--brand); color: #fff; }
+
+    .phase {
+      border: 1px solid var(--line);
+      border-left: 5px solid var(--accent);
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin-bottom: 12px;
+      background: #fff;
+    }
+    .phase.done { border-left-color: var(--green); }
+    .phase.active { border-left-color: var(--brand); background: #fbfefe; }
+    .phase-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+    .phase-title { font-weight: 700; font-size: 1.03rem; }
+    .badge {
+      padding: 3px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.04em;
+    }
+    .badge.active { background: var(--brand-soft); color: var(--brand); }
+    .badge.pending { background: #eef2f7; color: var(--muted); }
+    .badge.done { background: var(--green-soft); color: var(--green); }
+    ul { margin: 8px 0 0; padding-left: 1.25rem; }
+    li { margin: 4px 0; }
+
+    .diagram-wrap {
+      overflow-x: auto;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #f9fbfe;
+    }
+    @media (max-width: 640px) {
+      .card { padding: 18px; }
+      th, td { padding: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="layout">
+    <header class="card">
+      <div class="eyebrow">Restaurante 2026 · Rama <code>feat/backend-api</code> · Plan Maestro</div>
+      <h1>Separación Cliente-Servidor (Backend API + Swing / Futuro Web)</h1>
+      <p class="muted">Documento vivo del plan de migración incremental desde monolito Ant/Swing+JDBC hacia arquitectura multi-módulo Maven, Java 21, Javalin 7, Jackson y HikariCP aplicando DI, SOLID, DRY, patrones de diseño y TDD estricto.</p>
+      <div class="pill-row">
+        <span class="pill brand">Build: Maven 3.9.16 (mvnw)</span>
+        <span class="pill">Java 21 + Virtual Threads</span>
+        <span class="pill">Backend: Javalin 7.3 + HikariCP 7.1</span>
+        <span class="pill green">TDD: JUnit 6.1 (Jupiter + Vintage) + Mockito + AssertJ</span>
+        <span class="pill amber">Etapa 1: Swing como cliente HTTP</span>
+      </div>
+    </header>
+
+    <section class="card">
+      <h2>1. Arquitectura Objetivo y Estrategia de Impresión</h2>
+      <div class="diagram-wrap">
+        <svg viewBox="0 0 980 280" width="100%" style="max-width:960px; display:block; margin:auto;" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#2456a6"/>
+            </marker>
+            <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f5f5c"/>
+            </marker>
+          </defs>
+
+          <!-- Clientes -->
+          <rect x="20" y="20" width="240" height="70" rx="12" fill="#eaf1fc" stroke="#2456a6" stroke-width="1.5"/>
+          <text x="140" y="47" text-anchor="middle" font-weight="700" font-size="14" fill="#132033">Caja Swing #1..N</text>
+          <text x="140" y="67" text-anchor="middle" font-size="12" fill="#526176">restaurante-swing · Impresora USB/Local</text>
+
+          <rect x="20" y="105" width="240" height="65" rx="12" fill="#eaf1fc" stroke="#2456a6" stroke-width="1.5"/>
+          <text x="140" y="131" text-anchor="middle" font-weight="700" font-size="14" fill="#132033">PWA Mesoneros / KDS</text>
+          <text x="140" y="151" text-anchor="middle" font-size="12" fill="#526176">Tablets Fire HD 8 / Cocina Digital</text>
+
+          <rect x="20" y="185" width="240" height="70" rx="12" fill="#f3f6fb" stroke="#8aa1c4" stroke-dasharray="5,4" stroke-width="1.5"/>
+          <text x="140" y="213" text-anchor="middle" font-weight="700" font-size="14" fill="#526176">Etapa 2: Web / Desktop Moderno</text>
+          <text x="140" y="233" text-anchor="middle" font-size="12" fill="#526176">Misma API REST + Agente Impresión</text>
+
+          <!-- Shared -->
+          <rect x="330" y="20" width="290" height="48" rx="10" fill="#fff4dd" stroke="#d19a2a" stroke-width="1.5"/>
+          <text x="475" y="49" text-anchor="middle" font-weight="700" font-size="13" fill="#8b5500">restaurante-shared (DTOs, Contratos, Errores)</text>
+
+          <!-- Backend -->
+          <rect x="330" y="88" width="290" height="167" rx="14" fill="#e6f4f3" stroke="#0f5f5c" stroke-width="2"/>
+          <text x="475" y="116" text-anchor="middle" font-weight="800" font-size="15" fill="#0f5f5c">restaurante-backend (Javalin 7.3)</text>
+          <text x="475" y="138" text-anchor="middle" font-size="12" fill="#132033">Virtual Threads · Auth Bearer · Jackson</text>
+          <text x="475" y="160" text-anchor="middle" font-size="12" fill="#132033">Servicios de Dominio (DI + SOLID)</text>
+          <text x="475" y="182" text-anchor="middle" font-size="12" fill="#132033">Repositorios JDBC + Transacciones</text>
+          <text x="475" y="204" text-anchor="middle" font-size="12" fill="#132033">HikariCP 7.1 + CircuitBreaker Cocina</text>
+          <text x="475" y="232" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0f5f5c">Un único punto de verdad contable/fiscal</text>
+
+          <!-- MySQL & Cocina -->
+          <rect x="700" y="45" width="250" height="85" rx="12" fill="#ffffff" stroke="#0f5f5c" stroke-width="1.5"/>
+          <text x="825" y="79" text-anchor="middle" font-weight="700" font-size="14" fill="#132033">MySQL 8.4</text>
+          <text x="825" y="100" text-anchor="middle" font-size="12" fill="#526176">BD Centralizada (solo accede Backend)</text>
+
+          <rect x="700" y="155" width="250" height="90" rx="12" fill="#ffffff" stroke="#0f5f5c" stroke-width="1.5"/>
+          <text x="825" y="185" text-anchor="middle" font-weight="700" font-size="14" fill="#132033">Impresión Versátil (Strategy)</text>
+          <text x="825" y="206" text-anchor="middle" font-size="12" fill="#526176">Cocina/Barra: Red TCP desde Backend</text>
+          <text x="825" y="224" text-anchor="middle" font-size="12" fill="#526176">Facturas/Cierre: PC Caja Local desde DTO</text>
+
+          <!-- Flechas -->
+          <line x1="260" y1="55" x2="328" y2="125" stroke="#2456a6" stroke-width="2" marker-end="url(#arrow)"/>
+          <line x1="260" y1="138" x2="328" y2="155" stroke="#2456a6" stroke-width="2" marker-end="url(#arrow)"/>
+          <line x1="260" y1="220" x2="328" y2="190" stroke="#8aa1c4" stroke-dasharray="4,4" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <line x1="620" y1="140" x2="698" y2="95" stroke="#0f5f5c" stroke-width="2" marker-end="url(#arrow-green)"/>
+          <line x1="620" y1="190" x2="698" y2="195" stroke="#0f5f5c" stroke-width="2" marker-end="url(#arrow-green)"/>
+        </svg>
+      </div>
+      <div class="grid-3" style="margin-top:14px;">
+        <div class="box">
+          <strong><code>restaurante-shared</code></strong>
+          <p class="muted">Contratos HTTP (DTOs, enums, errores, excepciones de negocio y validaciones puras). Cero dependencias de Swing o JDBC.</p>
+        </div>
+        <div class="box">
+          <strong><code>restaurante-backend</code></strong>
+          <p class="muted">Servidor REST independiente en Javalin 7.3 + HikariCP 7.1. Única capa con credenciales MySQL y lógica fiscal/contable autoritativa.</p>
+        </div>
+        <div class="box">
+          <strong><code>restaurante-swing</code></strong>
+          <p class="muted">Cliente escritorio actual. Migra pantalla por pantalla hacia <code>ApiClient</code> (<code>HttpClient</code> Java 21 fuera del EDT) hasta quedar 100% libre de MySQL.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>2. Actualización de Stack y Librerías</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Área</th>
+            <th>Antes (Ant Legacy)</th>
+            <th>Nuevo (Maven Multi-Módulo)</th>
+            <th>Beneficio / Compatibilidad</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Build & Dependencias</td>
+            <td>Apache Ant + JARs sueltos en <code>librerias/</code></td>
+            <td>Maven 3.9.16 vía <code>./mvnw</code> (BOMs centralizados)</td>
+            <td>Builds reproducibles multi-módulo, sin JARs manuales</td>
+          </tr>
+          <tr>
+            <td>Servidor HTTP / API</td>
+            <td><code>com.sun.net.httpserver.HttpServer</code> manual</td>
+            <td><code>io.javalin:javalin</code> <strong>7.3.0</strong> (Jetty 12 + Virtual Threads)</td>
+            <td>Routing declarativo, middlewares auth/roles, <code>JavalinTest</code></td>
+          </tr>
+          <tr>
+            <td>JSON & Fechas</td>
+            <td>Construcción/parseo manual de strings</td>
+            <td>Jackson <strong>2.23.0</strong> (<code>databind</code> + <code>jsr310</code>)</td>
+            <td>Serialización segura de <code>BigDecimal</code> (2 dec.) e ISO-8601</td>
+          </tr>
+          <tr>
+            <td>Pool JDBC & Driver</td>
+            <td>Pool propio + MySQL Connector/J 8.0.31</td>
+            <td>HikariCP <strong>7.1.0</strong> + MySQL Connector/J <strong>9.7.0</strong></td>
+            <td>Gestión profesional de conexiones para múltiples cajas concurrentes</td>
+          </tr>
+          <tr>
+            <td>Logging</td>
+            <td><code>java.util.logging</code> básico</td>
+            <td>SLF4J 2.0 + Logback Classic <strong>1.5.38</strong></td>
+            <td>Integración nativa con Javalin/HikariCP y trazabilidad por request</td>
+          </tr>
+          <tr>
+            <td>Testing & TDD</td>
+            <td>JUnit 4.13.2</td>
+            <td>JUnit <strong>6.1.3</strong> (Jupiter + Vintage) + Mockito <strong>5.25.0</strong> + AssertJ <strong>3.27.7</strong></td>
+            <td>Tests modernos + ejecución de los 679+ tests legacy sin romper nada</td>
+          </tr>
+          <tr>
+            <td>PDF / Swing Legacy</td>
+            <td>PDFBox 2.0.31, iTextPDF 5.5.13.4, AbsoluteLayout</td>
+            <td>PDFBox <strong>2.0.37</strong>, iTextPDF 5.5.13.4, AbsoluteLayout <code>RELEASE300</code></td>
+            <td>100% compatible con formularios e informes existentes durante Etapa 1</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>3. Principios y Estándares de Refactorización</h2>
+      <div class="grid-2">
+        <div class="box">
+          <strong>DI, SOLID y DRY en cada archivo migrado</strong>
+          <ul>
+            <li>Inyección por constructor sin instanciación estática oculta ni DAOs en vistas.</li>
+            <li>Interfaces de puerto para repositorios, impresoras y reloj/autenticación.</li>
+            <li>Manejo centralizado de excepciones HTTP (<code>ApiException</code> → <code>ErrorApiDto</code>).</li>
+            <li>Aritmética monetaria estricta a 2 decimales (<code>CalculoMonetarioPedido</code> compartido).</li>
+          </ul>
+        </div>
+        <div class="box">
+          <strong>Ciclo TDD + Migración Segura ("Strangler Fig")</strong>
+          <ul>
+            <li><strong>Rojo:</strong> escribir test unitario de servicio + test HTTP (<code>JavalinTest</code>) o cliente Swing mockeado.</li>
+            <li><strong>Verde:</strong> implementar DTO + backend + adaptador cliente mínimo que cumpla contrato.</li>
+            <li><strong>Refactor:</strong> eliminar duplicación, validar concurrencia EDT en Swing y correr suite completa.</li>
+            <li><strong>Guardia BD:</strong> los tests unitarios jamás apuntan al <code>.env</code> operativo.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>4. Hoja de Ruta Incremental (8 Fases)</h2>
+      <div class="toolbar">
+        <button class="filter-btn active" onclick="filtrar('all', this)">Todas (8)</button>
+        <button class="filter-btn" onclick="filtrar('done', this)">Completadas</button>
+        <button class="filter-btn" onclick="filtrar('active', this)">En curso</button>
+        <button class="filter-btn" onclick="filtrar('pending', this)">Pendientes</button>
+      </div>
+
+      <div class="phase done" data-state="done">
+        <div class="phase-head">
+          <span class="phase-title">Fase 1 · Cimiento Maven Multi-Módulo, Shared y Skeleton Backend</span>
+          <span class="badge done">Completada</span>
+        </div>
+        <ul>
+          <li>Instalar Maven Wrapper (<code>mvnw</code>) y <code>pom.xml</code> padre con BOMs (Javalin 7.3, Jackson 2.23, JUnit 6.1, Mockito 5.25).</li>
+          <li>Crear <code>restaurante-shared</code> con <code>RespuestaSaludDto</code>, <code>ErrorApiDto</code> y <code>ExcepcionNegocio</code> (TDD).</li>
+          <li>Crear <code>restaurante-backend</code> con <code>ConfiguracionBackend</code>, <code>ProveedorDataSourceHikari</code>, <code>VerificadorSaludServicio</code> y <code>AplicacionBackend</code> (<code>GET /api/v1/health</code>) + tests <code>JavalinTest</code>.</li>
+          <li>Integrar <code>restaurante-swing</code> bajo Maven compilando el código y tests legacy sin romper el flujo Ant actual.</li>
+        </ul>
+      </div>
+
+      <div class="phase active" data-state="active">
+        <div class="phase-head">
+          <span class="phase-title">Fase 2 · Autenticación, Sesiones Multi-Caja y Autorización</span>
+          <span class="badge active">Siguiente</span>
+        </div>
+        <ul>
+          <li>Contratos <code>LoginRequest</code>, <code>SesionUsuarioDto</code>, <code>PoliticaRol</code> en <code>shared</code>.</li>
+          <li>Endpoints <code>/api/v1/auth/login</code>, <code>/logout</code>, <code>/me</code> + middleware <code>beforeMatched</code> de roles y tokens (unificando PWA y Swing).</li>
+          <li><code>ApiClient</code> base en <code>restaurante-swing</code> + migración de <code>FrmLogin</code> y <code>LoginControlador</code>.</li>
+        </ul>
+      </div>
+
+      <div class="phase" data-state="pending">
+        <div class="phase-head">
+          <span class="phase-title">Fase 3 · Configuración del Sistema, Empresa y Tasa de Cambio</span>
+          <span class="badge pending">Pendiente</span>
+        </div>
+        <ul>
+          <li>Endpoints <code>/api/v1/configuracion</code>, <code>/api/v1/empresa</code>, <code>/api/v1/tasa-cambio</code>.</li>
+          <li>Validación estricta de decimales y propagación de tasa a pedidos pendientes.</li>
+          <li>Migración de paneles de configuración y tasa en <code>Sistema</code> hacia HTTP.</li>
+        </ul>
+      </div>
+
+      <div class="phase" data-state="pending">
+        <div class="phase-head">
+          <span class="phase-title">Fase 4 · Salas, Mesas, Categorías, Platos y Favoritos</span>
+          <span class="badge pending">Pendiente</span>
+        </div>
+        <ul>
+          <li>CRUD REST completo (<code>/api/v1/salas</code>, <code>/mesas</code>, <code>/categorias</code>, <code>/platos</code>, <code>/favoritos</code>) con soft-delete e IVA por plato.</li>
+          <li>Migración de <code>SalasControlador</code>, <code>PlatosControlador</code>, <code>CategoriaControlador</code>, <code>FavoritoControlador</code> a cliente API.</li>
+        </ul>
+      </div>
+
+      <div class="phase" data-state="pending">
+        <div class="phase-head">
+          <span class="phase-title">Fase 5 · Pedidos, Comandas Incrementales e Impresión Dual</span>
+          <span class="badge pending">Pendiente</span>
+        </div>
+        <ul>
+          <li>Unificar comandas PWA + Swing en <code>/api/v1/pedidos</code> y <code>/api/v1/comandas</code> con idempotencia y control de concurrencia optimista por mesa.</li>
+          <li>Patrón <code>Strategy</code> de impresión: backend despacha cocina TCP (<code>SpoolerCocinaTcp</code> + <code>CircuitBreaker</code>) o local configurable; Swing imprime pre-cuentas localmente desde DTO.</li>
+          <li>Migración de anulación de ítem/comanda y fuga de mesa.</li>
+        </ul>
+      </div>
+
+      <div class="phase" data-state="pending">
+        <div class="phase-head">
+          <span class="phase-title">Fase 6 · Cobro Multimoneda, Facturación, Anulación Fiscal y Cierre Z</span>
+          <span class="badge pending">Pendiente</span>
+        </div>
+        <ul>
+          <li>Transacciones ACID en backend para pagos mixtos (USD/VES, IGTF, Cashea), emisión de factura y contra-asientos formales.</li>
+          <li>Devolución de payload fiscal/ticket para que cada PC caja imprima su factura localmente (USB/sistema).</li>
+          <li>Endpoints de arqueo y Cierre Z inmutable (<code>/api/v1/caja/cierre-z</code>) + migración de <code>DialogoCobroPedido</code> y <code>DialogoAnulacionAsistida</code>.</li>
+        </ul>
+      </div>
+
+      <div class="phase" data-state="pending">
+        <div class="phase-head">
+          <span class="phase-title">Fase 7 · Clientes, Usuarios, Dashboard, Libro de Ventas y Auditoría</span>
+          <span class="badge pending">Pendiente</span>
+        </div>
+        <ul>
+          <li>Migración de gestión de usuarios/roles, clientes, dashboard gerencial y Libro de Ventas SENIAT.</li>
+          <li>Reemplazo definitivo de <code>ServidorRestTablets</code> legado por el servidor unificado en <code>restaurante-backend</code>.</li>
+        </ul>
+      </div>
+
+      <div class="phase" data-state="pending">
+        <div class="phase-head">
+          <span class="phase-title">Fase 8 · Desconexión Total de MySQL en Swing y Empaquetado Dual</span>
+          <span class="badge pending">Pendiente</span>
+        </div>
+        <ul>
+          <li>Eliminar dependencia de <code>mysql-connector-j</code>, DAOs y credenciales BD del módulo <code>restaurante-swing</code>.</li>
+          <li>Mover fuentes Swing a <code>restaurante-swing/src/main/java</code> y actualizar scripts de arranque/instalación (<code>RestauranteBackend.jar</code> + <code>RestauranteCliente.jar</code>).</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    function filtrar(estado, btn) {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('.phase').forEach(p => {
+        p.style.display = (estado === 'all' || p.dataset.state === estado) ? 'block' : 'none';
+      });
+    }
+  </script>
+</body>
+</html>

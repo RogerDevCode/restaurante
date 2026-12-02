@@ -1,0 +1,86 @@
+package com.restaurante.backend.http;
+
+import com.restaurante.shared.dto.ErrorApiDto;
+import com.restaurante.shared.error.CodigoErrorApi;
+import com.restaurante.shared.error.ExcepcionApi;
+import io.javalin.http.Context;
+import io.javalin.http.HttpResponseException;
+import io.javalin.router.JavalinDefaultRoutingApi;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.time.Clock;
+import java.util.Map;
+import java.util.Objects;
+
+/** Traduce excepciones y errores HTTP a {@link ErrorApiDto} de forma uniforme y sin filtrar detalles internos. */
+public final class ManejadorErroresHttp {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(ManejadorErroresHttp.class);
+
+    private final Clock clock;
+
+    public ManejadorErroresHttp(Clock clock) {
+        this.clock = Objects.requireNonNull(clock, "clock es obligatorio");
+    }
+
+    public void registrar(JavalinDefaultRoutingApi routes) {
+        routes.exception(ExcepcionApi.class, (ex, ctx) -> responder(
+                ctx,
+                ex.getStatusHttp(),
+                ErrorApiDto.of(ex.getCodigo(), ex.getMessage(), ctx.path(), clock.instant(), ex.getDetalles())
+        ));
+
+        routes.exception(IllegalArgumentException.class, (ex, ctx) -> responder(
+                ctx,
+                CodigoErrorApi.VALIDACION.statusHttp(),
+                ErrorApiDto.of(
+                        CodigoErrorApi.VALIDACION,
+                        ex.getMessage() != null && !ex.getMessage().isBlank() ? ex.getMessage() : "Solicitud inválida",
+                        ctx.path(),
+                        clock.instant(),
+                        Map.of()
+                )
+        ));
+
+        routes.exception(HttpResponseException.class, (ex, ctx) -> {
+            CodigoErrorApi codigo = CodigoErrorApi.desdeStatusHttp(ex.getStatus());
+            responder(
+                    ctx,
+                    ex.getStatus(),
+                    ErrorApiDto.of(codigo, ex.getMessage(), ctx.path(), clock.instant(), ex.getDetails())
+            );
+        });
+
+        routes.exception(Exception.class, (ex, ctx) -> {
+            LOGGER.error("Error no controlado atendiendo {} {}", ctx.method(), ctx.path(), ex);
+            responder(
+                    ctx,
+                    CodigoErrorApi.ERROR_INTERNO.statusHttp(),
+                    ErrorApiDto.of(
+                            CodigoErrorApi.ERROR_INTERNO,
+                            "Error interno del servidor",
+                            ctx.path(),
+                            clock.instant(),
+                            Map.of()
+                    )
+            );
+        });
+
+        routes.error(404, ctx -> responder(
+                ctx,
+                404,
+                ErrorApiDto.of(
+                        CodigoErrorApi.NO_ENCONTRADO,
+                        "Recurso no encontrado",
+                        ctx.path(),
+                        clock.instant(),
+                        Map.of()
+                )
+        ));
+    }
+
+    private static void responder(Context ctx, int status, ErrorApiDto dto) {
+        ctx.status(status).json(dto);
+    }
+}

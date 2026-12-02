@@ -6,6 +6,8 @@ logs/
 # NetBeans & Java Build Outputs
 build/
 dist/
+target/
+**/target/
 Restaurante_Ejecutable/
 Restaurante_Ejecutable.zip
 respaldos/
