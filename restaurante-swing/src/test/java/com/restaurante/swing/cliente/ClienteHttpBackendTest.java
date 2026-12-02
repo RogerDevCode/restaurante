@@ -3,7 +3,11 @@ package com.restaurante.swing.cliente;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.restaurante.shared.dto.ErrorApiDto;
+import com.restaurante.shared.dto.RespuestaLoginDto;
 import com.restaurante.shared.dto.RespuestaSaludDto;
+import com.restaurante.shared.dto.SolicitudLoginDto;
+import com.restaurante.shared.dto.UsuarioSesionDto;
 import com.restaurante.shared.error.CodigoErrorApi;
 import com.restaurante.shared.error.ExcepcionApi;
 import com.sun.net.httpserver.HttpServer;
@@ -18,7 +22,11 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -104,6 +112,98 @@ class ClienteHttpBackendTest {
     }
 
     @Test
+    void loginMeYLogoutEnvianTokenBearerYRechazanBearerVacioSinRed() {
+        Instant expira = Instant.parse("2026-12-03T04:00:00Z");
+        UsuarioSesionDto usuario = new UsuarioSesionDto(5, "Cajero1", "c@r.com", "Cajero", "CAJA-1", Set.of("COBRAR_PEDIDOS"));
+        AtomicReference<String> authRecibidoMe = new AtomicReference<>();
+        AtomicReference<String> authRecibidoLogout = new AtomicReference<>();
+        AtomicInteger llamadasRed = new AtomicInteger();
+
+        servidor.createContext("/api/v1/auth/login", exchange -> {
+            byte[] cuerpo = mapper.writeValueAsBytes(new RespuestaLoginDto("tok.hmac", expira, usuario));
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, cuerpo.length);
+            try (OutputStream os = exchange.getResponseBody()) {
+                os.write(cuerpo);
+            }
+        });
+        servidor.createContext("/api/v1/auth/me", exchange -> {
+            llamadasRed.incrementAndGet();
+            authRecibidoMe.set(exchange.getRequestHeaders().getFirst("Authorization"));
+            byte[] cuerpo = mapper.writeValueAsBytes(usuario);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, cuerpo.length);
+            try (OutputStream os = exchange.getResponseBody()) {
+                os.write(cuerpo);
+            }
+        });
+        servidor.createContext("/api/v1/auth/logout", exchange -> {
+            llamadasRed.incrementAndGet();
+            authRecibidoLogout.set(exchange.getRequestHeaders().getFirst("Authorization"));
+            exchange.sendResponseHeaders(204, -1);
+            exchange.close();
+        });
+
+        try (ClienteHttpBackend cliente = new ClienteHttpBackend(baseUri, Duration.ofSeconds(2))) {
+            assertThatThrownBy(() -> cliente.consultarSesionActual(null))
+                    .isInstanceOf(ExcepcionApi.class)
+                    .satisfies(ex -> assertThat(((ExcepcionApi) ex).getCodigo()).isEqualTo(CodigoErrorApi.NO_AUTORIZADO));
+            assertThatThrownBy(() -> cliente.consultarSesionActual("   "))
+                    .isInstanceOf(ExcepcionApi.class)
+                    .satisfies(ex -> assertThat(((ExcepcionApi) ex).getCodigo()).isEqualTo(CodigoErrorApi.NO_AUTORIZADO));
+            assertThatThrownBy(() -> cliente.cerrarSesion(""))
+                    .isInstanceOf(ExcepcionApi.class)
+                    .satisfies(ex -> assertThat(((ExcepcionApi) ex).getCodigo()).isEqualTo(CodigoErrorApi.NO_AUTORIZADO));
+            assertThat(llamadasRed.get()).isZero();
+
+            RespuestaLoginDto login = cliente.iniciarSesion(new SolicitudLoginDto("c@r.com", "1234", "CAJA-1"));
+            assertThat(login.token()).isEqualTo("tok.hmac");
+
+            UsuarioSesionDto me = cliente.consultarSesionActual(" " + login.token() + " ");
+            assertThat(me.id()).isEqualTo(5);
+            assertThat(me.caja()).isEqualTo("CAJA-1");
+            assertThat(authRecibidoMe.get()).isEqualTo("Bearer tok.hmac");
+
+            cliente.cerrarSesion(login.token());
+            assertThat(authRecibidoLogout.get()).isEqualTo("Bearer tok.hmac");
+        }
+    }
+
+    @Test
+    void propagaErroresHttpDeMeYLogoutYSoportaTokensIndependientesSinEstado() {
+        Instant expira = Instant.parse("2026-12-03T04:00:00Z");
+        UsuarioSesionDto usuarioA = new UsuarioSesionDto(5, "CajeroA", "a@r.com", "Cajero", "CAJA-1", Set.of());
+        UsuarioSesionDto usuarioB = new UsuarioSesionDto(6, "CajeroB", "b@r.com", "Cajero", "CAJA-2", Set.of());
+        registrarJson("/api/v1/auth/me", 401,
+                ErrorApiDto.of(CodigoErrorApi.NO_AUTORIZADO, "Expirado", "/api/v1/auth/me", expira, Map.of()));
+        registrarTexto("/api/v1/auth/logout", 500, "text/plain", "error");
+
+        try (ClienteHttpBackend cliente = new ClienteHttpBackend(baseUri, Duration.ofSeconds(2))) {
+            assertThatThrownBy(() -> cliente.consultarSesionActual("tok.exp"))
+                    .isInstanceOf(ExcepcionApi.class)
+                    .satisfies(ex -> assertThat(((ExcepcionApi) ex).getCodigo()).isEqualTo(CodigoErrorApi.NO_AUTORIZADO));
+            assertThatThrownBy(() -> cliente.cerrarSesion("tok.exp"))
+                    .isInstanceOf(ExcepcionApi.class)
+                    .satisfies(ex -> assertThat(((ExcepcionApi) ex).getCodigo()).isEqualTo(CodigoErrorApi.ERROR_INTERNO));
+
+            servidor.removeContext("/api/v1/auth/me");
+            servidor.createContext("/api/v1/auth/me", exchange -> {
+                String auth = exchange.getRequestHeaders().getFirst("Authorization");
+                UsuarioSesionDto elegido = "Bearer tok.B".equals(auth) ? usuarioB : usuarioA;
+                byte[] cuerpo = mapper.writeValueAsBytes(elegido);
+                exchange.getResponseHeaders().add("Content-Type", "application/json");
+                exchange.sendResponseHeaders(200, cuerpo.length);
+                try (OutputStream os = exchange.getResponseBody()) {
+                    os.write(cuerpo);
+                }
+            });
+
+            assertThat(cliente.consultarSesionActual("tok.A").id()).isEqualTo(5);
+            assertThat(cliente.consultarSesionActual("tok.B").id()).isEqualTo(6);
+        }
+    }
+
+    @Test
     void traduceErroresHttpDeProxyJsonDesconocidoYErrorApiDto() {
         registrarTexto("/api/v1/health", 400, "application/json", """
                 {"codigo":"CODIGO_FUTURO","mensaje":"Error validacion","ruta":"/api/v1/health","timestamp":"2026-12-02T16:00:00Z","detalles":{"k":null,"campo":"x"}}
@@ -128,6 +228,22 @@ class ClienteHttpBackendTest {
 
         servidor.removeContext("/api/v1/health");
         registrarTexto("/api/v1/health", 405, "text/plain", "Method Not Allowed");
+        try (ClienteHttpBackend cliente = new ClienteHttpBackend(baseUri, Duration.ofSeconds(2))) {
+            assertThatThrownBy(cliente::consultarSalud)
+                    .isInstanceOf(ExcepcionApi.class)
+                    .satisfies(ex -> assertThat(((ExcepcionApi) ex).getCodigo()).isEqualTo(CodigoErrorApi.VALIDACION));
+        }
+
+        servidor.removeContext("/api/v1/health");
+        registrarTexto("/api/v1/health", 429, "text/plain", "Too Many Requests");
+        try (ClienteHttpBackend cliente = new ClienteHttpBackend(baseUri, Duration.ofSeconds(2))) {
+            assertThatThrownBy(cliente::consultarSalud)
+                    .isInstanceOf(ExcepcionApi.class)
+                    .satisfies(ex -> assertThat(((ExcepcionApi) ex).getCodigo()).isEqualTo(CodigoErrorApi.LIMITE_EXCEDIDO));
+        }
+
+        servidor.removeContext("/api/v1/health");
+        registrarTexto("/api/v1/health", 400, "application/json", "{malformado");
         try (ClienteHttpBackend cliente = new ClienteHttpBackend(baseUri, Duration.ofSeconds(2))) {
             assertThatThrownBy(cliente::consultarSalud)
                     .isInstanceOf(ExcepcionApi.class)
@@ -194,17 +310,26 @@ class ClienteHttpBackendTest {
     }
 
     @Test
-    void rechazaUriYTimeoutInvalidosEnConstructor() {
+    void rechazaUriTimeoutOSolicitudLoginInvalidos() {
         assertThatThrownBy(() -> new ClienteHttpBackend(null, Duration.ofSeconds(1)))
                 .isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> new ClienteHttpBackend(URI.create("ftp://localhost:8080"), Duration.ofSeconds(1)))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new ClienteHttpBackend(URI.create("/relativa"), Duration.ofSeconds(1)))
                 .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new ClienteHttpBackend(URI.create("http://u:p@localhost:8080"), Duration.ofSeconds(1)))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new ClienteHttpBackend(URI.create("http://localhost:8080?x=1"), Duration.ofSeconds(1)))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new ClienteHttpBackend(URI.create("http://localhost:8080#frag"), Duration.ofSeconds(1)))
+                .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new ClienteHttpBackend(baseUri, Duration.ZERO))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new ClienteHttpBackend(baseUri, Duration.ofMillis(-5)))
                 .isInstanceOf(IllegalArgumentException.class);
+        try (ClienteHttpBackend cliente = new ClienteHttpBackend(baseUri, Duration.ofSeconds(1))) {
+            assertThatThrownBy(() -> cliente.iniciarSesion(null)).isInstanceOf(NullPointerException.class);
+        }
     }
 
     private void registrarJson(String ruta, int status, Object payload) {

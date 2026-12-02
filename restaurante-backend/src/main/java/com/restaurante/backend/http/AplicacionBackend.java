@@ -5,61 +5,53 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.restaurante.backend.auth.ServicioAutenticacion;
 import com.restaurante.backend.salud.ServicioSaludBackend;
 import com.restaurante.shared.dto.RespuestaSaludDto;
 import io.javalin.Javalin;
 import io.javalin.json.JavalinJackson;
-import io.javalin.router.JavalinDefaultRoutingApi;
 
 import java.time.Clock;
-import java.util.List;
 import java.util.Objects;
-import java.util.function.Consumer;
 
-/** Ensamblador HTTP del servidor Javalin 7 con virtual threads, Jackson y CORS opcional. */
+/** Ensamblador HTTP del servidor Javalin 7 con virtual threads, Jackson y rutas de dominio. */
 public final class AplicacionBackend {
 
     private final ServicioSaludBackend servicioSalud;
+    private final ServicioAutenticacion servicioAutenticacion;
     private final Clock clock;
-    private final List<String> origenesCors;
-    private final Consumer<JavalinDefaultRoutingApi> rutasAdicionales;
+    private final int maxIntentosLoginPorMinuto;
 
     public AplicacionBackend(
             ServicioSaludBackend servicioSalud,
-            Clock clock,
-            List<String> origenesCors
+            ServicioAutenticacion servicioAutenticacion,
+            Clock clock
     ) {
-        this(servicioSalud, clock, origenesCors, null);
+        this(servicioSalud, servicioAutenticacion, clock, ControladorAuthHttp.MAX_INTENTOS_POR_MINUTO_DEFAULT);
     }
 
     AplicacionBackend(
             ServicioSaludBackend servicioSalud,
+            ServicioAutenticacion servicioAutenticacion,
             Clock clock,
-            List<String> origenesCors,
-            Consumer<JavalinDefaultRoutingApi> rutasAdicionales
+            int maxIntentosLoginPorMinuto
     ) {
         this.servicioSalud = Objects.requireNonNull(servicioSalud, "servicioSalud es obligatorio");
+        this.servicioAutenticacion = servicioAutenticacion;
         this.clock = Objects.requireNonNull(clock, "clock es obligatorio");
-        this.origenesCors = origenesCors == null ? List.of() : List.copyOf(origenesCors);
-        this.rutasAdicionales = rutasAdicionales;
+        if (maxIntentosLoginPorMinuto <= 0) {
+            throw new IllegalArgumentException("maxIntentosLoginPorMinuto debe ser positivo");
+        }
+        this.maxIntentosLoginPorMinuto = maxIntentosLoginPorMinuto;
     }
 
     public Javalin crearApp() {
         boolean usarVirtualThreads = true;
         ManejadorErroresHttp manejadorErrores = new ManejadorErroresHttp(clock);
+        ControladorAuthHttp controladorAuth = new ControladorAuthHttp(servicioAutenticacion, maxIntentosLoginPorMinuto, clock);
         return Javalin.create(config -> {
             config.concurrency.useVirtualThreads = usarVirtualThreads;
             config.jsonMapper(new JavalinJackson(crearObjectMapper(), usarVirtualThreads));
-
-            if (!origenesCors.isEmpty()) {
-                if (origenesCors.contains("*")) {
-                    config.bundledPlugins.enableCors(cors -> cors.addRule(rule -> rule.anyHost()));
-                } else {
-                    String primero = origenesCors.getFirst();
-                    String[] restantes = origenesCors.subList(1, origenesCors.size()).toArray(String[]::new);
-                    config.bundledPlugins.enableCors(cors -> cors.addRule(rule -> rule.allowHost(primero, restantes)));
-                }
-            }
 
             manejadorErrores.registrar(config.routes);
 
@@ -68,9 +60,7 @@ public final class AplicacionBackend {
                 ctx.status(salud.baseDatosDisponible() ? 200 : 503).json(salud);
             });
 
-            if (rutasAdicionales != null) {
-                rutasAdicionales.accept(config.routes);
-            }
+            controladorAuth.registrar(config.routes);
         });
     }
 

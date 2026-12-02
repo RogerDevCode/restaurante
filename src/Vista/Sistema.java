@@ -171,8 +171,13 @@ public final class Sistema extends javax.swing.JFrame {
     private int cantMesasActual;
     private javax.swing.Timer temporizadorRefrescoModos;
     private javax.swing.Timer temporizadorVigenciaSesion;
+    private javax.swing.Timer timerReloj;
     private boolean revocacionEnCurso;
+    private boolean verificacionVigenciaEnProgreso;
     private long ultimaVerificacionVigenciaMs;
+    private final java.util.function.BooleanSupplier verificadorVigenciaRemota;
+    private final Runnable alCerrarSesion;
+    private java.util.Set<PoliticaAcceso.Accion> ultimosPermisosAplicados = java.util.Set.of();
     private javax.swing.JLabel lblLogoPreview;
     private javax.swing.JTextField txtRutaLogo;
     private javax.swing.JButton btnCambiarLogo;
@@ -339,9 +344,20 @@ public final class Sistema extends javax.swing.JFrame {
     public Sistema(Usuario priv, SalasControlador salasControlador, PlatosControlador platosControlador,
             PedidosControlador pedidosControlador, Controlador.CategoriaControlador categoriaControlador,
             Controlador.FavoritoControlador favoritoControlador, LoginDao loginDao) {
+        this(priv, salasControlador, platosControlador, pedidosControlador,
+                categoriaControlador, favoritoControlador, loginDao, null, null);
+    }
+
+    public Sistema(Usuario priv, SalasControlador salasControlador, PlatosControlador platosControlador,
+            PedidosControlador pedidosControlador, Controlador.CategoriaControlador categoriaControlador,
+            Controlador.FavoritoControlador favoritoControlador, LoginDao loginDao,
+            java.util.function.BooleanSupplier verificadorVigenciaRemota,
+            Runnable alCerrarSesion) {
         if (salasControlador == null || platosControlador == null || pedidosControlador == null) {
             throw ErrorAplicacionException.validacion("Los controladores de salas, platos y pedidos son obligatorios.");
         }
+        this.verificadorVigenciaRemota = verificadorVigenciaRemota;
+        this.alCerrarSesion = alCerrarSesion;
         this.salasControlador = salasControlador;
         this.platosControlador = platosControlador;
         this.pedidosControlador = pedidosControlador;
@@ -366,6 +382,9 @@ public final class Sistema extends javax.swing.JFrame {
         tblTemPlatos.setRowHeight(30);
         tblTemPlatos.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         politicaAcceso = pedidosControlador.getPoliticaAcceso();
+        this.ultimosPermisosAplicados = politicaAcceso != null
+                ? java.util.Set.copyOf(politicaAcceso.permisos())
+                : java.util.Set.of();
         this.categoriaControlador = categoriaControlador;
         this.favoritoControlador = favoritoControlador;
         this.cierreCajaServicio = (pedidosControlador != null && pedidosControlador.getCierreServicio() != null)
@@ -2326,10 +2345,10 @@ public final class Sistema extends javax.swing.JFrame {
         lblEstadoReloj.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 11));
         lblEstadoReloj.setForeground(new java.awt.Color(71, 85, 105));
 
-        javax.swing.Timer timerReloj = new javax.swing.Timer(1000, e -> {
+        this.timerReloj = new javax.swing.Timer(1000, e -> {
             lblEstadoReloj.setText("🕒 " + java.time.LocalTime.now().format(dtf));
         });
-        timerReloj.start();
+        this.timerReloj.start();
 
         btnCheatSheetAtajos = new javax.swing.JButton("❓ Atajos [F11]");
         btnCheatSheetAtajos.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 11));
@@ -2525,7 +2544,8 @@ public final class Sistema extends javax.swing.JFrame {
     }
 
     private void verificarVigenciaSesion() {
-        if (revocacionEnCurso || usuarioActual == null || usuarioActual.getId() <= 0) {
+        if (revocacionEnCurso || verificacionVigenciaEnProgreso
+                || usuarioActual == null || usuarioActual.getId() <= 0) {
             return;
         }
         long ahora = System.currentTimeMillis();
@@ -2533,23 +2553,76 @@ public final class Sistema extends javax.swing.JFrame {
             return;
         }
         ultimaVerificacionVigenciaMs = ahora;
-        boolean activo;
-        try {
-            activo = lgDao.esUsuarioActivoConRol(usuarioActual.getId(), usuarioActual.getRol());
-        } catch (Exception ex) {
-            java.util.logging.Logger.getLogger(Sistema.class.getName())
-                    .log(java.util.logging.Level.FINE,
-                            "No se pudo verificar la vigencia de la sesión; se reintentará: " + ex.getMessage());
-            return;
-        }
-        if (activo) {
-            return;
-        }
-        revocacionEnCurso = true;
+        verificacionVigenciaEnProgreso = true;
+        final int usuarioId = usuarioActual.getId();
+        final String rolEsperado = usuarioActual.getRol();
+        final java.util.function.BooleanSupplier remoto = verificadorVigenciaRemota;
+        new javax.swing.SwingWorker<Boolean, Void>() {
+            @Override
+            protected Boolean doInBackground() {
+                if (remoto != null) {
+                    return remoto.getAsBoolean();
+                }
+                return lgDao.esUsuarioActivoConRol(usuarioId, rolEsperado);
+            }
+
+            @Override
+            protected void done() {
+                verificacionVigenciaEnProgreso = false;
+                if (revocacionEnCurso) {
+                    return;
+                }
+                boolean activo;
+                try {
+                    activo = get();
+                } catch (Exception ex) {
+                    notificarEstadoBd(false);
+                    Throwable causa = ex.getCause() != null ? ex.getCause() : ex;
+                    java.util.logging.Logger.getLogger(Sistema.class.getName())
+                            .log(java.util.logging.Level.FINE,
+                                    "No se pudo verificar la vigencia de la sesión; se reintentará: " + causa.getMessage());
+                    return;
+                }
+                if (!activo) {
+                    cerrarPorRevocacion();
+                    return;
+                }
+                notificarEstadoBd(true);
+                if (remoto != null && politicaAcceso != null) {
+                    java.util.Set<PoliticaAcceso.Accion> vigentes = java.util.Set.copyOf(politicaAcceso.permisos());
+                    if (!vigentes.equals(ultimosPermisosAplicados)) {
+                        ultimosPermisosAplicados = vigentes;
+                        aplicarAccesosInterfaz();
+                    }
+                }
+            }
+        }.execute();
+    }
+
+    private void detenerTemporizadores() {
         if (temporizadorVigenciaSesion != null) {
             temporizadorVigenciaSesion.stop();
         }
-        usuarioActual.setActivo(false);
+        if (temporizadorRefrescoModos != null) {
+            temporizadorRefrescoModos.stop();
+        }
+        if (timerReloj != null) {
+            timerReloj.stop();
+        }
+    }
+
+    private void cerrarPorRevocacion() {
+        if (revocacionEnCurso) {
+            return;
+        }
+        revocacionEnCurso = true;
+        detenerTemporizadores();
+        if (alCerrarSesion != null) {
+            Thread.ofVirtual().name("cierre-sesion-revocado").start(alCerrarSesion);
+        }
+        if (usuarioActual != null) {
+            usuarioActual.setActivo(false);
+        }
         JOptionPane.showMessageDialog(this,
                 "Tu cuenta fue desactivada o cambió de rol. La sesión ha sido revocada.",
                 "Acceso revocado", JOptionPane.ERROR_MESSAGE);
@@ -2653,7 +2726,16 @@ public final class Sistema extends javax.swing.JFrame {
     }
 
     boolean autorizar(PoliticaAcceso.Accion accion) {
-        if (usuarioActual != null && usuarioActual.getId() > 0) {
+        if (revocacionEnCurso) {
+            return false;
+        }
+        if (verificadorVigenciaRemota != null) {
+            if (usuarioActual != null && !usuarioActual.isActivo()) {
+                cerrarPorRevocacion();
+                return false;
+            }
+            verificarVigenciaSesion();
+        } else if (usuarioActual != null && usuarioActual.getId() > 0) {
             boolean activo;
             try {
                 activo = lgDao.esUsuarioActivoConRol(usuarioActual.getId(), usuarioActual.getRol());
@@ -2666,12 +2748,7 @@ public final class Sistema extends javax.swing.JFrame {
                 return false;
             }
             if (!activo) {
-                usuarioActual.setActivo(false);
-                JOptionPane.showMessageDialog(this,
-                        "Tu cuenta fue desactivada o cambió de rol. La sesión ha sido revocada.",
-                        "Acceso revocado", JOptionPane.ERROR_MESSAGE);
-                this.dispose();
-                restaurante.Restaurante.lanzarLogin();
+                cerrarPorRevocacion();
                 return false;
             }
         }
@@ -6907,6 +6984,8 @@ public final class Sistema extends javax.swing.JFrame {
         );
 
         if (opcion == javax.swing.JOptionPane.YES_OPTION) {
+            detenerTemporizadores();
+            this.dispose();
             System.exit(0);
         }
     }

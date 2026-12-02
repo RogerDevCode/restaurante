@@ -191,6 +191,58 @@
     nbproject/build-impl.xml file. 
 
     -->
+    <target name="-maven-exec" depends="init">
+        <condition property="maven.wrapper.exec" value="${basedir}/mvnw.cmd">
+            <os family="windows"/>
+        </condition>
+        <property name="maven.wrapper.exec" value="${basedir}/mvnw"/>
+    </target>
+
+    <target name="compile" depends="init,-maven-exec,-pre-pre-compile,-pre-compile,-post-compile" description="Compila el módulo cliente vía Maven">
+        <exec executable="${maven.wrapper.exec}" dir="${basedir}" failonerror="true">
+            <arg value="-q"/>
+            <arg value="compile"/>
+            <arg value="-pl"/>
+            <arg value="restaurante-swing"/>
+            <arg value="-am"/>
+        </exec>
+        <mkdir dir="${build.classes.dir}"/>
+        <copy todir="${build.classes.dir}" overwrite="true">
+            <fileset dir="${basedir}/restaurante-shared/target/classes"/>
+            <fileset dir="${basedir}/restaurante-swing/target/classes"/>
+        </copy>
+    </target>
+
+    <target name="compile-test" depends="init,-maven-exec,compile,-pre-pre-compile-test,-pre-compile-test,-post-compile-test" description="Compila tests legacy vía Maven">
+        <exec executable="${maven.wrapper.exec}" dir="${basedir}" failonerror="true">
+            <arg value="-q"/>
+            <arg value="test-compile"/>
+            <arg value="-Plegacy-tests"/>
+            <arg value="-pl"/>
+            <arg value="restaurante-swing"/>
+            <arg value="-am"/>
+        </exec>
+        <mkdir dir="${build.test.classes.dir}"/>
+        <copy todir="${build.test.classes.dir}" overwrite="true">
+            <fileset dir="${basedir}/restaurante-swing/target/test-classes" excludes="com/restaurante/swing/**"/>
+        </copy>
+    </target>
+
+    <target name="-do-jar" depends="init,-maven-exec,-pre-jar">
+        <exec executable="${maven.wrapper.exec}" dir="${basedir}" failonerror="true">
+            <arg value="-q"/>
+            <arg value="package"/>
+            <arg value="-pl"/>
+            <arg value="restaurante-swing"/>
+            <arg value="-am"/>
+            <arg value="-DskipTests"/>
+        </exec>
+        <mkdir dir="${dist.dir}"/>
+        <copy file="${basedir}/restaurante-swing/target/restaurante-swing-2.0.0-SNAPSHOT.jar"
+              tofile="${dist.jar}"
+              overwrite="true"/>
+    </target>
+
     <target name="-post-jar">
         <mkdir dir="${dist.dir}/lib"/>
         <copy todir="${dist.dir}/lib" flatten="true">

@@ -15,7 +15,6 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -27,15 +26,14 @@ class AplicacionBackendHealthTest {
     private final ObjectMapper mapper = AplicacionBackend.crearObjectMapper();
 
     @Test
-    void healthDevuelve200JsonYHeadersCorsCuandoEstaConfigurado() {
+    void healthDevuelve200JsonCuandoBaseDatosEstaDisponible() {
         ServicioSaludBackend servicioSalud = new ServicioSaludBackend(() -> true, relojFijo, "restaurante-backend", "2.0.0-SNAPSHOT");
-        Javalin app = new AplicacionBackend(servicioSalud, relojFijo, List.of("http://localhost:5173")).crearApp();
+        Javalin app = new AplicacionBackend(servicioSalud, null, relojFijo).crearApp();
 
         JavalinTest.test(app, (server, client) -> {
-            var res = client.get("/api/v1/health", req -> req.header("Origin", "http://localhost:5173"));
+            var res = client.get("/api/v1/health");
             assertThat(res.code()).isEqualTo(200);
             assertThat(res.headers().get("Content-Type")).anyMatch(v -> v.contains("application/json"));
-            assertThat(res.headers().get("Access-Control-Allow-Origin")).containsExactly("http://localhost:5173");
             RespuestaSaludDto dto = mapper.readValue(res.body().string(), RespuestaSaludDto.class);
             assertThat(dto.estado()).isEqualTo("OK");
             assertThat(dto.baseDatosDisponible()).isTrue();
@@ -46,12 +44,11 @@ class AplicacionBackendHealthTest {
     @Test
     void healthDevuelve503CuandoBaseDatosNoEstaDisponible() {
         ServicioSaludBackend servicioSalud = new ServicioSaludBackend(() -> false, relojFijo, "restaurante-backend", "2.0.0-SNAPSHOT");
-        Javalin app = new AplicacionBackend(servicioSalud, relojFijo, List.of("*")).crearApp();
+        Javalin app = new AplicacionBackend(servicioSalud, null, relojFijo).crearApp();
 
         JavalinTest.test(app, (server, client) -> {
-            var res = client.get("/api/v1/health", req -> req.header("Origin", "http://cualquiera.local"));
+            var res = client.get("/api/v1/health");
             assertThat(res.code()).isEqualTo(503);
-            assertThat(res.headers().get("Access-Control-Allow-Origin")).containsExactly("*");
             RespuestaSaludDto dto = mapper.readValue(res.body().string(), RespuestaSaludDto.class);
             assertThat(dto.estado()).isEqualTo("DEGRADADO");
             assertThat(dto.baseDatosDisponible()).isFalse();
@@ -59,9 +56,9 @@ class AplicacionBackendHealthTest {
     }
 
     @Test
-    void rutaInexistenteYMetodoNoPermitidoDevuelvenErrorApiDtoConsistente() {
+    void rutaInexistenteYMetodoNoRegistradoDevuelvenErrorApiDtoConsistente() {
         ServicioSaludBackend servicioSalud = new ServicioSaludBackend(() -> true, relojFijo, "restaurante-backend", "2.0.0-SNAPSHOT");
-        Javalin app = new AplicacionBackend(servicioSalud, relojFijo, List.of()).crearApp();
+        Javalin app = new AplicacionBackend(servicioSalud, null, relojFijo).crearApp();
 
         JavalinTest.test(app, (server, client) -> {
             var res404 = client.get("/api/v1/inexistente");
@@ -79,28 +76,28 @@ class AplicacionBackendHealthTest {
     }
 
     @Test
-    void traduceExcepcionesApiArgumentosInvalidosHttpYFallosInternosSinFiltrarDetalles() {
-        ServicioSaludBackend servicioSalud = new ServicioSaludBackend(() -> true, relojFijo, "restaurante-backend", "2.0.0-SNAPSHOT");
-        Javalin app = new AplicacionBackend(servicioSalud, relojFijo, List.of(), routes -> {
-            routes.get("/api/v1/test/validacion", ctx -> {
+    void traduceExcepcionesApiHttpYFallosInternosIncluyendoIllegalArgumentSinFiltrarDetalles() {
+        Javalin app = Javalin.create(config -> {
+            new ManejadorErroresHttp(relojFijo).registrar(config.routes);
+            config.routes.get("/api/v1/test/validacion", ctx -> {
                 throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "Campo monto invalido", Map.of("campo", "monto"));
             });
-            routes.get("/api/v1/test/conflicto", ctx -> {
+            config.routes.get("/api/v1/test/conflicto", ctx -> {
                 throw new ExcepcionApi(CodigoErrorApi.CONFLICTO, "Mesa ocupada");
             });
-            routes.get("/api/v1/test/arg-vacio", ctx -> {
-                throw new IllegalArgumentException("   ");
+            config.routes.get("/api/v1/test/arg-interno", ctx -> {
+                throw new IllegalArgumentException("Detalle interno no expuesto");
             });
-            routes.get("/api/v1/test/http-ex", ctx -> {
+            config.routes.get("/api/v1/test/http-ex", ctx -> {
                 Map<String, String> details = new HashMap<>();
                 details.put("nulo", null);
                 details.put("param", "id");
                 throw new BadRequestResponse("", details);
             });
-            routes.get("/api/v1/test/fallo-interno", ctx -> {
+            config.routes.get("/api/v1/test/fallo-interno", ctx -> {
                 throw new IllegalStateException("Detalle confidencial de SQL interno");
             });
-        }).crearApp();
+        });
 
         JavalinTest.test(app, (server, client) -> {
             var resVal = client.get("/api/v1/test/validacion");
@@ -114,10 +111,11 @@ class AplicacionBackendHealthTest {
             assertThat(resConf.code()).isEqualTo(409);
             assertThat(mapper.readValue(resConf.body().string(), ErrorApiDto.class).codigo()).isEqualTo("CONFLICTO");
 
-            var resArg = client.get("/api/v1/test/arg-vacio");
-            assertThat(resArg.code()).isEqualTo(400);
-            ErrorApiDto errArg = mapper.readValue(resArg.body().string(), ErrorApiDto.class);
-            assertThat(errArg.mensaje()).isEqualTo("Solicitud inválida");
+            var resArg = client.get("/api/v1/test/arg-interno");
+            assertThat(resArg.code()).isEqualTo(500);
+            String bodyArg = resArg.body().string();
+            assertThat(mapper.readValue(bodyArg, ErrorApiDto.class).codigo()).isEqualTo("ERROR_INTERNO");
+            assertThat(bodyArg).doesNotContain("Detalle interno no expuesto");
 
             var resHttp = client.get("/api/v1/test/http-ex");
             assertThat(resHttp.code()).isEqualTo(400);

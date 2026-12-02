@@ -1,5 +1,7 @@
 package com.restaurante.backend.http;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonMappingException;
 import com.restaurante.shared.dto.ErrorApiDto;
 import com.restaurante.shared.error.CodigoErrorApi;
 import com.restaurante.shared.error.ExcepcionApi;
@@ -31,12 +33,12 @@ public final class ManejadorErroresHttp {
                 ErrorApiDto.of(ex.getCodigo(), ex.getMessage(), ctx.path(), clock.instant(), ex.getDetalles())
         ));
 
-        routes.exception(IllegalArgumentException.class, (ex, ctx) -> responder(
+        routes.exception(JsonProcessingException.class, (ex, ctx) -> responder(
                 ctx,
                 CodigoErrorApi.VALIDACION.statusHttp(),
                 ErrorApiDto.of(
                         CodigoErrorApi.VALIDACION,
-                        mensajeSeguro(ex.getMessage(), "Solicitud inválida"),
+                        extraerMensajeJackson(ex),
                         ctx.path(),
                         clock.instant(),
                         Map.of()
@@ -84,6 +86,14 @@ public final class ManejadorErroresHttp {
                         Map.of()
                 )
         ));
+    }
+
+    private static String extraerMensajeJackson(JsonProcessingException ex) {
+        if (ex instanceof JsonMappingException && ex.getCause() instanceof IllegalArgumentException iae
+                && iae.getMessage() != null && !iae.getMessage().isBlank()) {
+            return iae.getMessage();
+        }
+        return "Cuerpo JSON inválido o incompleto";
     }
 
     private static String mensajeSeguro(String mensaje, String respaldo) {

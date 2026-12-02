@@ -327,24 +327,25 @@
         </ul>
       </div>
 
-      <div class="phase active" data-state="active">
+      <div class="phase done" data-state="done">
         <div class="phase-head">
           <span class="phase-title">Fase 2 · Autenticación, Sesiones Multi-Caja y Autorización</span>
-          <span class="badge active">Siguiente</span>
+          <span class="badge done">Completada</span>
         </div>
         <ul>
-          <li>Contratos <code>LoginRequest</code>, <code>SesionUsuarioDto</code>, <code>PoliticaRol</code> en <code>shared</code>.</li>
-          <li>Endpoints <code>/api/v1/auth/login</code>, <code>/logout</code>, <code>/me</code> + middleware <code>beforeMatched</code> de roles y tokens (unificando PWA y Swing).</li>
-          <li><code>ApiClient</code> base en <code>restaurante-swing</code> + migración de <code>FrmLogin</code> y <code>LoginControlador</code>.</li>
+          <li>Contratos <code>SolicitudLoginDto</code>, <code>UsuarioSesionDto</code>, <code>RespuestaLoginDto</code>, <code>CodificadorContrasenaPbkdf2</code> (PBKDF2-HMAC-SHA256 600k iteraciones, anti-timing) y <code>CatalogoRolesPermisos</code> en <code>restaurante-shared</code>, eliminando duplicación en <code>PasswordHasher</code>, <code>RolesSistema</code>, <code>ConfiguracionAccesosServicio</code> y <code>LoginDao</code>.</li>
+          <li>Endpoints <code>/api/v1/auth/login</code>, <code>/me</code> y <code>/logout</code> en <code>restaurante-backend</code> con tokens HMAC-SHA256 multi-caja, bloqueo transaccional <code>FOR UPDATE</code> en MySQL (5 fallos / 30 s), migración CAS de claves legacy, rate limiting por IP (429), semáforo PBKDF2 y traducción de fallos SQL transitorios a <code>503</code>.</li>
+          <li>Integración en <code>restaurante-swing</code> vía <code>AdaptadorAutenticacionHttp</code> (estado atómico por identidad de token, revalidación off-EDT fail-closed) y <code>EnsambladorLoginSwing</code>; actualización en <code>LoginControlador</code>, <code>FrmLogin</code>, <code>PoliticaAcceso</code> dinámica, <code>Sistema</code>, <code>Restaurante</code> y delegación Maven/shaded en <code>build.xml</code>. Verificado tras auditoría adversarial multi-ronda y suite Maven completa.</li>
         </ul>
       </div>
 
-      <div class="phase" data-state="pending">
+      <div class="phase active" data-state="active">
         <div class="phase-head">
           <span class="phase-title">Fase 3 · Configuración del Sistema, Empresa y Tasa de Cambio</span>
-          <span class="badge pending">Pendiente</span>
+          <span class="badge active">Siguiente</span>
         </div>
         <ul>
+          <li>Middleware de autenticación Bearer/roles (<code>beforeMatched</code>) en <code>AplicacionBackend</code> para proteger las primeras rutas de dominio.</li>
           <li>Endpoints <code>/api/v1/configuracion</code>, <code>/api/v1/empresa</code>, <code>/api/v1/tasa-cambio</code>.</li>
           <li>Validación estricta de decimales y propagación de tasa a pedidos pendientes.</li>
           <li>Migración de paneles de configuración y tasa en <code>Sistema</code> hacia HTTP.</li>
@@ -407,6 +408,16 @@
           <li>Mover fuentes Swing a <code>restaurante-swing/src/main/java</code> y actualizar scripts de arranque/instalación (<code>RestauranteBackend.jar</code> + <code>RestauranteCliente.jar</code>).</li>
         </ul>
       </div>
+    </section>
+
+    <section class="card">
+      <h2>5. Suposiciones y Alcance de Transición (Fase 2)</h2>
+      <ul>
+        <li><strong>Revocación en RAM (proceso único):</strong> <code>ServicioTokensSesion</code> conserva tokens cerrados en memoria (tope 10&nbsp;000) mientras el esquema mantiene sus 16 tablas; con <code>AUTH_TOKEN_SECRET</code> configurado, un reinicio exige revalidación de usuario/rol en BD (<code>/me</code>), y sin secreto se genera clave efímera.</li>
+        <li><strong>Despliegue multi-caja LAN:</strong> <code>API_HOST</code> por defecto es <code>127.0.0.1</code>; para operar múltiples terminales en LAN se configura <code>API_HOST=0.0.0.0</code> + <code>AUTH_TOKEN_SECRET</code> (&ge;&nbsp;32 bytes) y túnel/TLS en red no confiable.</li>
+        <li><strong>Convivencia Etapa 1:</strong> Pantallas aún no migradas (salas, platos, pedidos, cierre Z, <code>purgarHistorialPedidos</code>) mantienen acceso JDBC transitorio hasta Fases 3&ndash;7; al configurar <code>RESTAURANTE_API_URL</code> se omite <code>ServidorRestTablets</code> local en Swing.</li>
+        <li><strong>Compilación y tests:</strong> <code>./mvnw</code> es el runner principal; <code>build.xml</code> delega <code>compile</code>, <code>compile-test</code> y <code>-do-jar</code> a Maven generando el JAR ejecutable shaded de <code>restaurante-swing</code>.</li>
+      </ul>
     </section>
   </main>
 

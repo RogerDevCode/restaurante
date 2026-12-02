@@ -1,10 +1,14 @@
 package com.restaurante.backend;
 
+import com.restaurante.backend.auth.RepositorioAutenticacionJdbc;
+import com.restaurante.backend.auth.ServicioAutenticacion;
+import com.restaurante.backend.auth.ServicioTokensSesion;
 import com.restaurante.backend.config.ConfiguracionBackend;
 import com.restaurante.backend.http.AplicacionBackend;
 import com.restaurante.backend.persistencia.ProveedorDataSourceHikari;
 import com.restaurante.backend.salud.ServicioSaludBackend;
 import com.restaurante.backend.salud.VerificadorSaludJdbc;
+import com.restaurante.shared.seguridad.CodificadorContrasenaPbkdf2;
 import io.javalin.Javalin;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -59,6 +63,14 @@ public final class RestauranteBackendMain {
                 NOMBRE_SERVICIO,
                 ConfiguracionBackend.versionAplicacion()
         );
-        return new AplicacionBackend(servicioSalud, clock, cfg.origenesCors()).crearApp();
+        ServicioAutenticacion servicioAuth = dataSource != null
+                ? new ServicioAutenticacion(
+                        new RepositorioAutenticacionJdbc(dataSource.dataSource()),
+                        new CodificadorContrasenaPbkdf2(),
+                        ServicioTokensSesion.conClaveOGenerada(cfg.authTokenSecret(), clock),
+                        clock
+                )
+                : null;
+        return new AplicacionBackend(servicioSalud, servicioAuth, clock).crearApp();
     }
 }

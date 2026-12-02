@@ -28,6 +28,9 @@ import javax.swing.SwingUtilities;
 
 public class Restaurante {
 
+    private static final Object LOCK_ENSAMBLADOR_LOGIN = new Object();
+    private static com.restaurante.swing.cliente.EnsambladorLoginSwing ensambladorLoginActivo;
+    private static boolean hookCierreLoginRegistrado;
     private static java.net.ServerSocket socketInstanciaUnica;
     /**
      * Comandos de mantenimiento sin interfaz: respaldo y restauración desde la
@@ -188,14 +191,16 @@ public class Restaurante {
                         .log(java.util.logging.Level.FINE, "Aviso en respaldo automático inicial: " + ex.getMessage());
             }
         });
-        Thread.ofVirtual().name("servidor-rest-tablets").start(() -> {
-            try {
-                infraestructura.api.ServidorRestTablets.iniciarSiEstaHabilitado();
-            } catch (Exception ex) {
-                java.util.logging.Logger.getLogger(Restaurante.class.getName())
-                        .log(java.util.logging.Level.WARNING, "Aviso iniciando servidor REST para tablets: " + ex.getMessage());
-            }
-        });
+        if (!com.restaurante.swing.cliente.EnsambladorLoginSwing.hayApiConfiguradaEnEntorno()) {
+            Thread.ofVirtual().name("servidor-rest-tablets").start(() -> {
+                try {
+                    infraestructura.api.ServidorRestTablets.iniciarSiEstaHabilitado();
+                } catch (Exception ex) {
+                    java.util.logging.Logger.getLogger(Restaurante.class.getName())
+                            .log(java.util.logging.Level.WARNING, "Aviso iniciando servidor REST para tablets: " + ex.getMessage());
+                }
+            });
+        }
         Thread.ofVirtual().name("tunel-inverso-ssh").start(() -> {
             try {
                 infraestructura.red.ServicioTunelSsh.iniciarSiEstaHabilitado();
@@ -244,24 +249,34 @@ public class Restaurante {
     }
 
     public static void lanzarLogin() {
-        LoginControlador controlador = new LoginControlador(
-                new AutenticacionServicio(new LoginDao()));
+        com.restaurante.swing.cliente.EnsambladorLoginSwing nuevo =
+                com.restaurante.swing.cliente.EnsambladorLoginSwing.desdeEntornoYPropiedades();
+        com.restaurante.swing.cliente.EnsambladorLoginSwing previo;
+        synchronized (LOCK_ENSAMBLADOR_LOGIN) {
+            previo = ensambladorLoginActivo;
+            ensambladorLoginActivo = nuevo;
+            if (nuevo.esModoRemoto() && !hookCierreLoginRegistrado) {
+                Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+                    com.restaurante.swing.cliente.EnsambladorLoginSwing activo;
+                    synchronized (LOCK_ENSAMBLADOR_LOGIN) {
+                        activo = ensambladorLoginActivo;
+                        ensambladorLoginActivo = null;
+                    }
+                    if (activo != null) {
+                        activo.close();
+                    }
+                }, "shutdown-sesion-api"));
+                hookCierreLoginRegistrado = true;
+            }
+        }
+        if (previo != null) {
+            Thread.ofVirtual().name("cierre-ensamblador-previo").start(previo::close);
+        }
+        LoginControlador controlador = nuevo.controlador();
         Function<Usuario, Sistema> crearSistema = usuario -> {
-            LoginDao loginDao = new LoginDao();
-            java.util.Set<PoliticaAcceso.Accion> permisos = new Servicio.ConfiguracionAccesosServicio()
-                    .cargarPermisos(usuario != null ? usuario.getRol() : null);
-            PoliticaAcceso politica = new PoliticaAcceso(usuario, () -> {
-                if (usuario == null || usuario.getId() <= 0) return false;
-                try {
-                    return loginDao.esUsuarioActivoConRol(usuario.getId(), usuario.getRol());
-                } catch (Exception ex) {
-                    java.util.logging.Logger.getLogger(Restaurante.class.getName())
-                            .warning("No se pudo verificar el estado activo del usuario #" + usuario.getId() + " en la BD; acceso denegado por seguridad: " + ex.getMessage());
-                    return false;
-                }
-            }, permisos);
-            PedidosDao pedidosDao = new PedidosDao();
             LoginDao empresaDao = new LoginDao();
+            PoliticaAcceso politica = nuevo.crearPolitica(usuario);
+            PedidosDao pedidosDao = new PedidosDao();
             PedidoPdfServicio pdfServicio = new PedidoPdfServicio(
                     pedidosDao::verPedido,
                     id -> pedidosDao.verPedidoDetalle(id),
@@ -284,7 +299,9 @@ public class Restaurante {
                     pedidosControlador,
                     new Controlador.CategoriaControlador(new Servicio.CategoriaServicio(new Modelo.CategoriaDao(), politica)),
                     new Controlador.FavoritoControlador(new Servicio.FavoritoServicio(new Modelo.FavoritoDao(), politica)),
-                    empresaDao);
+                    empresaDao,
+                    nuevo.esModoRemoto() ? () -> nuevo.verificarVigenciaUsuario(usuario) : null,
+                    nuevo.esModoRemoto() ? nuevo::close : null);
         };
         SwingUtilities.invokeLater(() -> {
             FrmLogin iniciar = new FrmLogin(controlador, crearSistema);

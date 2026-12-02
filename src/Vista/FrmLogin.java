@@ -44,6 +44,7 @@ public class FrmLogin extends javax.swing.JFrame {
     private final LoginControlador controlador;
     private final Function<Usuario, Sistema> crearSistema;
     private Timer tiempo;
+    private volatile java.util.concurrent.CompletableFuture<Void> cierreAbortadoEnCurso;
     int contador;
     int segundos = 5;
     public FrmLogin(LoginControlador controlador, Function<Usuario, Sistema> crearSistema) {
@@ -87,8 +88,7 @@ public class FrmLogin extends javax.swing.JFrame {
         getRootPane().getActionMap().put("salir", new javax.swing.AbstractAction() {
             @Override
             public void actionPerformed(java.awt.event.ActionEvent e) {
-                dispose();
-                System.exit(0);
+                cerrarAplicacion();
             }
         });
         pack();
@@ -312,6 +312,7 @@ public class FrmLogin extends javax.swing.JFrame {
                         dispose();
                     } catch (RuntimeException ex) {
                         usuarioAutenticado = null;
+                        revocarSesionAbortada();
                         cambiarEstadoFormulario(true);
                         JOptionPane.showMessageDialog(FrmLogin.this,
                                 "No se pudo cargar la configuración de accesos. Por seguridad, no se inició la sesión. "
@@ -350,6 +351,7 @@ public class FrmLogin extends javax.swing.JFrame {
         txtPass.setText("");
         if (Servicio.RolesSistema.COCINERO.equals(usuarioAutenticado.getRol())) {
             usuarioAutenticado = null;
+            revocarSesionAbortada();
             cambiarEstadoFormulario(true);
             JOptionPane.showMessageDialog(this,
                     "El módulo interactivo de cocina está en desarrollo. Este perfil aún no puede operar terminales de sala ni caja.",
@@ -363,6 +365,31 @@ public class FrmLogin extends javax.swing.JFrame {
         barra.setStringPainted(true);
         tiempo = new Timer(segundos, new BarraProgreso());
         tiempo.start();
+    }
+
+    private void revocarSesionAbortada() {
+        Runnable cierreRemoto = controlador.desvincularSesionActiva();
+        this.cierreAbortadoEnCurso = java.util.concurrent.CompletableFuture.runAsync(
+                cierreRemoto, r -> Thread.ofVirtual().name("cierre-sesion-abortada").start(r));
+    }
+
+    private void cerrarAplicacion() {
+        if (tiempo != null) {
+            tiempo.stop();
+        }
+        if (usuarioAutenticado != null) {
+            usuarioAutenticado = null;
+            revocarSesionAbortada();
+        }
+        java.util.concurrent.CompletableFuture<Void> pendiente = this.cierreAbortadoEnCurso;
+        if (pendiente != null && !pendiente.isDone()) {
+            try {
+                pendiente.get(300, java.util.concurrent.TimeUnit.MILLISECONDS);
+            } catch (Exception ignored) {
+            }
+        }
+        dispose();
+        System.exit(0);
     }
 
     private void autenticacionFallida(Throwable error) {
@@ -485,8 +512,7 @@ public class FrmLogin extends javax.swing.JFrame {
     }//GEN-LAST:event_btnIniciarActionPerformed
 
     private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton1ActionPerformed
-        // TODO add your handling code here:
-        System.exit(0);
+        cerrarAplicacion();
     }//GEN-LAST:event_jButton1ActionPerformed
 
     // Variables declaration - do not modify//GEN-BEGIN:variables

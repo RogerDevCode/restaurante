@@ -1,5 +1,7 @@
 package Modelo;
 
+import com.restaurante.shared.dto.SolicitudLoginDto;
+import com.restaurante.shared.seguridad.CodificadorContrasenaPbkdf2;
 import infraestructura.PasswordHasher;
 import infraestructura.ProveedorConexionJdbc;
 import java.math.BigDecimal;
@@ -10,8 +12,6 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.util.Arrays;
 import java.util.Locale;
 import java.util.regex.Pattern;
@@ -23,10 +23,9 @@ public class LoginDao implements AutenticacionRepositorio {
     private static final Pattern PATRON_CORREO = Pattern.compile(
             "^[A-Z0-9.!#$%&'*+/=?^_`{|}~-]+@(?:[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?\\.)+[A-Z]{2,63}$",
             Pattern.CASE_INSENSITIVE);
-    private static final String DUMMY_HASH_PBKDF2 =
-            "pbkdf2-sha256$600000$4rRaMK7S7lSdpTKgN6YRiA$O4BlX32Y2+lu3IjnBmn08WaE3waaVtdvv7xiuszXxNM";
     private final ProveedorConexionJdbc conexiones;
     private final PasswordHasher passwordHasher;
+    private final CodificadorContrasenaPbkdf2 codificadorCompartido;
     private final ConfiguracionRepositorio configuracionRepo;
 
     public LoginDao() {
@@ -43,6 +42,7 @@ public class LoginDao implements AutenticacionRepositorio {
         }
         this.conexiones = conexiones;
         this.passwordHasher = passwordHasher;
+        this.codificadorCompartido = new CodificadorContrasenaPbkdf2();
         this.configuracionRepo = configuracionRepo != null ? configuracionRepo : new ConfiguracionSistemaDao(conexiones);
     }
 
@@ -86,7 +86,12 @@ public class LoginDao implements AutenticacionRepositorio {
 
         if (usuario == null || !rolReconocido(usuario.getRol())) {
             // F-28: Ejecutar verificación dummy con costo PBKDF2 idéntico para evitar timing attack de enumeración de usuarios
-            verificarClaveEnMemoria(clave != null ? clave : "", DUMMY_HASH_PBKDF2);
+            char[] dummy = clave != null ? clave.toCharArray() : new char[0];
+            try {
+                codificadorCompartido.verificarDummyAntiTiming(dummy);
+            } finally {
+                Arrays.fill(dummy, '\0');
+            }
             ErrorAplicacionException.registrarAdvertencia("Intento de inicio de sesión rechazado.");
             return Optional.empty();
         }
@@ -241,15 +246,25 @@ public class LoginDao implements AutenticacionRepositorio {
     }
 
     private boolean verificarClaveEnMemoria(String clave, String guardada) {
-        if (guardada == null) {
-            return false;
-        }
-        char[] contrasena = clave.toCharArray();
+        char[] contrasena = clave != null ? clave.toCharArray() : new char[0];
         try {
-            if (passwordHasher.esHash(guardada)) {
-                return passwordHasher.verificar(contrasena, guardada);
+            if (guardada == null) {
+                codificadorCompartido.verificarDummyAntiTiming(contrasena);
+                return false;
             }
-            return compararEnTiempoConstante(clave, guardada);
+            if (!passwordHasher.esHash(guardada)) {
+                if (!codificadorCompartido.esPrefijoPbkdf2(guardada)) {
+                    // Normaliza latencia frente a cuentas ya migradas a PBKDF2
+                    codificadorCompartido.verificarDummyAntiTiming(contrasena);
+                    return codificadorCompartido.verificar(contrasena, guardada);
+                }
+                codificadorCompartido.verificarDummyAntiTiming(contrasena);
+                return false;
+            }
+            return passwordHasher.verificar(contrasena, guardada);
+        } catch (ErrorAplicacionException | IllegalArgumentException ex) {
+            codificadorCompartido.verificarDummyAntiTiming(contrasena);
+            return false;
         } finally {
             Arrays.fill(contrasena, '\0');
         }
@@ -278,48 +293,8 @@ public class LoginDao implements AutenticacionRepositorio {
         }
     }
 
-    private boolean verificarOCrearHash(Connection conexion, int id, String clave, String guardada) throws SQLException {
-        if (guardada == null) {
-            return false;
-        }
-        char[] contrasena = clave.toCharArray();
-        try {
-            if (passwordHasher.esHash(guardada)) {
-                return passwordHasher.verificar(contrasena, guardada);
-            }
-            if (!compararEnTiempoConstante(clave, guardada)) {
-                return false;
-            }
-            String hashNuevo = passwordHasher.hash(contrasena);
-            String sql = """
-                UPDATE usuarios
-                SET pass = ?
-                WHERE id = ? AND BINARY pass = BINARY ?
-                """;
-            try (PreparedStatement sentencia = conexion.prepareStatement(sql)) {
-                sentencia.setString(1, hashNuevo);
-                sentencia.setInt(2, id);
-                sentencia.setString(3, guardada);
-                return sentencia.executeUpdate() == 1;
-            }
-        } finally {
-            Arrays.fill(contrasena, '\0');
-        }
-    }
-
     private boolean rolReconocido(String rol) {
         return Servicio.RolesSistema.reconocido(rol);
-    }
-
-    private boolean compararEnTiempoConstante(String primera, String segunda) {
-        byte[] a = primera.getBytes(StandardCharsets.UTF_8);
-        byte[] b = segunda.getBytes(StandardCharsets.UTF_8);
-        try {
-            return MessageDigest.isEqual(a, b);
-        } finally {
-            Arrays.fill(a, (byte) 0);
-            Arrays.fill(b, (byte) 0);
-        }
     }
 
     public static final int LONGITUD_MINIMA_CONTRASENA = 4;
@@ -352,6 +327,10 @@ public class LoginDao implements AutenticacionRepositorio {
         if (contarLongitudSinEspacios(password) < LONGITUD_MINIMA_CONTRASENA) {
             throw ErrorAplicacionException.validacion(
                     "La contraseña debe tener al menos " + LONGITUD_MINIMA_CONTRASENA + " caracteres.");
+        }
+        if (password.length > SolicitudLoginDto.MAX_LONGITUD_CLAVE) {
+            throw ErrorAplicacionException.validacion(
+                    "La contraseña no puede superar los " + SolicitudLoginDto.MAX_LONGITUD_CLAVE + " caracteres.");
         }
     }
 
@@ -553,13 +532,15 @@ public class LoginDao implements AutenticacionRepositorio {
     /** Revalida cuenta y rol durante la sesión para revocar accesos tras un cambio de rol. */
     public boolean esUsuarioActivoConRol(int idUsuario, String rolEsperado) {
         if (idUsuario <= 0 || !Servicio.RolesSistema.reconocido(rolEsperado)) return false;
-        String sql = "SELECT rol, activo FROM usuarios WHERE id = ?";
+        String sql = "SELECT rol, COALESCE(activo, 1) AS activo FROM usuarios WHERE id = ?";
         try (Connection conexion = conexiones.getConnection();
              PreparedStatement sentencia = conexion.prepareStatement(sql)) {
             sentencia.setInt(1, idUsuario);
             try (ResultSet rs = sentencia.executeQuery()) {
                 if (!rs.next()) return false;
-                return rs.getBoolean("activo") && rolEsperado.equals(rs.getString("rol"));
+                String rolDb = rs.getString("rol");
+                return rs.getBoolean("activo")
+                        && rolEsperado.trim().equals(rolDb != null ? rolDb.trim() : null);
             }
         } catch (SQLException ex) {
             throw new DataAccessException("No se pudo revalidar el rol de la sesión.", ex);

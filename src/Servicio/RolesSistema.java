@@ -1,35 +1,29 @@
 package Servicio;
 
+import com.restaurante.shared.seguridad.CatalogoRolesPermisos;
 import java.util.List;
-import java.util.Locale;
 
-/** Roles canónicos de acceso; los identificadores se guardan en usuarios.rol. */
+/** Roles canónicos de acceso; delega la definición compartida a {@link CatalogoRolesPermisos}. */
 public final class RolesSistema {
-    public static final String ADMINISTRADOR = "Administrador";
-    public static final String ASISTENTE = "Asistente";
-    public static final String MESONERO = "Mesonero";
-    public static final String COCINERO = "Cocinero";
-    public static final String CAJERO = "Cajero";
-    public static final String MAITRE = "Maitre";
-    public static final String HOST = "Host";
-
-    private static final List<String> ROLES = List.of(
-            ADMINISTRADOR, ASISTENTE, MESONERO, COCINERO, CAJERO, MAITRE, HOST);
+    public static final String ADMINISTRADOR = CatalogoRolesPermisos.ROL_ADMINISTRADOR;
+    public static final String ASISTENTE = CatalogoRolesPermisos.ROL_ASISTENTE;
+    public static final String MESONERO = CatalogoRolesPermisos.ROL_MESONERO;
+    public static final String COCINERO = CatalogoRolesPermisos.ROL_COCINERO;
+    public static final String CAJERO = CatalogoRolesPermisos.ROL_CAJERO;
+    public static final String MAITRE = CatalogoRolesPermisos.ROL_MAITRE;
+    public static final String HOST = CatalogoRolesPermisos.ROL_HOST;
 
     private RolesSistema() { }
 
     public static List<String> todos() {
-        return ROLES;
+        return CatalogoRolesPermisos.todosLosRoles();
     }
 
     public static boolean reconocido(String rol) {
-        return rol != null && ROLES.contains(rol.trim());
+        return CatalogoRolesPermisos.esRolReconocido(rol);
     }
 
     public static String clave(String rol) {
-        if (!reconocido(rol)) {
-            throw new IllegalArgumentException("Rol no reconocido.");
-        }
-        return rol.trim().toLowerCase(Locale.ROOT);
+        return CatalogoRolesPermisos.claveRol(rol);
     }
 }

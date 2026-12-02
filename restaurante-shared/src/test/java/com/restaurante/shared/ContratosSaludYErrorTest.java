@@ -31,6 +31,7 @@ class ContratosSaludYErrorTest {
         assertThat(CodigoErrorApi.PROHIBIDO.statusHttp()).isEqualTo(403);
         assertThat(CodigoErrorApi.NO_ENCONTRADO.statusHttp()).isEqualTo(404);
         assertThat(CodigoErrorApi.CONFLICTO.statusHttp()).isEqualTo(409);
+        assertThat(CodigoErrorApi.LIMITE_EXCEDIDO.statusHttp()).isEqualTo(429);
         assertThat(CodigoErrorApi.SERVICIO_NO_DISPONIBLE.statusHttp()).isEqualTo(503);
         assertThat(CodigoErrorApi.ERROR_INTERNO.statusHttp()).isEqualTo(500);
 
@@ -41,7 +42,7 @@ class ContratosSaludYErrorTest {
         assertThat(CodigoErrorApi.desdeStatusHttp(405)).isEqualTo(CodigoErrorApi.VALIDACION);
         assertThat(CodigoErrorApi.desdeStatusHttp(409)).isEqualTo(CodigoErrorApi.CONFLICTO);
         assertThat(CodigoErrorApi.desdeStatusHttp(422)).isEqualTo(CodigoErrorApi.VALIDACION);
-        assertThat(CodigoErrorApi.desdeStatusHttp(429)).isEqualTo(CodigoErrorApi.VALIDACION);
+        assertThat(CodigoErrorApi.desdeStatusHttp(429)).isEqualTo(CodigoErrorApi.LIMITE_EXCEDIDO);
         assertThat(CodigoErrorApi.desdeStatusHttp(499)).isEqualTo(CodigoErrorApi.VALIDACION);
         assertThat(CodigoErrorApi.desdeStatusHttp(500)).isEqualTo(CodigoErrorApi.ERROR_INTERNO);
         assertThat(CodigoErrorApi.desdeStatusHttp(502)).isEqualTo(CodigoErrorApi.SERVICIO_NO_DISPONIBLE);

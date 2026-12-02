@@ -6,6 +6,7 @@ import java.util.Collections;
 import java.util.EnumSet;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 
 /** Autorización por permiso explícito, con bypass inmutable para Administrador. */
 public final class PoliticaAcceso {
@@ -51,7 +52,7 @@ public final class PoliticaAcceso {
 
     private final String rol;
     private final BooleanSupplier sesionActivaProveedor;
-    private final Set<Accion> permisos;
+    private final Supplier<Set<Accion>> permisosProveedor;
 
     public PoliticaAcceso(Usuario usuario) {
         this(usuario, usuario != null ? usuario::isActivo : () -> false,
@@ -70,17 +71,21 @@ public final class PoliticaAcceso {
     }
 
     public PoliticaAcceso(Usuario usuario, BooleanSupplier sesionActivaProveedor, Set<Accion> permisos) {
+        this(usuario, sesionActivaProveedor, () -> permisos != null ? permisos : Set.of());
+    }
+
+    public PoliticaAcceso(Usuario usuario, BooleanSupplier sesionActivaProveedor, Supplier<Set<Accion>> permisosProveedor) {
         if (usuario == null || !RolesSistema.reconocido(usuario.getRol())) {
             throw ErrorAplicacionException.validacion("Se requiere una sesión con rol válido.");
         }
         this.rol = usuario.getRol().trim();
         this.sesionActivaProveedor = sesionActivaProveedor != null
                 ? sesionActivaProveedor : usuario::isActivo;
-        EnumSet<Accion> copia = EnumSet.noneOf(Accion.class);
-        if (!RolesSistema.ADMINISTRADOR.equals(rol) && permisos != null) {
-            copia.addAll(permisos);
+        if (RolesSistema.ADMINISTRADOR.equals(rol) || permisosProveedor == null) {
+            this.permisosProveedor = Set::of;
+        } else {
+            this.permisosProveedor = () -> sanitizarPermisos(permisosProveedor.get());
         }
-        this.permisos = Collections.unmodifiableSet(copia);
     }
 
     public boolean permite(Accion accion) {
@@ -88,7 +93,7 @@ public final class PoliticaAcceso {
             return false;
         }
         if (RolesSistema.ADMINISTRADOR.equals(rol)) return true;
-        return !accion.soloAdministrador() && permisos.contains(accion);
+        return !accion.soloAdministrador() && permisosProveedor.get().contains(accion);
     }
 
     public boolean esAdministrador() {
@@ -99,6 +104,15 @@ public final class PoliticaAcceso {
         if (RolesSistema.ADMINISTRADOR.equals(rol)) {
             return Collections.unmodifiableSet(EnumSet.allOf(Accion.class));
         }
-        return permisos;
+        return permisosProveedor.get();
+    }
+
+    private static Set<Accion> sanitizarPermisos(Set<Accion> entrada) {
+        if (entrada == null || entrada.isEmpty()) {
+            return Set.of();
+        }
+        EnumSet<Accion> copia = EnumSet.noneOf(Accion.class);
+        copia.addAll(entrada);
+        return Collections.unmodifiableSet(copia);
     }
 }

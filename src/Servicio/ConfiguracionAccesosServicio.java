@@ -2,6 +2,7 @@ package Servicio;
 
 import Modelo.ConfiguracionSistemaDao;
 import Modelo.DataAccessException;
+import com.restaurante.shared.seguridad.CatalogoRolesPermisos;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -10,7 +11,7 @@ import java.util.Set;
 
 /** Carga y persiste permisos de rol; cada sesión recibe una copia inmutable. */
 public final class ConfiguracionAccesosServicio {
-    private static final String PREFIJO = "seguridad.rol.";
+    private static final String PREFIJO = CatalogoRolesPermisos.PREFIJO_CONFIG;
     private static final java.util.logging.Logger LOGGER =
             java.util.logging.Logger.getLogger(ConfiguracionAccesosServicio.class.getName());
     private final ConfiguracionSistemaDao configuracion;
@@ -26,21 +27,21 @@ public final class ConfiguracionAccesosServicio {
 
     public Set<PoliticaAcceso.Accion> cargarPermisos(String rol) {
         if (!RolesSistema.reconocido(rol)) return Set.of();
-        if (RolesSistema.ADMINISTRADOR.equals(rol)) {
+        if (RolesSistema.ADMINISTRADOR.equals(rol.trim())) {
             return Collections.unmodifiableSet(EnumSet.allOf(PoliticaAcceso.Accion.class));
         }
         Map<String, String> valores = configuracion.obtenerTodosEstrictamente();
-        EnumSet<PoliticaAcceso.Accion> permisos = EnumSet.noneOf(PoliticaAcceso.Accion.class);
-        boolean matrizConfigurada = valores.keySet().stream().anyMatch(k -> k.startsWith(PREFIJO));
+        boolean matrizConfigurada = valores.keySet().stream().anyMatch(k -> k != null && k.startsWith(PREFIJO));
         if (!matrizConfigurada) {
             LOGGER.warning("La matriz de permisos está vacía; se deniegan permisos por seguridad hasta configurarla.");
-            return Collections.unmodifiableSet(permisos);
+            return Set.of();
         }
-        for (PoliticaAcceso.Accion accion : PoliticaAcceso.Accion.values()) {
-            if (accion.soloAdministrador()) continue;
-            String valor = valores.get(clave(rol, accion));
-            boolean otorgado = "1".equals(valor != null ? valor.trim() : "");
-            if (otorgado) permisos.add(accion);
+        EnumSet<PoliticaAcceso.Accion> permisos = EnumSet.noneOf(PoliticaAcceso.Accion.class);
+        for (String nombrePermiso : CatalogoRolesPermisos.resolverPermisos(rol, valores)) {
+            try {
+                permisos.add(PoliticaAcceso.Accion.valueOf(nombrePermiso));
+            } catch (IllegalArgumentException ignored) {
+            }
         }
         return Collections.unmodifiableSet(permisos);
     }
@@ -140,6 +141,6 @@ public final class ConfiguracionAccesosServicio {
     }
 
     private static String clave(String rol, PoliticaAcceso.Accion accion) {
-        return PREFIJO + RolesSistema.clave(rol) + "." + accion.name().toLowerCase(java.util.Locale.ROOT);
+        return CatalogoRolesPermisos.claveConfiguracion(rol, accion.name());
     }
 }
