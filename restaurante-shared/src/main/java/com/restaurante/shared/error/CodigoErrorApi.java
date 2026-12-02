@@ -22,13 +22,12 @@ public enum CodigoErrorApi {
 
     public static CodigoErrorApi desdeStatusHttp(int status) {
         return switch (status) {
-            case 400 -> VALIDACION;
             case 401 -> NO_AUTORIZADO;
             case 403 -> PROHIBIDO;
             case 404 -> NO_ENCONTRADO;
             case 409 -> CONFLICTO;
-            case 503 -> SERVICIO_NO_DISPONIBLE;
-            default -> ERROR_INTERNO;
+            case 502, 503, 504 -> SERVICIO_NO_DISPONIBLE;
+            default -> (status >= 400 && status < 500) ? VALIDACION : ERROR_INTERNO;
         };
     }
 }

@@ -1,5 +1,6 @@
 package com.restaurante.swing.cliente;
 
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
@@ -13,86 +14,89 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Map;
 import java.util.Objects;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
-/** Cliente HTTP del frontend Swing para consumir la API REST del backend sin dependencias JDBC. */
-public final class ClienteHttpBackend {
+/** Cliente HTTP del frontend Swing para consultar el backend REST sin dependencias JDBC. */
+public final class ClienteHttpBackend implements AutoCloseable {
 
-    private final URI baseUri;
+    private static final Logger LOGGER = Logger.getLogger(ClienteHttpBackend.class.getName());
+
+    private final URI baseUriNormalizada;
     private final Duration timeout;
     private final HttpClient httpClient;
+    private final boolean clientePropio;
     private final ObjectMapper mapper;
-    private volatile String tokenBearer;
 
     public ClienteHttpBackend(URI baseUri, Duration timeout) {
         this(
                 baseUri,
                 timeout,
-                HttpClient.newBuilder().connectTimeout(Objects.requireNonNull(timeout, "timeout es obligatorio")).build(),
-                crearMapper()
+                HttpClient.newBuilder()
+                        .connectTimeout(validarTimeout(timeout))
+                        .followRedirects(HttpClient.Redirect.NEVER)
+                        .build(),
+                crearMapper(),
+                true
         );
     }
 
     public ClienteHttpBackend(URI baseUri, Duration timeout, HttpClient httpClient, ObjectMapper mapper) {
-        this.baseUri = Objects.requireNonNull(baseUri, "baseUri es obligatorio");
-        this.timeout = Objects.requireNonNull(timeout, "timeout es obligatorio");
-        this.httpClient = Objects.requireNonNull(httpClient, "httpClient es obligatorio");
-        this.mapper = Objects.requireNonNull(mapper, "mapper es obligatorio");
+        this(baseUri, timeout, httpClient, mapper, false);
     }
 
-    public void establecerTokenBearer(String token) {
-        this.tokenBearer = (token == null || token.isBlank()) ? null : token.trim();
+    private ClienteHttpBackend(
+            URI baseUri,
+            Duration timeout,
+            HttpClient httpClient,
+            ObjectMapper mapper,
+            boolean clientePropio
+    ) {
+        this.baseUriNormalizada = normalizarBaseUri(baseUri);
+        this.timeout = validarTimeout(timeout);
+        this.httpClient = Objects.requireNonNull(httpClient, "httpClient es obligatorio");
+        this.mapper = Objects.requireNonNull(mapper, "mapper es obligatorio");
+        this.clientePropio = clientePropio;
     }
 
     public RespuestaSaludDto consultarSalud() {
-        HttpResponse<String> response = ejecutar("GET", "/api/v1/health", null);
+        HttpResponse<String> response = ejecutarGet("api/v1/health");
         int status = response.statusCode();
-        if (status == 200 || status == 503) {
-            return deserializar(response.body(), RespuestaSaludDto.class);
+        String body = response.body();
+        if (status == 200) {
+            return deserializarSalud(body);
         }
-        throw traducirErrorHttp(response);
+        if (status == 503) {
+            try {
+                return deserializarSalud(body);
+            } catch (ExcepcionApi ignored) {
+                // Proxy o balanceador puede responder 503 en HTML o texto plano sin JSON de salud.
+                throw new ExcepcionApi(CodigoErrorApi.SERVICIO_NO_DISPONIBLE, extraerMensajeSeguro(body, "Servicio no disponible"));
+            }
+        }
+        throw traducirErrorHttp(status, body);
     }
 
-    public <T> T get(String ruta, Class<T> tipoRespuesta) {
-        HttpResponse<String> response = ejecutar("GET", ruta, null);
-        if (response.statusCode() >= 200 && response.statusCode() < 300) {
-            return deserializar(response.body(), tipoRespuesta);
+    @Override
+    public void close() {
+        if (clientePropio) {
+            httpClient.close();
         }
-        throw traducirErrorHttp(response);
     }
 
-    public <T> T post(String ruta, Object cuerpo, Class<T> tipoRespuesta) {
-        String jsonCuerpo;
-        try {
-            jsonCuerpo = mapper.writeValueAsString(cuerpo);
-        } catch (IOException ex) {
-            throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "No se pudo serializar la solicitud", Map.of(), ex);
-        }
-        HttpResponse<String> response = ejecutar("POST", ruta, jsonCuerpo);
-        if (response.statusCode() >= 200 && response.statusCode() < 300) {
-            return tipoRespuesta == Void.class ? null : deserializar(response.body(), tipoRespuesta);
-        }
-        throw traducirErrorHttp(response);
-    }
-
-    private HttpResponse<String> ejecutar(String metodo, String ruta, String jsonCuerpo) {
-        URI destino = baseUri.resolve(ruta);
-        HttpRequest.Builder builder = HttpRequest.newBuilder(destino)
+    private HttpResponse<String> ejecutarGet(String rutaRelativa) {
+        URI destino = baseUriNormalizada.resolve(rutaRelativa);
+        HttpRequest request = HttpRequest.newBuilder(destino)
                 .timeout(timeout)
-                .header("Accept", "application/json");
-        if (tokenBearer != null) {
-            builder.header("Authorization", "Bearer " + tokenBearer);
-        }
-        if (jsonCuerpo != null) {
-            builder.header("Content-Type", "application/json");
-            builder.method(metodo, HttpRequest.BodyPublishers.ofString(jsonCuerpo));
-        } else {
-            builder.method(metodo, HttpRequest.BodyPublishers.noBody());
-        }
+                .header("Accept", "application/json")
+                .GET()
+                .build();
         try {
-            return httpClient.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+            return httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
             throw new ExcepcionApi(CodigoErrorApi.SERVICIO_NO_DISPONIBLE, "Solicitud interrumpida hacia el backend", Map.of(), ex);
@@ -101,23 +105,28 @@ public final class ClienteHttpBackend {
         }
     }
 
-    private <T> T deserializar(String json, Class<T> tipo) {
+    private RespuestaSaludDto deserializarSalud(String json) {
+        if (json == null || json.isBlank()) {
+            throw new ExcepcionApi(CodigoErrorApi.ERROR_INTERNO, "Respuesta vacía del backend");
+        }
         try {
-            return mapper.readValue(json, tipo);
-        } catch (IOException ex) {
+            return mapper.readValue(json, RespuestaSaludDto.class);
+        } catch (IOException | IllegalArgumentException ex) {
             throw new ExcepcionApi(CodigoErrorApi.ERROR_INTERNO, "Respuesta JSON inválida del backend", Map.of(), ex);
         }
     }
 
-    private ExcepcionApi traducirErrorHttp(HttpResponse<String> response) {
-        try {
-            ErrorApiDto err = mapper.readValue(response.body(), ErrorApiDto.class);
-            CodigoErrorApi codigo = parsearCodigo(err.codigo(), response.statusCode());
-            return new ExcepcionApi(codigo, err.mensaje(), err.detalles());
-        } catch (Exception ignored) {
-            CodigoErrorApi codigo = CodigoErrorApi.desdeStatusHttp(response.statusCode());
-            return new ExcepcionApi(codigo, "Error HTTP " + response.statusCode() + " del backend");
+    private ExcepcionApi traducirErrorHttp(int status, String body) {
+        if (body != null && !body.isBlank()) {
+            try {
+                ErrorApiDto err = mapper.readValue(body, ErrorApiDto.class);
+                CodigoErrorApi codigo = parsearCodigo(err.codigo(), status);
+                return new ExcepcionApi(codigo, err.mensaje(), err.detalles());
+            } catch (IOException | IllegalArgumentException ex) {
+                LOGGER.log(Level.WARNING, "Cuerpo de error HTTP " + status + " no cumple ErrorApiDto: " + ex.getMessage());
+            }
         }
+        return new ExcepcionApi(CodigoErrorApi.desdeStatusHttp(status), "Error HTTP " + status + " del backend");
     }
 
     private static CodigoErrorApi parsearCodigo(String raw, int status) {
@@ -130,10 +139,42 @@ public final class ClienteHttpBackend {
         return CodigoErrorApi.desdeStatusHttp(status);
     }
 
+    private String extraerMensajeSeguro(String body, String respaldo) {
+        if (body != null && !body.isBlank()) {
+            try {
+                ErrorApiDto err = mapper.readValue(body, ErrorApiDto.class);
+                return err.mensaje();
+            } catch (Exception ignored) {
+            }
+        }
+        return respaldo;
+    }
+
+    private static URI normalizarBaseUri(URI baseUri) {
+        Objects.requireNonNull(baseUri, "baseUri es obligatorio");
+        String scheme = baseUri.getScheme();
+        if (scheme == null || (!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme))) {
+            throw new IllegalArgumentException("baseUri debe usar esquema http o https");
+        }
+        if (baseUri.getHost() == null || baseUri.getHost().isBlank()) {
+            throw new IllegalArgumentException("baseUri debe especificar un host");
+        }
+        String raw = baseUri.toString();
+        return raw.endsWith("/") ? baseUri : URI.create(raw + "/");
+    }
+
+    private static Duration validarTimeout(Duration timeout) {
+        Objects.requireNonNull(timeout, "timeout es obligatorio");
+        if (timeout.isZero() || timeout.isNegative()) {
+            throw new IllegalArgumentException("timeout debe ser positivo");
+        }
+        return timeout;
+    }
+
     private static ObjectMapper crearMapper() {
-        ObjectMapper mapper = new ObjectMapper();
-        mapper.registerModule(new JavaTimeModule());
-        mapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
-        return mapper;
+        return new ObjectMapper()
+                .registerModule(new JavaTimeModule())
+                .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
+                .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
     }
 }

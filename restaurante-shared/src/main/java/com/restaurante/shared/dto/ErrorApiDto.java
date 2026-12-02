@@ -3,6 +3,7 @@ package com.restaurante.shared.dto;
 import com.restaurante.shared.error.CodigoErrorApi;
 
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 
@@ -22,7 +23,8 @@ public record ErrorApiDto(
             throw new IllegalArgumentException("mensaje es obligatorio");
         }
         Objects.requireNonNull(timestamp, "timestamp es obligatorio");
-        detalles = detalles == null ? Map.of() : Map.copyOf(detalles);
+        ruta = (ruta == null) ? "" : ruta;
+        detalles = sanearDetalles(detalles);
     }
 
     public static ErrorApiDto of(
@@ -34,5 +36,18 @@ public record ErrorApiDto(
     ) {
         Objects.requireNonNull(codigo, "codigo es obligatorio");
         return new ErrorApiDto(codigo.name(), mensaje, ruta, timestamp, detalles);
+    }
+
+    private static Map<String, String> sanearDetalles(Map<String, String> origen) {
+        if (origen == null || origen.isEmpty()) {
+            return Map.of();
+        }
+        Map<String, String> limpios = new LinkedHashMap<>();
+        origen.forEach((k, v) -> {
+            if (k != null && !k.isBlank() && v != null) {
+                limpios.put(k, v);
+            }
+        });
+        return Map.copyOf(limpios);
     }
 }

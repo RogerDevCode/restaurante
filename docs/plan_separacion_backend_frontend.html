@@ -282,23 +282,23 @@
     </section>
 
     <section class="card">
-      <h2>3. Principios y Estándares de Refactorización</h2>
+      <h2>3. Principios y Estándares de Desarrollo</h2>
       <div class="grid-2">
         <div class="box">
-          <strong>DI, SOLID y DRY en cada archivo migrado</strong>
+          <strong>KISS, YAGNI, Bajo Acoplamiento y Alta Cohesión</strong>
           <ul>
-            <li>Inyección por constructor sin instanciación estática oculta ni DAOs en vistas.</li>
-            <li>Interfaces de puerto para repositorios, impresoras y reloj/autenticación.</li>
-            <li>Manejo centralizado de excepciones HTTP (<code>ApiException</code> → <code>ErrorApiDto</code>).</li>
-            <li>Aritmética monetaria estricta a 2 decimales (<code>CalculoMonetarioPedido</code> compartido).</li>
+            <li><strong>KISS / YAGNI:</strong> generar la solución más simple posible; no crear interfaces, DTOs, capas ni configuraciones que no sean necesarias en la fase en curso.</li>
+            <li><strong>Cohesión y acoplamiento:</strong> no mezclar lógica de negocio con acceso a datos ni transporte HTTP; inyección por constructor (DI).</li>
+            <li><strong>Cero duplicación:</strong> no duplicar reglas de negocio; si existe duplicación, explicarla antes de abstraer.</li>
+            <li><strong>Transparencia:</strong> documentar explícitamente cualquier suposición adoptada y verificar la aritmética monetaria a 2 decimales.</li>
           </ul>
         </div>
         <div class="box">
-          <strong>Ciclo TDD + Migración Segura ("Strangler Fig")</strong>
+          <strong>TDD + Revisión Adversarial al Cierre de Cada Etapa</strong>
           <ul>
-            <li><strong>Rojo:</strong> escribir test unitario de servicio + test HTTP (<code>JavalinTest</code>) o cliente Swing mockeado.</li>
-            <li><strong>Verde:</strong> implementar DTO + backend + adaptador cliente mínimo que cumpla contrato.</li>
-            <li><strong>Refactor:</strong> eliminar duplicación, validar concurrencia EDT en Swing y correr suite completa.</li>
+            <li><strong>TDD obligatorio:</strong> ciclo Rojo → Verde → Refactor en cada módulo.</li>
+            <li><strong>Cobertura integral:</strong> pruebas unitarias para casos normales, valores límite (bordes) y errores reales.</li>
+            <li><strong>Agente adversarial:</strong> al terminar cada etapa se ejecuta una auditoría adversarial independiente antes del cierre.</li>
             <li><strong>Guardia BD:</strong> los tests unitarios jamás apuntan al <code>.env</code> operativo.</li>
           </ul>
         </div>
@@ -321,9 +321,9 @@
         </div>
         <ul>
           <li>Instalar Maven Wrapper (<code>mvnw</code>) y <code>pom.xml</code> padre con BOMs (Javalin 7.3, Jackson 2.23, JUnit 6.1, Mockito 5.25).</li>
-          <li>Crear <code>restaurante-shared</code> con <code>RespuestaSaludDto</code>, <code>ErrorApiDto</code> y <code>ExcepcionNegocio</code> (TDD).</li>
-          <li>Crear <code>restaurante-backend</code> con <code>ConfiguracionBackend</code>, <code>ProveedorDataSourceHikari</code>, <code>VerificadorSaludServicio</code> y <code>AplicacionBackend</code> (<code>GET /api/v1/health</code>) + tests <code>JavalinTest</code>.</li>
-          <li>Integrar <code>restaurante-swing</code> bajo Maven compilando el código y tests legacy sin romper el flujo Ant actual.</li>
+          <li>Crear <code>restaurante-shared</code> con <code>RespuestaSaludDto</code>, <code>ErrorApiDto</code>, <code>CodigoErrorApi</code> y <code>ExcepcionApi</code>.</li>
+          <li>Crear <code>restaurante-backend</code> con <code>ConfiguracionBackend</code>, <code>ProveedorDataSourceHikari</code> (arranque degradado sin abortar si MySQL cae), <code>VerificadorSaludJdbc</code>, <code>ServicioSaludBackend</code> y <code>AplicacionBackend</code> (<code>GET /api/v1/health</code>).</li>
+          <li>Crear <code>ClienteHttpBackend</code> en <code>restaurante-swing</code> preservando base path, UTF-8 y tolerancia a respuestas <code>503</code> no-JSON; auditado por agente adversarial y validado con 35 tests unitarios (normales, límites y errores).</li>
         </ul>
       </div>
 

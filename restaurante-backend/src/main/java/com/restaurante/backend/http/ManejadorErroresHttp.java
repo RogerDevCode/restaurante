@@ -36,7 +36,7 @@ public final class ManejadorErroresHttp {
                 CodigoErrorApi.VALIDACION.statusHttp(),
                 ErrorApiDto.of(
                         CodigoErrorApi.VALIDACION,
-                        ex.getMessage() != null && !ex.getMessage().isBlank() ? ex.getMessage() : "Solicitud inválida",
+                        mensajeSeguro(ex.getMessage(), "Solicitud inválida"),
                         ctx.path(),
                         clock.instant(),
                         Map.of()
@@ -48,7 +48,13 @@ public final class ManejadorErroresHttp {
             responder(
                     ctx,
                     ex.getStatus(),
-                    ErrorApiDto.of(codigo, ex.getMessage(), ctx.path(), clock.instant(), ex.getDetails())
+                    ErrorApiDto.of(
+                            codigo,
+                            mensajeSeguro(ex.getMessage(), "Error HTTP " + ex.getStatus()),
+                            ctx.path(),
+                            clock.instant(),
+                            ex.getDetails()
+                    )
             );
         });
 
@@ -78,6 +84,10 @@ public final class ManejadorErroresHttp {
                         Map.of()
                 )
         ));
+    }
+
+    private static String mensajeSeguro(String mensaje, String respaldo) {
+        return (mensaje != null && !mensaje.isBlank()) ? mensaje : respaldo;
     }
 
     private static void responder(Context ctx, int status, ErrorApiDto dto) {

@@ -6,35 +6,42 @@ import org.slf4j.LoggerFactory;
 
 import java.time.Clock;
 import java.util.Objects;
+import java.util.function.BooleanSupplier;
 
 /** Caso de uso de verificación de salud del backend. */
 public final class ServicioSaludBackend {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ServicioSaludBackend.class);
 
-    private final PuertoSaludBaseDatos puertoSalud;
+    private final BooleanSupplier sondaBaseDatos;
     private final Clock clock;
     private final String nombreServicio;
     private final String version;
 
     public ServicioSaludBackend(
-            PuertoSaludBaseDatos puertoSalud,
+            BooleanSupplier sondaBaseDatos,
             Clock clock,
             String nombreServicio,
             String version
     ) {
-        this.puertoSalud = Objects.requireNonNull(puertoSalud, "puertoSalud es obligatorio");
+        this.sondaBaseDatos = Objects.requireNonNull(sondaBaseDatos, "sondaBaseDatos es obligatorio");
         this.clock = Objects.requireNonNull(clock, "clock es obligatorio");
-        this.nombreServicio = Objects.requireNonNull(nombreServicio, "nombreServicio es obligatorio");
-        this.version = Objects.requireNonNull(version, "version es obligatoria");
+        if (nombreServicio == null || nombreServicio.isBlank()) {
+            throw new IllegalArgumentException("nombreServicio es obligatorio");
+        }
+        if (version == null || version.isBlank()) {
+            throw new IllegalArgumentException("version es obligatoria");
+        }
+        this.nombreServicio = nombreServicio;
+        this.version = version;
     }
 
     public RespuestaSaludDto consultar() {
         boolean bdDisponible;
         try {
-            bdDisponible = puertoSalud.estaDisponible();
+            bdDisponible = sondaBaseDatos.getAsBoolean();
         } catch (RuntimeException ex) {
-            LOGGER.warn("Error verificando disponibilidad de base de datos: {}", ex.getMessage());
+            LOGGER.warn("Error verificando disponibilidad de base de datos", ex);
             bdDisponible = false;
         }
         String estado = bdDisponible ? "OK" : "DEGRADADO";
