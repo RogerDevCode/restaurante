@@ -1,10 +1,11 @@
 package Modelo;
 
+import com.restaurante.shared.finanzas.CalculadoraMonetariaPedido;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 
 public class DetallePedido {
-    public static final int CANTIDAD_MAXIMA_POR_PLATO = 999;
+    public static final int CANTIDAD_MAXIMA_POR_PLATO = CalculadoraMonetariaPedido.CANTIDAD_MAXIMA_POR_PLATO;
 
     private int id;
     private String nombre;
@@ -56,7 +57,10 @@ public class DetallePedido {
         if (precio == null) {
             throw ErrorAplicacionException.validacion("El precio del detalle es obligatorio.");
         }
-        this.precio = precio.setScale(2, RoundingMode.HALF_UP);
+        if (precio.signum() < 0 || precio.stripTrailingZeros().scale() > 2) {
+            throw ErrorAplicacionException.validacion("El precio del detalle no puede ser negativo ni superar dos decimales.");
+        }
+        this.precio = precio.setScale(2, RoundingMode.UNNECESSARY);
     }
 
     public int getCantidad() {

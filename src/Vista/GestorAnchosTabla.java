@@ -63,14 +63,15 @@ public final class GestorAnchosTabla {
     }
 
     private void cargar() {
-        final Optional<double[]> crudo;
-        try {
-            crudo = dao.cargar(usuarioId, clave);
-        } catch (RuntimeException ex) {
-            LOGGER.log(Level.FINE, "Sin layout guardado para " + clave + ": " + ex.getMessage());
-            return;
-        }
-        if (crudo.isEmpty()) {
+        Servicio.ConcurrenciaServicio.ejecutarAsync(
+                () -> dao.cargar(usuarioId, clave),
+                this::aplicarEnEdt,
+                ex -> LOGGER.log(Level.FINE, "Sin layout guardado para " + clave + ": " + ex.getMessage())
+        );
+    }
+
+    private void aplicarEnEdt(Optional<double[]> crudo) {
+        if (crudo == null || crudo.isEmpty()) {
             return;
         }
         Optional<double[]> pesos = normalizar(crudo.get(), tabla.getColumnModel().getColumnCount());

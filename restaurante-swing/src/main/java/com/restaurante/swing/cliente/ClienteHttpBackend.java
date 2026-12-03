@@ -4,9 +4,16 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.restaurante.shared.dto.ConfiguracionOperativaDto;
+import com.restaurante.shared.dto.EmpresaConfigDto;
 import com.restaurante.shared.dto.ErrorApiDto;
+import com.restaurante.shared.dto.EstadoTasaCambioDto;
 import com.restaurante.shared.dto.RespuestaLoginDto;
 import com.restaurante.shared.dto.RespuestaSaludDto;
+import com.restaurante.shared.dto.ResultadoTasaCambioDto;
+import com.restaurante.shared.dto.SolicitudActualizarConfiguracionDto;
+import com.restaurante.shared.dto.SolicitudActualizarEmpresaDto;
+import com.restaurante.shared.dto.SolicitudActualizarTasaDto;
 import com.restaurante.shared.dto.SolicitudLoginDto;
 import com.restaurante.shared.dto.UsuarioSesionDto;
 import com.restaurante.shared.error.CodigoErrorApi;
@@ -67,20 +74,11 @@ public final class ClienteHttpBackend implements AutoCloseable {
 
     public RespuestaLoginDto iniciarSesion(SolicitudLoginDto solicitud) {
         Objects.requireNonNull(solicitud, "solicitud es obligatoria");
-        HttpResponse<String> response = ejecutar("POST", "api/v1/auth/login", solicitud, null);
-        if (response.statusCode() == 200) {
-            return deserializar(response.body(), RespuestaLoginDto.class);
-        }
-        throw traducirErrorHttp(response.statusCode(), response.body());
+        return ejecutarJsonSinToken("POST", "api/v1/auth/login", solicitud, RespuestaLoginDto.class);
     }
 
     public UsuarioSesionDto consultarSesionActual(String bearerToken) {
-        String token = validarBearer(bearerToken);
-        HttpResponse<String> response = ejecutar("GET", "api/v1/auth/me", null, token);
-        if (response.statusCode() == 200) {
-            return deserializar(response.body(), UsuarioSesionDto.class);
-        }
-        throw traducirErrorHttp(response.statusCode(), response.body());
+        return ejecutarJsonConBearer("GET", "api/v1/auth/me", null, bearerToken, UsuarioSesionDto.class);
     }
 
     public void cerrarSesion(String bearerToken) {
@@ -91,9 +89,55 @@ public final class ClienteHttpBackend implements AutoCloseable {
         }
     }
 
+    public EmpresaConfigDto consultarEmpresa(String bearerToken) {
+        return ejecutarJsonConBearer("GET", "api/v1/empresa", null, bearerToken, EmpresaConfigDto.class);
+    }
+
+    public EmpresaConfigDto actualizarEmpresa(String bearerToken, SolicitudActualizarEmpresaDto solicitud) {
+        Objects.requireNonNull(solicitud, "solicitud es obligatoria");
+        return ejecutarJsonConBearer("PUT", "api/v1/empresa", solicitud, bearerToken, EmpresaConfigDto.class);
+    }
+
+    public ConfiguracionOperativaDto consultarConfiguracion(String bearerToken) {
+        return ejecutarJsonConBearer("GET", "api/v1/configuracion", null, bearerToken, ConfiguracionOperativaDto.class);
+    }
+
+    public ConfiguracionOperativaDto actualizarConfiguracion(
+            String bearerToken, SolicitudActualizarConfiguracionDto solicitud) {
+        Objects.requireNonNull(solicitud, "solicitud es obligatoria");
+        return ejecutarJsonConBearer("PUT", "api/v1/configuracion", solicitud, bearerToken, ConfiguracionOperativaDto.class);
+    }
+
+    public EstadoTasaCambioDto consultarTasaCambio(String bearerToken) {
+        return ejecutarJsonConBearer("GET", "api/v1/tasa-cambio", null, bearerToken, EstadoTasaCambioDto.class);
+    }
+
+    public ResultadoTasaCambioDto actualizarTasaCambio(String bearerToken, SolicitudActualizarTasaDto solicitud) {
+        Objects.requireNonNull(solicitud, "solicitud es obligatoria");
+        return ejecutarJsonConBearer("PUT", "api/v1/tasa-cambio", solicitud, bearerToken, ResultadoTasaCambioDto.class);
+    }
+
     @Override
     public void close() {
         httpClient.close();
+    }
+
+    private <T> T ejecutarJsonSinToken(String metodo, String ruta, Object cuerpoJson, Class<T> tipo) {
+        HttpResponse<String> response = ejecutar(metodo, ruta, cuerpoJson, null);
+        if (response.statusCode() == 200) {
+            return deserializar(response.body(), tipo);
+        }
+        throw traducirErrorHttp(response.statusCode(), response.body());
+    }
+
+    private <T> T ejecutarJsonConBearer(
+            String metodo, String ruta, Object cuerpoJson, String bearerToken, Class<T> tipo) {
+        String token = validarBearer(bearerToken);
+        HttpResponse<String> response = ejecutar(metodo, ruta, cuerpoJson, token);
+        if (response.statusCode() == 200) {
+            return deserializar(response.body(), tipo);
+        }
+        throw traducirErrorHttp(response.statusCode(), response.body());
     }
 
     private static String validarBearer(String bearerToken) {

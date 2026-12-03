@@ -97,7 +97,8 @@ public final class Sistema extends javax.swing.JFrame {
     private javax.swing.JButton btnCheatSheetAtajos;
 
     Salas sl = new Salas();
-    Config conf = new Config();
+    volatile Config conf;
+    volatile boolean tasaDesactualizadaEnCache = true;
     Eventos event = new Eventos();
 
     Platos pla = new Platos();
@@ -122,6 +123,18 @@ public final class Sistema extends javax.swing.JFrame {
     private long versionResumenVentas;
     private long versionCargaUsuarios;
     private long versionCargaConfig;
+    private long versionEstadoTasa;
+    private long versionMostrarSalas;
+    private long versionBusquedaMesaDirecta;
+    private long versionCargaPermisosRol;
+    private long versionCargaMesonerosConfig;
+    private long versionCargaComboMesoneros;
+    private boolean cargandoConfigProgramaticamente;
+
+    /** Indica si la ventana opera contra el backend REST HTTP (sin BD directa para lo ya migrado). */
+    public boolean esModoRemoto() {
+        return adaptadorConfigHttp != null;
+    }
     private long versionCargaCategorias;
     private long versionBusquedaClientes;
     private long versionFacturasCliente;
@@ -177,6 +190,7 @@ public final class Sistema extends javax.swing.JFrame {
     private long ultimaVerificacionVigenciaMs;
     private final java.util.function.BooleanSupplier verificadorVigenciaRemota;
     private final Runnable alCerrarSesion;
+    private final com.restaurante.swing.cliente.AdaptadorConfiguracionHttp adaptadorConfigHttp;
     private java.util.Set<PoliticaAcceso.Accion> ultimosPermisosAplicados = java.util.Set.of();
     private javax.swing.JLabel lblLogoPreview;
     private javax.swing.JTextField txtRutaLogo;
@@ -226,7 +240,7 @@ public final class Sistema extends javax.swing.JFrame {
     private javax.swing.JTextField txtClienteDefaultNombre;
     private javax.swing.JTextField txtClienteDefaultDoc;
     private final Servicio.ServicioRespaldoBaseDatos servicioRespaldo = new Servicio.ServicioRespaldoBaseDatos();
-    private final Servicio.ConfiguracionServicio configServicio = new Servicio.ConfiguracionServicio();
+    private final Servicio.ConfiguracionServicio configServicio;
     private javax.swing.JButton btnAnularPedido;
     private javax.swing.JButton btnDepurarPendientesFecha;
     private javax.swing.JButton btnReporteAnulados;
@@ -353,11 +367,29 @@ public final class Sistema extends javax.swing.JFrame {
             Controlador.FavoritoControlador favoritoControlador, LoginDao loginDao,
             java.util.function.BooleanSupplier verificadorVigenciaRemota,
             Runnable alCerrarSesion) {
+        this(priv, salasControlador, platosControlador, pedidosControlador,
+                categoriaControlador, favoritoControlador, loginDao,
+                verificadorVigenciaRemota, alCerrarSesion, null);
+    }
+
+    public Sistema(Usuario priv, SalasControlador salasControlador, PlatosControlador platosControlador,
+            PedidosControlador pedidosControlador, Controlador.CategoriaControlador categoriaControlador,
+            Controlador.FavoritoControlador favoritoControlador, LoginDao loginDao,
+            java.util.function.BooleanSupplier verificadorVigenciaRemota,
+            Runnable alCerrarSesion,
+            com.restaurante.swing.cliente.AdaptadorConfiguracionHttp adaptadorConfigHttp) {
         if (salasControlador == null || platosControlador == null || pedidosControlador == null) {
             throw ErrorAplicacionException.validacion("Los controladores de salas, platos y pedidos son obligatorios.");
         }
         this.verificadorVigenciaRemota = verificadorVigenciaRemota;
         this.alCerrarSesion = alCerrarSesion;
+        this.adaptadorConfigHttp = adaptadorConfigHttp;
+        this.configServicio = adaptadorConfigHttp != null
+                ? new Servicio.ConfiguracionServicio(
+                        adaptadorConfigHttp,
+                        adaptadorConfigHttp::contarPedidosAbiertosTasa,
+                        (tasa, usr, key) -> adaptadorConfigHttp.actualizarTasaYRecalcular(tasa, key))
+                : new Servicio.ConfiguracionServicio();
         this.salasControlador = salasControlador;
         this.platosControlador = platosControlador;
         this.pedidosControlador = pedidosControlador;
@@ -391,7 +423,7 @@ public final class Sistema extends javax.swing.JFrame {
                 ? pedidosControlador.getCierreServicio()
                 : new Servicio.CierreCajaServicio(
                         new Modelo.CierreCajaDao(),
-                        () -> conf != null ? conf : lgDao.datosEmpresa(),
+                        () -> conf != null ? conf : obtenerEmpresaOffEdt(),
                         new Servicio.GeneradorPdfCierre());
         ImageIcon img = new ImageIcon(getClass().getResource("/Img/logo.png"));
         Image igmEscalada = img.getImage().getScaledInstance(labelLogo.getWidth(), labelLogo.getHeight(), Image.SCALE_SMOOTH);
@@ -1066,7 +1098,7 @@ public final class Sistema extends javax.swing.JFrame {
         lblRetencionConfig.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
         jPanel8.add(lblRetencionConfig, new org.netbeans.lib.awtextra.AbsoluteConstraints(215, 362, 195, 20));
 
-        spMesesRetencion = new javax.swing.JSpinner(new javax.swing.SpinnerNumberModel(24, 1, 120, 1));
+        spMesesRetencion = new javax.swing.JSpinner(new javax.swing.SpinnerNumberModel(24, 1, 600, 1));
         spMesesRetencion.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 12));
         spMesesRetencion.setToolTipText("Cantidad de meses que se conservan los pedidos finalizados antes de purgar");
         spMesesRetencion.setEnabled(politicaAcceso.esAdministrador());
@@ -1671,7 +1703,7 @@ public final class Sistema extends javax.swing.JFrame {
     /** Persiste los anchos de las 12 tablas por usuario (claves semanticas estables). */
     private void registrarPersistenciaAnchos() {
         int uid = (usuarioActual != null) ? usuarioActual.getId() : 0;
-        if (uid <= 0) {
+        if (uid <= 0 || adaptadorConfigHttp != null) {
             return;
         }
         final Modelo.PreferenciasTablaDao dao;
@@ -1771,10 +1803,15 @@ public final class Sistema extends javax.swing.JFrame {
      * al completarse se descarta para no pisar lo tecleado. Se instala una sola vez.
      */
     private void observarEdicionConfig() {
+        Runnable marcarEdicion = () -> {
+            if (!cargandoConfigProgramaticamente) {
+                versionCargaConfig++;
+            }
+        };
         javax.swing.event.DocumentListener invalidador = new javax.swing.event.DocumentListener() {
-            @Override public void insertUpdate(javax.swing.event.DocumentEvent e) { versionCargaConfig++; }
-            @Override public void removeUpdate(javax.swing.event.DocumentEvent e) { versionCargaConfig++; }
-            @Override public void changedUpdate(javax.swing.event.DocumentEvent e) { versionCargaConfig++; }
+            @Override public void insertUpdate(javax.swing.event.DocumentEvent e) { marcarEdicion.run(); }
+            @Override public void removeUpdate(javax.swing.event.DocumentEvent e) { marcarEdicion.run(); }
+            @Override public void changedUpdate(javax.swing.event.DocumentEvent e) { marcarEdicion.run(); }
         };
         for (javax.swing.JTextField campo : new javax.swing.JTextField[]{txtRucConfig, txtNombreConfig,
                 txtTelefonoConfig, txtDireccionConfig, txtMensaje, txtTasaConfig, txtIvaConfig,
@@ -1784,22 +1821,22 @@ public final class Sistema extends javax.swing.JFrame {
             }
         }
         if (spMesesRetencion != null) {
-            spMesesRetencion.addChangeListener(e -> versionCargaConfig++);
+            spMesesRetencion.addChangeListener(e -> marcarEdicion.run());
         }
         if (chkImprimirLogoTicket != null) {
-            chkImprimirLogoTicket.addActionListener(e -> versionCargaConfig++);
+            chkImprimirLogoTicket.addActionListener(e -> marcarEdicion.run());
         }
         if (chkImprimirComandaCocina != null) {
-            chkImprimirComandaCocina.addActionListener(e -> versionCargaConfig++);
+            chkImprimirComandaCocina.addActionListener(e -> marcarEdicion.run());
         }
         if (chkPantallaCocina != null) {
-            chkPantallaCocina.addActionListener(e -> versionCargaConfig++);
+            chkPantallaCocina.addActionListener(e -> marcarEdicion.run());
         }
         if (cbImpresorasConfig != null) {
-            cbImpresorasConfig.addActionListener(e -> versionCargaConfig++);
+            cbImpresorasConfig.addActionListener(e -> marcarEdicion.run());
         }
         if (cbModoSalidaConfig != null) {
-            cbModoSalidaConfig.addActionListener(e -> versionCargaConfig++);
+            cbModoSalidaConfig.addActionListener(e -> marcarEdicion.run());
         }
     }
 
@@ -2810,29 +2847,51 @@ public final class Sistema extends javax.swing.JFrame {
 
     private void cargarPermisosRolSeleccionado() {
         if (cbRolAccesos == null || pnlListaPermisosRol == null) return;
-        String rol = (String) cbRolAccesos.getSelectedItem();
-        boolean administrador = Servicio.RolesSistema.ADMINISTRADOR.equals(rol);
-        boolean puedeEditar = politicaAcceso.esAdministrador()
-                && politicaAcceso.permite(PoliticaAcceso.Accion.GESTIONAR_ROLES_ACCESOS);
-        try {
-            java.util.Set<PoliticaAcceso.Accion> permisos = configuracionAccesos.cargarPermisos(rol);
-            for (var entrada : checksPermisosRol.entrySet()) {
-                PoliticaAcceso.Accion accion = entrada.getKey();
-                javax.swing.JCheckBox check = entrada.getValue();
-                check.setSelected(administrador || permisos.contains(accion));
-                check.setEnabled(puedeEditar && !administrador && !accion.soloAdministrador());
-            }
-            lblEstadoPermisosRol.setText(administrador
-                    ? "Acceso total fijo." : "Los cambios se aplican en el próximo inicio de sesión.");
-            btnGuardarPermisosRol.setEnabled(puedeEditar && !administrador);
-        } catch (RuntimeException ex) {
+        if (adaptadorConfigHttp != null) {
+            cbRolAccesos.setEnabled(false);
             for (javax.swing.JCheckBox check : checksPermisosRol.values()) {
                 check.setSelected(false);
                 check.setEnabled(false);
             }
             btnGuardarPermisosRol.setEnabled(false);
-            lblEstadoPermisosRol.setText("No se pudieron leer permisos; edición bloqueada por seguridad.");
+            lblEstadoPermisosRol.setText("En modo remoto, los roles se administrarán vía API en Fase 6.");
+            return;
         }
+        final String rol = (String) cbRolAccesos.getSelectedItem();
+        final boolean administrador = Servicio.RolesSistema.ADMINISTRADOR.equals(rol);
+        final boolean puedeEditar = politicaAcceso.esAdministrador()
+                && politicaAcceso.permite(PoliticaAcceso.Accion.GESTIONAR_ROLES_ACCESOS);
+        btnGuardarPermisosRol.setEnabled(false);
+        lblEstadoPermisosRol.setText("Cargando permisos...");
+        final long miVersion = ++versionCargaPermisosRol;
+        Servicio.ConcurrenciaServicio.ejecutarAsync(
+                () -> configuracionAccesos.cargarPermisos(rol),
+                permisos -> {
+                    if (miVersion != versionCargaPermisosRol || !java.util.Objects.equals(rol, cbRolAccesos.getSelectedItem())) {
+                        return;
+                    }
+                    for (var entrada : checksPermisosRol.entrySet()) {
+                        PoliticaAcceso.Accion accion = entrada.getKey();
+                        javax.swing.JCheckBox check = entrada.getValue();
+                        check.setSelected(administrador || permisos.contains(accion));
+                        check.setEnabled(puedeEditar && !administrador && !accion.soloAdministrador());
+                    }
+                    lblEstadoPermisosRol.setText(administrador
+                            ? "Acceso total fijo." : "Los cambios se aplican en el próximo inicio de sesión.");
+                    btnGuardarPermisosRol.setEnabled(puedeEditar && !administrador);
+                },
+                ex -> {
+                    if (miVersion != versionCargaPermisosRol) {
+                        return;
+                    }
+                    for (javax.swing.JCheckBox check : checksPermisosRol.values()) {
+                        check.setSelected(false);
+                        check.setEnabled(false);
+                    }
+                    btnGuardarPermisosRol.setEnabled(false);
+                    lblEstadoPermisosRol.setText("No se pudieron leer permisos; edición bloqueada por seguridad.");
+                }
+        );
     }
 
     private void guardarPermisosRolSeleccionado() {
@@ -4609,9 +4668,19 @@ public final class Sistema extends javax.swing.JFrame {
     }//GEN-LAST:event_btnSalaActionPerformed
 
     private void btnConfigActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnConfigActionPerformed
-        if (!autorizar(PoliticaAcceso.Accion.EDITAR_CONFIGURACION)) return;
-        ListarConfig();
+        boolean puedeConfig = politicaAcceso.permite(PoliticaAcceso.Accion.EDITAR_CONFIGURACION);
+        boolean puedeRoles = politicaAcceso.permite(PoliticaAcceso.Accion.GESTIONAR_ROLES_ACCESOS);
+        if (!puedeConfig && !puedeRoles) {
+            autorizar(PoliticaAcceso.Accion.EDITAR_CONFIGURACION);
+            return;
+        }
         jTabbedPane1.setSelectedIndex(6);
+        if (!puedeConfig && tabConfigDerecha != null) {
+            int idxRoles = tabConfigDerecha.indexOfTab("Roles y accesos");
+            if (idxRoles >= 0) {
+                tabConfigDerecha.setSelectedIndex(idxRoles);
+            }
+        }
     }//GEN-LAST:event_btnConfigActionPerformed
 
     private void btnVentasActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnVentasActionPerformed
@@ -4628,157 +4697,375 @@ public final class Sistema extends javax.swing.JFrame {
 
     private void btnActualizarConfigActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnActualizarConfigActionPerformed
         if (!autorizar(PoliticaAcceso.Accion.EDITAR_CONFIGURACION)) return;
-        if (!txtRucConfig.getText().trim().isEmpty()
-                && !txtNombreConfig.getText().trim().isEmpty()
-                && !txtTelefonoConfig.getText().trim().isEmpty()
-                && !txtDireccionConfig.getText().trim().isEmpty()) {
-            Config candidata = copiarConfiguracion(conf);
-            candidata.setRif(txtRucConfig.getText().trim());
-            candidata.setNombre(txtNombreConfig.getText().trim());
-            candidata.setTelefono(txtTelefonoConfig.getText().trim());
-            candidata.setDireccion(txtDireccionConfig.getText().trim());
-            candidata.setMensaje(txtMensaje.getText().trim());
-            if (txtTasaConfig == null || txtTasaConfig.getText().trim().isEmpty()) {
-                mostrarAlertaCampo(txtTasaConfig, "La tasa de cambio oficial es obligatoria.");
-                return;
-            }
+        Config candidata = recogerYValidarConfiguracionFormulario();
+        if (candidata == null) {
+            return;
+        }
+        boolean tasaCambio = candidata.getTasaDolar() != null && (
+                conf == null || conf.getTasaDolar() == null
+                || conf.getTasaDolar().compareTo(candidata.getTasaDolar()) != 0
+        );
+        Map<String, String> operativasCocina = recogerFlagsOperativasCocina();
+
+        if (adaptadorConfigHttp != null) {
+            iniciarActualizacionConfiguracionRemota(candidata, tasaCambio, operativasCocina);
+            return;
+        }
+        ejecutarActualizacionConfiguracionLocal(candidata, tasaCambio, operativasCocina);
+    }//GEN-LAST:event_btnActualizarConfigActionPerformed
+
+    private Config recogerYValidarConfiguracionFormulario() {
+        if (txtRucConfig.getText().trim().isEmpty()) {
+            mostrarAlertaCampo(txtRucConfig, "El RIF es obligatorio.");
+            return null;
+        }
+        if (txtNombreConfig.getText().trim().isEmpty()) {
+            mostrarAlertaCampo(txtNombreConfig, "El nombre de la empresa es obligatorio.");
+            return null;
+        }
+        if (txtTelefonoConfig.getText().trim().isEmpty()) {
+            mostrarAlertaCampo(txtTelefonoConfig, "El teléfono es obligatorio.");
+            return null;
+        }
+        if (txtDireccionConfig.getText().trim().isEmpty()) {
+            mostrarAlertaCampo(txtDireccionConfig, "La dirección es obligatoria.");
+            return null;
+        }
+
+        Config candidata = copiarConfiguracion(conf != null ? conf : nuevoConfigPorDefecto());
+        candidata.setRif(txtRucConfig.getText().trim());
+        candidata.setNombre(txtNombreConfig.getText().trim());
+        candidata.setTelefono(txtTelefonoConfig.getText().trim());
+        candidata.setDireccion(txtDireccionConfig.getText().trim());
+        candidata.setMensaje(txtMensaje.getText().trim());
+
+        if (txtTasaConfig == null || txtTasaConfig.getText().trim().isEmpty()) {
+            mostrarAlertaCampo(txtTasaConfig, "La tasa de cambio oficial es obligatoria.");
+            return null;
+        }
+        try {
+            BigDecimal tasa = new BigDecimal(txtTasaConfig.getText().trim());
+            BigDecimal tasaValida = com.restaurante.shared.finanzas.CalculadoraMonetariaPedido.validarTasa(tasa);
+            candidata.setTasaDolar(tasaValida);
+        } catch (NumberFormatException | com.restaurante.shared.error.ExcepcionApi ex) {
+            mostrarAlertaCampo(txtTasaConfig, "La tasa debe ser numérica positiva con hasta cuatro decimales.");
+            return null;
+        }
+
+        if (txtIvaConfig == null || txtIvaConfig.getText().trim().isEmpty()) {
+            mostrarAlertaCampo(txtIvaConfig, "El porcentaje de IVA es obligatorio.");
+            return null;
+        }
+        try {
+            BigDecimal iva = new BigDecimal(txtIvaConfig.getText().trim());
+            BigDecimal ivaValido = com.restaurante.shared.finanzas.CalculadoraMonetariaPedido.validarIva(iva);
+            candidata.setIvaPorcentaje(ivaValido);
+        } catch (NumberFormatException | com.restaurante.shared.error.ExcepcionApi ex) {
+            mostrarAlertaCampo(txtIvaConfig, "El IVA debe estar entre 0 y 100%, con hasta dos decimales.");
+            return null;
+        }
+
+        if (txtRutaLogo != null) {
+            String rutaLogo = txtRutaLogo.getText().trim();
+            candidata.setLogoPath(rutaLogo.isEmpty() ? null : rutaLogo);
+        }
+        if (chkImprimirLogoTicket != null) {
+            candidata.setImprimirLogoTicket(chkImprimirLogoTicket.isSelected());
+        }
+        if (txtClienteDefaultNombre != null) {
+            candidata.setClienteDefaultNombre(txtClienteDefaultNombre.getText());
+        }
+        if (txtClienteDefaultDoc != null) {
+            candidata.setClienteDefaultDocumento(txtClienteDefaultDoc.getText());
+        }
+        if (spMesesRetencion != null) {
             try {
-                BigDecimal tasa = new BigDecimal(txtTasaConfig.getText().trim());
-                if (tasa.compareTo(BigDecimal.ZERO) <= 0 || tasa.scale() > 4 || tasa.precision() - tasa.scale() > 8) {
-                    mostrarAlertaCampo(txtTasaConfig, "La tasa debe ser positiva y tener hasta cuatro decimales.");
-                    return;
-                }
-                candidata.setTasaDolar(tasa);
-            } catch (NumberFormatException ex) {
-                mostrarAlertaCampo(txtTasaConfig, "Ingresa una tasa de cambio numérica válida.");
-                return;
+                int meses = (Integer) spMesesRetencion.getValue();
+                candidata.setMesesRetencionPedidos(
+                        com.restaurante.shared.config.CatalogoConfiguracionOperativa.validarMesesRetencion(meses));
+            } catch (Exception ex) {
+                mostrarAlertaCampo(spMesesRetencion, "Indica un período de retención válido (al menos 1 mes).");
+                return null;
             }
-            if (txtIvaConfig == null || txtIvaConfig.getText().trim().isEmpty()) {
-                mostrarAlertaCampo(txtIvaConfig, "El porcentaje de IVA es obligatorio.");
-                return;
-            }
-            try {
-                BigDecimal iva = new BigDecimal(txtIvaConfig.getText().trim());
-                if (iva.compareTo(BigDecimal.ZERO) < 0 || iva.compareTo(new BigDecimal("100.00")) > 0 || iva.scale() > 2) {
-                    mostrarAlertaCampo(txtIvaConfig, "El IVA debe estar entre 0 y 100%, con hasta dos decimales.");
-                    return;
-                }
-                candidata.setIvaPorcentaje(iva);
-            } catch (NumberFormatException ex) {
-                mostrarAlertaCampo(txtIvaConfig, "Ingresa un porcentaje de IVA numérico válido.");
-                return;
-            }
-            if (txtRutaLogo != null) {
-                String rutaLogo = txtRutaLogo.getText().trim();
-                candidata.setLogoPath(rutaLogo.isEmpty() ? null : rutaLogo);
-            }
-            if (chkImprimirLogoTicket != null) {
-                candidata.setImprimirLogoTicket(chkImprimirLogoTicket.isSelected());
-            }
-            if (chkImprimirComandaCocina != null) {
-                new Modelo.ConfiguracionSistemaDao().guardar(Modelo.ConfigClaves.IMPRIMIR_COMANDA_COCINA,
-                        chkImprimirComandaCocina.isSelected() ? "1" : "0");
-            }
-            if (chkPantallaCocina != null) {
-                new Modelo.ConfiguracionSistemaDao().guardar(Modelo.ConfigClaves.PANTALLA_COCINA_HABILITADA,
-                        chkPantallaCocina.isSelected() ? "1" : "0");
-            }
-            if (txtClienteDefaultNombre != null && !txtClienteDefaultNombre.getText().trim().isEmpty()) {
-                candidata.setClienteDefaultNombre(txtClienteDefaultNombre.getText().trim());
-            }
-            if (txtClienteDefaultDoc != null && !txtClienteDefaultDoc.getText().trim().isEmpty()) {
-                candidata.setClienteDefaultDocumento(txtClienteDefaultDoc.getText().trim());
-            }
-            if (spMesesRetencion != null) {
-                try {
-                    int meses = (Integer) spMesesRetencion.getValue();
-                    if (meses < 1) {
-                        mostrarAlertaCampo(spMesesRetencion, "El período de retención debe ser de al menos 1 mes.");
-                        return;
-                    }
-                    candidata.setMesesRetencionPedidos(meses);
-                } catch (Exception ex) {
-                    mostrarAlertaCampo(spMesesRetencion, "Indica un período de retención válido.");
-                    return;
-                }
-            }
-            try {
-                String idTxt = txtIdConfig.getText().trim();
-                candidata.setId(!idTxt.isEmpty() ? Integer.parseInt(idTxt) : (candidata.getId() > 0 ? candidata.getId() : 1));
-            } catch (NumberFormatException ex) {
+        }
+        try {
+            String idTxt = txtIdConfig.getText().trim();
+            if (!idTxt.isEmpty()) {
+                candidata.setId(Integer.parseInt(idTxt));
+            } else if (adaptadorConfigHttp != null && conf == null) {
+                candidata.setId(0);
+            } else {
                 candidata.setId(candidata.getId() > 0 ? candidata.getId() : 1);
             }
-            if (cbImpresorasConfig != null && cbImpresorasConfig.getSelectedItem() != null) {
-                String impSeleccionada = cbImpresorasConfig.getSelectedItem().toString();
-                candidata.setImpresoraTickets(impSeleccionada);
-            }
-            if (cbModoSalidaConfig != null && cbModoSalidaConfig.getSelectedItem() instanceof Modelo.ModoSalidaTicket m) {
-                candidata.setModoSalidaTickets(m);
-            }
-            candidata.setModoAtencion(modoAtencionActual);
-            try {
-                boolean tasaCambio = candidata.getTasaDolar() != null && (
-                        conf == null || conf.getTasaDolar() == null
-                        || conf.getTasaDolar().compareTo(candidata.getTasaDolar()) != 0
-                );
-                Modelo.ResultadoActualizacionPrecios resTasa = null;
-                if (tasaCambio) {
-                    int estimados = configServicio.contarPedidosAbiertosAfectadosPorTasa();
-                    int confirmacion = JOptionPane.showConfirmDialog(
-                            this,
-                            "La nueva tasa de cambio (" + candidata.getTasaDolar().toPlainString() + ") recalculará "
-                                    + (estimados > 0 ? "aproximadamente " + estimados + " pedido(s) abierto(s)" : "los pedidos abiertos")
-                                    + " pendientes de cobro.\n¿Desea continuar con la actualización?",
-                            "Confirmar cambio de tasa global",
-                            JOptionPane.YES_NO_OPTION,
-                            JOptionPane.WARNING_MESSAGE);
-                    if (confirmacion != JOptionPane.YES_OPTION) {
+        } catch (NumberFormatException ex) {
+            candidata.setId((adaptadorConfigHttp != null && conf == null) ? 0
+                    : (candidata.getId() > 0 ? candidata.getId() : 1));
+        }
+        if (cbImpresorasConfig != null && cbImpresorasConfig.getSelectedItem() != null) {
+            candidata.setImpresoraTickets(cbImpresorasConfig.getSelectedItem().toString());
+        }
+        if (cbModoSalidaConfig != null && cbModoSalidaConfig.getSelectedItem() instanceof Modelo.ModoSalidaTicket m) {
+            candidata.setModoSalidaTickets(m);
+        }
+        candidata.setModoAtencion(modoAtencionActual);
+        return candidata;
+    }
+
+    private Map<String, String> recogerFlagsOperativasCocina() {
+        Map<String, String> flags = new java.util.LinkedHashMap<>();
+        if (chkImprimirComandaCocina != null) {
+            flags.put(Modelo.ConfigClaves.IMPRIMIR_COMANDA_COCINA,
+                    chkImprimirComandaCocina.isSelected() ? "1" : "0");
+        }
+        if (chkPantallaCocina != null) {
+            flags.put(Modelo.ConfigClaves.PANTALLA_COCINA_HABILITADA,
+                    chkPantallaCocina.isSelected() ? "1" : "0");
+        }
+        return flags;
+    }
+
+    private void ejecutarActualizacionConfiguracionLocal(
+            Config candidata, boolean tasaCambioLocal, Map<String, String> operativasCocina) {
+        versionCargaConfig++;
+        if (btnActualizarConfig != null) {
+            btnActualizarConfig.setEnabled(false);
+        }
+        record VerificacionTasaLocal(boolean tasaCambio, int estimados) { }
+
+        Servicio.ConcurrenciaServicio.ejecutarAsync(
+                () -> {
+                    boolean tasaCambio = tasaCambioLocal;
+                    if (!tasaCambio && candidata.getTasaDolar() != null) {
+                        try {
+                            Config vigenteBd = lgDao.datosEmpresa();
+                            if (vigenteBd != null && vigenteBd.getTasaDolar() != null
+                                    && vigenteBd.getTasaDolar().compareTo(candidata.getTasaDolar()) != 0) {
+                                tasaCambio = true;
+                            }
+                        } catch (Exception ignored) {
+                        }
+                    }
+                    int estimados = tasaCambio ? configServicio.contarPedidosAbiertosAfectadosPorTasa() : 0;
+                    return new VerificacionTasaLocal(tasaCambio, estimados);
+                },
+                verificacion -> {
+                    if (verificacion.tasaCambio()
+                            && !confirmarCambioTasaConUsuario(candidata.getTasaDolar(), verificacion.estimados())) {
+                        if (btnActualizarConfig != null) {
+                            btnActualizarConfig.setEnabled(true);
+                        }
                         return;
                     }
-                    try {
-                        resTasa = configServicio.actualizarTasaYRecalcularPendientes(candidata.getTasaDolar(), getNombreUsuarioActual());
-                    } catch (Exception ex) {
+                    persistirConfiguracionLocalAsync(candidata, verificacion.tasaCambio(), operativasCocina);
+                },
+                ex -> {
+                    if (btnActualizarConfig != null) {
+                        btnActualizarConfig.setEnabled(true);
+                    }
+                    String mensaje = (ex instanceof ErrorAplicacionException || ex instanceof DataAccessException)
+                            ? ex.getMessage() : "No se pudo verificar la configuración actual: " + ex.getMessage();
+                    JOptionPane.showMessageDialog(this, mensaje, "Error al guardar configuración", JOptionPane.ERROR_MESSAGE);
+                }
+        );
+    }
+
+    private void persistirConfiguracionLocalAsync(
+            Config candidata, boolean actualizarTasa, Map<String, String> operativasCocina) {
+        record ResultadoLocal(boolean modificado, Modelo.ResultadoActualizacionPrecios resTasa) { }
+        final String actorEdt = getNombreUsuarioActual();
+        final java.util.concurrent.atomic.AtomicReference<Modelo.ResultadoActualizacionPrecios> tasaAplicadaRef =
+                new java.util.concurrent.atomic.AtomicReference<>();
+
+        Servicio.ConcurrenciaServicio.ejecutarAsync(
+                () -> {
+                    Modelo.ResultadoActualizacionPrecios resTasa = null;
+                    if (actualizarTasa) {
+                        try {
+                            resTasa = configServicio.actualizarTasaYRecalcularPendientes(
+                                    candidata.getTasaDolar(), actorEdt);
+                            tasaAplicadaRef.set(resTasa);
+                        } catch (Exception ex) {
+                            throw new IllegalStateException("RECALCULO_TASA_FALLIDO:" + mensajeError(ex), ex);
+                        }
+                    }
+                    if (!operativasCocina.isEmpty()) {
+                        configServicio.guardarVarios(operativasCocina);
+                    }
+                    boolean modif = lgDao.ModificarDatos(candidata);
+                    return new ResultadoLocal(modif, resTasa);
+                },
+                ok -> {
+                    if (btnActualizarConfig != null) {
+                        btnActualizarConfig.setEnabled(true);
+                    }
+                    if (ok.modificado() || ok.resTasa() != null) {
+                        aplicarConfiguracionGuardadaEnEdt(candidata, ok.resTasa(), null);
+                    } else {
+                        mostrarAvisoEnBanda("No había cambios en la configuración");
+                    }
+                },
+                ex -> {
+                    if (btnActualizarConfig != null) {
+                        btnActualizarConfig.setEnabled(true);
+                    }
+                    Throwable causa = ex instanceof java.util.concurrent.ExecutionException && ex.getCause() != null
+                            ? ex.getCause() : ex;
+                    if (causa instanceof IllegalStateException ise && ise.getMessage() != null
+                            && ise.getMessage().startsWith("RECALCULO_TASA_FALLIDO:")) {
                         JOptionPane.showMessageDialog(this,
                                 "La operación fue completamente revertida. No se aplicaron cambios a la tasa ni a los pedidos:\n"
-                                        + (ex.getMessage() != null ? ex.getMessage() : ex.toString()),
+                                        + ise.getMessage().substring("RECALCULO_TASA_FALLIDO:".length()),
                                 "Error en actualización de tasa", JOptionPane.ERROR_MESSAGE);
                         return;
                     }
+                    Modelo.ResultadoActualizacionPrecios tasaYaAplicada = tasaAplicadaRef.get();
+                    if (tasaYaAplicada != null) {
+                        if (conf == null) {
+                            conf = nuevoConfigPorDefecto();
+                            conf.setId(0);
+                        }
+                        conf.setTasaDolar(candidata.getTasaDolar());
+                        actualizarEstadoTasaUI();
+                        RefrescoVistas.notificar(RefrescoVistas.PLATOS, tasaYaAplicada);
+                        RefrescoVistas.notificar(RefrescoVistas.PEDIDOS, tasaYaAplicada);
+                    }
+                    String mensaje = (causa instanceof ErrorAplicacionException || causa instanceof DataAccessException)
+                            ? causa.getMessage() : "No se pudo actualizar la configuración: " + mensajeError(causa);
+                    JOptionPane.showMessageDialog(this, mensaje, "Error al guardar configuración", JOptionPane.ERROR_MESSAGE);
                 }
+        );
+    }
 
-                if (lgDao.ModificarDatos(candidata) || resTasa != null) {
-                    conf = candidata;
-                    actualizarNombreRestaurante(conf.getNombre());
-                    actualizarLogoEIcono(conf.getLogoPath());
-                    Servicio.ServicioImpresionTicket.setImpresoraGlobal(conf.getImpresoraTickets());
-                    cambiarModoSalidaGlobal(conf.getModoSalidaTickets());
-                    actualizarEstadoTasaUI();
-                    actualizarTextoCheckboxIvaPlato();
-                    if (resTasa != null) {
-                        RefrescoVistas.notificar(RefrescoVistas.PLATOS, resTasa);
-                        RefrescoVistas.notificar(RefrescoVistas.PEDIDOS, resTasa);
-                    }
-                    versionCargaConfig++;
-                    String aviso = "Configuración guardada";
-                    if (resTasa != null && resTasa.pedidosRecalculados() > 0) {
-                        aviso += " (Recalculados " + resTasa.pedidosRecalculados() + " pedidos abiertos con la nueva tasa).";
-                    }
-                    mostrarAvisoEnBanda(aviso);
-                } else {
-                    mostrarAvisoEnBanda("No había cambios en la configuración");
-                }
-            } catch (Exception ex) {
-                String mensaje = (ex instanceof ErrorAplicacionException || ex instanceof DataAccessException)
-                        ? ex.getMessage() : "No se pudo actualizar la configuración: " + ex.getMessage();
-                JOptionPane.showMessageDialog(this, mensaje, "Error al guardar configuración", JOptionPane.ERROR_MESSAGE);
-            }
-        } else {
-            if (txtRucConfig.getText().trim().isEmpty()) mostrarAlertaCampo(txtRucConfig, "El RIF es obligatorio.");
-            else if (txtNombreConfig.getText().trim().isEmpty()) mostrarAlertaCampo(txtNombreConfig, "El nombre de la empresa es obligatorio.");
-            else if (txtTelefonoConfig.getText().trim().isEmpty()) mostrarAlertaCampo(txtTelefonoConfig, "El teléfono es obligatorio.");
-            else mostrarAlertaCampo(txtDireccionConfig, "La dirección es obligatoria.");
+    private void iniciarActualizacionConfiguracionRemota(
+            Config candidata, boolean tasaCambio, Map<String, String> operativasCocina) {
+        versionCargaConfig++;
+        if (btnActualizarConfig != null) {
+            btnActualizarConfig.setEnabled(false);
         }
-    }//GEN-LAST:event_btnActualizarConfigActionPerformed
+        if (!tasaCambio) {
+            guardarConfiguracionRemotaAsync(candidata, false, null, operativasCocina);
+            return;
+        }
+        Servicio.ConcurrenciaServicio.ejecutarAsync(
+                () -> adaptadorConfigHttp.contarPedidosAbiertosTasa(),
+                estimados -> {
+                    if (!confirmarCambioTasaConUsuario(candidata.getTasaDolar(), estimados)) {
+                        if (btnActualizarConfig != null) {
+                            btnActualizarConfig.setEnabled(true);
+                        }
+                        return;
+                    }
+                    String idempotencyKey = java.util.UUID.randomUUID().toString();
+                    guardarConfiguracionRemotaAsync(candidata, true, idempotencyKey, operativasCocina);
+                },
+                ex -> {
+                    if (btnActualizarConfig != null) {
+                        btnActualizarConfig.setEnabled(true);
+                    }
+                    JOptionPane.showMessageDialog(this,
+                            "No se pudo consultar el impacto de la tasa de cambio:\n" + mensajeError(ex),
+                            "Error de conexión", JOptionPane.ERROR_MESSAGE);
+                }
+        );
+    }
+
+    private void guardarConfiguracionRemotaAsync(
+            Config candidata, boolean actualizarTasa, String idempotencyKey, Map<String, String> operativasCocina) {
+        record ResultadoGuardadoRemoto(
+                Config guardada,
+                Modelo.ResultadoActualizacionPrecios resultadoTasa,
+                com.restaurante.shared.dto.EstadoTasaCambioDto estadoTasa) { }
+
+        final java.util.concurrent.atomic.AtomicReference<Modelo.ResultadoActualizacionPrecios> tasaAplicadaRef =
+                new java.util.concurrent.atomic.AtomicReference<>();
+
+        Servicio.ConcurrenciaServicio.ejecutarAsync(
+                () -> {
+                    Modelo.ResultadoActualizacionPrecios resTasa = actualizarTasa
+                            ? adaptadorConfigHttp.actualizarTasaYRecalcular(candidata.getTasaDolar(), idempotencyKey)
+                            : null;
+                    if (resTasa != null) {
+                        tasaAplicadaRef.set(resTasa);
+                    }
+                    if (!operativasCocina.isEmpty()) {
+                        adaptadorConfigHttp.guardarVarios(operativasCocina);
+                    }
+                    Config guardada = adaptadorConfigHttp.guardarEmpresa(candidata);
+                    com.restaurante.shared.dto.EstadoTasaCambioDto estado = adaptadorConfigHttp.consultarEstadoTasaCambio();
+                    return new ResultadoGuardadoRemoto(guardada, resTasa, estado);
+                },
+                ok -> {
+                    if (btnActualizarConfig != null) {
+                        btnActualizarConfig.setEnabled(true);
+                    }
+                    aplicarConfiguracionGuardadaEnEdt(ok.guardada(), ok.resultadoTasa(), ok.estadoTasa());
+                },
+                ex -> {
+                    if (btnActualizarConfig != null) {
+                        btnActualizarConfig.setEnabled(true);
+                    }
+                    Modelo.ResultadoActualizacionPrecios tasaYaAplicada = tasaAplicadaRef.get();
+                    if (tasaYaAplicada != null) {
+                        if (conf == null) {
+                            conf = nuevoConfigPorDefecto();
+                            conf.setId(0);
+                        }
+                        conf.setTasaDolar(candidata.getTasaDolar());
+                        actualizarEstadoTasaUI();
+                        RefrescoVistas.notificar(RefrescoVistas.PLATOS, tasaYaAplicada);
+                        RefrescoVistas.notificar(RefrescoVistas.PEDIDOS, tasaYaAplicada);
+                    }
+                    String prefijo = tasaYaAplicada != null
+                            ? "La tasa oficial YA fue actualizada y propagada, pero falló guardar el resto de datos:\n"
+                            : "No se pudo actualizar la configuración:\n";
+                    JOptionPane.showMessageDialog(this,
+                            prefijo + mensajeError(ex),
+                            "Error al guardar configuración", JOptionPane.ERROR_MESSAGE);
+                }
+        );
+    }
+
+    private boolean confirmarCambioTasaConUsuario(BigDecimal tasaNueva, int estimados) {
+        int confirmacion = JOptionPane.showConfirmDialog(
+                this,
+                "La nueva tasa de cambio (" + tasaNueva.toPlainString() + ") recalculará "
+                        + (estimados > 0 ? "aproximadamente " + estimados + " pedido(s) abierto(s)" : "los pedidos abiertos")
+                        + " pendientes de cobro.\n¿Desea continuar con la actualización?",
+                "Confirmar cambio de tasa global",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE);
+        return confirmacion == JOptionPane.YES_OPTION;
+    }
+
+    private void aplicarConfiguracionGuardadaEnEdt(
+            Config guardada,
+            Modelo.ResultadoActualizacionPrecios resTasa,
+            com.restaurante.shared.dto.EstadoTasaCambioDto estadoTasaRemoto) {
+        conf = guardada;
+        actualizarNombreRestaurante(conf.getNombre());
+        actualizarLogoEIcono(conf.getLogoPath());
+        Servicio.ServicioImpresionTicket.setImpresoraGlobal(conf.getImpresoraTickets());
+        cambiarModoSalidaGlobal(conf.getModoSalidaTickets());
+        if (estadoTasaRemoto != null) {
+            aplicarEstadoTasaEnEdt(
+                    estadoTasaRemoto.tasaDolar(),
+                    estadoTasaRemoto.actualizadoEn() != null ? java.sql.Timestamp.from(estadoTasaRemoto.actualizadoEn()) : null,
+                    estadoTasaRemoto.desactualizada());
+        } else {
+            actualizarEstadoTasaUI();
+        }
+        actualizarTextoCheckboxIvaPlato();
+        if (resTasa != null) {
+            RefrescoVistas.notificar(RefrescoVistas.PLATOS, resTasa);
+            RefrescoVistas.notificar(RefrescoVistas.PEDIDOS, resTasa);
+        }
+        versionCargaConfig++;
+        String aviso = "Configuración guardada";
+        if (resTasa != null && resTasa.pedidosRecalculados() > 0) {
+            aviso += " (Recalculados " + resTasa.pedidosRecalculados() + " pedidos abiertos con la nueva tasa).";
+        }
+        mostrarAvisoEnBanda(aviso);
+    }
 
     private Config copiarConfiguracion(Config original) {
         Config copia = new Config(original.getId(), original.getRuc(), original.getNombre(),
@@ -4940,7 +5227,7 @@ public final class Sistema extends javax.swing.JFrame {
                 JOptionPane.QUESTION_MESSAGE);
         if (confirmacion != JOptionPane.YES_OPTION) return;
 
-        Config cfg = conf != null ? conf : lgDao.datosEmpresa();
+        Config cfg = obtenerEmpresaCacheOEnEdt();
         String defaultNombre = (cfg != null && cfg.getClienteDefaultNombre() != null)
                 ? cfg.getClienteDefaultNombre() : "Consumidor Final";
         String defaultDoc = (cfg != null && cfg.getClienteDefaultDocumento() != null)
@@ -5840,14 +6127,17 @@ public final class Sistema extends javax.swing.JFrame {
             mostrarAvisoEnBanda("Selecciona un pedido antes de finalizarlo");
             return;
         }
-        Config cfg = conf != null ? conf : lgDao.datosEmpresa();
+        Config cfg = obtenerEmpresaCacheOEnEdt();
         String defaultNombre = (cfg != null && cfg.getClienteDefaultNombre() != null)
                 ? cfg.getClienteDefaultNombre() : "Consumidor Final";
         String defaultDoc = (cfg != null && cfg.getClienteDefaultDocumento() != null)
                 ? cfg.getClienteDefaultDocumento() : "V-00000000";
 
-        // La tasa de cobro corresponde al pedido ya persistido en la BD.
-        if (configServicio != null && configServicio.esTasaDolarDesactualizada()) {
+        // En modo remoto usa caché sin bloquear el EDT; la tasa de cobro ya persistida no se muta aquí.
+        boolean tasaDesactualizada = adaptadorConfigHttp != null
+                ? adaptadorConfigHttp.estaTasaDesactualizadaSeguroEdt()
+                : tasaDesactualizadaEnCache;
+        if (tasaDesactualizada) {
             mostrarAvisoEnBanda("⚠ Tasa desactualizada: se factura con Bs. "
                     + (conf != null && conf.getTasaDolar() != null ? conf.getTasaDolar().toPlainString() : "no configurada"));
         }
@@ -6952,16 +7242,18 @@ public final class Sistema extends javax.swing.JFrame {
 
     private void confirmarCierreSistema() {
         boolean hayMesasAbiertas = false;
-        try {
-            java.util.Map<Integer, Integer> ocupadas = pedidosControlador.contarMesasOcupadasPorSala();
-            for (Integer cant : ocupadas.values()) {
-                if (cant != null && cant > 0) {
-                    hayMesasAbiertas = true;
-                    break;
+        if (adaptadorConfigHttp == null) {
+            try {
+                java.util.Map<Integer, Integer> ocupadas = pedidosControlador.contarMesasOcupadasPorSala();
+                for (Integer cant : ocupadas.values()) {
+                    if (cant != null && cant > 0) {
+                        hayMesasAbiertas = true;
+                        break;
+                    }
                 }
+            } catch (Exception ex) {
+                // Ignorar para no bloquear el cierre si falla DB
             }
-        } catch (Exception ex) {
-            // Ignorar para no bloquear el cierre si falla DB
         }
 
         String titulo = "Confirmar Cierre";
@@ -7423,15 +7715,24 @@ public final class Sistema extends javax.swing.JFrame {
         vaciarCarritoVisual();
     }
 
+    public Modelo.ConfiguracionRepositorio obtenerRepositorioConfiguracion() {
+        return adaptadorConfigHttp != null ? adaptadorConfigHttp : new Modelo.ConfiguracionSistemaDao();
+    }
+
+    private Config obtenerEmpresaOffEdt() {
+        return adaptadorConfigHttp != null ? adaptadorConfigHttp.cargarEmpresa() : lgDao.datosEmpresa();
+    }
+
+    private Config obtenerEmpresaCacheOEnEdt() {
+        return conf != null ? conf : nuevoConfigPorDefecto();
+    }
+
     public void ListarConfig() {
-        if (conf == null) {
-            conf = nuevoConfigPorDefecto();
-        }
         final long miVersion = ++versionCargaConfig;
         Servicio.ConcurrenciaServicio.ejecutarAsync(
                 this::cargarConfigEnFondo,
                 carga -> { if (miVersion == versionCargaConfig) mostrarConfigEnPantalla(carga); },
-                ex -> { if (miVersion == versionCargaConfig) mostrarConfigEnPantalla(new CargaConfig(null, java.util.List.of())); });
+                ex -> { if (miVersion == versionCargaConfig) mostrarConfigEnPantalla(new CargaConfig(null, java.util.List.of(), true, true, null, true)); });
     }
 
     private static Config nuevoConfigPorDefecto() {
@@ -7447,11 +7748,14 @@ public final class Sistema extends javax.swing.JFrame {
 
     /** Lectura de configuracion + impresoras fuera del EDT. */
     private CargaConfig cargarConfigEnFondo() {
-        Config c;
+        Config c = null;
+        boolean errorCarga = false;
         try {
-            c = lgDao.datosEmpresa();
+            c = obtenerEmpresaOffEdt();
         } catch (Exception ex) {
-            c = null;
+            errorCarga = true;
+            java.util.logging.Logger.getLogger(Sistema.class.getName())
+                    .log(java.util.logging.Level.WARNING, "No se pudo cargar configuración de empresa: " + ex.getMessage());
         }
         java.util.List<String> impresoras;
         try {
@@ -7459,67 +7763,117 @@ public final class Sistema extends javax.swing.JFrame {
         } catch (Exception ex) {
             impresoras = java.util.List.of();
         }
-        return new CargaConfig(c, impresoras);
+        String valComanda = "1";
+        String valKds = "1";
+        try {
+            if (adaptadorConfigHttp != null) {
+                Map<String, String> ops = adaptadorConfigHttp.cargarOperativas().valores();
+                valComanda = ops.getOrDefault(Modelo.ConfigClaves.IMPRIMIR_COMANDA_COCINA, "1");
+                valKds = ops.getOrDefault(Modelo.ConfigClaves.PANTALLA_COCINA_HABILITADA, "1");
+            } else {
+                Modelo.ConfiguracionRepositorio repo = obtenerRepositorioConfiguracion();
+                valComanda = repo.obtener(Modelo.ConfigClaves.IMPRIMIR_COMANDA_COCINA, "1");
+                valKds = repo.obtener(Modelo.ConfigClaves.PANTALLA_COCINA_HABILITADA, "1");
+            }
+        } catch (Exception ignored) {
+        }
+        com.restaurante.shared.dto.EstadoTasaCambioDto estadoTasa = null;
+        if (adaptadorConfigHttp != null) {
+            try {
+                estadoTasa = adaptadorConfigHttp.consultarEstadoTasaCambio();
+            } catch (Exception ignored) {
+            }
+        }
+        boolean cmdCocina = !"0".equals(valComanda) && !"false".equalsIgnoreCase(valComanda);
+        boolean kds = !"0".equals(valKds) && !"false".equalsIgnoreCase(valKds);
+        return new CargaConfig(c, impresoras, cmdCocina, kds, estadoTasa, errorCarga);
     }
 
-    private record CargaConfig(Config conf, java.util.List<String> impresoras) {}
+    private record CargaConfig(
+            Config conf,
+            java.util.List<String> impresoras,
+            boolean imprimirComandaCocina,
+            boolean pantallaCocinaHabilitada,
+            com.restaurante.shared.dto.EstadoTasaCambioDto estadoTasa,
+            boolean errorCarga) {}
 
     private void mostrarConfigEnPantalla(CargaConfig carga) {
+        if (carga.errorCarga() && this.conf != null) {
+            mostrarAvisoEnBanda("⚠ No se pudo recargar configuración desde el servidor; se mantienen datos locales.");
+            return;
+        }
+        if (carga.errorCarga() && this.conf == null) {
+            mostrarAvisoEnBanda("⚠ No se pudo cargar la configuración del servidor.");
+            aplicarErrorEstadoTasaEnEdt();
+            return;
+        }
         conf = carga.conf();
         if (conf == null) {
             conf = nuevoConfigPorDefecto();
         }
-        txtIdConfig.setText("" + conf.getId());
-        txtRucConfig.setText(conf.getRif() != null ? conf.getRif() : "");
-        txtNombreConfig.setText(conf.getNombre() != null ? conf.getNombre() : "");
-        txtTelefonoConfig.setText(conf.getTelefono() != null ? conf.getTelefono() : "");
-        txtDireccionConfig.setText(conf.getDireccion() != null ? conf.getDireccion() : "");
-        txtMensaje.setText(conf.getMensaje() != null ? conf.getMensaje() : "");
-        if (txtTasaConfig != null) {
-            txtTasaConfig.setText(conf.getTasaDolar() != null ? conf.getTasaDolar().toPlainString() : "");
-        }
-        if (txtIvaConfig != null) {
-            txtIvaConfig.setText(conf.getIvaPorcentaje() != null ? conf.getIvaPorcentaje().toPlainString() : "");
-            actualizarTextoCheckboxIvaPlato();
-        }
-        if (txtRutaLogo != null) {
-            txtRutaLogo.setText(conf.getLogoPath() != null ? conf.getLogoPath() : "");
-        }
-        if (chkImprimirLogoTicket != null) {
-            chkImprimirLogoTicket.setSelected(conf.isImprimirLogoTicket());
-        }
-        if (chkImprimirComandaCocina != null) {
-            String valComanda = new Modelo.ConfiguracionSistemaDao().obtener(Modelo.ConfigClaves.IMPRIMIR_COMANDA_COCINA, "1");
-            chkImprimirComandaCocina.setSelected(!"0".equals(valComanda) && !"false".equalsIgnoreCase(valComanda));
-        }
-        if (chkPantallaCocina != null) {
-            String valKds = new Modelo.ConfiguracionSistemaDao().obtener(Modelo.ConfigClaves.PANTALLA_COCINA_HABILITADA, "1");
-            chkPantallaCocina.setSelected(!"0".equals(valKds) && !"false".equalsIgnoreCase(valKds));
-        }
-        if (txtClienteDefaultNombre != null) {
-            txtClienteDefaultNombre.setText(conf.getClienteDefaultNombre());
-        }
-        if (txtClienteDefaultDoc != null) {
-            txtClienteDefaultDoc.setText(conf.getClienteDefaultDocumento());
-        }
-        if (spMesesRetencion != null) {
-            spMesesRetencion.setValue(conf.getMesesRetencionPedidos() > 0 ? conf.getMesesRetencionPedidos() : 24);
-        }
-        if (cbImpresorasConfig != null) {
-            refrescarImpresorasEnCombo(conf.getImpresoraTickets(), carga.impresoras());
-        }
-        if (conf.getImpresoraTickets() != null) {
-            Servicio.ServicioImpresionTicket.setImpresoraGlobal(conf.getImpresoraTickets());
-        }
-        if (conf.getModoSalidaTickets() != null) {
-            cambiarModoSalidaGlobal(conf.getModoSalidaTickets());
-        }
-        if (conf.getModoAtencion() != null) {
-            sincronizarCombosModo(conf.getModoAtencion());
+        cargandoConfigProgramaticamente = true;
+        try {
+            txtIdConfig.setText("" + conf.getId());
+            txtRucConfig.setText(conf.getRif() != null ? conf.getRif() : "");
+            txtNombreConfig.setText(conf.getNombre() != null ? conf.getNombre() : "");
+            txtTelefonoConfig.setText(conf.getTelefono() != null ? conf.getTelefono() : "");
+            txtDireccionConfig.setText(conf.getDireccion() != null ? conf.getDireccion() : "");
+            txtMensaje.setText(conf.getMensaje() != null ? conf.getMensaje() : "");
+            if (txtTasaConfig != null) {
+                txtTasaConfig.setText(conf.getTasaDolar() != null ? conf.getTasaDolar().toPlainString() : "");
+            }
+            if (txtIvaConfig != null) {
+                txtIvaConfig.setText(conf.getIvaPorcentaje() != null ? conf.getIvaPorcentaje().toPlainString() : "");
+                actualizarTextoCheckboxIvaPlato();
+            }
+            if (txtRutaLogo != null) {
+                txtRutaLogo.setText(conf.getLogoPath() != null ? conf.getLogoPath() : "");
+            }
+            if (chkImprimirLogoTicket != null) {
+                chkImprimirLogoTicket.setSelected(conf.isImprimirLogoTicket());
+            }
+            if (chkImprimirComandaCocina != null) {
+                chkImprimirComandaCocina.setSelected(carga.imprimirComandaCocina());
+            }
+            if (chkPantallaCocina != null) {
+                chkPantallaCocina.setSelected(carga.pantallaCocinaHabilitada());
+            }
+            if (txtClienteDefaultNombre != null) {
+                txtClienteDefaultNombre.setText(conf.getClienteDefaultNombre());
+            }
+            if (txtClienteDefaultDoc != null) {
+                txtClienteDefaultDoc.setText(conf.getClienteDefaultDocumento());
+            }
+            if (spMesesRetencion != null) {
+                int mesesSeguros = Math.clamp(conf.getMesesRetencionPedidos() > 0 ? conf.getMesesRetencionPedidos() : 24, 1, 600);
+                spMesesRetencion.setValue(mesesSeguros);
+            }
+            if (cbImpresorasConfig != null) {
+                refrescarImpresorasEnCombo(conf.getImpresoraTickets(), carga.impresoras());
+            }
+            if (conf.getImpresoraTickets() != null) {
+                Servicio.ServicioImpresionTicket.setImpresoraGlobal(conf.getImpresoraTickets());
+            }
+            if (conf.getModoSalidaTickets() != null) {
+                cambiarModoSalidaGlobal(conf.getModoSalidaTickets());
+            }
+            if (conf.getModoAtencion() != null) {
+                sincronizarCombosModo(conf.getModoAtencion());
+            }
+        } finally {
+            cargandoConfigProgramaticamente = false;
         }
         actualizarNombreRestaurante(conf.getNombre());
         actualizarLogoEIcono(conf.getLogoPath());
-        actualizarEstadoTasaUI();
+        if (carga.estadoTasa() != null) {
+            var estado = carga.estadoTasa();
+            aplicarEstadoTasaEnEdt(
+                    estado.tasaDolar(),
+                    estado.actualizadoEn() != null ? java.sql.Timestamp.from(estado.actualizadoEn()) : null,
+                    estado.desactualizada());
+        } else {
+            actualizarEstadoTasaUI();
+        }
     }
 
     public void actualizarNombreRestaurante(String nombre) {
@@ -8009,21 +8363,22 @@ public final class Sistema extends javax.swing.JFrame {
 
         pnlTabRendimiento.add(tabLeftDashboard, java.awt.BorderLayout.CENTER);
 
-        // Registro de persistencia para tablas de Dashboard
-        Modelo.PreferenciasTablaDao daoDashTemp = null;
-        try {
-            daoDashTemp = new Modelo.PreferenciasTablaDao();
-        } catch (RuntimeException ex) {
-            daoDashTemp = null;
-        }
-        final Modelo.PreferenciasTablaDao daoDash = daoDashTemp;
+        // Registro de persistencia para tablas de Dashboard (solo modo local sin API remota)
         int uid = (usuarioActual != null) ? usuarioActual.getId() : 0;
-        if (daoDash != null && uid > 0) {
-            registrarAnchos(daoDash, uid, tableTopPlatos, "dash_top");
-            registrarAnchos(daoDash, uid, tableMesonerosDashboard, "dash_mesoneros");
-            registrarAnchos(daoDash, uid, tableClientes, "dash_clientes");
-            registrarAnchos(daoDash, uid, tableFacturasCliente, "dash_facturas");
-            registrarAnchos(daoDash, uid, tableMetodosResumen, "dash_metodos");
+        if (adaptadorConfigHttp == null && uid > 0) {
+            Modelo.PreferenciasTablaDao daoDash = null;
+            try {
+                daoDash = new Modelo.PreferenciasTablaDao();
+            } catch (RuntimeException ex) {
+                daoDash = null;
+            }
+            if (daoDash != null) {
+                registrarAnchos(daoDash, uid, tableTopPlatos, "dash_top");
+                registrarAnchos(daoDash, uid, tableMesonerosDashboard, "dash_mesoneros");
+                registrarAnchos(daoDash, uid, tableClientes, "dash_clientes");
+                registrarAnchos(daoDash, uid, tableFacturasCliente, "dash_facturas");
+                registrarAnchos(daoDash, uid, tableMetodosResumen, "dash_metodos");
+            }
         }
 
         // Ensamble de Sub-Pestañas en tabDashboardInterno
@@ -8415,7 +8770,7 @@ public final class Sistema extends javax.swing.JFrame {
         if (cierreCajaServicio == null) {
             cierreCajaServicio = new Servicio.CierreCajaServicio(
                     new Modelo.CierreCajaDao(),
-                    () -> conf != null ? conf : lgDao.datosEmpresa(),
+                    () -> conf != null ? conf : obtenerEmpresaOffEdt(),
                     new Servicio.GeneradorPdfCierre());
         }
         return cierreCajaServicio;
@@ -9663,7 +10018,7 @@ public final class Sistema extends javax.swing.JFrame {
                     if (cierreCajaServicio == null) {
                         cierreCajaServicio = new Servicio.CierreCajaServicio(
                                 new Modelo.CierreCajaDao(),
-                                () -> conf != null ? conf : lgDao.datosEmpresa(),
+                                () -> conf != null ? conf : obtenerEmpresaOffEdt(),
                                 new Servicio.GeneradorPdfCierre());
                     }
                     Servicio.CierreCajaServicio.ResultadoCierre resultadoGenerado;
@@ -9975,71 +10330,116 @@ public final class Sistema extends javax.swing.JFrame {
     }
 
     public void actualizarEstadoTasaUI() {
-        try {
-            configServicio.recargar();
-            BigDecimal tasa = configServicio.getDecimal(Modelo.ConfigClaves.TASA_DOLAR, null);
-            if (tasa == null || tasa.compareTo(BigDecimal.ZERO) <= 0) {
-                if (lblBannerTasa != null) {
-                    lblBannerTasa.setBackground(new java.awt.Color(248, 215, 218));
-                    lblBannerTasa.setBorder(javax.swing.BorderFactory.createCompoundBorder(
-                            javax.swing.BorderFactory.createLineBorder(new java.awt.Color(220, 53, 69), 1),
-                            javax.swing.BorderFactory.createEmptyBorder(6, 10, 6, 10)
-                    ));
-                    lblBannerTasa.setText("<html><b style='color:#721c24;font-size:11px;'>⚠️ TASA NO CONFIGURADA</b><br>"
-                            + "<span style='font-size:12px;font-weight:bold;color:#721c24;'>Configure la tasa en Ajustes</span></html>");
+        record EstadoTasaVisual(BigDecimal tasa, java.sql.Timestamp ts, boolean desactualizada) { }
+        final long miVersionTasa = ++versionEstadoTasa;
+        Servicio.ConcurrenciaServicio.ejecutarAsync(
+                () -> {
+                    if (adaptadorConfigHttp != null) {
+                        var estado = adaptadorConfigHttp.consultarEstadoTasaCambio();
+                        return new EstadoTasaVisual(
+                                estado.tasaDolar(),
+                                estado.actualizadoEn() != null ? java.sql.Timestamp.from(estado.actualizadoEn()) : null,
+                                estado.desactualizada());
+                    }
+                    configServicio.recargar();
+                    BigDecimal tasa = configServicio.getDecimal(Modelo.ConfigClaves.TASA_DOLAR, null);
+                    java.sql.Timestamp ts = (tasa != null && tasa.compareTo(BigDecimal.ZERO) > 0)
+                            ? configServicio.getFechaActualizacionTasaDolar() : null;
+                    boolean desactualizada = tasa == null
+                            || tasa.compareTo(BigDecimal.ZERO) <= 0
+                            || configServicio.esTasaDolarDesactualizada();
+                    return new EstadoTasaVisual(tasa, ts, desactualizada);
+                },
+                visual -> {
+                    if (miVersionTasa == versionEstadoTasa) {
+                        aplicarEstadoTasaEnEdt(visual.tasa(), visual.ts(), visual.desactualizada());
+                    }
+                },
+                ex -> {
+                    java.util.logging.Logger.getLogger(Sistema.class.getName())
+                            .log(java.util.logging.Level.FINE, "Error al actualizar estado visual de tasa: " + ex.getMessage());
+                    if (miVersionTasa == versionEstadoTasa && conf == null) {
+                        aplicarErrorEstadoTasaEnEdt();
+                    }
                 }
-                if (lblEstadoTasa != null) {
-                    lblEstadoTasa.setText("💵 Tasa: No conf.");
-                    lblEstadoTasa.setForeground(new java.awt.Color(185, 28, 28));
-                }
-                return;
-            }
-            java.sql.Timestamp ts = configServicio.getFechaActualizacionTasaDolar();
-            boolean desactualizada = configServicio.esTasaDolarDesactualizada();
-            String tasaStr = String.format(java.util.Locale.US, "%.2f", tasa);
-            String fechaStr = ts != null
-                    ? ts.toLocalDateTime().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
-                    : "No registrada";
+        );
+    }
 
-            if (lblEstadoTasa != null) {
-                lblEstadoTasa.setText("💵 Tasa: " + tasaStr + " Bs/$");
-                lblEstadoTasa.setForeground(new java.awt.Color(15, 118, 110));
-            }
+    private void aplicarErrorEstadoTasaEnEdt() {
+        this.tasaDesactualizadaEnCache = true;
+        if (lblBannerTasa != null) {
+            lblBannerTasa.setBackground(new java.awt.Color(248, 215, 218));
+            lblBannerTasa.setBorder(javax.swing.BorderFactory.createCompoundBorder(
+                    javax.swing.BorderFactory.createLineBorder(new java.awt.Color(220, 53, 69), 1),
+                    javax.swing.BorderFactory.createEmptyBorder(6, 10, 6, 10)
+            ));
+            lblBannerTasa.setText("<html><b style='color:#721c24;font-size:11px;'>⚠️ ERROR DE CONEXIÓN EN TASA</b><br>"
+                    + "<span style='font-size:12px;font-weight:bold;color:#721c24;'>Reintente en Ajustes</span></html>");
+        }
+        if (lblEstadoTasa != null) {
+            lblEstadoTasa.setText("💵 Tasa: Error red");
+            lblEstadoTasa.setForeground(new java.awt.Color(185, 28, 28));
+        }
+    }
 
+    private void aplicarEstadoTasaEnEdt(BigDecimal tasa, java.sql.Timestamp ts, boolean desactualizada) {
+        this.tasaDesactualizadaEnCache = desactualizada;
+        if (tasa == null || tasa.compareTo(BigDecimal.ZERO) <= 0) {
             if (lblBannerTasa != null) {
-                if (desactualizada) {
-                    lblBannerTasa.setBackground(new java.awt.Color(255, 243, 205));
-                    lblBannerTasa.setBorder(javax.swing.BorderFactory.createCompoundBorder(
-                            javax.swing.BorderFactory.createLineBorder(new java.awt.Color(255, 193, 7), 1),
-                            javax.swing.BorderFactory.createEmptyBorder(6, 10, 6, 10)
-                    ));
-                    lblBannerTasa.setText("<html><b style='color:#856404;font-size:11px;'>⚠️ TASA NO ACTUALIZADA HOY</b><br>"
-                            + "<span style='font-size:12px;font-weight:bold;color:#111111;'>Bs. " + tasaStr + " / $</span> "
-                            + "<small style='color:#6c757d;'>(Últ: " + fechaStr + ")</small></html>");
-                } else {
-                    lblBannerTasa.setBackground(new java.awt.Color(235, 247, 238));
-                    lblBannerTasa.setBorder(javax.swing.BorderFactory.createCompoundBorder(
-                            javax.swing.BorderFactory.createLineBorder(new java.awt.Color(40, 167, 69), 1),
-                            javax.swing.BorderFactory.createEmptyBorder(6, 10, 6, 10)
-                    ));
-                    lblBannerTasa.setText("<html><b style='color:#155724;font-size:11px;'>💵 TASA ACTIVA (INGRESADA HOY)</b><br>"
-                            + "<span style='font-size:12px;font-weight:bold;color:#111111;'>Bs. " + tasaStr + " / $</span> "
-                            + "<small style='color:#6c757d;'>(Act: " + fechaStr + ")</small></html>");
-                }
+                lblBannerTasa.setBackground(new java.awt.Color(248, 215, 218));
+                lblBannerTasa.setBorder(javax.swing.BorderFactory.createCompoundBorder(
+                        javax.swing.BorderFactory.createLineBorder(new java.awt.Color(220, 53, 69), 1),
+                        javax.swing.BorderFactory.createEmptyBorder(6, 10, 6, 10)
+                ));
+                lblBannerTasa.setText("<html><b style='color:#721c24;font-size:11px;'>⚠️ TASA NO CONFIGURADA</b><br>"
+                        + "<span style='font-size:12px;font-weight:bold;color:#721c24;'>Configure la tasa en Ajustes</span></html>");
             }
+            if (lblEstadoTasa != null) {
+                lblEstadoTasa.setText("💵 Tasa: No conf.");
+                lblEstadoTasa.setForeground(new java.awt.Color(185, 28, 28));
+            }
+            return;
+        }
+        String tasaStr = String.format(java.util.Locale.US, "%.2f", tasa);
+        String fechaStr = ts != null
+                ? ts.toLocalDateTime().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
+                : "No registrada";
 
-            if (lblFechaTasaConfig != null) {
-                if (desactualizada) {
-                    lblFechaTasaConfig.setText("⚠️ Act: " + fechaStr + " (Sin actualizar hoy)");
-                    lblFechaTasaConfig.setForeground(new java.awt.Color(180, 40, 40));
-                } else {
-                    lblFechaTasaConfig.setText("Actualizada: " + fechaStr);
-                    lblFechaTasaConfig.setForeground(new java.awt.Color(40, 120, 40));
-                }
+        if (lblEstadoTasa != null) {
+            lblEstadoTasa.setText("💵 Tasa: " + tasaStr + " Bs/$");
+            lblEstadoTasa.setForeground(new java.awt.Color(15, 118, 110));
+        }
+
+        if (lblBannerTasa != null) {
+            if (desactualizada) {
+                lblBannerTasa.setBackground(new java.awt.Color(255, 243, 205));
+                lblBannerTasa.setBorder(javax.swing.BorderFactory.createCompoundBorder(
+                        javax.swing.BorderFactory.createLineBorder(new java.awt.Color(255, 193, 7), 1),
+                        javax.swing.BorderFactory.createEmptyBorder(6, 10, 6, 10)
+                ));
+                lblBannerTasa.setText("<html><b style='color:#856404;font-size:11px;'>⚠️ TASA NO ACTUALIZADA HOY</b><br>"
+                        + "<span style='font-size:12px;font-weight:bold;color:#111111;'>Bs. " + tasaStr + " / $</span> "
+                        + "<small style='color:#6c757d;'>(Últ: " + fechaStr + ")</small></html>");
+            } else {
+                lblBannerTasa.setBackground(new java.awt.Color(235, 247, 238));
+                lblBannerTasa.setBorder(javax.swing.BorderFactory.createCompoundBorder(
+                        javax.swing.BorderFactory.createLineBorder(new java.awt.Color(40, 167, 69), 1),
+                        javax.swing.BorderFactory.createEmptyBorder(6, 10, 6, 10)
+                ));
+                lblBannerTasa.setText("<html><b style='color:#155724;font-size:11px;'>💵 TASA ACTIVA (INGRESADA HOY)</b><br>"
+                        + "<span style='font-size:12px;font-weight:bold;color:#111111;'>Bs. " + tasaStr + " / $</span> "
+                        + "<small style='color:#6c757d;'>(Act: " + fechaStr + ")</small></html>");
             }
-        } catch (Exception ex) {
-            java.util.logging.Logger.getLogger(Sistema.class.getName())
-                    .log(java.util.logging.Level.FINE, "Error al actualizar estado visual de tasa: " + ex.getMessage());
+        }
+
+        if (lblFechaTasaConfig != null) {
+            if (desactualizada) {
+                lblFechaTasaConfig.setText("⚠️ Act: " + fechaStr + " (Sin actualizar hoy)");
+                lblFechaTasaConfig.setForeground(new java.awt.Color(180, 40, 40));
+            } else {
+                lblFechaTasaConfig.setText("Actualizada: " + fechaStr);
+                lblFechaTasaConfig.setForeground(new java.awt.Color(40, 120, 40));
+            }
         }
     }
 
@@ -10234,23 +10634,34 @@ public final class Sistema extends javax.swing.JFrame {
 
     private void listarMesonerosConfig() {
         if (tableMesonerosConfig == null) return;
-        DefaultTableModel model = (DefaultTableModel) tableMesonerosConfig.getModel();
+        final DefaultTableModel model = (DefaultTableModel) tableMesonerosConfig.getModel();
         model.setRowCount(0);
-        try {
-            List<Mesonero> lista = mesoneroDao.listarTodos();
-            for (Mesonero m : lista) {
-                model.addRow(new Object[]{
-                    m.getId(),
-                    m.getNombreCompleto(),
-                    m.getCedula(),
-                    m.getTelefono() != null ? m.getTelefono() : "",
-                    m.isActivo() ? "Activo" : "Vacaciones / Inactivo"
-                });
-            }
-        } catch (Exception ex) {
-            java.util.logging.Logger.getLogger(Sistema.class.getName())
-                    .log(java.util.logging.Level.WARNING, "Error al listar mesoneros: " + ex.getMessage());
+        if (adaptadorConfigHttp != null) {
+            return;
         }
+        final long miVersion = ++versionCargaMesonerosConfig;
+        Servicio.ConcurrenciaServicio.ejecutarAsync(
+                () -> mesoneroDao.listarTodos(),
+                lista -> {
+                    if (miVersion != versionCargaMesonerosConfig) {
+                        return;
+                    }
+                    model.setRowCount(0);
+                    if (lista != null) {
+                        for (Mesonero m : lista) {
+                            model.addRow(new Object[]{
+                                m.getId(),
+                                m.getNombreCompleto(),
+                                m.getCedula(),
+                                m.getTelefono() != null ? m.getTelefono() : "",
+                                m.isActivo() ? "Activo" : "Vacaciones / Inactivo"
+                            });
+                        }
+                    }
+                },
+                ex -> java.util.logging.Logger.getLogger(Sistema.class.getName())
+                        .log(java.util.logging.Level.WARNING, "Error al listar mesoneros: " + ex.getMessage())
+        );
     }
 
     private void limpiarFormularioMesonero() {
@@ -10424,21 +10835,42 @@ public final class Sistema extends javax.swing.JFrame {
 
     private void cargarComboMesoneros() {
         if (cbMesoneroPedido == null) return;
+        Object seleccionado = cbMesoneroPedido.getSelectedItem();
+        final Integer idSeleccionado = (seleccionado instanceof Mesonero m) ? m.getId() : null;
         cbMesoneroPedido.removeAllItems();
         cbMesoneroPedido.addItem("- Sin Mesonero Asignado -");
-        try {
-            List<Mesonero> activos = mesoneroDao.listarActivos();
-            for (Mesonero m : activos) {
-                cbMesoneroPedido.addItem(m);
-            }
-        } catch (Exception ex) {
-            java.util.logging.Logger.getLogger(Sistema.class.getName())
-                    .log(java.util.logging.Level.WARNING, "Error al cargar mesoneros activos: " + ex.getMessage());
-        }
         cbMesoneroPedido.setSelectedIndex(0);
         if (panelSplitScreen != null) {
             panelSplitScreen.recargarMesoneros();
         }
+        if (adaptadorConfigHttp != null) {
+            return;
+        }
+        final long miVersion = ++versionCargaComboMesoneros;
+        Servicio.ConcurrenciaServicio.ejecutarAsync(
+                () -> mesoneroDao.listarActivos(),
+                activos -> {
+                    if (miVersion != versionCargaComboMesoneros || cbMesoneroPedido == null) {
+                        return;
+                    }
+                    Object selActual = cbMesoneroPedido.getSelectedItem();
+                    Integer idFinal = (selActual instanceof Mesonero m) ? m.getId() : idSeleccionado;
+                    cbMesoneroPedido.removeAllItems();
+                    cbMesoneroPedido.addItem("- Sin Mesonero Asignado -");
+                    int indiceRestaurar = 0;
+                    if (activos != null) {
+                        for (Mesonero m : activos) {
+                            cbMesoneroPedido.addItem(m);
+                            if (idFinal != null && m.getId() == idFinal) {
+                                indiceRestaurar = cbMesoneroPedido.getItemCount() - 1;
+                            }
+                        }
+                    }
+                    cbMesoneroPedido.setSelectedIndex(indiceRestaurar);
+                },
+                ex -> java.util.logging.Logger.getLogger(Sistema.class.getName())
+                        .log(java.util.logging.Level.WARNING, "Error al cargar mesoneros activos: " + ex.getMessage())
+        );
     }
 
     void ejecutarCreacionRespaldo() {
@@ -10538,7 +10970,7 @@ public final class Sistema extends javax.swing.JFrame {
         }
 
         String usr = (LabelVendedor != null && !LabelVendedor.getText().isBlank()) ? LabelVendedor.getText().trim() : "Sistema";
-        DialogoAnulacionAsistida dialogo = new DialogoAnulacionAsistida(this, pedidosControlador, politicaAcceso, usr, idInicial, conf != null ? conf : lgDao.datosEmpresa());
+        DialogoAnulacionAsistida dialogo = new DialogoAnulacionAsistida(this, pedidosControlador, politicaAcceso, usr, idInicial, obtenerEmpresaCacheOEnEdt());
         dialogo.setVisible(true);
 
         if (dialogo.isAnulacionExitosa()) {
@@ -10552,7 +10984,7 @@ public final class Sistema extends javax.swing.JFrame {
 
     public void abrirReporteTicketsAnulados() {
         if (!autorizar(PoliticaAcceso.Accion.CONSULTAR_HISTORIAL)) return;
-        Config cfg = conf != null ? conf : lgDao.datosEmpresa();
+        Config cfg = obtenerEmpresaCacheOEnEdt();
         String usr = (LabelVendedor != null && !LabelVendedor.getText().isBlank()) ? LabelVendedor.getText().trim() : "Sistema";
         DialogoReporteAnulados dlg = new DialogoReporteAnulados(this, auditoriaPedidosDao, cfg, usr);
         dlg.setVisible(true);
@@ -10560,7 +10992,7 @@ public final class Sistema extends javax.swing.JFrame {
 
     public void abrirLibroVentasSeniat() {
         if (!autorizar(PoliticaAcceso.Accion.CONSULTAR_HISTORIAL)) return;
-        Config cfg = conf != null ? conf : lgDao.datosEmpresa();
+        Config cfg = obtenerEmpresaCacheOEnEdt();
         String usr = (LabelVendedor != null && !LabelVendedor.getText().isBlank()) ? LabelVendedor.getText().trim() : "Sistema";
         DialogoLibroVentas dlg = new DialogoLibroVentas(this, cfg, usr);
         dlg.setVisible(true);
@@ -11555,12 +11987,11 @@ public final class Sistema extends javax.swing.JFrame {
         }
 
         PanelSalas.removeAll();
-        Map<Integer, Integer> ocupadasPorSala = Collections.emptyMap();
-        try {
-            ocupadasPorSala = pedidosControlador.contarMesasOcupadasPorSala();
-        } catch (Exception e) {
-            // Si la consulta falla o no hay permisos, continuar con 0
-        }
+        final long miVersionSalas = ++versionMostrarSalas;
+        final java.util.Map<Integer, JButton> botonesSalas = new java.util.HashMap<>();
+        javax.swing.ImageIcon iconoSala = new javax.swing.ImageIcon(getClass().getResource("/Img/salas.png"));
+        java.awt.Image imgSala = iconoSala.getImage().getScaledInstance(64, 64, java.awt.Image.SCALE_SMOOTH);
+        javax.swing.ImageIcon iconoEscalado = new javax.swing.ImageIcon(imgSala);
         for (int i = 0; i < Listar.size(); i++) {
             Salas s = Listar.get(i);
             int id = s.getId();
@@ -11569,14 +12000,12 @@ public final class Sistema extends javax.swing.JFrame {
             boolean esBarra = s.esBarra();
             salaTipoMap.put(id, s.getTipo());
 
-            int ocupadas = ocupadasPorSala.getOrDefault(id, 0);
+            int ocupadas = 0;
             String unidad = esBarra ? "puestos" : "ocupadas";
-            String colorOcupacion = ocupadas >= cantidad ? "#B42828" : (ocupadas == 0 ? "#1C7430" : "#B1580E");
+            String colorOcupacion = "#1C7430";
             String nombreHtml = nombre.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
-            javax.swing.ImageIcon iconoSala = new javax.swing.ImageIcon(getClass().getResource("/Img/salas.png"));
-            java.awt.Image imgSala = iconoSala.getImage().getScaledInstance(64, 64, java.awt.Image.SCALE_SMOOTH);
             JButton boton = new JButton();
-            boton.setIcon(new javax.swing.ImageIcon(imgSala));
+            boton.setIcon(iconoEscalado);
             boton.setText("<html><center><b>" + nombreHtml + "</b><br><span style='color:" + colorOcupacion + ";'>"
                     + ocupadas + "/" + cantidad + " " + unidad + "</span></center></html>");
             boton.setToolTipText(nombre + (esBarra ? " [BARRA]" : "") + " - " + ocupadas + " de " + cantidad + " " + (esBarra ? "puestos ocupados" : "mesas ocupadas"));
@@ -11589,6 +12018,7 @@ public final class Sistema extends javax.swing.JFrame {
                     javax.swing.BorderFactory.createLineBorder(COLOR_CABECERA, 1),
                     javax.swing.BorderFactory.createEmptyBorder(10, 10, 10, 10)));
             boton.setFocusPainted(false);
+            botonesSalas.put(id, boton);
             PanelSalas.add(boton);
             boton.addActionListener((ActionEvent e) -> {
                 panelMesas(id, nombre, cantidad, esBarra);
@@ -11598,6 +12028,38 @@ public final class Sistema extends javax.swing.JFrame {
         PanelSalas.revalidate();
         PanelSalas.repaint();
         ajustarColumnasSalas();
+
+        Servicio.ConcurrenciaServicio.ejecutarAsync(
+                () -> {
+                    try {
+                        Map<Integer, Integer> res = pedidosControlador.contarMesasOcupadasPorSala();
+                        return res != null ? res : Collections.<Integer, Integer>emptyMap();
+                    } catch (Exception e) {
+                        return Collections.<Integer, Integer>emptyMap();
+                    }
+                },
+                ocupadasPorSala -> {
+                    if (miVersionSalas != versionMostrarSalas) {
+                        return;
+                    }
+                    for (Salas s : Listar) {
+                        JButton boton = botonesSalas.get(s.getId());
+                        if (boton == null) continue;
+                        int cantidad = s.getMesas();
+                        boolean esBarra = s.esBarra();
+                        int ocupadas = ocupadasPorSala.getOrDefault(s.getId(), 0);
+                        String unidad = esBarra ? "puestos" : "ocupadas";
+                        String colorOcupacion = ocupadas >= cantidad ? "#B42828" : (ocupadas == 0 ? "#1C7430" : "#B1580E");
+                        String nombreHtml = s.getNombre().replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+                        boton.setText("<html><center><b>" + nombreHtml + "</b><br><span style='color:" + colorOcupacion + ";'>"
+                                + ocupadas + "/" + cantidad + " " + unidad + "</span></center></html>");
+                        boton.setToolTipText(s.getNombre() + (esBarra ? " [BARRA]" : "") + " - " + ocupadas + " de " + cantidad
+                                + " " + (esBarra ? "puestos ocupados" : "mesas ocupadas"));
+                    }
+                    PanelSalas.repaint();
+                },
+                ex -> { }
+        );
     }
 
     /** Ancho objetivo de cada tarjeta de sala para el calculo proporcional de columnas. */
@@ -12411,6 +12873,7 @@ public final class Sistema extends javax.swing.JFrame {
             sincronizarCombosModo(modoAtencionActual);
             return;
         }
+        final String modoPrevio = modoAtencionActual;
         cambiandoModoProgramaticamente = true;
         try {
             switch (nuevoIndice) {
@@ -12426,32 +12889,57 @@ public final class Sistema extends javax.swing.JFrame {
             if (cbModoAtencionGlobal != null && cbModoAtencionGlobal.getSelectedIndex() != nuevoIndice) {
                 cbModoAtencionGlobal.setSelectedIndex(nuevoIndice);
             }
-            guardarModoAtencionPersistente(modoAtencionActual);
+            guardarModoAtencionPersistente(modoAtencionActual, modoPrevio);
         } finally {
             cambiandoModoProgramaticamente = false;
         }
         abrirAtencionDirectaSegunModo();
     }
 
-    private void guardarModoAtencionPersistente(String modo) {
+    private void guardarModoAtencionPersistente(String modo, String modoPrevio) {
         if (conf != null) {
             conf.setModoAtencion(modo);
         }
         Servicio.ConcurrenciaServicio.ejecutarAsync(
-                () -> lgDao.actualizarModoAtencion(modo),
-                exito -> java.util.logging.Logger.getLogger(Sistema.class.getName())
-                        .log(java.util.logging.Level.FINE, "Modo de atención persistido en configuración: {0}", modo),
-                ex -> java.util.logging.Logger.getLogger(Sistema.class.getName())
-                        .log(java.util.logging.Level.FINE, "Aviso al persistir modo de atención: " + ex.getMessage())
+                () -> {
+                    if (adaptadorConfigHttp != null) {
+                        adaptadorConfigHttp.guardar(Modelo.ConfigClaves.MODO_ATENCION, modo);
+                        return true;
+                    }
+                    return lgDao.actualizarModoAtencion(modo);
+                },
+                exito -> {
+                    if (Boolean.FALSE.equals(exito)) {
+                        revertirModoAtencionEnEdt(modoPrevio, "No se pudo guardar el modo de atención.");
+                        return;
+                    }
+                    java.util.logging.Logger.getLogger(Sistema.class.getName())
+                            .log(java.util.logging.Level.FINE, "Modo de atención persistido en configuración: {0}", modo);
+                },
+                ex -> revertirModoAtencionEnEdt(modoPrevio, "No se pudo guardar el modo de atención: " + mensajeError(ex))
         );
+    }
+
+    private void revertirModoAtencionEnEdt(String modoPrevio, String mensajeAviso) {
+        String restaurado = (modoPrevio != null && !modoPrevio.isBlank()) ? modoPrevio : "OPCION_B";
+        this.modoAtencionActual = restaurado;
+        if (conf != null) {
+            conf.setModoAtencion(restaurado);
+        }
+        sincronizarCombosModo(restaurado);
+        mostrarAvisoEnBanda("⚠ " + mensajeAviso);
     }
 
     /** Lee la preferencia de auto-limpiar filtro y la aplica a ambos checkboxes. */
     private void cargarPreferenciaFiltroRapido() {
         Servicio.ConcurrenciaServicio.ejecutarAsync(
                 () -> {
+                    if (adaptadorConfigHttp != null) {
+                        return java.util.prefs.Preferences.userNodeForPackage(Sistema.class)
+                                .get(Modelo.ConfigClaves.FILTRO_RAPIDO_PLATOS, "1");
+                    }
                     try {
-                        return new Modelo.ConfiguracionSistemaDao()
+                        return obtenerRepositorioConfiguracion()
                                 .obtener(Modelo.ConfigClaves.FILTRO_RAPIDO_PLATOS, "1");
                     } catch (Exception ex) {
                         return "1";
@@ -12459,14 +12947,19 @@ public final class Sistema extends javax.swing.JFrame {
                 },
                 valor -> {
                     boolean sel = !"0".equals(valor);
-                    if (chkFiltroRapido != null) {
-                        chkFiltroRapido.setSelected(sel);
-                    }
-                    if (chkFiltroRapidoAdminPlatos != null) {
-                        chkFiltroRapidoAdminPlatos.setSelected(sel);
-                    }
-                    if (panelSplitScreen != null) {
-                        panelSplitScreen.setFiltroRapido(sel);
+                    actualizandoFiltroProgramaticamente = true;
+                    try {
+                        if (chkFiltroRapido != null) {
+                            chkFiltroRapido.setSelected(sel);
+                        }
+                        if (chkFiltroRapidoAdminPlatos != null) {
+                            chkFiltroRapidoAdminPlatos.setSelected(sel);
+                        }
+                        if (panelSplitScreen != null) {
+                            panelSplitScreen.setFiltroRapido(sel);
+                        }
+                    } finally {
+                        actualizandoFiltroProgramaticamente = false;
                     }
                 },
                 ex -> {
@@ -12478,35 +12971,45 @@ public final class Sistema extends javax.swing.JFrame {
             return;
         }
         if (!autorizar(PoliticaAcceso.Accion.CONSULTAR_PLATOS)) {
-            actualizandoFiltroProgramaticamente = true;
-            try {
-                if (chkFiltroRapido != null) chkFiltroRapido.setSelected(!sel);
-                if (chkFiltroRapidoAdminPlatos != null) chkFiltroRapidoAdminPlatos.setSelected(!sel);
-                if (panelSplitScreen != null) panelSplitScreen.setFiltroRapido(!sel);
-            } finally {
-                actualizandoFiltroProgramaticamente = false;
-            }
+            aplicarFiltroRapidoSinDispararEventos(!sel);
             return;
         }
-        if (chkFiltroRapido != null && chkFiltroRapido.isSelected() != sel) {
-            chkFiltroRapido.setSelected(sel);
-        }
-        if (chkFiltroRapidoAdminPlatos != null && chkFiltroRapidoAdminPlatos.isSelected() != sel) {
-            chkFiltroRapidoAdminPlatos.setSelected(sel);
-        }
-        if (panelSplitScreen != null) {
-            panelSplitScreen.setFiltroRapido(sel);
-        }
+        aplicarFiltroRapidoSinDispararEventos(sel);
         final String valor = sel ? "1" : "0";
         Servicio.ConcurrenciaServicio.ejecutarAsync(
                 () -> {
-                    new Modelo.ConfiguracionSistemaDao().guardar(Modelo.ConfigClaves.FILTRO_RAPIDO_PLATOS, valor);
+                    if (adaptadorConfigHttp != null) {
+                        java.util.prefs.Preferences.userNodeForPackage(Sistema.class)
+                                .put(Modelo.ConfigClaves.FILTRO_RAPIDO_PLATOS, valor);
+                        return null;
+                    }
+                    obtenerRepositorioConfiguracion().guardar(Modelo.ConfigClaves.FILTRO_RAPIDO_PLATOS, valor);
                     return null;
                 },
                 exito -> {
                 },
-                ex -> java.util.logging.Logger.getLogger(Sistema.class.getName())
-                        .log(java.util.logging.Level.FINE, "Aviso al persistir filtro rápido: " + ex.getMessage()));
+                ex -> {
+                    aplicarFiltroRapidoSinDispararEventos(!sel);
+                    java.util.logging.Logger.getLogger(Sistema.class.getName())
+                            .log(java.util.logging.Level.WARNING, "Aviso al persistir filtro rápido: " + ex.getMessage());
+                });
+    }
+
+    private void aplicarFiltroRapidoSinDispararEventos(boolean sel) {
+        actualizandoFiltroProgramaticamente = true;
+        try {
+            if (chkFiltroRapido != null && chkFiltroRapido.isSelected() != sel) {
+                chkFiltroRapido.setSelected(sel);
+            }
+            if (chkFiltroRapidoAdminPlatos != null && chkFiltroRapidoAdminPlatos.isSelected() != sel) {
+                chkFiltroRapidoAdminPlatos.setSelected(sel);
+            }
+            if (panelSplitScreen != null) {
+                panelSplitScreen.setFiltroRapido(sel);
+            }
+        } finally {
+            actualizandoFiltroProgramaticamente = false;
+        }
     }
 
     private void sincronizarCombosModo(String modo) {
@@ -12658,8 +13161,16 @@ public final class Sistema extends javax.swing.JFrame {
             mostrarAvisoEnBanda("La sala " + salaEncontrada.getNombre() + " solo tiene " + salaEncontrada.getMesas() + " mesas.");
             return;
         }
-        int idPedido = pedidosControlador.buscarPedidoPendiente(mesa.numMesa(), mesa.idSala());
-        asignarMesaDirecta(mesa.idSala(), salaEncontrada.getNombre(), mesa.numMesa(), mesa.codigoFormateado(), idPedido);
+        final long miBusqueda = ++versionBusquedaMesaDirecta;
+        Servicio.ConcurrenciaServicio.ejecutarAsync(
+                () -> pedidosControlador.buscarPedidoPendiente(mesa.numMesa(), mesa.idSala()),
+                idPedido -> {
+                    if (miBusqueda == versionBusquedaMesaDirecta) {
+                        asignarMesaDirecta(mesa.idSala(), salaEncontrada.getNombre(), mesa.numMesa(), mesa.codigoFormateado(), idPedido);
+                    }
+                },
+                ex -> mostrarAvisoEnBanda("Error verificando mesa " + mesa.codigoFormateado() + ": " + mensajeError(ex))
+        );
     }
 
     private void asignarMesaDirecta(int idSala, String nombreSala, int numMesa, String codigoMesa, int idPedidoExistente) {
@@ -12703,40 +13214,60 @@ public final class Sistema extends javax.swing.JFrame {
             panelSalas();
             return;
         }
-        javax.swing.JPopupMenu popup = new javax.swing.JPopupMenu();
-        javax.swing.JLabel lblTitulo = new javax.swing.JLabel("  Seleccione Mesa Rápida:");
-        lblTitulo.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
-        lblTitulo.setForeground(new java.awt.Color(0, 102, 102));
-        popup.add(lblTitulo);
-        popup.addSeparator();
+        final List<Salas> snapshotSalas = new ArrayList<>(salasCache);
+        final long miBusqueda = ++versionBusquedaMesaDirecta;
+        Servicio.ConcurrenciaServicio.ejecutarAsync(
+                () -> {
+                    Map<String, Integer> estados = new java.util.HashMap<>();
+                    for (Salas sala : snapshotSalas) {
+                        if (sala == null) continue;
+                        for (int m = 1; m <= sala.getMesas(); m++) {
+                            estados.put(sala.getId() + ":" + m, pedidosControlador.buscarPedidoPendiente(m, sala.getId()));
+                        }
+                    }
+                    return estados;
+                },
+                estados -> {
+                    if (miBusqueda != versionBusquedaMesaDirecta || (invoker != null && !invoker.isShowing())) {
+                        return;
+                    }
+                    javax.swing.JPopupMenu popup = new javax.swing.JPopupMenu();
+                    javax.swing.JLabel lblTitulo = new javax.swing.JLabel("  Seleccione Mesa Rápida:");
+                    lblTitulo.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
+                    lblTitulo.setForeground(new java.awt.Color(0, 102, 102));
+                    popup.add(lblTitulo);
+                    popup.addSeparator();
 
-        for (Salas sala : salasCache) {
-            if (sala == null) continue;
-            String prefijo = salaIdAPrefijo.getOrDefault(sala.getId(),
-                    ServicioMesa.sugerirPrefijoBase(sala.getNombre(), sala.esBarra()));
-            javax.swing.JMenu menuSala = new javax.swing.JMenu(sala.getNombre() + " (" + prefijo + ")");
-            menuSala.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 12));
+                    for (Salas sala : snapshotSalas) {
+                        if (sala == null) continue;
+                        String prefijo = salaIdAPrefijo.getOrDefault(sala.getId(),
+                                ServicioMesa.sugerirPrefijoBase(sala.getNombre(), sala.esBarra()));
+                        javax.swing.JMenu menuSala = new javax.swing.JMenu(sala.getNombre() + " (" + prefijo + ")");
+                        menuSala.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 12));
 
-            int totalMesas = sala.getMesas();
-            for (int m = 1; m <= totalMesas; m++) {
-                final int numMesa = m;
-                String cod = ServicioMesa.formatearCodigo(prefijo, numMesa);
-                int verif = pedidosControlador.buscarPedidoPendiente(numMesa, sala.getId());
-                boolean ocupada = (verif > 0);
-                String estadoStr = ocupada ? " [Ocupada #" + verif + "]" : " [Libre]";
-                javax.swing.JMenuItem item = new javax.swing.JMenuItem(cod + (sala.esBarra() ? " (Puesto " : " (Mesa ") + numMesa + ")" + estadoStr);
-                item.setFont(new java.awt.Font("Segoe UI", ocupada ? java.awt.Font.BOLD : java.awt.Font.PLAIN, 11));
-                if (ocupada) {
-                    item.setForeground(new java.awt.Color(180, 40, 40));
-                } else {
-                    item.setForeground(new java.awt.Color(0, 120, 80));
-                }
-                item.addActionListener(e -> asignarMesaDirecta(sala.getId(), sala.getNombre(), numMesa, cod, verif));
-                menuSala.add(item);
-            }
-            popup.add(menuSala);
-        }
-        popup.show(invoker, 0, invoker.getHeight());
+                        int totalMesas = sala.getMesas();
+                        for (int m = 1; m <= totalMesas; m++) {
+                            final int numMesa = m;
+                            String cod = ServicioMesa.formatearCodigo(prefijo, numMesa);
+                            int verif = estados.getOrDefault(sala.getId() + ":" + numMesa, 0);
+                            boolean ocupada = (verif > 0);
+                            String estadoStr = ocupada ? " [Ocupada #" + verif + "]" : " [Libre]";
+                            javax.swing.JMenuItem item = new javax.swing.JMenuItem(cod + (sala.esBarra() ? " (Puesto " : " (Mesa ") + numMesa + ")" + estadoStr);
+                            item.setFont(new java.awt.Font("Segoe UI", ocupada ? java.awt.Font.BOLD : java.awt.Font.PLAIN, 11));
+                            if (ocupada) {
+                                item.setForeground(new java.awt.Color(180, 40, 40));
+                            } else {
+                                item.setForeground(new java.awt.Color(0, 120, 80));
+                            }
+                            item.addActionListener(e -> asignarMesaDirecta(sala.getId(), sala.getNombre(), numMesa, cod, verif));
+                            menuSala.add(item);
+                        }
+                        popup.add(menuSala);
+                    }
+                    popup.show(invoker, 0, invoker.getHeight());
+                },
+                ex -> mostrarAvisoEnBanda("Error consultando mesas rápidas: " + mensajeError(ex))
+        );
     }
 
     public BigDecimal getTasaActual() {
@@ -12824,7 +13355,7 @@ public final class Sistema extends javax.swing.JFrame {
                     }
 
                     try {
-                        Config cfg = conf != null ? conf : lgDao.datosEmpresa();
+                        Config cfg = obtenerEmpresaCacheOEnEdt();
                         LOGGER.info("abrirModalCobroPedido: Creando DialogoCobroPedido para #" + idPedido);
                         DialogoCobroPedido dialog = new DialogoCobroPedido(
                                 this, pedidosControlador, idPedido, pedidoCargado, detallesCargados,

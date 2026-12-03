@@ -167,10 +167,11 @@ public class ConfiguracionSistemaDao implements ConfiguracionRepositorio {
         String sql = """
             INSERT INTO configuracion_sistema (clave, valor)
             VALUES (?, ?)
-            ON DUPLICATE KEY UPDATE valor = VALUES(valor)
+            ON DUPLICATE KEY UPDATE valor = VALUES(valor), actualizado_en = CURRENT_TIMESTAMP
             """;
+        java.util.Map<String, String> ordenadas = new java.util.TreeMap<>(configuraciones);
         try (PreparedStatement ps = con.prepareStatement(sql)) {
-            for (Map.Entry<String, String> e : configuraciones.entrySet()) {
+            for (Map.Entry<String, String> e : ordenadas.entrySet()) {
                 String clave = e.getKey();
                 if (clave != null && !clave.trim().isEmpty()) {
                     validarClave(clave);

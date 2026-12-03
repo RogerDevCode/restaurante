@@ -1,7 +1,6 @@
 package com.restaurante.backend.auth;
 
-import com.restaurante.shared.error.CodigoErrorApi;
-import com.restaurante.shared.error.ExcepcionApi;
+import com.restaurante.backend.persistencia.ErroresJdbcBackend;
 import com.restaurante.shared.seguridad.CatalogoRolesPermisos;
 
 import javax.sql.DataSource;
@@ -9,8 +8,6 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.SQLRecoverableException;
-import java.sql.SQLTransientException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -198,22 +195,11 @@ public final class RepositorioAutenticacionJdbc implements RepositorioAutenticac
     }
 
     private static RuntimeException traducirErrorSql(String operacion, SQLException ex) {
-        for (Throwable t = ex; t != null; t = t.getCause()) {
-            if (t instanceof SQLTransientException || t instanceof SQLRecoverableException) {
-                return new ExcepcionApi(CodigoErrorApi.SERVICIO_NO_DISPONIBLE,
-                        "Base de datos temporalmente no disponible", Map.of(), ex);
-            }
-            if (t instanceof SQLException sqlEx && sqlEx.getSQLState() != null && sqlEx.getSQLState().startsWith("08")) {
-                return new ExcepcionApi(CodigoErrorApi.SERVICIO_NO_DISPONIBLE,
-                        "Base de datos temporalmente no disponible", Map.of(), ex);
-            }
-        }
-        return new IllegalStateException(operacion, ex);
+        return ErroresJdbcBackend.traducirErrorSql(operacion, ex);
     }
 
     private static boolean esDeadlock(SQLException ex) {
-        return ex.getErrorCode() == 1213 || ex.getErrorCode() == 1205
-                || (ex.getMessage() != null && ex.getMessage().contains("Deadlock"));
+        return ErroresJdbcBackend.esDeadlock(ex);
     }
 
     private static UsuarioAuthRegistro mapearUsuario(ResultSet rs) throws SQLException {

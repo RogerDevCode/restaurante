@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.restaurante.backend.auth.ServicioAutenticacion;
+import com.restaurante.backend.configuracion.ServicioConfiguracionBackend;
 import com.restaurante.backend.salud.ServicioSaludBackend;
 import com.restaurante.shared.dto.RespuestaSaludDto;
 import io.javalin.Javalin;
@@ -14,11 +15,12 @@ import io.javalin.json.JavalinJackson;
 import java.time.Clock;
 import java.util.Objects;
 
-/** Ensamblador HTTP del servidor Javalin 7 con virtual threads, Jackson y rutas de dominio. */
+/** Ensamblador HTTP del servidor Javalin 7 con virtual threads, Jackson y middleware de acceso. */
 public final class AplicacionBackend {
 
     private final ServicioSaludBackend servicioSalud;
     private final ServicioAutenticacion servicioAutenticacion;
+    private final ServicioConfiguracionBackend servicioConfiguracion;
     private final Clock clock;
     private final int maxIntentosLoginPorMinuto;
 
@@ -27,7 +29,7 @@ public final class AplicacionBackend {
             ServicioAutenticacion servicioAutenticacion,
             Clock clock
     ) {
-        this(servicioSalud, servicioAutenticacion, clock, ControladorAuthHttp.MAX_INTENTOS_POR_MINUTO_DEFAULT);
+        this(servicioSalud, servicioAutenticacion, null, clock, ControladorAuthHttp.MAX_INTENTOS_POR_MINUTO_DEFAULT);
     }
 
     AplicacionBackend(
@@ -36,8 +38,29 @@ public final class AplicacionBackend {
             Clock clock,
             int maxIntentosLoginPorMinuto
     ) {
+        this(servicioSalud, servicioAutenticacion, null, clock, maxIntentosLoginPorMinuto);
+    }
+
+    public AplicacionBackend(
+            ServicioSaludBackend servicioSalud,
+            ServicioAutenticacion servicioAutenticacion,
+            ServicioConfiguracionBackend servicioConfiguracion,
+            Clock clock
+    ) {
+        this(servicioSalud, servicioAutenticacion, servicioConfiguracion, clock,
+                ControladorAuthHttp.MAX_INTENTOS_POR_MINUTO_DEFAULT);
+    }
+
+    AplicacionBackend(
+            ServicioSaludBackend servicioSalud,
+            ServicioAutenticacion servicioAutenticacion,
+            ServicioConfiguracionBackend servicioConfiguracion,
+            Clock clock,
+            int maxIntentosLoginPorMinuto
+    ) {
         this.servicioSalud = Objects.requireNonNull(servicioSalud, "servicioSalud es obligatorio");
         this.servicioAutenticacion = servicioAutenticacion;
+        this.servicioConfiguracion = servicioConfiguracion;
         this.clock = Objects.requireNonNull(clock, "clock es obligatorio");
         if (maxIntentosLoginPorMinuto <= 0) {
             throw new IllegalArgumentException("maxIntentosLoginPorMinuto debe ser positivo");
@@ -48,19 +71,23 @@ public final class AplicacionBackend {
     public Javalin crearApp() {
         boolean usarVirtualThreads = true;
         ManejadorErroresHttp manejadorErrores = new ManejadorErroresHttp(clock);
+        ManejadorAccesoHttp manejadorAcceso = new ManejadorAccesoHttp(servicioAutenticacion);
         ControladorAuthHttp controladorAuth = new ControladorAuthHttp(servicioAutenticacion, maxIntentosLoginPorMinuto, clock);
+        ControladorConfiguracionHttp controladorConfiguracion = new ControladorConfiguracionHttp(servicioConfiguracion);
         return Javalin.create(config -> {
             config.concurrency.useVirtualThreads = usarVirtualThreads;
             config.jsonMapper(new JavalinJackson(crearObjectMapper(), usarVirtualThreads));
 
             manejadorErrores.registrar(config.routes);
+            manejadorAcceso.registrar(config.routes);
 
             config.routes.get("/api/v1/health", ctx -> {
                 RespuestaSaludDto salud = servicioSalud.consultar();
                 ctx.status(salud.baseDatosDisponible() ? 200 : 503).json(salud);
-            });
+            }, RolRuta.PUBLICO);
 
             controladorAuth.registrar(config.routes);
+            controladorConfiguracion.registrar(config.routes);
         });
     }
 

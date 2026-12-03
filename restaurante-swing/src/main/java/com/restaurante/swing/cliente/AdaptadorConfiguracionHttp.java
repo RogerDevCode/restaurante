@@ -1,0 +1,283 @@
+package com.restaurante.swing.cliente;
+
+import Modelo.Config;
+import Modelo.ConfigClaves;
+import Modelo.ConfiguracionRepositorio;
+import Modelo.ErrorAplicacionException;
+import Modelo.ModoSalidaTicket;
+import Modelo.ResultadoActualizacionPrecios;
+import com.restaurante.shared.dto.ConfiguracionOperativaDto;
+import com.restaurante.shared.dto.EmpresaConfigDto;
+import com.restaurante.shared.dto.EstadoTasaCambioDto;
+import com.restaurante.shared.dto.ResultadoTasaCambioDto;
+import com.restaurante.shared.dto.SolicitudActualizarConfiguracionDto;
+import com.restaurante.shared.dto.SolicitudActualizarEmpresaDto;
+import com.restaurante.shared.dto.SolicitudActualizarTasaDto;
+import com.restaurante.shared.error.CodigoErrorApi;
+import com.restaurante.shared.error.ExcepcionApi;
+
+import javax.swing.SwingUtilities;
+import java.math.BigDecimal;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
+/**
+ * Adaptador HTTP remoto de empresa, parámetros operativos clave-valor y tasa oficial para Swing.
+ * Evita llamadas de red bloqueantes cuando se consulta caché de vigencia desde el EDT.
+ */
+public final class AdaptadorConfiguracionHttp implements ConfiguracionRepositorio {
+
+    private static final Logger LOGGER = Logger.getLogger(AdaptadorConfiguracionHttp.class.getName());
+
+    private final ClienteHttpBackend cliente;
+    private final Supplier<String> proveedorToken;
+    private final AtomicReference<EstadoTasaCambioDto> estadoTasaCache = new AtomicReference<>();
+    private final AtomicReference<Map<String, Instant>> fechasOperativasCache = new AtomicReference<>(Map.of());
+
+    public AdaptadorConfiguracionHttp(ClienteHttpBackend cliente, Supplier<String> proveedorToken) {
+        this.cliente = Objects.requireNonNull(cliente, "cliente es obligatorio");
+        this.proveedorToken = Objects.requireNonNull(proveedorToken, "proveedorToken es obligatorio");
+    }
+
+    public Config cargarEmpresa() {
+        try {
+            EmpresaConfigDto dto = cliente.consultarEmpresa(requerirToken());
+            return aModeloConfig(dto);
+        } catch (ExcepcionApi ex) {
+            throw traducirExcepcion(ex);
+        }
+    }
+
+    public Config guardarEmpresa(Config candidata) {
+        if (candidata == null) {
+            throw ErrorAplicacionException.validacion("Los datos de configuración son obligatorios.");
+        }
+        try {
+            SolicitudActualizarEmpresaDto sol = new SolicitudActualizarEmpresaDto(
+                    candidata.getId(),
+                    candidata.getRif(),
+                    candidata.getNombre(),
+                    candidata.getTelefono(),
+                    candidata.getDireccion(),
+                    candidata.getMensaje(),
+                    candidata.getIvaPorcentaje(),
+                    candidata.getLogoPath(),
+                    candidata.getClienteDefaultNombre(),
+                    candidata.getClienteDefaultDocumento(),
+                    candidata.getMesesRetencionPedidos(),
+                    candidata.isImprimirLogoTicket(),
+                    candidata.getImpresoraTickets(),
+                    candidata.getModoSalidaTickets() != null
+                            ? candidata.getModoSalidaTickets().name()
+                            : ModoSalidaTicket.TERMICA_DIRECTA.name(),
+                    candidata.getModoAtencion()
+            );
+            EmpresaConfigDto respuesta = cliente.actualizarEmpresa(requerirToken(), sol);
+            return aModeloConfig(respuesta);
+        } catch (ExcepcionApi ex) {
+            throw traducirExcepcion(ex);
+        }
+    }
+
+    public ConfiguracionOperativaDto cargarOperativas() {
+        try {
+            return consultarOperativasConCacheFechas();
+        } catch (ExcepcionApi ex) {
+            throw traducirExcepcion(ex);
+        }
+    }
+
+    public EstadoTasaCambioDto consultarEstadoTasaCambio() {
+        try {
+            EstadoTasaCambioDto dto = cliente.consultarTasaCambio(requerirToken());
+            estadoTasaCache.set(dto);
+            return dto;
+        } catch (ExcepcionApi ex) {
+            throw traducirExcepcion(ex);
+        }
+    }
+
+    public boolean estaTasaDesactualizadaSeguroEdt() {
+        if (SwingUtilities.isEventDispatchThread()) {
+            EstadoTasaCambioDto cache = estadoTasaCache.get();
+            return cache == null || cache.desactualizada();
+        }
+        return consultarEstadoTasaCambio().desactualizada();
+    }
+
+    public int contarPedidosAbiertosTasa() {
+        return consultarEstadoTasaCambio().pedidosAbiertosAfectados();
+    }
+
+    public ResultadoActualizacionPrecios actualizarTasaYRecalcular(BigDecimal tasaNueva, String idempotencyKey) {
+        try {
+            String key = (idempotencyKey == null || idempotencyKey.isBlank())
+                    ? UUID.randomUUID().toString()
+                    : idempotencyKey.trim();
+            ResultadoTasaCambioDto res = cliente.actualizarTasaCambio(
+                    requerirToken(),
+                    new SolicitudActualizarTasaDto(tasaNueva, key)
+            );
+            estadoTasaCache.set(new EstadoTasaCambioDto(res.tasaNueva(), Instant.now(), false, 0));
+            return new ResultadoActualizacionPrecios(
+                    null,
+                    res.pedidosRecalculados(),
+                    res.totalAnteriorVes(),
+                    res.totalNuevoVes(),
+                    res.pedidosAfectados(),
+                    0
+            );
+        } catch (ExcepcionApi ex) {
+            throw traducirExcepcion(ex);
+        }
+    }
+
+    @Override
+    public String obtener(String clave, String valorPorDefecto) {
+        if (clave == null || clave.isBlank()) {
+            return valorPorDefecto;
+        }
+        String limpia = clave.trim();
+        try {
+            if (ConfigClaves.TASA_DOLAR.equals(limpia)) {
+                BigDecimal tasa = consultarEstadoTasaCambio().tasaDolar();
+                return tasa != null ? tasa.toPlainString() : valorPorDefecto;
+            }
+            ConfiguracionOperativaDto cfg = consultarOperativasConCacheFechas();
+            return cfg.valores().getOrDefault(limpia, valorPorDefecto);
+        } catch (RuntimeException ex) {
+            LOGGER.log(Level.WARNING, "Aviso consultando clave remota '" + limpia + "': " + ex.getMessage());
+            return valorPorDefecto;
+        }
+    }
+
+    @Override
+    public void guardar(String clave, String valor) {
+        if (clave == null || clave.isBlank()) {
+            throw ErrorAplicacionException.validacion("La clave de configuración es obligatoria.");
+        }
+        guardarVarios(Map.of(clave.trim(), valor != null ? valor : ""));
+    }
+
+    @Override
+    public Map<String, String> obtenerTodos() {
+        Map<String, String> salida = new LinkedHashMap<>();
+        try {
+            ConfiguracionOperativaDto cfg = consultarOperativasConCacheFechas();
+            salida.putAll(cfg.valores());
+        } catch (RuntimeException ex) {
+            LOGGER.log(Level.WARNING, "Aviso consultando configuración operativa remota: " + ex.getMessage());
+        }
+        try {
+            EstadoTasaCambioDto tasa = consultarEstadoTasaCambio();
+            if (tasa.tasaDolar() != null) {
+                salida.put(ConfigClaves.TASA_DOLAR, tasa.tasaDolar().toPlainString());
+            }
+        } catch (RuntimeException ex) {
+            LOGGER.log(Level.FINE, "Aviso consultando tasa remota en obtenerTodos: " + ex.getMessage());
+        }
+        return salida;
+    }
+
+    @Override
+    public void guardarVarios(Map<String, String> configuraciones) {
+        if (configuraciones == null || configuraciones.isEmpty()) {
+            return;
+        }
+        try {
+            ConfiguracionOperativaDto actualizada = cliente.actualizarConfiguracion(
+                    requerirToken(),
+                    new SolicitudActualizarConfiguracionDto(configuraciones)
+            );
+            if (!actualizada.actualizadoEn().isEmpty()) {
+                fechasOperativasCache.set(actualizada.actualizadoEn());
+            }
+        } catch (ExcepcionApi ex) {
+            throw traducirExcepcion(ex);
+        }
+    }
+
+    @Override
+    public boolean existe(String clave) {
+        return obtener(clave, null) != null;
+    }
+
+    @Override
+    public void eliminar(String clave) {
+        throw new UnsupportedOperationException("La eliminación de claves operativas no está expuesta en cliente remoto.");
+    }
+
+    @Override
+    public Timestamp obtenerFechaActualizacion(String clave) {
+        if (clave == null || clave.isBlank()) {
+            return null;
+        }
+        String limpia = clave.trim();
+        if (ConfigClaves.TASA_DOLAR.equals(limpia)) {
+            EstadoTasaCambioDto dto = SwingUtilities.isEventDispatchThread()
+                    ? estadoTasaCache.get()
+                    : consultarEstadoTasaCambio();
+            return (dto != null && dto.actualizadoEn() != null) ? Timestamp.from(dto.actualizadoEn()) : null;
+        }
+        try {
+            Instant instante = SwingUtilities.isEventDispatchThread()
+                    ? fechasOperativasCache.get().get(limpia)
+                    : consultarOperativasConCacheFechas().actualizadoEn().get(limpia);
+            return instante != null ? Timestamp.from(instante) : null;
+        } catch (ExcepcionApi ex) {
+            throw traducirExcepcion(ex);
+        }
+    }
+
+    private ConfiguracionOperativaDto consultarOperativasConCacheFechas() {
+        ConfiguracionOperativaDto cfg = cliente.consultarConfiguracion(requerirToken());
+        fechasOperativasCache.set(cfg.actualizadoEn());
+        return cfg;
+    }
+
+    private String requerirToken() {
+        String token = proveedorToken.get();
+        if (token == null || token.isBlank()) {
+            throw new ErrorAplicacionException("No hay sesión activa con el servidor backend.",
+                    new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO, "No hay sesión activa con el servidor backend."));
+        }
+        return token.trim();
+    }
+
+    private static Config aModeloConfig(EmpresaConfigDto dto) {
+        Config c = new Config(
+                dto.id(),
+                dto.rif(),
+                dto.nombre(),
+                dto.telefono(),
+                dto.direccion(),
+                dto.mensaje(),
+                dto.tasaDolar(),
+                dto.ivaPorcentaje(),
+                dto.logoPath()
+        );
+        c.setClienteDefaultNombre(dto.clienteDefaultNombre());
+        c.setClienteDefaultDocumento(dto.clienteDefaultDocumento());
+        c.setMesesRetencionPedidos(dto.mesesRetencionPedidos());
+        c.setImprimirLogoTicket(dto.imprimirLogoTicket());
+        c.setImpresoraTickets(dto.impresoraTickets());
+        c.setModoSalidaTickets(ModoSalidaTicket.desdeCodigo(dto.modoSalidaTickets()));
+        c.setModoAtencion(dto.modoAtencion());
+        return c;
+    }
+
+    private static ErrorAplicacionException traducirExcepcion(ExcepcionApi ex) {
+        if (ex.getCodigo() == CodigoErrorApi.VALIDACION) {
+            return ErrorAplicacionException.validacion(ex.getMessage());
+        }
+        return new ErrorAplicacionException(ex.getMessage(), ex);
+    }
+}

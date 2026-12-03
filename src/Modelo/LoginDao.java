@@ -2,6 +2,7 @@ package Modelo;
 
 import com.restaurante.shared.dto.SolicitudLoginDto;
 import com.restaurante.shared.seguridad.CodificadorContrasenaPbkdf2;
+import com.restaurante.shared.seguridad.SoporteCifradoLicencia;
 import infraestructura.PasswordHasher;
 import infraestructura.ProveedorConexionJdbc;
 import java.math.BigDecimal;
@@ -27,6 +28,7 @@ public class LoginDao implements AutenticacionRepositorio {
     private final PasswordHasher passwordHasher;
     private final CodificadorContrasenaPbkdf2 codificadorCompartido;
     private final ConfiguracionRepositorio configuracionRepo;
+    private final SoporteCifradoLicencia cifrado;
 
     public LoginDao() {
         this(new ProveedorConexionJdbc(), new PasswordHasher(), new ConfiguracionSistemaDao());
@@ -37,6 +39,14 @@ public class LoginDao implements AutenticacionRepositorio {
     }
 
     public LoginDao(ProveedorConexionJdbc conexiones, PasswordHasher passwordHasher, ConfiguracionRepositorio configuracionRepo) {
+        this(conexiones, passwordHasher, configuracionRepo, SoporteCifradoLicencia.getInstancia());
+    }
+
+    public LoginDao(
+            ProveedorConexionJdbc conexiones,
+            PasswordHasher passwordHasher,
+            ConfiguracionRepositorio configuracionRepo,
+            SoporteCifradoLicencia cifrado) {
         if (conexiones == null || passwordHasher == null) {
             throw ErrorAplicacionException.validacion("Las dependencias de autenticación son obligatorias.");
         }
@@ -44,6 +54,7 @@ public class LoginDao implements AutenticacionRepositorio {
         this.passwordHasher = passwordHasher;
         this.codificadorCompartido = new CodificadorContrasenaPbkdf2();
         this.configuracionRepo = configuracionRepo != null ? configuracionRepo : new ConfiguracionSistemaDao(conexiones);
+        this.cifrado = cifrado != null ? cifrado : SoporteCifradoLicencia.getInstancia();
     }
 
     public ConfiguracionRepositorio getConfiguracionRepo() {
@@ -652,25 +663,29 @@ public class LoginDao implements AutenticacionRepositorio {
         }
     }
 
-    private static void cifrarCamposEmpresa(PreparedStatement sentencia, Config conf) throws SQLException {
-        infraestructura.seguridad.ValidadorLicencia lic = infraestructura.seguridad.ValidadorLicencia.getInstancia();
-        sentencia.setString(1, lic.cifrarDato(conf.getRuc()));
-        sentencia.setString(2, lic.cifrarDato(conf.getNombre()));
-        sentencia.setString(3, lic.cifrarDato(conf.getTelefono()));
-        sentencia.setString(4, lic.cifrarDato(conf.getDireccion()));
+    private void cifrarCamposEmpresa(PreparedStatement sentencia, Config conf) throws SQLException {
+        sentencia.setString(1, cifrado.cifrarDato(conf.getRuc()));
+        sentencia.setString(2, cifrado.cifrarDato(conf.getNombre()));
+        sentencia.setString(3, cifrado.cifrarDato(conf.getTelefono()));
+        sentencia.setString(4, cifrado.cifrarDato(conf.getDireccion()));
     }
 
-    private static void descifrarCamposEmpresa(Config configuracion, ResultSet resultados) throws SQLException {
-        infraestructura.seguridad.ValidadorLicencia lic = infraestructura.seguridad.ValidadorLicencia.getInstancia();
-        configuracion.setRuc(lic.descifrarDato(resultados.getString("ruc")));
-        configuracion.setNombre(lic.descifrarDato(resultados.getString("nombre")));
-        configuracion.setTelefono(lic.descifrarDato(resultados.getString("telefono")));
-        configuracion.setDireccion(lic.descifrarDato(resultados.getString("direccion")));
+    private void descifrarCamposEmpresa(Config configuracion, ResultSet resultados) throws SQLException {
+        configuracion.setRuc(cifrado.descifrarDato(resultados.getString("ruc")));
+        configuracion.setNombre(cifrado.descifrarDato(resultados.getString("nombre")));
+        configuracion.setTelefono(cifrado.descifrarDato(resultados.getString("telefono")));
+        configuracion.setDireccion(cifrado.descifrarDato(resultados.getString("direccion")));
     }
 
     public boolean ModificarDatos(Config conf) {
         if (conf == null) {
             throw ErrorAplicacionException.validacion("Los datos de configuración son obligatorios.");
+        }
+        if (com.restaurante.shared.seguridad.SoporteCifradoLicencia.contieneMarcadorOPrefijoCifrado(conf.getRif())
+                || com.restaurante.shared.seguridad.SoporteCifradoLicencia.contieneMarcadorOPrefijoCifrado(conf.getNombre())
+                || com.restaurante.shared.seguridad.SoporteCifradoLicencia.contieneMarcadorOPrefijoCifrado(conf.getTelefono())
+                || com.restaurante.shared.seguridad.SoporteCifradoLicencia.contieneMarcadorOPrefijoCifrado(conf.getDireccion())) {
+            throw ErrorAplicacionException.validacion("No se pueden guardar marcadores ni valores cifrados crudos sin licencia válida.");
         }
         if (conf.getTasaDolar() == null || conf.getTasaDolar().compareTo(BigDecimal.ZERO) <= 0) {
             throw ErrorAplicacionException.validacion("La tasa de cambio oficial es obligatoria y debe ser mayor a cero.");
@@ -678,92 +693,123 @@ public class LoginDao implements AutenticacionRepositorio {
         if (conf.getIvaPorcentaje() == null || conf.getIvaPorcentaje().compareTo(BigDecimal.ZERO) < 0 || conf.getIvaPorcentaje().compareTo(new BigDecimal("100.00")) > 0) {
             throw ErrorAplicacionException.validacion("El porcentaje de IVA es obligatorio y debe estar entre 0.00% y 100.00%.");
         }
+        boolean idExplicito = conf.getId() > 0;
+        String sqlLockConfig = idExplicito
+                ? "SELECT id, ruc, nombre, telefono, direccion FROM config WHERE id = ? FOR UPDATE"
+                : "SELECT id, ruc, nombre, telefono, direccion FROM config ORDER BY id ASC LIMIT 1 FOR UPDATE";
         String sqlCompleto = """
             UPDATE config
             SET ruc = ?, nombre = ?, telefono = ?, direccion = ?, mensaje = ?, tasa_dolar = ?, iva_porcentaje = ?, logo_path = ?, cliente_predeterminado_nombre = ?, cliente_predeterminado_documento = ?, meses_retencion_pedidos = ?, imprimir_logo_ticket = ?, impresora_tickets = ?, modo_salida_tickets = ?
             WHERE id = ?
             """;
-        try (Connection conexion = conexiones.getConnection()) {
-            boolean autoCommitPrevio = conexion.getAutoCommit();
-            conexion.setAutoCommit(false);
-            try {
-                int filas;
-                try (PreparedStatement sentencia = conexion.prepareStatement(sqlCompleto)) {
-                    cifrarCamposEmpresa(sentencia, conf);
-                    sentencia.setString(5, conf.getMensaje());
-                    sentencia.setBigDecimal(6, conf.getTasaDolar());
-                    sentencia.setBigDecimal(7, conf.getIvaPorcentaje());
-                    sentencia.setString(8, conf.getLogoPath());
-                    sentencia.setString(9, conf.getClienteDefaultNombre());
-                    sentencia.setString(10, conf.getClienteDefaultDocumento());
-                    sentencia.setInt(11, conf.getMesesRetencionPedidos() > 0 ? conf.getMesesRetencionPedidos() : 24);
-                    sentencia.setInt(12, conf.isImprimirLogoTicket() ? 1 : 0);
-                    sentencia.setString(13, conf.getImpresoraTickets());
-                    sentencia.setString(14, conf.getModoSalidaTickets() != null ? conf.getModoSalidaTickets().name() : "TERMICA_DIRECTA");
-                    sentencia.setInt(15, conf.getId());
-                    filas = sentencia.executeUpdate();
-                } catch (SQLException ex) {
-                    if (ex.getErrorCode() == 1054) {
-                        filas = modificarDatosSinImpresora(conexion, conf);
-                    } else {
-                        throw ex;
+        final int maxIntentos = 3;
+        for (int intento = 1; intento <= maxIntentos; intento++) {
+            try (Connection conexion = conexiones.getConnection()) {
+                boolean autoCommitPrevio = conexion.getAutoCommit();
+                conexion.setAutoCommit(false);
+                try {
+                    try (PreparedStatement psLock = conexion.prepareStatement(sqlLockConfig)) {
+                        if (idExplicito) {
+                            psLock.setInt(1, conf.getId());
+                        }
+                        try (ResultSet rsLock = psLock.executeQuery()) {
+                            if (rsLock.next()) {
+                                if (!cifrado.isActiva() && (cifrado.isDatoCifrado(rsLock.getString("ruc"))
+                                        || cifrado.isDatoCifrado(rsLock.getString("nombre"))
+                                        || cifrado.isDatoCifrado(rsLock.getString("telefono"))
+                                        || cifrado.isDatoCifrado(rsLock.getString("direccion")))) {
+                                    throw ErrorAplicacionException.validacion(
+                                            "No se pueden sobrescribir en texto plano datos empresariales cifrados sin una licencia comercial activa.");
+                                }
+                                if (!idExplicito) {
+                                    conf.setId(rsLock.getInt("id"));
+                                }
+                            }
+                        }
+                    }
+                    int filas;
+                    try (PreparedStatement sentencia = conexion.prepareStatement(sqlCompleto)) {
+                        cifrarCamposEmpresa(sentencia, conf);
+                        sentencia.setString(5, conf.getMensaje());
+                        sentencia.setBigDecimal(6, conf.getTasaDolar());
+                        sentencia.setBigDecimal(7, conf.getIvaPorcentaje());
+                        sentencia.setString(8, conf.getLogoPath());
+                        sentencia.setString(9, conf.getClienteDefaultNombre());
+                        sentencia.setString(10, conf.getClienteDefaultDocumento());
+                        sentencia.setInt(11, conf.getMesesRetencionPedidos() > 0 ? conf.getMesesRetencionPedidos() : 24);
+                        sentencia.setInt(12, conf.isImprimirLogoTicket() ? 1 : 0);
+                        sentencia.setString(13, conf.getImpresoraTickets());
+                        sentencia.setString(14, conf.getModoSalidaTickets() != null ? conf.getModoSalidaTickets().name() : "TERMICA_DIRECTA");
+                        sentencia.setInt(15, conf.getId());
+                        filas = sentencia.executeUpdate();
+                    } catch (SQLException ex) {
+                        if (ex.getErrorCode() == 1054) {
+                            filas = modificarDatosSinImpresora(conexion, conf);
+                        } else {
+                            throw ex;
+                        }
+                    }
+
+                    if (filas == 0) {
+                        filas = autoRecuperarConfig(conexion, conf);
+                    }
+                    if (filas <= 0) {
+                        throw new SQLException("No se actualizó ni se pudo crear la fila de configuración empresarial.");
+                    }
+
+                    java.util.Map<String, String> pares = new java.util.TreeMap<>();
+                    if (conf.getTasaDolar() != null) {
+                        pares.put(ConfigClaves.TASA_DOLAR, conf.getTasaDolar().toPlainString());
+                    }
+                    if (conf.getIvaPorcentaje() != null) {
+                        pares.put(ConfigClaves.IVA_PORCENTAJE, conf.getIvaPorcentaje().toPlainString());
+                    }
+                    if (conf.getImpresoraTickets() != null) {
+                        pares.put(ConfigClaves.IMPRESORA_TICKETS, conf.getImpresoraTickets());
+                    }
+                    if (conf.getModoSalidaTickets() != null) {
+                        pares.put(ConfigClaves.MODO_SALIDA_TICKETS, conf.getModoSalidaTickets().name());
+                    }
+                    pares.put(ConfigClaves.IMPRIMIR_LOGO_TICKET, String.valueOf(conf.isImprimirLogoTicket()));
+                    if (conf.getClienteDefaultNombre() != null) {
+                        pares.put(ConfigClaves.CLIENTE_DEFAULT_NOMBRE, conf.getClienteDefaultNombre());
+                    }
+                    if (conf.getClienteDefaultDocumento() != null) {
+                        pares.put(ConfigClaves.CLIENTE_DEFAULT_DOCUMENTO, conf.getClienteDefaultDocumento());
+                    }
+                    pares.put(ConfigClaves.MESES_RETENCION_PEDIDOS, String.valueOf(conf.getMesesRetencionPedidos() > 0 ? conf.getMesesRetencionPedidos() : 24));
+                    if (conf.getModoAtencion() != null) {
+                        pares.put(ConfigClaves.MODO_ATENCION, conf.getModoAtencion());
+                    }
+                    configuracionRepo.guardarVarios(conexion, pares);
+                    conexion.commit();
+                    return true;
+                } catch (SQLException | RuntimeException error) {
+                    try {
+                        conexion.rollback();
+                    } catch (SQLException errorRollback) {
+                        error.addSuppressed(errorRollback);
+                    }
+                    if (error instanceof SQLException errorSql) {
+                        if (("40001".equals(errorSql.getSQLState()) || errorSql.getErrorCode() == 1213 || errorSql.getErrorCode() == 1205)
+                                && intento < maxIntentos) {
+                            continue;
+                        }
+                        throw new DataAccessException("No se pudo actualizar atómicamente la configuración.", errorSql);
+                    }
+                    throw error;
+                } finally {
+                    try {
+                        conexion.setAutoCommit(autoCommitPrevio);
+                    } catch (SQLException errorRestauracion) {
+                        LOGGER.log(Level.WARNING, "No se pudo restaurar el autocommit de la conexión de configuración.", errorRestauracion);
                     }
                 }
-
-                if (filas == 0) {
-                    filas = autoRecuperarConfig(conexion, conf);
-                }
-                if (filas <= 0) {
-                    throw new SQLException("No se actualizó ni se pudo crear la fila de configuración empresarial.");
-                }
-
-                java.util.Map<String, String> pares = new java.util.HashMap<>();
-                if (conf.getTasaDolar() != null) {
-                    pares.put(ConfigClaves.TASA_DOLAR, conf.getTasaDolar().toPlainString());
-                }
-                if (conf.getIvaPorcentaje() != null) {
-                    pares.put(ConfigClaves.IVA_PORCENTAJE, conf.getIvaPorcentaje().toPlainString());
-                }
-                if (conf.getImpresoraTickets() != null) {
-                    pares.put(ConfigClaves.IMPRESORA_TICKETS, conf.getImpresoraTickets());
-                }
-                if (conf.getModoSalidaTickets() != null) {
-                    pares.put(ConfigClaves.MODO_SALIDA_TICKETS, conf.getModoSalidaTickets().name());
-                }
-                pares.put(ConfigClaves.IMPRIMIR_LOGO_TICKET, String.valueOf(conf.isImprimirLogoTicket()));
-                if (conf.getClienteDefaultNombre() != null) {
-                    pares.put(ConfigClaves.CLIENTE_DEFAULT_NOMBRE, conf.getClienteDefaultNombre());
-                }
-                if (conf.getClienteDefaultDocumento() != null) {
-                    pares.put(ConfigClaves.CLIENTE_DEFAULT_DOCUMENTO, conf.getClienteDefaultDocumento());
-                }
-                pares.put(ConfigClaves.MESES_RETENCION_PEDIDOS, String.valueOf(conf.getMesesRetencionPedidos() > 0 ? conf.getMesesRetencionPedidos() : 24));
-                if (conf.getModoAtencion() != null) {
-                    pares.put(ConfigClaves.MODO_ATENCION, conf.getModoAtencion());
-                }
-                configuracionRepo.guardarVarios(conexion, pares);
-                conexion.commit();
-                return true;
-            } catch (SQLException | RuntimeException error) {
-                try {
-                    conexion.rollback();
-                } catch (SQLException errorRollback) {
-                    error.addSuppressed(errorRollback);
-                }
-                if (error instanceof SQLException errorSql) {
-                    throw new DataAccessException("No se pudo actualizar atómicamente la configuración.", errorSql);
-                }
-                throw error;
-            } finally {
-                try {
-                    conexion.setAutoCommit(autoCommitPrevio);
-                } catch (SQLException errorRestauracion) {
-                    LOGGER.log(Level.WARNING, "No se pudo restaurar el autocommit de la conexión de configuración.", errorRestauracion);
-                }
+            } catch (SQLException ex) {
+                throw new DataAccessException("No se pudo actualizar la configuración.", ex);
             }
-        } catch (SQLException ex) {
-            throw new DataAccessException("No se pudo actualizar la configuración.", ex);
         }
+        return false;
     }
 
     private int modificarDatosSinImpresora(Connection conexion, Config conf) throws SQLException {
@@ -898,6 +944,12 @@ public class LoginDao implements AutenticacionRepositorio {
     }
 
     public Config datosEmpresa() {
+        Config configuracion = consultarEmpresaActualOCompatibles();
+        aplicarConfiguracionClaveValor(configuracion);
+        return configuracion;
+    }
+
+    private Config consultarEmpresaActualOCompatibles() {
         Config configuracion = null;
         String sql = """
             SELECT id, ruc, nombre, telefono, direccion, mensaje, tasa_dolar, iva_porcentaje, logo_path,
@@ -935,7 +987,6 @@ public class LoginDao implements AutenticacionRepositorio {
         if (configuracion == null) {
             throw ErrorAplicacionException.configuracionNoEncontrada();
         }
-        aplicarConfiguracionClaveValor(configuracion);
         return configuracion;
     }
 
@@ -1127,7 +1178,6 @@ public class LoginDao implements AutenticacionRepositorio {
         if (configuracion == null) {
             throw ErrorAplicacionException.configuracionNoEncontrada();
         }
-        aplicarConfiguracionClaveValor(configuracion);
         return configuracion;
     }
 
@@ -1182,19 +1232,17 @@ public class LoginDao implements AutenticacionRepositorio {
     }
 
     public boolean actualizarModoAtencion(String modo) {
-        if (modo == null || modo.isBlank()) {
-            modo = "OPCION_B";
-        }
-        String modoNormalizado = modo.trim().toUpperCase();
+        String modoNormalizado;
         try {
-            if (configuracionRepo != null) {
-                configuracionRepo.guardar(ConfigClaves.MODO_ATENCION, modoNormalizado);
-                return true;
-            }
-        } catch (Exception ex) {
-            LOGGER.log(Level.WARNING, "Aviso al guardar modo de atención en clave-valor: " + ex.getMessage());
+            modoNormalizado = com.restaurante.shared.config.CatalogoConfiguracionOperativa.normalizarModoAtencion(modo, true);
+        } catch (com.restaurante.shared.error.ExcepcionApi ex) {
+            throw ErrorAplicacionException.validacion(ex.getMessage());
         }
-        return false;
+        if (configuracionRepo == null) {
+            return false;
+        }
+        configuracionRepo.guardar(ConfigClaves.MODO_ATENCION, modoNormalizado);
+        return true;
     }
 
 }

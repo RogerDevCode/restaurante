@@ -196,5 +196,10 @@ class ConfiguracionBackendTest {
             assertThatThrownBy(() -> ConfiguracionBackend.desdeMapa(Map.of("DB_URL", urlInvalida)))
                     .isInstanceOf(IllegalArgumentException.class);
         }
+
+        ConfiguracionBackend caracas = ConfiguracionBackend.desdeMapa(Map.of("RESTAURANTE_ZONA_HORARIA", "America/Caracas"));
+        assertThat(caracas.zonaHoraria()).isEqualTo(java.time.ZoneId.of("America/Caracas"));
+        assertThatThrownBy(() -> ConfiguracionBackend.desdeMapa(Map.of("RESTAURANTE_ZONA_HORARIA", "Zona/Inexistente")))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 }

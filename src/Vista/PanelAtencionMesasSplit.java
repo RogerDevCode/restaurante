@@ -77,6 +77,7 @@ public class PanelAtencionMesasSplit extends JPanel {
     private final PlatosControlador platosControlador;
     private final PedidosControlador pedidosControlador;
     private final PoliticaAcceso politicaAcceso;
+    private final Modelo.ConfiguracionRepositorio configRepo;
 
     // Cache de salas y prefijos
     private List<Salas> salasCache = new ArrayList<>();
@@ -96,6 +97,10 @@ public class PanelAtencionMesasSplit extends JPanel {
     private boolean sincronizandoComandaProgramaticamente = false;
     private final java.util.concurrent.atomic.AtomicLong tokenRevisionMesas = new java.util.concurrent.atomic.AtomicLong(0);
     private final java.util.concurrent.atomic.AtomicLong tokenRevisionPedido = new java.util.concurrent.atomic.AtomicLong(0);
+    private final java.util.concurrent.atomic.AtomicLong tokenCargaMesoneros = new java.util.concurrent.atomic.AtomicLong(0);
+    private final java.util.concurrent.atomic.AtomicLong tokenActualizarSalas = new java.util.concurrent.atomic.AtomicLong(0);
+    private final java.util.concurrent.atomic.AtomicLong tokenPreseleccionMesonero = new java.util.concurrent.atomic.AtomicLong(0);
+    private final java.util.concurrent.atomic.AtomicLong tokenFiltroPlatos = new java.util.concurrent.atomic.AtomicLong(0);
 
     // Componentes lado izquierdo (Salas y Mesas)
     private JPanel panelTabsSalas;
@@ -147,11 +152,24 @@ public class PanelAtencionMesasSplit extends JPanel {
             PedidosControlador pedidosControlador,
             PoliticaAcceso politicaAcceso
     ) {
+        this(sistema, salasControlador, platosControlador, pedidosControlador, politicaAcceso,
+                sistema != null ? sistema.obtenerRepositorioConfiguracion() : new Modelo.ConfiguracionSistemaDao());
+    }
+
+    public PanelAtencionMesasSplit(
+            Sistema sistema,
+            SalasControlador salasControlador,
+            PlatosControlador platosControlador,
+            PedidosControlador pedidosControlador,
+            PoliticaAcceso politicaAcceso,
+            Modelo.ConfiguracionRepositorio configRepo
+    ) {
         this.sistema = sistema;
         this.salasControlador = salasControlador;
         this.platosControlador = platosControlador;
         this.pedidosControlador = pedidosControlador;
         this.politicaAcceso = politicaAcceso;
+        this.configRepo = configRepo != null ? configRepo : new Modelo.ConfiguracionSistemaDao();
 
         initUI();
         configurarAtajosTeclado();
@@ -594,8 +612,19 @@ public class PanelAtencionMesasSplit extends JPanel {
         chkImprimirComanda.setFocusable(false);
         chkImprimirComanda.setCursor(new Cursor(Cursor.HAND_CURSOR));
         chkImprimirComanda.setToolTipText("Habilita o deshabilita la emisión automática de la comanda de cocina al enviar el pedido");
-        String confComanda = new Modelo.ConfiguracionSistemaDao().obtener(Modelo.ConfigClaves.IMPRIMIR_COMANDA_COCINA, "1");
-        chkImprimirComanda.setSelected(!"0".equals(confComanda) && !"false".equalsIgnoreCase(confComanda));
+        chkImprimirComanda.setSelected(true);
+        Servicio.ConcurrenciaServicio.ejecutarAsync(
+                () -> configRepo.obtener(Modelo.ConfigClaves.IMPRIMIR_COMANDA_COCINA, "1"),
+                confComanda -> {
+                    sincronizandoComandaProgramaticamente = true;
+                    try {
+                        chkImprimirComanda.setSelected(!"0".equals(confComanda) && !"false".equalsIgnoreCase(confComanda));
+                    } finally {
+                        sincronizandoComandaProgramaticamente = false;
+                    }
+                },
+                ex -> { }
+        );
         chkImprimirComanda.addActionListener(e -> {
             if (sincronizandoComandaProgramaticamente) return;
             if (politicaAcceso == null || !politicaAcceso.esAdministrador()) {
@@ -610,12 +639,27 @@ public class PanelAtencionMesasSplit extends JPanel {
                         "Acceso restringido", JOptionPane.WARNING_MESSAGE);
                 return;
             }
-            String val = chkImprimirComanda.isSelected() ? "1" : "0";
-            new Thread(() -> {
-                try {
-                    new Modelo.ConfiguracionSistemaDao().guardar(Modelo.ConfigClaves.IMPRIMIR_COMANDA_COCINA, val);
-                } catch (Exception ignored) {}
-            }).start();
+            final boolean seleccionado = chkImprimirComanda.isSelected();
+            String val = seleccionado ? "1" : "0";
+            Servicio.ConcurrenciaServicio.ejecutarAsync(
+                    () -> {
+                        configRepo.guardar(Modelo.ConfigClaves.IMPRIMIR_COMANDA_COCINA, val);
+                        return null;
+                    },
+                    ok -> { },
+                    ex -> {
+                        sincronizandoComandaProgramaticamente = true;
+                        try {
+                            chkImprimirComanda.setSelected(!seleccionado);
+                        } finally {
+                            sincronizandoComandaProgramaticamente = false;
+                        }
+                        JOptionPane.showMessageDialog(this,
+                                "No se pudo guardar la preferencia de comanda:\n"
+                                        + (ex != null && ex.getMessage() != null ? ex.getMessage() : "Error de conexión"),
+                                "Error de configuración", JOptionPane.WARNING_MESSAGE);
+                    }
+            );
         });
         pnlMesonero.add(chkImprimirComanda);
 
@@ -719,6 +763,9 @@ public class PanelAtencionMesasSplit extends JPanel {
     /** Persiste los anchos del catálogo y carrito por usuario (claves split_*). */
     private void registrarPersistenciaAnchos() {
         try {
+            if (sistema != null && sistema.esModoRemoto()) {
+                return;
+            }
             int uid = (sistema != null) ? sistema.getIdUsuarioActual() : 0;
             if (uid <= 0) {
                 return;
@@ -830,10 +877,8 @@ public class PanelAtencionMesasSplit extends JPanel {
         this.prefijosPorSala = prefijos != null ? new HashMap<>(prefijos) : ServicioMesa.generarPrefijosSalas(salas);
 
         panelTabsSalas.removeAll();
-        Map<Integer, Integer> ocupadas = Collections.emptyMap();
-        try {
-            ocupadas = pedidosControlador.contarMesasOcupadasPorSala();
-        } catch (Exception ignored) {}
+        final long miTokenSalas = tokenActualizarSalas.incrementAndGet();
+        final java.util.Map<Integer, JButton> botonesPorSala = new HashMap<>();
 
         Salas primeraSala = null;
         for (Salas s : salasCache) {
@@ -843,9 +888,8 @@ public class PanelAtencionMesasSplit extends JPanel {
             int id = s.getId();
             String prefijo = prefijosPorSala.getOrDefault(id, ServicioMesa.sugerirPrefijoBase(s.getNombre(), s.esBarra()));
             int cantMesas = s.getMesas();
-            int cantOcupadas = ocupadas.getOrDefault(id, 0);
 
-            JButton btnTab = new JButton(s.getNombre() + " (" + prefijo + ") [" + cantOcupadas + "/" + cantMesas + "]");
+            JButton btnTab = new JButton(s.getNombre() + " (" + prefijo + ") [0/" + cantMesas + "]");
             btnTab.setFont(new Font("Segoe UI", Font.BOLD, 11));
             btnTab.setCursor(new Cursor(Cursor.HAND_CURSOR));
             btnTab.setFocusable(false);
@@ -861,11 +905,39 @@ public class PanelAtencionMesasSplit extends JPanel {
             }
 
             btnTab.addActionListener(e -> seleccionarSala(s));
+            botonesPorSala.put(id, btnTab);
             panelTabsSalas.add(btnTab);
         }
 
         panelTabsSalas.revalidate();
         panelTabsSalas.repaint();
+
+        Servicio.ConcurrenciaServicio.ejecutarAsync(
+                () -> {
+                    try {
+                        Map<Integer, Integer> res = pedidosControlador.contarMesasOcupadasPorSala();
+                        return res != null ? res : Collections.<Integer, Integer>emptyMap();
+                    } catch (Exception ignored) {
+                        return Collections.<Integer, Integer>emptyMap();
+                    }
+                },
+                ocupadas -> {
+                    if (miTokenSalas != tokenActualizarSalas.get()) {
+                        return;
+                    }
+                    for (Salas s : salasCache) {
+                        if (s == null) continue;
+                        JButton btnTab = botonesPorSala.get(s.getId());
+                        if (btnTab == null) continue;
+                        String prefijo = prefijosPorSala.getOrDefault(s.getId(), ServicioMesa.sugerirPrefijoBase(s.getNombre(), s.esBarra()));
+                        int cantOcupadas = ocupadas.getOrDefault(s.getId(), 0);
+                        btnTab.setText(s.getNombre() + " (" + prefijo + ") [" + cantOcupadas + "/" + s.getMesas() + "]");
+                    }
+                    panelTabsSalas.revalidate();
+                    panelTabsSalas.repaint();
+                },
+                ex -> { }
+        );
 
         // Si aún no hay sala seleccionada, seleccionar la primera
         if (idSalaSeleccionada == 0 && primeraSala != null) {
@@ -1282,6 +1354,7 @@ public class PanelAtencionMesasSplit extends JPanel {
         idMesoneroOriginal = null;
         nombreMesoneroOriginal = null;
         mesoneroQuitadoExplicito = false;
+        final long miTokenMesonero = tokenPreseleccionMesonero.incrementAndGet();
         new javax.swing.SwingWorker<Pedidos, Void>() {
             @Override
             protected Pedidos doInBackground() {
@@ -1291,7 +1364,7 @@ public class PanelAtencionMesasSplit extends JPanel {
             @Override
             protected void done() {
                 try {
-                    if (idPedidoActivo != idPedido) {
+                    if (miTokenMesonero != tokenPreseleccionMesonero.get() || idPedidoActivo != idPedido) {
                         return; // El operador ya cambió de mesa; respuesta obsoleta.
                     }
                     Pedidos ped = get();
@@ -1378,6 +1451,7 @@ public class PanelAtencionMesasSplit extends JPanel {
     }
 
     private void filtrarCatalogoPlatos(String filtro) {
+        final long miTokenFiltro = tokenFiltroPlatos.incrementAndGet();
         new javax.swing.SwingWorker<List<Platos>, Void>() {
             @Override
             protected List<Platos> doInBackground() {
@@ -1389,6 +1463,9 @@ public class PanelAtencionMesasSplit extends JPanel {
             @Override
             protected void done() {
                 try {
+                    if (miTokenFiltro != tokenFiltroPlatos.get()) {
+                        return;
+                    }
                     List<Platos> platos = get();
                     int filaSel = tblCatalogoPlatos.getSelectedRow();
                     Integer idSel = (filaSel >= 0 && filaSel < tblCatalogoPlatos.getRowCount())
@@ -2158,19 +2235,32 @@ public class PanelAtencionMesasSplit extends JPanel {
         Integer idSeleccionado = (seleccionado instanceof Mesonero m) ? m.getId() : null;
         cbMesonero.removeAllItems();
         cbMesonero.addItem("— Sin mesonero —");
-        try {
-            MesoneroDao dao = new MesoneroDao();
-            List<Mesonero> activos = dao.listarActivos();
-            for (Mesonero m : activos) {
-                cbMesonero.addItem(m);
-            }
-            if (idSeleccionado != null) {
-                preseleccionarMesoneroPorId(idSeleccionado);
-            }
-        } catch (Exception ex) {
-            java.util.logging.Logger.getLogger(PanelAtencionMesasSplit.class.getName())
-                    .log(java.util.logging.Level.WARNING, "Error al cargar mesoneros activos: " + ex.getMessage());
+        if (sistema != null && sistema.esModoRemoto()) {
+            return;
         }
+        final long token = tokenCargaMesoneros.incrementAndGet();
+        Servicio.ConcurrenciaServicio.ejecutarAsync(
+                () -> new MesoneroDao().listarActivos(),
+                activos -> {
+                    if (token != tokenCargaMesoneros.get()) {
+                        return;
+                    }
+                    Object selActual = cbMesonero.getSelectedItem();
+                    Integer idFinal = (selActual instanceof Mesonero m) ? m.getId() : idSeleccionado;
+                    cbMesonero.removeAllItems();
+                    cbMesonero.addItem("— Sin mesonero —");
+                    if (activos != null) {
+                        for (Mesonero m : activos) {
+                            cbMesonero.addItem(m);
+                        }
+                    }
+                    if (idFinal != null) {
+                        preseleccionarMesoneroPorId(idFinal);
+                    }
+                },
+                ex -> java.util.logging.Logger.getLogger(PanelAtencionMesasSplit.class.getName())
+                        .log(java.util.logging.Level.WARNING, "Error al cargar mesoneros activos: " + ex.getMessage())
+        );
     }
 
     /** Recarga el combo tras altas/bajas en Configuración; conserva la selección si sigue activa. */

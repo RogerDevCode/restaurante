@@ -20,8 +20,15 @@ import java.util.logging.Logger;
  */
 public class ConfiguracionServicio {
 
+    @FunctionalInterface
+    public interface ActualizadorTasaGlobal {
+        Modelo.ResultadoActualizacionPrecios actualizar(BigDecimal tasaNueva, String usuario, String idempotencyKey);
+    }
+
     private static final Logger LOGGER = Logger.getLogger(ConfiguracionServicio.class.getName());
     private final ConfiguracionRepositorio repositorio;
+    private final java.util.function.IntSupplier contadorPedidosTasa;
+    private final ActualizadorTasaGlobal actualizadorTasa;
     private final Map<String, String> cache = new ConcurrentHashMap<>();
     private volatile boolean cacheInicializada = false;
 
@@ -30,7 +37,21 @@ public class ConfiguracionServicio {
     }
 
     public ConfiguracionServicio(ConfiguracionRepositorio repositorio) {
+        this(
+                repositorio,
+                () -> new Modelo.ActualizacionTasaDao().contarPedidosAbiertos(),
+                (tasa, usr, key) -> new Modelo.ActualizacionTasaDao().actualizarTasaYRecalcularPendientes(tasa, usr, key)
+        );
+    }
+
+    public ConfiguracionServicio(
+            ConfiguracionRepositorio repositorio,
+            java.util.function.IntSupplier contadorPedidosTasa,
+            ActualizadorTasaGlobal actualizadorTasa
+    ) {
         this.repositorio = Objects.requireNonNull(repositorio, "El repositorio de configuración no puede ser nulo.");
+        this.contadorPedidosTasa = Objects.requireNonNull(contadorPedidosTasa, "El contador de pedidos es obligatorio.");
+        this.actualizadorTasa = Objects.requireNonNull(actualizadorTasa, "El actualizador de tasa es obligatorio.");
     }
 
     /**
@@ -43,10 +64,10 @@ public class ConfiguracionServicio {
                     try {
                         Map<String, String> todos = repositorio.obtenerTodos();
                         cache.putAll(todos);
+                        cacheInicializada = true;
                     } catch (Exception ex) {
                         LOGGER.log(Level.WARNING, "No se pudo inicializar la caché de configuraciones: " + ex.getMessage());
                     }
-                    cacheInicializada = true;
                 }
             }
         }
@@ -56,14 +77,14 @@ public class ConfiguracionServicio {
      * Recarga toda la configuración desde el repositorio descartando la caché en memoria.
      */
     public synchronized void recargar() {
-        cache.clear();
         try {
             Map<String, String> todos = repositorio.obtenerTodos();
+            cache.clear();
             cache.putAll(todos);
+            cacheInicializada = true;
         } catch (Exception ex) {
             LOGGER.log(Level.WARNING, "Error al recargar configuraciones: " + ex.getMessage());
         }
-        cacheInicializada = true;
     }
 
     public String getString(String clave, String porDefecto) {
@@ -199,7 +220,7 @@ public class ConfiguracionServicio {
     }
 
     public int contarPedidosAbiertosAfectadosPorTasa() {
-        return new Modelo.ActualizacionTasaDao().contarPedidosAbiertos();
+        return contadorPedidosTasa.getAsInt();
     }
 
     public Modelo.ResultadoActualizacionPrecios actualizarTasaYRecalcularPendientes(BigDecimal tasaNueva, String usuario) {
@@ -207,7 +228,7 @@ public class ConfiguracionServicio {
     }
 
     public Modelo.ResultadoActualizacionPrecios actualizarTasaYRecalcularPendientes(BigDecimal tasaNueva, String usuario, String idempotencyKey) {
-        Modelo.ResultadoActualizacionPrecios res = new Modelo.ActualizacionTasaDao().actualizarTasaYRecalcularPendientes(tasaNueva, usuario, idempotencyKey);
+        Modelo.ResultadoActualizacionPrecios res = actualizadorTasa.actualizar(tasaNueva, usuario, idempotencyKey);
         recargar();
         return res;
     }

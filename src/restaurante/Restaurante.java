@@ -180,18 +180,19 @@ public class Restaurante {
             System.out.println("Migración de base de datos validada correctamente.");
             return;
         }
-        new Servicio.ServicioRespaldoBaseDatos().recuperarOperacionInterrumpida();
-        infraestructura.MigradorEsquemaJdbc.migrarSiEsNecesario(new infraestructura.ProveedorConexionJdbc());
-        new Servicio.ConfiguracionAccesosServicio().asegurarMatrizPredeterminada();
-        Thread.ofVirtual().name("backup-diario-inicio").start(() -> {
-            try {
-                new Servicio.ServicioRespaldoBaseDatos().crearRespaldoAutomaticoSiEsNecesario();
-            } catch (Exception ex) {
-                java.util.logging.Logger.getLogger(Restaurante.class.getName())
-                        .log(java.util.logging.Level.FINE, "Aviso en respaldo automático inicial: " + ex.getMessage());
-            }
-        });
-        if (!com.restaurante.swing.cliente.EnsambladorLoginSwing.hayApiConfiguradaEnEntorno()) {
+        boolean modoApiRemoto = com.restaurante.swing.cliente.EnsambladorLoginSwing.hayApiConfiguradaEnEntorno();
+        if (!modoApiRemoto) {
+            new Servicio.ServicioRespaldoBaseDatos().recuperarOperacionInterrumpida();
+            infraestructura.MigradorEsquemaJdbc.migrarSiEsNecesario(new infraestructura.ProveedorConexionJdbc());
+            new Servicio.ConfiguracionAccesosServicio().asegurarMatrizPredeterminada();
+            Thread.ofVirtual().name("backup-diario-inicio").start(() -> {
+                try {
+                    new Servicio.ServicioRespaldoBaseDatos().crearRespaldoAutomaticoSiEsNecesario();
+                } catch (Exception ex) {
+                    java.util.logging.Logger.getLogger(Restaurante.class.getName())
+                            .log(java.util.logging.Level.FINE, "Aviso en respaldo automático inicial: " + ex.getMessage());
+                }
+            });
             Thread.ofVirtual().name("servidor-rest-tablets").start(() -> {
                 try {
                     infraestructura.api.ServidorRestTablets.iniciarSiEstaHabilitado();
@@ -200,29 +201,29 @@ public class Restaurante {
                             .log(java.util.logging.Level.WARNING, "Aviso iniciando servidor REST para tablets: " + ex.getMessage());
                 }
             });
-        }
-        Thread.ofVirtual().name("tunel-inverso-ssh").start(() -> {
-            try {
-                infraestructura.red.ServicioTunelSsh.iniciarSiEstaHabilitado();
-            } catch (Exception ex) {
-                java.util.logging.Logger.getLogger(Restaurante.class.getName())
-                        .log(java.util.logging.Level.WARNING, "Aviso iniciando túnel SSH para monitoreo: " + ex.getMessage());
-            }
-        });
-        Runtime.getRuntime().addShutdownHook(new Thread(infraestructura.red.ServicioTunelSsh::detener, "shutdown-tunel-ssh"));
+            Thread.ofVirtual().name("tunel-inverso-ssh").start(() -> {
+                try {
+                    infraestructura.red.ServicioTunelSsh.iniciarSiEstaHabilitado();
+                } catch (Exception ex) {
+                    java.util.logging.Logger.getLogger(Restaurante.class.getName())
+                            .log(java.util.logging.Level.WARNING, "Aviso iniciando túnel SSH para monitoreo: " + ex.getMessage());
+                }
+            });
+            Runtime.getRuntime().addShutdownHook(new Thread(infraestructura.red.ServicioTunelSsh::detener, "shutdown-tunel-ssh"));
 
-        if (!java.awt.GraphicsEnvironment.isHeadless()) {
-            Servicio.ServicioBootstrapInicial servicioBootstrap = new Servicio.ServicioBootstrapInicial(new infraestructura.ProveedorConexionJdbc());
-            if (!servicioBootstrap.esBootstrapCompletado()) {
-                boolean completado = Vista.FrmBootstrapInicial.mostrarDialogo(null, servicioBootstrap);
-                if (!completado) {
-                    System.exit(0);
-                    return;
+            if (!java.awt.GraphicsEnvironment.isHeadless()) {
+                Servicio.ServicioBootstrapInicial servicioBootstrap = new Servicio.ServicioBootstrapInicial(new infraestructura.ProveedorConexionJdbc());
+                if (!servicioBootstrap.esBootstrapCompletado()) {
+                    boolean completado = Vista.FrmBootstrapInicial.mostrarDialogo(null, servicioBootstrap);
+                    if (!completado) {
+                        System.exit(0);
+                        return;
+                    }
                 }
             }
-        }
 
-        verificarMostrarBromaLicencia();
+            verificarMostrarBromaLicencia();
+        }
         lanzarLogin();
     }
 
@@ -275,19 +276,22 @@ public class Restaurante {
         LoginControlador controlador = nuevo.controlador();
         Function<Usuario, Sistema> crearSistema = usuario -> {
             LoginDao empresaDao = new LoginDao();
+            var adaptadorConfig = nuevo.adaptadorConfiguracion().orElse(null);
+            PedidoPdfServicio.ConsultaConfiguracion proveedorEmpresa =
+                    adaptadorConfig != null ? adaptadorConfig::cargarEmpresa : empresaDao::datosEmpresa;
             PoliticaAcceso politica = nuevo.crearPolitica(usuario);
             PedidosDao pedidosDao = new PedidosDao();
             PedidoPdfServicio pdfServicio = new PedidoPdfServicio(
                     pedidosDao::verPedido,
                     id -> pedidosDao.verPedidoDetalle(id),
-                    empresaDao::datosEmpresa,
+                    proveedorEmpresa,
                     GeneradorPdfPedido.conEstructuraMensual(GeneradorPdfPedido.resolverDirectorioFacturasPorDefecto()),
                     PedidoPdfServicio.AbridorPdf.porDefecto(),
                     ServicioImpresionTicket::abrirVisor,
                     PedidoPdfServicio.ProcesadorSalidaTicket.porDefecto());
             Servicio.CierreCajaServicio cierreServicio = new Servicio.CierreCajaServicio(
                     new Modelo.CierreCajaDao(),
-                    empresaDao::datosEmpresa,
+                    proveedorEmpresa,
                     new Servicio.GeneradorPdfCierre());
             PedidosControlador pedidosControlador = new PedidosControlador(
                     new PedidoServicio(pedidosDao, politica), pdfServicio, politica,
@@ -301,7 +305,8 @@ public class Restaurante {
                     new Controlador.FavoritoControlador(new Servicio.FavoritoServicio(new Modelo.FavoritoDao(), politica)),
                     empresaDao,
                     nuevo.esModoRemoto() ? () -> nuevo.verificarVigenciaUsuario(usuario) : null,
-                    nuevo.esModoRemoto() ? nuevo::close : null);
+                    nuevo.esModoRemoto() ? nuevo::close : null,
+                    adaptadorConfig);
         };
         SwingUtilities.invokeLater(() -> {
             FrmLogin iniciar = new FrmLogin(controlador, crearSistema);

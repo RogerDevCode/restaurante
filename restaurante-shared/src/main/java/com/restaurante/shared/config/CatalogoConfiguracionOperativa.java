@@ -1,0 +1,220 @@
+package com.restaurante.shared.config;
+
+import com.restaurante.shared.error.CodigoErrorApi;
+import com.restaurante.shared.error.ExcepcionApi;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.Collections;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Catálogo compartido de claves operativas y reglas de normalización/aislamiento de secretos.
+ */
+public final class CatalogoConfiguracionOperativa {
+
+    public static final String TASA_DOLAR = "tasa_dolar";
+    public static final String IVA_PORCENTAJE = "iva_porcentaje";
+    public static final String IMPRESORA_TICKETS = "impresora_tickets";
+    public static final String MODO_SALIDA_TICKETS = "modo_salida_tickets";
+    public static final String IMPRIMIR_LOGO_TICKET = "imprimir_logo_ticket";
+    public static final String CLIENTE_DEFAULT_NOMBRE = "cliente_predeterminado_nombre";
+    public static final String CLIENTE_DEFAULT_DOCUMENTO = "cliente_predeterminado_documento";
+    public static final String MESES_RETENCION_PEDIDOS = "meses_retencion_pedidos";
+    public static final String MODO_ATENCION = "modo_atencion";
+    public static final String FILTRO_RAPIDO_PLATOS = "filtro_rapido_platos";
+    public static final String IMPRIMIR_COMANDA_COCINA = "imprimir_comanda_cocina";
+    public static final String PANTALLA_COCINA_HABILITADA = "pantalla_cocina_habilitada";
+
+    public static final Set<String> MODOS_ATENCION_VALIDOS = Set.of(
+            "OPCION_B", "OPCION_A", "OPCION_C", "CLASICO"
+    );
+
+    public static final Set<String> MODOS_SALIDA_VALIDOS = Set.of(
+            "TERMICA_DIRECTA", "VISOR_PDF", "PDF24_CREATOR"
+    );
+
+    public static final Set<String> CLAVES_OPERATIVAS_PERMITIDAS = Set.of(
+            MODO_ATENCION,
+            FILTRO_RAPIDO_PLATOS,
+            IMPRIMIR_COMANDA_COCINA,
+            PANTALLA_COCINA_HABILITADA,
+            IMPRESORA_TICKETS,
+            MODO_SALIDA_TICKETS,
+            IMPRIMIR_LOGO_TICKET,
+            CLIENTE_DEFAULT_NOMBRE,
+            CLIENTE_DEFAULT_DOCUMENTO,
+            MESES_RETENCION_PEDIDOS
+    );
+
+    private static final int MAX_MESES_RETENCION = 600;
+    private static final int MAX_IDEMPOTENCY_KEY_SUFIJO_LEN = 80;
+
+    private CatalogoConfiguracionOperativa() {
+    }
+
+    public static boolean esClaveVisible(String clave) {
+        return clave != null && CLAVES_OPERATIVAS_PERMITIDAS.contains(clave.trim());
+    }
+
+    public static Map<String, String> filtrarClavesVisibles(Map<String, String> origen) {
+        if (origen == null || origen.isEmpty()) {
+            return Map.of();
+        }
+        Map<String, String> salida = new LinkedHashMap<>();
+        for (Map.Entry<String, String> entry : origen.entrySet()) {
+            if (entry.getKey() != null && entry.getValue() != null && esClaveVisible(entry.getKey())) {
+                salida.put(entry.getKey().trim(), entry.getValue());
+            }
+        }
+        return Collections.unmodifiableMap(salida);
+    }
+
+    public static String validarYNormalizarEntrada(String claveCruda, String valorCrudo) {
+        if (claveCruda == null || claveCruda.isBlank()) {
+            throw validacion("La clave de configuración es obligatoria.");
+        }
+        String clave = claveCruda.trim();
+        if (TASA_DOLAR.equals(clave)) {
+            throw validacion("La tasa de cambio oficial solo puede actualizarse mediante /api/v1/tasa-cambio.");
+        }
+        if (IVA_PORCENTAJE.equals(clave)) {
+            throw validacion("El porcentaje de IVA fiscal solo puede actualizarse mediante /api/v1/empresa.");
+        }
+        if (!CLAVES_OPERATIVAS_PERMITIDAS.contains(clave)) {
+            throw validacion("Clave de configuración no permitida o desconocida: " + clave);
+        }
+        if (valorCrudo == null) {
+            throw validacion("El valor para '" + clave + "' es obligatorio.");
+        }
+
+        return switch (clave) {
+            case MODO_ATENCION -> normalizarModoAtencion(valorCrudo, true);
+            case MODO_SALIDA_TICKETS -> normalizarModoSalida(valorCrudo, true);
+            case FILTRO_RAPIDO_PLATOS, IMPRIMIR_COMANDA_COCINA, PANTALLA_COCINA_HABILITADA ->
+                    parsearBooleano(valorCrudo, clave) ? "1" : "0";
+            case IMPRIMIR_LOGO_TICKET -> parsearBooleano(valorCrudo, clave) ? "true" : "false";
+            case IMPRESORA_TICKETS -> textoAcotado(valorCrudo, "DEFAULT", 150, true, "impresora_tickets");
+            case CLIENTE_DEFAULT_NOMBRE -> textoAcotado(valorCrudo, null, 150, false, "cliente_predeterminado_nombre");
+            case CLIENTE_DEFAULT_DOCUMENTO -> textoAcotado(valorCrudo, null, 30, false, "cliente_predeterminado_documento");
+            case MESES_RETENCION_PEDIDOS -> validarMesesRetencion(valorCrudo);
+            default -> throw validacion("Clave de configuración no soportada: " + clave);
+        };
+    }
+
+    public static String normalizarModoAtencion(String raw, boolean estricto) {
+        if (raw == null || raw.isBlank()) {
+            if (estricto) {
+                throw validacion("El modo de atención es obligatorio.");
+            }
+            return "OPCION_B";
+        }
+        String normalizado = raw.trim().toUpperCase(Locale.ROOT);
+        if (!MODOS_ATENCION_VALIDOS.contains(normalizado)) {
+            if (estricto) {
+                throw validacion("Modo de atención inválido: " + normalizado);
+            }
+            return "OPCION_B";
+        }
+        return normalizado;
+    }
+
+    public static String normalizarModoSalida(String raw, boolean estricto) {
+        if (raw == null || raw.isBlank()) {
+            if (estricto) {
+                throw validacion("El modo de salida de tickets es obligatorio.");
+            }
+            return "TERMICA_DIRECTA";
+        }
+        String normalizado = raw.trim().toUpperCase(Locale.ROOT);
+        String mapeado = switch (normalizado) {
+            case "TERMICA_DIRECTA", "DIRECTA" -> "TERMICA_DIRECTA";
+            case "VISOR_PDF", "VISOR" -> "VISOR_PDF";
+            case "PDF24_CREATOR", "PDF24" -> "PDF24_CREATOR";
+            default -> null;
+        };
+        if (mapeado == null) {
+            if (estricto) {
+                throw validacion("Modo de salida de tickets inválido: " + raw.trim());
+            }
+            return "TERMICA_DIRECTA";
+        }
+        return mapeado;
+    }
+
+    public static boolean parsearBooleano(String valorCrudo, String campo) {
+        if (valorCrudo == null) {
+            throw validacion("El valor booleano de '" + campo + "' es obligatorio.");
+        }
+        String normalizado = valorCrudo.trim().toLowerCase(Locale.ROOT);
+        if ("true".equals(normalizado) || "1".equals(normalizado) || "si".equals(normalizado)
+                || "yes".equals(normalizado) || "on".equals(normalizado)) {
+            return true;
+        }
+        if ("false".equals(normalizado) || "0".equals(normalizado) || "no".equals(normalizado)
+                || "off".equals(normalizado)) {
+            return false;
+        }
+        throw validacion("Valor booleano inválido para '" + campo + "': " + valorCrudo);
+    }
+
+    public static int validarMesesRetencion(int meses) {
+        if (meses < 1 || meses > MAX_MESES_RETENCION) {
+            throw validacion("El período de retención debe estar entre 1 y " + MAX_MESES_RETENCION + " meses.");
+        }
+        return meses;
+    }
+
+    private static String validarMesesRetencion(String valorCrudo) {
+        try {
+            int meses = Integer.parseInt(valorCrudo.trim());
+            return String.valueOf(validarMesesRetencion(meses));
+        } catch (NumberFormatException ex) {
+            throw validacion("El período de retención debe ser un entero positivo.");
+        }
+    }
+
+    private static String textoAcotado(String valorCrudo, String predeterminadoSiBlanco,
+                                       int maxLen, boolean permitirBlanco, String campo) {
+        String limpio = valorCrudo.trim();
+        if (limpio.isEmpty()) {
+            if (permitirBlanco) {
+                return predeterminadoSiBlanco;
+            }
+            throw validacion("El campo '" + campo + "' no puede estar vacío.");
+        }
+        if (limpio.length() > maxLen) {
+            throw validacion("El campo '" + campo + "' excede el máximo de " + maxLen + " caracteres.");
+        }
+        return limpio;
+    }
+
+    public static String claveBaseIdempotenciaTasa(String idempotencyKey) {
+        if (idempotencyKey == null || idempotencyKey.isBlank()) {
+            return null;
+        }
+        String limpia = idempotencyKey.trim();
+        if (limpia.length() <= MAX_IDEMPOTENCY_KEY_SUFIJO_LEN && !limpia.contains("-ped-")) {
+            return limpia;
+        }
+        try {
+            byte[] hash = MessageDigest.getInstance("SHA-256").digest(limpia.getBytes(StandardCharsets.UTF_8));
+            return "h256:" + HexFormat.of().formatHex(hash);
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("SHA-256 no disponible", ex);
+        }
+    }
+
+    public static String escaparLikeSql(String texto) {
+        return texto.replace("!", "!!").replace("%", "!%").replace("_", "!_");
+    }
+
+    private static ExcepcionApi validacion(String mensaje) {
+        return new ExcepcionApi(CodigoErrorApi.VALIDACION, mensaje);
+    }
+}

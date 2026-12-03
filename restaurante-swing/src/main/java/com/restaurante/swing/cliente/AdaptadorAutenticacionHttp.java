@@ -111,6 +111,11 @@ public final class AdaptadorAutenticacionHttp implements AutenticacionRepositori
         return actual != null && clock.instant().isBefore(actual.respuesta().expiraEn());
     }
 
+    String tokenActual() {
+        EstadoSesion actual = this.estado.get();
+        return actual != null ? actual.respuesta().token() : null;
+    }
+
     /**
      * Evalúa vigencia con política fail-closed: nunca bloquea el EDT y, fuera del EDT,
      * revalida `/api/v1/auth/me` cuando el caché corto expira o el enlace quedó degradado.

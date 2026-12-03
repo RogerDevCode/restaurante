@@ -40,9 +40,9 @@ public final class ControladorAuthHttp {
     }
 
     public void registrar(JavalinDefaultRoutingApi routes) {
-        routes.post("/api/v1/auth/login", this::login);
-        routes.get("/api/v1/auth/me", this::me);
-        routes.post("/api/v1/auth/logout", this::logout);
+        routes.post("/api/v1/auth/login", this::login, RolRuta.PUBLICO);
+        routes.get("/api/v1/auth/me", this::me, RolRuta.AUTENTICADO);
+        routes.post("/api/v1/auth/logout", this::logout, RolRuta.SOLO_BEARER);
     }
 
     private void login(Context ctx) {
@@ -58,15 +58,14 @@ public final class ControladorAuthHttp {
     }
 
     private void me(Context ctx) {
-        ServicioAutenticacion servicio = requerirServicio();
-        String token = extraerTokenBearer(ctx);
-        UsuarioSesionDto sesion = servicio.consultarSesionActual(token);
+        requerirServicio();
+        UsuarioSesionDto sesion = ManejadorAccesoHttp.sesionActual(ctx);
         ctx.status(200).json(sesion);
     }
 
     private void logout(Context ctx) {
         ServicioAutenticacion servicio = requerirServicio();
-        String token = extraerTokenBearer(ctx);
+        String token = ManejadorAccesoHttp.tokenActual(ctx);
         servicio.cerrarSesion(token);
         ctx.status(204);
     }
@@ -103,16 +102,4 @@ public final class ControladorAuthHttp {
     }
 
     private record VentanaIp(long inicioVentanaMs, AtomicInteger conteo) { }
-
-    private static String extraerTokenBearer(Context ctx) {
-        String header = ctx.header("Authorization");
-        if (header == null || header.length() < 8 || !header.regionMatches(true, 0, "Bearer ", 0, 7)) {
-            throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO, "Cabecera Authorization Bearer requerida");
-        }
-        String token = header.substring(7).trim();
-        if (token.isEmpty()) {
-            throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO, "Token Bearer vacío");
-        }
-        return token;
-    }
 }

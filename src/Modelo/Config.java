@@ -100,10 +100,14 @@ public class Config {
     }
 
     public void setTasaDolar(BigDecimal tasaDolar) {
-        if (tasaDolar != null && tasaDolar.compareTo(BigDecimal.ZERO) > 0) {
-            this.tasaDolar = tasaDolar;
-        } else {
+        if (tasaDolar == null || tasaDolar.compareTo(BigDecimal.ZERO) <= 0) {
             this.tasaDolar = null;
+            return;
+        }
+        try {
+            this.tasaDolar = com.restaurante.shared.finanzas.CalculadoraMonetariaPedido.validarTasa(tasaDolar);
+        } catch (com.restaurante.shared.error.ExcepcionApi ex) {
+            throw ErrorAplicacionException.validacion(ex.getMessage());
         }
     }
 
@@ -124,7 +128,10 @@ public class Config {
             this.ivaPorcentaje = null;
             return;
         }
-        if (ivaPorcentaje.compareTo(BigDecimal.ZERO) < 0 || ivaPorcentaje.compareTo(new BigDecimal("100.00")) > 0 || ivaPorcentaje.scale() > 2) {
+        BigDecimal normalizado = ivaPorcentaje.stripTrailingZeros();
+        if (ivaPorcentaje.compareTo(BigDecimal.ZERO) < 0
+                || ivaPorcentaje.compareTo(new BigDecimal("100.00")) > 0
+                || normalizado.scale() > 2) {
             throw ErrorAplicacionException.validacion("El porcentaje de IVA debe estar entre 0.00 y 100.00% con hasta dos decimales.");
         }
         this.ivaPorcentaje = ivaPorcentaje.setScale(2, java.math.RoundingMode.HALF_UP);
@@ -201,10 +208,12 @@ public class Config {
     }
 
     public void setMesesRetencionPedidos(int mesesRetencionPedidos) {
-        if (mesesRetencionPedidos < 1) {
-            throw ErrorAplicacionException.validacion("El período de retención debe ser de al menos 1 mes.");
+        try {
+            this.mesesRetencionPedidos = com.restaurante.shared.config.CatalogoConfiguracionOperativa
+                    .validarMesesRetencion(mesesRetencionPedidos);
+        } catch (com.restaurante.shared.error.ExcepcionApi ex) {
+            throw ErrorAplicacionException.validacion(ex.getMessage());
         }
-        this.mesesRetencionPedidos = mesesRetencionPedidos;
     }
 
     public boolean isImprimirLogoTicket() {
@@ -232,10 +241,10 @@ public class Config {
     }
 
     public String getModoAtencion() {
-        return (modoAtencion == null || modoAtencion.isBlank()) ? "OPCION_B" : modoAtencion.trim().toUpperCase();
+        return com.restaurante.shared.config.CatalogoConfiguracionOperativa.normalizarModoAtencion(modoAtencion, false);
     }
 
     public void setModoAtencion(String modoAtencion) {
-        this.modoAtencion = (modoAtencion == null || modoAtencion.isBlank()) ? "OPCION_B" : modoAtencion.trim().toUpperCase();
+        this.modoAtencion = com.restaurante.shared.config.CatalogoConfiguracionOperativa.normalizarModoAtencion(modoAtencion, false);
     }
 }

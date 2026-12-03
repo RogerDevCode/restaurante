@@ -4,6 +4,8 @@ import com.restaurante.backend.auth.RepositorioAutenticacionJdbc;
 import com.restaurante.backend.auth.ServicioAutenticacion;
 import com.restaurante.backend.auth.ServicioTokensSesion;
 import com.restaurante.backend.config.ConfiguracionBackend;
+import com.restaurante.backend.configuracion.RepositorioConfiguracionJdbc;
+import com.restaurante.backend.configuracion.ServicioConfiguracionBackend;
 import com.restaurante.backend.http.AplicacionBackend;
 import com.restaurante.backend.persistencia.ProveedorDataSourceHikari;
 import com.restaurante.backend.salud.ServicioSaludBackend;
@@ -71,6 +73,13 @@ public final class RestauranteBackendMain {
                         clock
                 )
                 : null;
-        return new AplicacionBackend(servicioSalud, servicioAuth, clock).crearApp();
+        ServicioConfiguracionBackend servicioConfig = dataSource != null
+                ? new ServicioConfiguracionBackend(
+                        new RepositorioConfiguracionJdbc(dataSource.dataSource()),
+                        clock,
+                        cfg.zonaHoraria()
+                )
+                : null;
+        return new AplicacionBackend(servicioSalud, servicioAuth, servicioConfig, clock).crearApp();
     }
 }

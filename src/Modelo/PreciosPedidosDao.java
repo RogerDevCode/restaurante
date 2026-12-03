@@ -468,7 +468,7 @@ public class PreciosPedidosDao {
     }
 
     private static boolean esDeadlock(SQLException ex) {
-        if ("40001".equals(ex.getSQLState()) || ex.getErrorCode() == 1213) {
+        if ("40001".equals(ex.getSQLState()) || ex.getErrorCode() == 1213 || ex.getErrorCode() == 1205) {
             return true;
         }
         Throwable causa = ex.getCause();

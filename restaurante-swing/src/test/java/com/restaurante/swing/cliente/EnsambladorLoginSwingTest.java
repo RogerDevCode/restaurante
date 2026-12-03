@@ -193,6 +193,7 @@ class EnsambladorLoginSwingTest {
         }
 
         try (EnsambladorLoginSwing local = EnsambladorLoginSwing.desdeConfiguracion(Map.of(), Duration.ofSeconds(2))) {
+            assertThat(local.adaptadorConfiguracion()).isEmpty();
             assertThat(local.verificarVigenciaUsuario(null)).isFalse();
             assertThat(local.verificarVigenciaUsuario(new Usuario(0, "X", "x@y.com", "", "Cajero"))).isFalse();
         }
@@ -209,6 +210,7 @@ class EnsambladorLoginSwingTest {
         });
         try (EnsambladorLoginSwing rem = EnsambladorLoginSwing.desdeConfiguracion(
                 Map.of("RESTAURANTE_API_URL", baseUrl), Duration.ofSeconds(2))) {
+            assertThat(rem.adaptadorConfiguracion()).isPresent();
             rem.controlador().autenticarUsuario("c@r.local", "clave");
             Usuario distinto = new Usuario(99, "Otro", "o@r.local", "", "Cajero", true);
             assertThatThrownBy(() -> rem.crearPolitica(distinto)).isInstanceOf(IllegalStateException.class);

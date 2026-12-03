@@ -28,10 +28,12 @@ public class MesoneroDao implements MesoneroRepositorio {
             throw ErrorAplicacionException.validacion("El proveedor de conexiones es obligatorio.");
         }
         this.conexiones = conexiones;
-        try {
-            infraestructura.MigradorEsquemaJdbc.migrarSiEsNecesario(conexiones);
-        } catch (Exception ex) {
-            LOGGER.log(Level.WARNING, "No se pudo sincronizar el esquema en MesoneroDao: " + ex.getMessage());
+        if (!com.restaurante.swing.cliente.EnsambladorLoginSwing.hayApiConfiguradaEnEntorno()) {
+            try {
+                infraestructura.MigradorEsquemaJdbc.migrarSiEsNecesario(conexiones);
+            } catch (Exception ex) {
+                LOGGER.log(Level.WARNING, "No se pudo sincronizar el esquema en MesoneroDao: " + ex.getMessage());
+            }
         }
     }
 

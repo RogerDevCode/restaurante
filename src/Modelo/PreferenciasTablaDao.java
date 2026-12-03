@@ -30,10 +30,12 @@ public class PreferenciasTablaDao {
             throw ErrorAplicacionException.validacion("El proveedor de conexiones es obligatorio.");
         }
         this.conexiones = conexiones;
-        try {
-            infraestructura.MigradorEsquemaJdbc.migrarSiEsNecesario(conexiones);
-        } catch (Exception ex) {
-            LOGGER.log(Level.WARNING, "No se pudo sincronizar el esquema en PreferenciasTablaDao: " + ex.getMessage());
+        if (!com.restaurante.swing.cliente.EnsambladorLoginSwing.hayApiConfiguradaEnEntorno()) {
+            try {
+                infraestructura.MigradorEsquemaJdbc.migrarSiEsNecesario(conexiones);
+            } catch (Exception ex) {
+                LOGGER.log(Level.WARNING, "No se pudo sincronizar el esquema en PreferenciasTablaDao: " + ex.getMessage());
+            }
         }
     }
 

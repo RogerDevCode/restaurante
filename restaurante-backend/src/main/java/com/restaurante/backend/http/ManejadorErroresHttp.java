@@ -89,7 +89,12 @@ public final class ManejadorErroresHttp {
     }
 
     private static String extraerMensajeJackson(JsonProcessingException ex) {
+        if (ex instanceof JsonMappingException && ex.getCause() instanceof ExcepcionApi apiEx
+                && apiEx.getMessage() != null && !apiEx.getMessage().isBlank()) {
+            return apiEx.getMessage();
+        }
         if (ex instanceof JsonMappingException && ex.getCause() instanceof IllegalArgumentException iae
+                && iae.getClass() == IllegalArgumentException.class
                 && iae.getMessage() != null && !iae.getMessage().isBlank()) {
             return iae.getMessage();
         }

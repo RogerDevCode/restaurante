@@ -339,23 +339,23 @@
         </ul>
       </div>
 
-      <div class="phase active" data-state="active">
+      <div class="phase done" data-state="done">
         <div class="phase-head">
-          <span class="phase-title">Fase 3 · Configuración del Sistema, Empresa y Tasa de Cambio</span>
-          <span class="badge active">Siguiente</span>
+          <span class="phase-title">Fase 3 · Middleware <code>beforeMatched</code>, Configuración, Empresa y Tasa de Cambio</span>
+          <span class="badge done">Completada</span>
         </div>
         <ul>
-          <li>Middleware de autenticación Bearer/roles (<code>beforeMatched</code>) en <code>AplicacionBackend</code> para proteger las primeras rutas de dominio.</li>
-          <li>Endpoints <code>/api/v1/configuracion</code>, <code>/api/v1/empresa</code>, <code>/api/v1/tasa-cambio</code>.</li>
-          <li>Validación estricta de decimales y propagación de tasa a pedidos pendientes.</li>
-          <li>Migración de paneles de configuración y tasa en <code>Sistema</code> hacia HTTP.</li>
+          <li>Middleware <code>beforeMatched</code> fail-closed en <code>ManejadorAccesoHttp</code> + <code>RolRuta</code> (exige roles declarados, impide combinar <code>PUBLICO</code>, valida Bearer, vigencia de usuario y permisos dinámicos en tiempo real sin re-login).</li>
+          <li>Lógica y seguridad compartida en <code>restaurante-shared</code>: <code>CatalogoConfiguracionOperativa</code> (aislamiento de secretos, normalización, clave de idempotencia sin colisión por prefijo <code>-ped-</code>), <code>CalculadoraMonetariaPedido</code> (<code>DECIMAL(*,2)</code> y <code>DECIMAL(12,4)</code>), <code>SoporteCifradoLicencia</code> (ECDSA + AES-256-GCM fail-closed, rechazo de marcadores y prefijos <code>ENC:AES256GCM:</code>) y DTOs de empresa/configuración/tasa.</li>
+          <li>Backend transaccional en <code>restaurante-backend</code>: endpoints <code>/api/v1/empresa</code>, <code>/api/v1/configuracion</code> y <code>/api/v1/tasa-cambio</code> (<code>ControladorConfiguracionHttp</code>, <code>ServicioConfiguracionBackend</code> con <code>RESTAURANTE_ZONA_HORARIA</code>, <code>RepositorioConfiguracionJdbc</code> con bloqueo canónico <code>config -&gt; configuracion_sistema -&gt; pedidos -&gt; detalle_pedidos -&gt; platos</code>, recálculo atómico de mesas abiertas y catálogo, idempotencia, reintentos ante deadlock 1213/1205 y guarda anti-downgrade sin licencia).</li>
+          <li>Integración Swing en <code>restaurante-swing</code> y legacy vía <code>AdaptadorConfiguracionHttp</code>, eliminación de E/S y JDBC del EDT en configuración/empresa/tasa/salas (<code>Sistema</code>, <code>PanelAtencionMesasSplit</code>), aislamiento remoto sin <code>PreferenciasTablaDao</code> ni <code>MesoneroDao</code>, auditoría adversarial multi-ronda (<code>APROBADO</code>: 0 CRÍTICO, 0 ALTO) y verificación con 114 tests unitarios Maven (29 shared + 56 backend + 29 swing), 101 tests focalizados en <code>-Plegacy-tests</code>, <code>RepositorioConfiguracionJdbcIT</code> en MySQL 8.4 y <code>ant integration-test</code>.</li>
         </ul>
       </div>
 
-      <div class="phase" data-state="pending">
+      <div class="phase active" data-state="active">
         <div class="phase-head">
           <span class="phase-title">Fase 4 · Salas, Mesas, Categorías, Platos y Favoritos</span>
-          <span class="badge pending">Pendiente</span>
+          <span class="badge active">Siguiente</span>
         </div>
         <ul>
           <li>CRUD REST completo (<code>/api/v1/salas</code>, <code>/mesas</code>, <code>/categorias</code>, <code>/platos</code>, <code>/favoritos</code>) con soft-delete e IVA por plato.</li>
@@ -411,11 +411,13 @@
     </section>
 
     <section class="card">
-      <h2>5. Suposiciones y Alcance de Transición (Fase 2)</h2>
+      <h2>5. Suposiciones, Deduplicación y Alcance de Transición (Fase 3)</h2>
       <ul>
-        <li><strong>Revocación en RAM (proceso único):</strong> <code>ServicioTokensSesion</code> conserva tokens cerrados en memoria (tope 10&nbsp;000) mientras el esquema mantiene sus 16 tablas; con <code>AUTH_TOKEN_SECRET</code> configurado, un reinicio exige revalidación de usuario/rol en BD (<code>/me</code>), y sin secreto se genera clave efímera.</li>
-        <li><strong>Despliegue multi-caja LAN:</strong> <code>API_HOST</code> por defecto es <code>127.0.0.1</code>; para operar múltiples terminales en LAN se configura <code>API_HOST=0.0.0.0</code> + <code>AUTH_TOKEN_SECRET</code> (&ge;&nbsp;32 bytes) y túnel/TLS en red no confiable.</li>
-        <li><strong>Convivencia Etapa 1:</strong> Pantallas aún no migradas (salas, platos, pedidos, cierre Z, <code>purgarHistorialPedidos</code>) mantienen acceso JDBC transitorio hasta Fases 3&ndash;7; al configurar <code>RESTAURANTE_API_URL</code> se omite <code>ServidorRestTablets</code> local en Swing.</li>
+        <li><strong>Deduplicación previa a abstraer:</strong> Se unificaron en <code>restaurante-shared</code> (<em>KISS</em> sin capas innecesarias) <code>CatalogoConfiguracionOperativa</code> (vs. <code>ConfigClaves</code> y validadores duplicados), <code>CalculadoraMonetariaPedido</code> (vs. aritmética dispersa en <code>CalculoMonetarioPedido</code>/<code>ActualizacionTasaDao</code>), <code>SoporteCifradoLicencia</code> (inyectado por constructor en <code>RepositorioConfiguracionJdbc</code> y <code>LoginDao</code>; <code>ValidadorLicencia</code> queda solo como puente compatible para código aún no migrado) y <code>claveBaseIdempotenciaTasa</code>/<code>escaparLikeSql</code>.</li>
+        <li><strong>Separación entre backend y DAO transitorio:</strong> <code>RepositorioConfiguracionJdbc</code> y <code>ActualizacionTasaDao</code> coexisten solo mientras el modo local directo en Swing (<code>RESTAURANTE_API_URL</code> vacío) siga activo hasta Fase 8; ambos comparten el mismo orden canónico de bloqueo y reglas de precisión para evitar divergencia de datos.</li>
+        <li><strong>Zona horaria de frescura de tasa:</strong> El backend permite fijar <code>RESTAURANTE_ZONA_HORARIA</code> (ej. <code>America/Caracas</code>; por defecto zona del sistema). En modo local legacy sin backend HTTP, <code>ConfiguracionServicio</code> usa la zona local de la JVM.</li>
+        <li><strong>Licencias y datos existentes sin cifrar:</strong> Los entornos de desarrollo/demo sin <code>licencia.lic</code> pueden actualizar configuraciones con texto plano preexistente, pero se bloquea cerrado (<code>409</code>/validación) cualquier intento de sobrescribir columnas ya cifradas (<code>ENC:AES256GCM:</code>) sin licencia activa o inyectar marcadores/prefijos cifrados crudos.</li>
+        <li><strong>Revocación en RAM y convivencia Etapa 1:</strong> <code>ServicioTokensSesion</code> conserva tokens revocados en memoria (tope 10&nbsp;000). Terminales remotos (<code>RESTAURANTE_API_URL</code>) operan Login, Empresa, Configuración y Tasa exclusivamente vía HTTP sin requerir <code>PreferenciasTablaDao</code> ni <code>MesoneroDao</code> al arrancar; módulos de Salas, Platos, Pedidos y Cierre Z se migran en Fases 4&ndash;7.</li>
         <li><strong>Compilación y tests:</strong> <code>./mvnw</code> es el runner principal; <code>build.xml</code> delega <code>compile</code>, <code>compile-test</code> y <code>-do-jar</code> a Maven generando el JAR ejecutable shaded de <code>restaurante-swing</code>.</li>
       </ul>
     </section>

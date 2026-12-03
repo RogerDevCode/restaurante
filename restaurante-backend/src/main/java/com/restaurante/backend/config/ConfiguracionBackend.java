@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.ZoneId;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -22,7 +23,8 @@ public record ConfiguracionBackend(
         String dbName,
         String dbUser,
         String dbPassword,
-        boolean dbSsl
+        boolean dbSsl,
+        ZoneId zonaHoraria
 ) {
     private static final String HOST_HTTP_DEFAULT = "127.0.0.1";
     private static final int PUERTO_HTTP_DEFAULT = 8080;
@@ -32,7 +34,22 @@ public record ConfiguracionBackend(
     private static final Pattern PATRON_DB_URL = Pattern.compile(
             "(?i)^jdbc:mysql://(\\[[^\\]]+\\]|[^:/?#\\s]+)(?::(\\d+))?/([^?\\s]+)(?:\\?[^\\s]*)?$");
 
+    public ConfiguracionBackend(
+            String hostHttp,
+            int puertoHttp,
+            String authTokenSecret,
+            String dbHost,
+            int dbPort,
+            String dbName,
+            String dbUser,
+            String dbPassword,
+            boolean dbSsl
+    ) {
+        this(hostHttp, puertoHttp, authTokenSecret, dbHost, dbPort, dbName, dbUser, dbPassword, dbSsl, ZoneId.systemDefault());
+    }
+
     public ConfiguracionBackend {
+        zonaHoraria = zonaHoraria != null ? zonaHoraria : ZoneId.systemDefault();
         if (hostHttp == null || hostHttp.isBlank()) {
             throw new IllegalArgumentException("hostHttp es obligatorio");
         }
@@ -120,9 +137,10 @@ public record ConfiguracionBackend(
         // No recortar espacios en contraseñas: los espacios pueden formar parte de la clave.
         String dbPassword = obtenerCrudo(capas, "DB_PASSWORD", "MYSQL_PASSWORD", "DB_PASS", "restaurante.db.password");
         boolean dbSsl = Boolean.parseBoolean(valorO(obtenerTrim(capas, "DB_SSL", "MYSQL_SSL", "restaurante.db.ssl"), "false"));
+        ZoneId zonaHoraria = parsearZonaHoraria(obtenerTrim(capas, "RESTAURANTE_ZONA_HORARIA", "restaurante.zonaHoraria"));
 
         return new ConfiguracionBackend(
-                hostHttp, puertoHttp, authTokenSecret, dbHost, dbPort, dbName, dbUser, dbPassword, dbSsl);
+                hostHttp, puertoHttp, authTokenSecret, dbHost, dbPort, dbName, dbUser, dbPassword, dbSsl, zonaHoraria);
     }
 
     private static String resolverHostPorCapas(List<Map<String, String>> capas, UrlJdbcParsed[] urls) {
@@ -288,6 +306,17 @@ public record ConfiguracionBackend(
             }
         }
         throw new IllegalArgumentException("DB_HOST contiene caracteres no permitidos para JDBC");
+    }
+
+    private static ZoneId parsearZonaHoraria(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return ZoneId.systemDefault();
+        }
+        try {
+            return ZoneId.of(raw.trim());
+        } catch (RuntimeException ex) {
+            throw new IllegalArgumentException("RESTAURANTE_ZONA_HORARIA inválida: " + raw, ex);
+        }
     }
 
     private static void validarPatron(String valor, Pattern patron, String nombreCampo) {

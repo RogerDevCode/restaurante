@@ -1,30 +1,32 @@
 package Modelo;
 
+import com.restaurante.shared.config.CatalogoConfiguracionOperativa;
+
 /**
  * Constantes con los nombres de claves estándar para la tabla clave-valor `configuracion_sistema`.
- * Desacopla las configuraciones técnicas y de hardware de la entidad fiscal de la empresa.
+ * Las claves operativas compartidas delegan en {@link CatalogoConfiguracionOperativa}.
  */
 public final class ConfigClaves {
 
     private ConfigClaves() {
     }
 
-    public static final String TASA_DOLAR = "tasa_dolar";
-    public static final String IVA_PORCENTAJE = "iva_porcentaje";
-    public static final String IMPRESORA_TICKETS = "impresora_tickets";
-    public static final String MODO_SALIDA_TICKETS = "modo_salida_tickets";
-    public static final String IMPRIMIR_LOGO_TICKET = "imprimir_logo_ticket";
-    public static final String CLIENTE_DEFAULT_NOMBRE = "cliente_predeterminado_nombre";
-    public static final String CLIENTE_DEFAULT_DOCUMENTO = "cliente_predeterminado_documento";
-    public static final String MESES_RETENCION_PEDIDOS = "meses_retencion_pedidos";
-    public static final String MODO_ATENCION = "modo_atencion";
-    public static final String FILTRO_RAPIDO_PLATOS = "filtro_rapido_platos";
-    public static final String IMPRIMIR_COMANDA_COCINA = "imprimir_comanda_cocina";
+    public static final String TASA_DOLAR = CatalogoConfiguracionOperativa.TASA_DOLAR;
+    public static final String IVA_PORCENTAJE = CatalogoConfiguracionOperativa.IVA_PORCENTAJE;
+    public static final String IMPRESORA_TICKETS = CatalogoConfiguracionOperativa.IMPRESORA_TICKETS;
+    public static final String MODO_SALIDA_TICKETS = CatalogoConfiguracionOperativa.MODO_SALIDA_TICKETS;
+    public static final String IMPRIMIR_LOGO_TICKET = CatalogoConfiguracionOperativa.IMPRIMIR_LOGO_TICKET;
+    public static final String CLIENTE_DEFAULT_NOMBRE = CatalogoConfiguracionOperativa.CLIENTE_DEFAULT_NOMBRE;
+    public static final String CLIENTE_DEFAULT_DOCUMENTO = CatalogoConfiguracionOperativa.CLIENTE_DEFAULT_DOCUMENTO;
+    public static final String MESES_RETENCION_PEDIDOS = CatalogoConfiguracionOperativa.MESES_RETENCION_PEDIDOS;
+    public static final String MODO_ATENCION = CatalogoConfiguracionOperativa.MODO_ATENCION;
+    public static final String FILTRO_RAPIDO_PLATOS = CatalogoConfiguracionOperativa.FILTRO_RAPIDO_PLATOS;
+    public static final String IMPRIMIR_COMANDA_COCINA = CatalogoConfiguracionOperativa.IMPRIMIR_COMANDA_COCINA;
     public static final String IMPRESORA_COCINA_IP = "impresora_cocina_ip";
     public static final String IMPRESORA_COCINA_PUERTO = "impresora_cocina_puerto";
     public static final String IMPRESORA_COCINA_FAILOVER = "impresora_cocina_failover";
     public static final String IMPRESORA_COCINA_BUZZER = "impresora_cocina_buzzer";
-    public static final String PANTALLA_COCINA_HABILITADA = "pantalla_cocina_habilitada";
+    public static final String PANTALLA_COCINA_HABILITADA = CatalogoConfiguracionOperativa.PANTALLA_COCINA_HABILITADA;
     public static final String PANTALLA_COCINA_TOKEN = "pantalla_cocina_token";
     public static final String PANTALLA_COCINA_PIN = "pantalla_cocina_pin";
     public static final String TUNEL_SSH_HABILITADO = "tunel_ssh_habilitado";
