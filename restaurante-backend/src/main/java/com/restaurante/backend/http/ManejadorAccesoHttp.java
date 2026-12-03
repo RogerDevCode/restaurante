@@ -1,6 +1,7 @@
 package com.restaurante.backend.http;
 
 import com.restaurante.backend.auth.ServicioAutenticacion;
+import com.restaurante.backend.auth.ServicioSesionMesoneroBackend;
 import com.restaurante.shared.dto.UsuarioSesionDto;
 import com.restaurante.shared.error.CodigoErrorApi;
 import com.restaurante.shared.error.ExcepcionApi;
@@ -16,11 +17,19 @@ public final class ManejadorAccesoHttp {
 
     static final String ATTR_SESION_USUARIO = "restaurante.sesionUsuario";
     static final String ATTR_TOKEN_SESION = "restaurante.tokenSesion";
+    static final String ATTR_SESION_MESONERO = "restaurante.sesionMesonero";
 
     private final ServicioAutenticacion servicioAutenticacion;
+    private final ServicioSesionMesoneroBackend servicioSesionMesonero;
 
     public ManejadorAccesoHttp(ServicioAutenticacion servicioAutenticacion) {
+        this(servicioAutenticacion, null);
+    }
+
+    public ManejadorAccesoHttp(ServicioAutenticacion servicioAutenticacion,
+            ServicioSesionMesoneroBackend servicioSesionMesonero) {
         this.servicioAutenticacion = servicioAutenticacion;
+        this.servicioSesionMesonero = servicioSesionMesonero;
     }
 
     public void registrar(JavalinDefaultRoutingApi routes) {
@@ -35,6 +44,10 @@ public final class ManejadorAccesoHttp {
         return ctx.attribute(ATTR_TOKEN_SESION);
     }
 
+    static ServicioSesionMesoneroBackend.SesionMesonero mesoneroActual(Context ctx) {
+        return ctx.attribute(ATTR_SESION_MESONERO);
+    }
+
     private void verificarAcceso(Context ctx) {
         Set<RouteRole> roles = ctx.routeRoles();
         if (roles.isEmpty()) {
@@ -46,7 +59,8 @@ public final class ManejadorAccesoHttp {
             }
             return;
         }
-        if (servicioAutenticacion == null) {
+        boolean admiteMesonero = roles.contains(RolRuta.PEDIDOS_HIBRIDO);
+        if (servicioAutenticacion == null && (!admiteMesonero || servicioSesionMesonero == null)) {
             throw new ExcepcionApi(CodigoErrorApi.SERVICIO_NO_DISPONIBLE,
                     "Servicio de autenticación no disponible: base de datos sin configurar");
         }
@@ -56,7 +70,21 @@ public final class ManejadorAccesoHttp {
             return;
         }
 
-        UsuarioSesionDto sesion = servicioAutenticacion.consultarSesionActual(token);
+        UsuarioSesionDto sesion;
+        try {
+            if (servicioAutenticacion == null) throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO,
+                    "No es una sesión de usuario.");
+            sesion = servicioAutenticacion.consultarSesionActual(token);
+        } catch (ExcepcionApi ex) {
+            if (admiteMesonero && ex.getCodigo() == CodigoErrorApi.NO_AUTORIZADO && servicioSesionMesonero != null) {
+                var mesonero = servicioSesionMesonero.validar(token);
+                if (mesonero.isPresent()) {
+                    ctx.attribute(ATTR_SESION_MESONERO, mesonero.get());
+                    return;
+                }
+            }
+            throw ex;
+        }
         ctx.attribute(ATTR_SESION_USUARIO, sesion);
 
         boolean requierePermiso = false;

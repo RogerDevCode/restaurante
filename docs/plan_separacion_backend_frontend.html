@@ -365,15 +365,16 @@
         </ul>
       </div>
 
-      <div class="phase" data-state="pending">
+      <div class="phase active" data-state="active">
         <div class="phase-head">
           <span class="phase-title">Fase 5 · Pedidos, Comandas Incrementales e Impresión Dual</span>
-          <span class="badge pending">Pendiente</span>
+          <span class="badge active">En curso</span>
         </div>
         <ul>
-          <li>Unificar comandas PWA + Swing en <code>/api/v1/pedidos</code> y <code>/api/v1/comandas</code> con idempotencia y control de concurrencia optimista por mesa.</li>
-          <li>Patrón <code>Strategy</code> de impresión: backend despacha cocina TCP (<code>SpoolerCocinaTcp</code> + <code>CircuitBreaker</code>) o local configurable; Swing imprime pre-cuentas localmente desde DTO.</li>
-          <li>Migración de anulación de ítem/comanda y fuga de mesa.</li>
+          <li>En curso: contratos compartidos y API protegida para leer pedidos pendientes (<code>GET /api/v1/pedidos</code>, <code>GET /api/v1/pedidos/{id}</code>, <code>GET /api/v1/pedidos/version-mesa</code>) y registrar comandas (<code>POST /api/v1/comandas</code>). Cada escritura exige <code>versionEsperada</code> (0 para mesa libre) y <code>Idempotency-Key</code> UUID persistida con hash en la migración v19.</li>
+          <li>El backend calcula los importes con <code>CalculadoraMonetariaPedido</code>, confirma cuenta y marcha en una transacción, y despacha a cocina por TCP o CUPS configurable. Si falla la impresión, conserva el ticket en <code>tickets/cola_cocina_backend</code>; las repeticiones idempotentes no duplican impresiones. Swing imprime pre-cuentas localmente desde DTO.</li>
+          <li>La PWA puede reenviar comandas a la API separada si se configura <code>RESTAURANTE_BACKEND_URL</code> (o <code>restaurante.backend.url</code>); conserva autenticación HMAC y claves offline, y obtiene la versión de mesa antes de registrar. Los servidores legacy y backend deben usar puertos distintos.</li>
+          <li>Pendiente para cerrar fase: migrar Swing a un adaptador remoto para pedidos y pre-cuentas, publicar la compatibilidad HMAC de mesoneros en el despliegue separado y mover anulaciones de ítem/comanda y fuga de mesa al backend.</li>
         </ul>
       </div>
 

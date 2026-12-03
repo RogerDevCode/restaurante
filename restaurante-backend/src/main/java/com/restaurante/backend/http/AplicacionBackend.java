@@ -6,7 +6,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.restaurante.backend.auth.ServicioAutenticacion;
+import com.restaurante.backend.auth.ServicioSesionMesoneroBackend;
 import com.restaurante.backend.catalogo.ServicioCatalogoBackend;
+import com.restaurante.backend.pedidos.ServicioPedidosBackend;
 import com.restaurante.backend.configuracion.ServicioConfiguracionBackend;
 import com.restaurante.backend.salud.ServicioSaludBackend;
 import com.restaurante.shared.dto.RespuestaSaludDto;
@@ -23,6 +25,8 @@ public final class AplicacionBackend {
     private final ServicioAutenticacion servicioAutenticacion;
     private final ServicioConfiguracionBackend servicioConfiguracion;
     private final ServicioCatalogoBackend servicioCatalogo;
+    private final ServicioPedidosBackend servicioPedidos;
+    private final ServicioSesionMesoneroBackend servicioSesionMesonero;
     private final Clock clock;
     private final int maxIntentosLoginPorMinuto;
 
@@ -31,7 +35,7 @@ public final class AplicacionBackend {
             ServicioAutenticacion servicioAutenticacion,
             Clock clock
     ) {
-        this(servicioSalud, servicioAutenticacion, null, null, clock, ControladorAuthHttp.MAX_INTENTOS_POR_MINUTO_DEFAULT);
+        this(servicioSalud, servicioAutenticacion, null, null, null, clock, ControladorAuthHttp.MAX_INTENTOS_POR_MINUTO_DEFAULT);
     }
 
     AplicacionBackend(
@@ -40,7 +44,7 @@ public final class AplicacionBackend {
             Clock clock,
             int maxIntentosLoginPorMinuto
     ) {
-        this(servicioSalud, servicioAutenticacion, null, null, clock, maxIntentosLoginPorMinuto);
+        this(servicioSalud, servicioAutenticacion, null, null, null, clock, maxIntentosLoginPorMinuto);
     }
 
     public AplicacionBackend(
@@ -49,7 +53,7 @@ public final class AplicacionBackend {
             ServicioConfiguracionBackend servicioConfiguracion,
             Clock clock
     ) {
-        this(servicioSalud, servicioAutenticacion, servicioConfiguracion, null, clock,
+        this(servicioSalud, servicioAutenticacion, servicioConfiguracion, null, null, clock,
                 ControladorAuthHttp.MAX_INTENTOS_POR_MINUTO_DEFAULT);
     }
 
@@ -60,7 +64,7 @@ public final class AplicacionBackend {
             Clock clock,
             int maxIntentosLoginPorMinuto
     ) {
-        this(servicioSalud, servicioAutenticacion, servicioConfiguracion, null, clock, maxIntentosLoginPorMinuto);
+        this(servicioSalud, servicioAutenticacion, servicioConfiguracion, null, null, clock, maxIntentosLoginPorMinuto);
     }
 
     public AplicacionBackend(
@@ -70,8 +74,22 @@ public final class AplicacionBackend {
             ServicioCatalogoBackend servicioCatalogo,
             Clock clock
     ) {
-        this(servicioSalud, servicioAutenticacion, servicioConfiguracion, servicioCatalogo, clock,
+        this(servicioSalud, servicioAutenticacion, servicioConfiguracion, servicioCatalogo, null, clock,
                 ControladorAuthHttp.MAX_INTENTOS_POR_MINUTO_DEFAULT);
+    }
+
+    public AplicacionBackend(ServicioSaludBackend servicioSalud, ServicioAutenticacion servicioAutenticacion,
+            ServicioConfiguracionBackend servicioConfiguracion, ServicioCatalogoBackend servicioCatalogo,
+            ServicioPedidosBackend servicioPedidos, Clock clock) {
+        this(servicioSalud, servicioAutenticacion, servicioConfiguracion, servicioCatalogo, servicioPedidos, null, clock,
+                ControladorAuthHttp.MAX_INTENTOS_POR_MINUTO_DEFAULT);
+    }
+
+    public AplicacionBackend(ServicioSaludBackend servicioSalud, ServicioAutenticacion servicioAutenticacion,
+            ServicioConfiguracionBackend servicioConfiguracion, ServicioCatalogoBackend servicioCatalogo,
+            ServicioPedidosBackend servicioPedidos, ServicioSesionMesoneroBackend servicioSesionMesonero, Clock clock) {
+        this(servicioSalud, servicioAutenticacion, servicioConfiguracion, servicioCatalogo, servicioPedidos,
+                servicioSesionMesonero, clock, ControladorAuthHttp.MAX_INTENTOS_POR_MINUTO_DEFAULT);
     }
 
     AplicacionBackend(
@@ -79,6 +97,21 @@ public final class AplicacionBackend {
             ServicioAutenticacion servicioAutenticacion,
             ServicioConfiguracionBackend servicioConfiguracion,
             ServicioCatalogoBackend servicioCatalogo,
+            ServicioPedidosBackend servicioPedidos,
+            Clock clock,
+            int maxIntentosLoginPorMinuto
+    ) {
+        this(servicioSalud, servicioAutenticacion, servicioConfiguracion, servicioCatalogo, servicioPedidos,
+                null, clock, maxIntentosLoginPorMinuto);
+    }
+
+    AplicacionBackend(
+            ServicioSaludBackend servicioSalud,
+            ServicioAutenticacion servicioAutenticacion,
+            ServicioConfiguracionBackend servicioConfiguracion,
+            ServicioCatalogoBackend servicioCatalogo,
+            ServicioPedidosBackend servicioPedidos,
+            ServicioSesionMesoneroBackend servicioSesionMesonero,
             Clock clock,
             int maxIntentosLoginPorMinuto
     ) {
@@ -86,6 +119,8 @@ public final class AplicacionBackend {
         this.servicioAutenticacion = servicioAutenticacion;
         this.servicioConfiguracion = servicioConfiguracion;
         this.servicioCatalogo = servicioCatalogo;
+        this.servicioPedidos = servicioPedidos;
+        this.servicioSesionMesonero = servicioSesionMesonero;
         this.clock = Objects.requireNonNull(clock, "clock es obligatorio");
         if (maxIntentosLoginPorMinuto <= 0) {
             throw new IllegalArgumentException("maxIntentosLoginPorMinuto debe ser positivo");
@@ -96,10 +131,11 @@ public final class AplicacionBackend {
     public Javalin crearApp() {
         boolean usarVirtualThreads = true;
         ManejadorErroresHttp manejadorErrores = new ManejadorErroresHttp(clock);
-        ManejadorAccesoHttp manejadorAcceso = new ManejadorAccesoHttp(servicioAutenticacion);
+        ManejadorAccesoHttp manejadorAcceso = new ManejadorAccesoHttp(servicioAutenticacion, servicioSesionMesonero);
         ControladorAuthHttp controladorAuth = new ControladorAuthHttp(servicioAutenticacion, maxIntentosLoginPorMinuto, clock);
         ControladorConfiguracionHttp controladorConfiguracion = new ControladorConfiguracionHttp(servicioConfiguracion);
         ControladorCatalogoHttp controladorCatalogo = new ControladorCatalogoHttp(servicioCatalogo);
+        ControladorPedidosHttp controladorPedidos = new ControladorPedidosHttp(servicioPedidos);
         return Javalin.create(config -> {
             config.concurrency.useVirtualThreads = usarVirtualThreads;
             config.jsonMapper(new JavalinJackson(crearObjectMapper(), usarVirtualThreads));
@@ -115,6 +151,7 @@ public final class AplicacionBackend {
             controladorAuth.registrar(config.routes);
             controladorConfiguracion.registrar(config.routes);
             controladorCatalogo.registrar(config.routes);
+            controladorPedidos.registrar(config.routes);
         });
     }
 

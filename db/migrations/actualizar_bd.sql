@@ -817,6 +817,17 @@ BEGIN
         CONSTRAINT fk_comandas_marchas_pedido FOREIGN KEY (id_pedido) REFERENCES pedidos(id) ON DELETE RESTRICT
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_spanish_ci;
 
+    -- 53. Idempotencia durable de comandas emitidas por clientes API (v19)
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='comandas_marchas' AND column_name='idempotency_key') THEN
+        ALTER TABLE comandas_marchas ADD COLUMN idempotency_key CHAR(36) NULL;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='comandas_marchas' AND column_name='payload_sha256') THEN
+        ALTER TABLE comandas_marchas ADD COLUMN payload_sha256 CHAR(64) NULL;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM information_schema.statistics WHERE table_schema=DATABASE() AND table_name='comandas_marchas' AND index_name='uq_comandas_marchas_idempotency_key') THEN
+        ALTER TABLE comandas_marchas ADD UNIQUE KEY uq_comandas_marchas_idempotency_key (idempotency_key);
+    END IF;
+
     CREATE TABLE IF NOT EXISTS comandas_marchas_detalle (
         id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
         id_marcha BIGINT NOT NULL,

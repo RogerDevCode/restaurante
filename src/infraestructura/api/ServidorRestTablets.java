@@ -15,6 +15,9 @@ import java.io.*;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.net.*;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.sql.Connection;
@@ -22,6 +25,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
+import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.logging.Level;
@@ -688,6 +692,13 @@ public final class ServidorRestTablets {
                 return;
             }
 
+            String backendUrl = System.getProperty("restaurante.backend.url");
+            if (backendUrl == null || backendUrl.isBlank()) backendUrl = System.getenv("RESTAURANTE_BACKEND_URL");
+            if (backendUrl != null && !backendUrl.isBlank()) {
+                reenviarComandaAlBackend(exchange, body, backendUrl.trim(), idempotencyKey);
+                return;
+            }
+
             try {
                 if (!DB_THROTTLE.tryAcquire(5, TimeUnit.SECONDS)) {
                     enviarError(exchange, 503, "Servidor ocupado. Intente en unos segundos.");
@@ -864,6 +875,73 @@ public final class ServidorRestTablets {
                 LOGGER.log(Level.WARNING, "Error procesando comanda desde tablet: " + ex.getMessage(), ex);
                 enviarError(exchange, 500, "Error despachando comanda: " + ex.getMessage());
             }
+        }
+
+        private void reenviarComandaAlBackend(HttpExchange exchange, String body, String backendUrl,
+                String idempotencyKey) throws IOException {
+            try {
+                ComandaPayload comanda = parsearComandaJson(body);
+                if (comanda.idSala <= 0 || comanda.numMesa <= 0 || comanda.items.isEmpty()) {
+                    enviarError(exchange, 400, "Sala, mesa e ítems válidos son obligatorios.");
+                    return;
+                }
+                String token = exchange.getRequestHeaders().getFirst("Authorization");
+                if (token == null || token.isBlank()) token = "Bearer " + exchange.getRequestHeaders().getFirst("X-Auth-Token");
+                String base = backendUrl.endsWith("/") ? backendUrl : backendUrl + "/";
+                HttpClient cliente = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build();
+                URI versionUri = URI.create(base).resolve("api/v1/pedidos/version-mesa?idSala="
+                        + comanda.idSala + "&numeroMesa=" + comanda.numMesa);
+                HttpRequest versionRequest = HttpRequest.newBuilder(versionUri).timeout(Duration.ofSeconds(5))
+                        .header("Authorization", token).GET().build();
+                HttpResponse<String> versionResponse = cliente.send(versionRequest,
+                        HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+                if (versionResponse.statusCode() != 200) {
+                    enviarError(exchange, versionResponse.statusCode(), mensajeBackend(versionResponse.body()));
+                    return;
+                }
+                int versionEsperada = extraerInt(versionResponse.body(), "version");
+                StringBuilder json = new StringBuilder("{\"idSala\":").append(comanda.idSala)
+                        .append(",\"numeroMesa\":").append(comanda.numMesa).append(",\"versionEsperada\":")
+                        .append(versionEsperada).append(",\"items\":[");
+                for (int i = 0; i < comanda.items.size(); i++) {
+                    ItemComandaDto item = comanda.items.get(i);
+                    if (i > 0) json.append(',');
+                    json.append("{\"idPlato\":").append(item.idPlato).append(",\"cantidad\":")
+                            .append(item.cantidad).append(",\"comentario\":\"")
+                            .append(escaparJson(item.notas)).append("\"}");
+                }
+                json.append("]}");
+                String claveOriginal = idempotencyKey == null || idempotencyKey.isBlank()
+                        ? UUID.randomUUID().toString() : idempotencyKey.trim();
+                String claveBackend = UUID.nameUUIDFromBytes(claveOriginal.getBytes(StandardCharsets.UTF_8)).toString();
+                HttpRequest comandaRequest = HttpRequest.newBuilder(URI.create(base).resolve("api/v1/comandas"))
+                        .timeout(Duration.ofSeconds(8)).header("Authorization", token)
+                        .header("Idempotency-Key", claveBackend).header("Content-Type", "application/json; charset=UTF-8")
+                        .POST(HttpRequest.BodyPublishers.ofString(json.toString(), StandardCharsets.UTF_8)).build();
+                HttpResponse<String> response = cliente.send(comandaRequest,
+                        HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+                if (response.statusCode() < 200 || response.statusCode() >= 300) {
+                    enviarError(exchange, response.statusCode(), mensajeBackend(response.body()));
+                    return;
+                }
+                String respuesta = "{\"ok\":true,\"id_pedido\":" + extraerInt(response.body(), "idPedido")
+                        + ",\"id_sala\":" + comanda.idSala + ",\"num_mesa\":" + comanda.numMesa
+                        + ",\"items_enviados\":" + comanda.items.size()
+                        + ",\"mensaje\":\"Comanda enviada a cocina exitosamente\"}";
+                enviarJson(exchange, response.statusCode(), respuesta);
+            } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+                enviarError(exchange, 503, "Solicitud interrumpida hacia el backend.");
+            } catch (Exception ex) {
+                LOGGER.log(Level.WARNING, "No se pudo reenviar comanda al backend separado", ex);
+                enviarError(exchange, 503, "El backend de pedidos no está disponible.");
+            }
+        }
+
+        private String mensajeBackend(String body) {
+            String mensaje = extraerString(body, "mensaje");
+            if (mensaje.isBlank()) mensaje = extraerString(body, "error");
+            return mensaje.isBlank() ? "El backend rechazó la operación." : mensaje;
         }
     }
 

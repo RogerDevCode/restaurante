@@ -490,8 +490,11 @@ CREATE TABLE `comandas_marchas` (
   `tipo` varchar(20) COLLATE utf8_spanish_ci NOT NULL,
   `actor` varchar(100) COLLATE utf8_spanish_ci NOT NULL,
   `creado_en` timestamp NOT NULL DEFAULT current_timestamp(),
+  `idempotency_key` char(36) COLLATE utf8_spanish_ci DEFAULT NULL,
+  `payload_sha256` char(64) COLLATE utf8_spanish_ci DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_comandas_marchas_pedido_secuencia` (`id_pedido`,`secuencia`),
+  UNIQUE KEY `uq_comandas_marchas_idempotency_key` (`idempotency_key`),
   KEY `idx_comandas_marchas_pedido_fecha` (`id_pedido`,`creado_en`),
   CONSTRAINT `chk_comandas_marchas_tipo` CHECK (`tipo` in ('INICIAL','INCREMENTO','AJUSTE','BASE_LEGADA')),
   CONSTRAINT `fk_comandas_marchas_pedido` FOREIGN KEY (`id_pedido`) REFERENCES `pedidos` (`id`) ON DELETE RESTRICT

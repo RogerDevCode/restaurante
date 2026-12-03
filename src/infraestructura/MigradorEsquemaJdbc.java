@@ -27,7 +27,7 @@ import java.util.logging.Logger;
 public final class MigradorEsquemaJdbc {
 
     private static final Logger LOGGER = Logger.getLogger(MigradorEsquemaJdbc.class.getName());
-    private static final int VERSION_ESQUEMA = 18;
+    private static final int VERSION_ESQUEMA = 19;
     private static final String DEFINICION_MIGRACION_V1 = "v1:clients,pedidos,config,platos,indices,config-kv,auditoria,cierres,generated-pending,unique-email,config-ruc30-phone30-userpass255";
     private static final String CHECKSUM_MIGRACION_V1 = calcularChecksum(DEFINICION_MIGRACION_V1);
     private static final String DEFINICION_MIGRACION_V2 = "v2:mesoneros,pedidos_mesonero";
@@ -60,7 +60,9 @@ public final class MigradorEsquemaJdbc {
     private static final String CHECKSUM_MIGRACION_V17 = calcularChecksum(DEFINICION_MIGRACION_V17);
     private static final String DEFINICION_MIGRACION_V18 = "v18:factura_digital_seniat,igtf,notas_credito";
     private static final String CHECKSUM_MIGRACION_V18 = calcularChecksum(DEFINICION_MIGRACION_V18);
-    private static final String NOMBRE_MIGRACION = "sincronizacion_esquema_v18";
+    private static final String DEFINICION_MIGRACION_V19 = "v19:comandas_marchas_idempotencia_api";
+    private static final String CHECKSUM_MIGRACION_V19 = calcularChecksum(DEFINICION_MIGRACION_V19);
+    private static final String NOMBRE_MIGRACION = "sincronizacion_esquema_v19";
     private static final String LOCK_MIGRACION = "restaurante_schema_migration";
 
     public static int versionEsquemaActual() { return VERSION_ESQUEMA; }
@@ -198,7 +200,7 @@ public final class MigradorEsquemaJdbc {
             if (!rs.next()) return false;
             String checksum = rs.getString("checksum");
             String estado = rs.getString("estado");
-            if (!CHECKSUM_MIGRACION_V18.equals(checksum)) {
+            if (!CHECKSUM_MIGRACION_V19.equals(checksum)) {
                 throw new SQLException("El checksum de la migración aplicada no coincide. No se modificará el historial; se requiere una nueva migración.");
             }
             return "APLICADA".equalsIgnoreCase(estado);
@@ -235,7 +237,7 @@ public final class MigradorEsquemaJdbc {
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8
                 """);
             st.executeUpdate("INSERT INTO schema_migrations (version,nombre,checksum,estado,paso_actual) VALUES ("
-                    + VERSION_ESQUEMA + ", '" + NOMBRE_MIGRACION + "', '" + CHECKSUM_MIGRACION_V18 + "', 'EN_CURSO', 'asegurar_esquema') "
+                    + VERSION_ESQUEMA + ", '" + NOMBRE_MIGRACION + "', '" + CHECKSUM_MIGRACION_V19 + "', 'EN_CURSO', 'asegurar_esquema') "
                     + "ON DUPLICATE KEY UPDATE checksum=VALUES(checksum), estado='EN_CURSO', paso_actual='asegurar_esquema', iniciada_en=CURRENT_TIMESTAMP");
         }
     }
@@ -277,6 +279,7 @@ public final class MigradorEsquemaJdbc {
                 {"pedidos", "cerrada_en"}, {"pedidos", "version_precio"},
                 {"pedido_pagos", "monto_recibido"}, {"pedido_pagos", "monto_aplicado"},
                 {"pedido_pagos", "cambio_devuelto"}, {"pedido_pagos", "es_legado"},
+                {"comandas_marchas", "idempotency_key"}, {"comandas_marchas", "payload_sha256"},
                 {"usuarios", "nombre_unico"},
                 {"login_intentos", "usuario_id"},
                 {"login_intentos", "intentos"},
@@ -699,6 +702,15 @@ public final class MigradorEsquemaJdbc {
                         REFERENCES comandas_marchas(id) ON DELETE RESTRICT
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_spanish_ci
                 """);
+            if (!columnaExiste(con.getMetaData(), con.getCatalog(), "comandas_marchas", "idempotency_key")) {
+                st.executeUpdate("ALTER TABLE comandas_marchas ADD COLUMN idempotency_key CHAR(36) NULL");
+            }
+            if (!columnaExiste(con.getMetaData(), con.getCatalog(), "comandas_marchas", "payload_sha256")) {
+                st.executeUpdate("ALTER TABLE comandas_marchas ADD COLUMN payload_sha256 CHAR(64) NULL");
+            }
+            if (!indiceExiste(con.getMetaData(), con.getCatalog(), "comandas_marchas", "uq_comandas_marchas_idempotency_key")) {
+                st.executeUpdate("ALTER TABLE comandas_marchas ADD UNIQUE KEY uq_comandas_marchas_idempotency_key (idempotency_key)");
+            }
             st.executeUpdate("""
                 INSERT INTO comandas_marchas (id_pedido, secuencia, tipo, actor)
                 SELECT p.id, 1, 'BASE_LEGADA', COALESCE(NULLIF(TRIM(p.usuario), ''), 'Sistema')

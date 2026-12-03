@@ -1,0 +1,46 @@
+package com.restaurante.backend.pedidos;
+
+import com.restaurante.shared.dto.ComandaDto;
+import com.restaurante.shared.dto.ItemComandaDto;
+import com.restaurante.shared.dto.MovimientoComandaDto;
+import com.restaurante.shared.dto.ResultadoComandaDto;
+import com.restaurante.shared.dto.SolicitudComandaDto;
+import org.junit.jupiter.api.Test;
+
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class ImpresorComandaBackendTest {
+    @Test
+    void imprimeIdentidadYNotasDeCocinaSinImportes() {
+        MovimientoComandaDto movimiento = new MovimientoComandaDto("PREPARAR", 3, "Pollo asado", 2,
+                "sin cebolla", 12, "USD", new BigDecimal("9.50"), true, false, new BigDecimal("16.00"));
+        ResultadoComandaDto resultado = new ResultadoComandaDto(41, 2, 7, 2, 98, 4, 6, false,
+                new ComandaDto(98, 41, 4, "INCREMENTO", List.of(movimiento)));
+        SolicitudComandaDto solicitud = new SolicitudComandaDto(2, 7,
+                List.of(new ItemComandaDto(12, 2, "sin cebolla")), 5);
+
+        String texto = new String(ImpresorComandaBackend.formato(solicitud, resultado, "Ana"), StandardCharsets.UTF_8);
+
+        assertThat(texto).contains("Pedido: #41", "Marcha: 4", "Sala: 2  Mesa: 7", "2 x Pollo asado", "NOTA: sin cebolla")
+                .doesNotContain("9.50", "16.00", "USD");
+    }
+
+    @Test
+    void eliminaControlesQuePodrianManipularLaImpresora() {
+        MovimientoComandaDto movimiento = new MovimientoComandaDto("PREPARAR", 3, "Pollo\u001b@asado", 1,
+                "normal\u001b\u0000", 12, "USD", BigDecimal.ONE, true, false, BigDecimal.ZERO);
+        ResultadoComandaDto resultado = new ResultadoComandaDto(41, 2, 7, 1, 98, 4, 6, false,
+                new ComandaDto(98, 41, 4, "INICIAL", List.of(movimiento)));
+        SolicitudComandaDto solicitud = new SolicitudComandaDto(2, 7,
+                List.of(new ItemComandaDto(12, 1, "nota")), 0);
+
+        String texto = new String(ImpresorComandaBackend.formato(solicitud, resultado, "Ana\u001b"), StandardCharsets.UTF_8);
+
+        assertThat(texto).doesNotContain("\u001b", "\u0000").contains("Pollo @asado", "normal");
+    }
+
+}

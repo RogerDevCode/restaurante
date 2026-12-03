@@ -19,7 +19,13 @@ public enum RolRuta implements RouteRole {
     /** Requiere permiso {@code CONSULTAR_PLATOS} (o rol Administrador). */
     CONSULTAR_PLATOS("CONSULTAR_PLATOS"),
     /** Requiere permiso {@code GESTIONAR_PLATOS} (o rol Administrador). */
-    GESTIONAR_PLATOS("GESTIONAR_PLATOS");
+    GESTIONAR_PLATOS("GESTIONAR_PLATOS"),
+    /** Requiere permiso {@code REGISTRAR_PEDIDOS} (o rol Administrador). */
+    REGISTRAR_PEDIDOS("REGISTRAR_PEDIDOS"),
+    /** Requiere permiso {@code CONSULTAR_PEDIDOS_PENDIENTES} (o rol Administrador). */
+    CONSULTAR_PEDIDOS("CONSULTAR_PEDIDOS_PENDIENTES"),
+    /** Permite sesión de usuario con permiso o sesión HMAC activa de mesonero en rutas de pedidos. */
+    PEDIDOS_HIBRIDO(null);
 
     private final String permisoRequerido;
 

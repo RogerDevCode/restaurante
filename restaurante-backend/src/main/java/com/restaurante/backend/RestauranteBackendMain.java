@@ -1,10 +1,15 @@
 package com.restaurante.backend;
 
 import com.restaurante.backend.auth.RepositorioAutenticacionJdbc;
+import com.restaurante.backend.auth.RepositorioSesionMesoneroJdbc;
 import com.restaurante.backend.auth.ServicioAutenticacion;
+import com.restaurante.backend.auth.ServicioSesionMesoneroBackend;
 import com.restaurante.backend.auth.ServicioTokensSesion;
 import com.restaurante.backend.catalogo.RepositorioCatalogoJdbc;
 import com.restaurante.backend.catalogo.ServicioCatalogoBackend;
+import com.restaurante.backend.pedidos.RepositorioPedidosJdbc;
+import com.restaurante.backend.pedidos.ImpresorComandaBackend;
+import com.restaurante.backend.pedidos.ServicioPedidosBackend;
 import com.restaurante.backend.config.ConfiguracionBackend;
 import com.restaurante.backend.configuracion.RepositorioConfiguracionJdbc;
 import com.restaurante.backend.configuracion.ServicioConfiguracionBackend;
@@ -13,6 +18,7 @@ import com.restaurante.backend.persistencia.ProveedorDataSourceHikari;
 import com.restaurante.backend.salud.ServicioSaludBackend;
 import com.restaurante.backend.salud.VerificadorSaludJdbc;
 import com.restaurante.shared.seguridad.CodificadorContrasenaPbkdf2;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import io.javalin.Javalin;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -89,6 +95,15 @@ public final class RestauranteBackendMain {
                         cfg.zonaHoraria()
                 )
                 : null;
-        return new AplicacionBackend(servicioSalud, servicioAuth, servicioConfig, servicioCatalogo, clock).crearApp();
+        ServicioPedidosBackend servicioPedidos = dataSource != null
+                ? new ServicioPedidosBackend(new RepositorioPedidosJdbc(dataSource.dataSource()),
+                        ImpresorComandaBackend.desdeEntorno())
+                : null;
+        ServicioSesionMesoneroBackend servicioSesionMesonero = dataSource != null
+                ? new ServicioSesionMesoneroBackend(new RepositorioSesionMesoneroJdbc(dataSource.dataSource()),
+                        new ObjectMapper(), clock)
+                : null;
+        return new AplicacionBackend(servicioSalud, servicioAuth, servicioConfig, servicioCatalogo, servicioPedidos,
+                servicioSesionMesonero, clock).crearApp();
     }
 }
