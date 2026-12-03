@@ -11,7 +11,15 @@ public enum RolRuta implements RouteRole {
     /** Requiere sesión Bearer activa, no revocada y usuario habilitado en base de datos. */
     AUTENTICADO(null),
     /** Requiere sesión autenticada y permiso {@code EDITAR_CONFIGURACION} (o rol Administrador). */
-    EDITAR_CONFIGURACION("EDITAR_CONFIGURACION");
+    EDITAR_CONFIGURACION("EDITAR_CONFIGURACION"),
+    /** Requiere permiso {@code CONSULTAR_SALAS} (o rol Administrador). */
+    CONSULTAR_SALAS("CONSULTAR_SALAS"),
+    /** Requiere permiso {@code GESTIONAR_SALAS} (o rol Administrador). */
+    GESTIONAR_SALAS("GESTIONAR_SALAS"),
+    /** Requiere permiso {@code CONSULTAR_PLATOS} (o rol Administrador). */
+    CONSULTAR_PLATOS("CONSULTAR_PLATOS"),
+    /** Requiere permiso {@code GESTIONAR_PLATOS} (o rol Administrador). */
+    GESTIONAR_PLATOS("GESTIONAR_PLATOS");
 
     private final String permisoRequerido;
 

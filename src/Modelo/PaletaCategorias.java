@@ -1,5 +1,6 @@
 package Modelo;
 
+import com.restaurante.shared.catalogo.ReglasCatalogo;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -10,15 +11,12 @@ import java.util.Set;
  */
 public final class PaletaCategorias {
 
-    public static final String COLOR_CATEGORIA_GENERAL = "#6B7280";
+    public static final String COLOR_CATEGORIA_GENERAL = ReglasCatalogo.COLOR_CATEGORIA_GENERAL;
 
     private static final java.util.concurrent.ConcurrentHashMap<String, java.awt.Color> CACHE_ATENUADOS =
             new java.util.concurrent.ConcurrentHashMap<>(64);
 
-    private static final List<String> PALETA = List.of(
-            "#E45A4E", "#E56F1A", "#C78605", "#E9B10C", "#71B314", "#2E9E4F",
-            "#0F9D9D", "#558EDD", "#2563EB", "#4F46E5", "#A270DB", "#E1489A",
-            COLOR_CATEGORIA_GENERAL);
+    private static final List<String> PALETA = ReglasCatalogo.PALETA_COLORES_CATEGORIA;
 
     private PaletaCategorias() {
     }

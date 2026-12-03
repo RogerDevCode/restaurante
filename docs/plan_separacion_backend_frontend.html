@@ -352,14 +352,16 @@
         </ul>
       </div>
 
-      <div class="phase active" data-state="active">
+      <div class="phase done" data-state="done">
         <div class="phase-head">
           <span class="phase-title">Fase 4 · Salas, Mesas, Categorías, Platos y Favoritos</span>
-          <span class="badge active">Siguiente</span>
+          <span class="badge done">Completada</span>
         </div>
         <ul>
-          <li>CRUD REST completo (<code>/api/v1/salas</code>, <code>/mesas</code>, <code>/categorias</code>, <code>/platos</code>, <code>/favoritos</code>) con soft-delete e IVA por plato.</li>
-          <li>Migración de <code>SalasControlador</code>, <code>PlatosControlador</code>, <code>CategoriaControlador</code>, <code>FavoritoControlador</code> a cliente API.</li>
+          <li>Contratos compartidos y endpoints REST protegidos por permisos para salas, mesas derivadas, categorías, platos, favoritos, búsqueda, asignaciones, reactivación y conteo de pedidos abiertos.</li>
+          <li>Persistencia JDBC transaccional en el backend: baja lógica de categorías y platos, protección de salas referenciadas, reglas de categoría <code>General</code>, precios con precisión de dos decimales, moneda e IVA por plato y recálculo idempotente de pedidos pendientes.</li>
+          <li><code>AdaptadorCatalogoHttp</code> conecta los controladores Swing existentes con HTTP en modo remoto y mantiene los repositorios JDBC en modo local. Formularios, categorías, salas, favoritos y catálogos ejecutan la E/S fuera del EDT.</li>
+          <li>Verificación: <code>./mvnw test</code> (BUILD SUCCESS), <code>ant integration-test</code> (BUILD SUCCESS), <code>RepositorioCatalogoJdbcIT</code> en MySQL 8.4 (1 test, 0 fallos) y auditoría adversarial (0 hallazgos críticos/altos; revisión visual y de carga no exhaustiva).</li>
         </ul>
       </div>
 
@@ -417,7 +419,7 @@
         <li><strong>Separación entre backend y DAO transitorio:</strong> <code>RepositorioConfiguracionJdbc</code> y <code>ActualizacionTasaDao</code> coexisten solo mientras el modo local directo en Swing (<code>RESTAURANTE_API_URL</code> vacío) siga activo hasta Fase 8; ambos comparten el mismo orden canónico de bloqueo y reglas de precisión para evitar divergencia de datos.</li>
         <li><strong>Zona horaria de frescura de tasa:</strong> El backend permite fijar <code>RESTAURANTE_ZONA_HORARIA</code> (ej. <code>America/Caracas</code>; por defecto zona del sistema). En modo local legacy sin backend HTTP, <code>ConfiguracionServicio</code> usa la zona local de la JVM.</li>
         <li><strong>Licencias y datos existentes sin cifrar:</strong> Los entornos de desarrollo/demo sin <code>licencia.lic</code> pueden actualizar configuraciones con texto plano preexistente, pero se bloquea cerrado (<code>409</code>/validación) cualquier intento de sobrescribir columnas ya cifradas (<code>ENC:AES256GCM:</code>) sin licencia activa o inyectar marcadores/prefijos cifrados crudos.</li>
-        <li><strong>Revocación en RAM y convivencia Etapa 1:</strong> <code>ServicioTokensSesion</code> conserva tokens revocados en memoria (tope 10&nbsp;000). Terminales remotos (<code>RESTAURANTE_API_URL</code>) operan Login, Empresa, Configuración y Tasa exclusivamente vía HTTP sin requerir <code>PreferenciasTablaDao</code> ni <code>MesoneroDao</code> al arrancar; módulos de Salas, Platos, Pedidos y Cierre Z se migran en Fases 4&ndash;7.</li>
+        <li><strong>Revocación en RAM y convivencia Etapa 1:</strong> <code>ServicioTokensSesion</code> conserva tokens revocados en memoria (tope 10&nbsp;000). Terminales remotos (<code>RESTAURANTE_API_URL</code>) operan Login, Empresa, Configuración, Tasa y catálogo de Salas, Mesas, Categorías, Platos y Favoritos exclusivamente vía HTTP sin requerir <code>PreferenciasTablaDao</code> ni <code>MesoneroDao</code> al arrancar; Pedidos y Cierre Z se migran en Fases 5&ndash;7.</li>
         <li><strong>Compilación y tests:</strong> <code>./mvnw</code> es el runner principal; <code>build.xml</code> delega <code>compile</code>, <code>compile-test</code> y <code>-do-jar</code> a Maven generando el JAR ejecutable shaded de <code>restaurante-swing</code>.</li>
       </ul>
     </section>

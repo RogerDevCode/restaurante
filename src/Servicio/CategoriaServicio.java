@@ -3,14 +3,13 @@ package Servicio;
 import Modelo.Categoria;
 import Modelo.CategoriaRepositorio;
 import Modelo.ErrorAplicacionException;
+import com.restaurante.shared.catalogo.ReglasCatalogo;
+import com.restaurante.shared.error.ExcepcionApi;
 import java.util.List;
-import java.util.Locale;
-import java.util.regex.Pattern;
 
 /** Casos de uso de categorías del menú con autorización, nombres únicos y colores irrepetibles. */
 public final class CategoriaServicio {
 
-    private static final Pattern PATRON_COLOR = Pattern.compile("^#[0-9A-Fa-f]{6}$");
     private final CategoriaRepositorio repositorio;
     private final PoliticaAcceso politica;
 
@@ -172,20 +171,12 @@ public final class CategoriaServicio {
         if (categoria == null) {
             throw ErrorAplicacionException.validacion("La categoría es obligatoria.");
         }
-        String nombre = categoria.getNombre();
-        if (nombre == null || nombre.trim().isEmpty()) {
-            throw ErrorAplicacionException.validacion("El nombre de la categoría es obligatorio.");
+        try {
+            categoria.setNombre(ReglasCatalogo.validarNombreCategoria(categoria.getNombre()));
+            categoria.setColor(ReglasCatalogo.validarColorCategoria(categoria.getColor()));
+        } catch (ExcepcionApi ex) {
+            throw ErrorAplicacionException.validacion(ex.getMessage());
         }
-        nombre = nombre.trim();
-        if (nombre.length() > 60) {
-            throw ErrorAplicacionException.validacion("El nombre de la categoría debe tener como máximo 60 caracteres.");
-        }
-        categoria.setNombre(nombre);
-        String color = categoria.getColor();
-        if (color == null || !PATRON_COLOR.matcher(color).matches()) {
-            throw ErrorAplicacionException.validacion("El color debe tener formato #RRGGBB (por ejemplo #E45A4E).");
-        }
-        categoria.setColor(color.toUpperCase(Locale.ROOT));
     }
 
     private void verificarColorUnico(Categoria categoria, boolean alCrear) {

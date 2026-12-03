@@ -45,9 +45,27 @@ public final class ErroresJdbcBackend {
     public static boolean esDuplicadoUnique(SQLException ex) {
         for (Throwable t = ex; t != null; t = t.getCause()) {
             if (t instanceof SQLException sqlEx) {
-                if (sqlEx.getErrorCode() == 1062 || "23000".equals(sqlEx.getSQLState())) {
+                int code = sqlEx.getErrorCode();
+                if (code == 1062 || ("23000".equals(sqlEx.getSQLState()) && code != 1451 && code != 1452)) {
                     return true;
                 }
+            }
+        }
+        return false;
+    }
+
+    public static boolean esReferenciaExtranjeraEnUso(SQLException ex) {
+        return tieneCodigoMysql(ex, 1451);
+    }
+
+    public static boolean esReferenciaExtranjeraInexistente(SQLException ex) {
+        return tieneCodigoMysql(ex, 1452);
+    }
+
+    private static boolean tieneCodigoMysql(SQLException ex, int codigoBuscado) {
+        for (Throwable t = ex; t != null; t = t.getCause()) {
+            if (t instanceof SQLException sqlEx && sqlEx.getErrorCode() == codigoBuscado) {
+                return true;
             }
         }
         return false;

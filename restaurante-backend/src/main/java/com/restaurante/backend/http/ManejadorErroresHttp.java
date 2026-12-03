@@ -75,17 +75,22 @@ public final class ManejadorErroresHttp {
             );
         });
 
-        routes.error(404, ctx -> responder(
-                ctx,
-                404,
-                ErrorApiDto.of(
-                        CodigoErrorApi.NO_ENCONTRADO,
-                        "Recurso no encontrado",
-                        ctx.path(),
-                        clock.instant(),
-                        Map.of()
-                )
-        ));
+        routes.error(404, ctx -> {
+            if (Boolean.TRUE.equals(ctx.attribute("restaurante.errorApiAtendido"))) {
+                return;
+            }
+            responder(
+                    ctx,
+                    404,
+                    ErrorApiDto.of(
+                            CodigoErrorApi.NO_ENCONTRADO,
+                            "Recurso no encontrado",
+                            ctx.path(),
+                            clock.instant(),
+                            Map.of()
+                    )
+            );
+        });
     }
 
     private static String extraerMensajeJackson(JsonProcessingException ex) {
@@ -106,6 +111,7 @@ public final class ManejadorErroresHttp {
     }
 
     private static void responder(Context ctx, int status, ErrorApiDto dto) {
+        ctx.attribute("restaurante.errorApiAtendido", Boolean.TRUE);
         ctx.status(status).json(dto);
     }
 }

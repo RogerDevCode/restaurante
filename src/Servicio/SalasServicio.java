@@ -3,6 +3,8 @@ package Servicio;
 import Modelo.ErrorAplicacionException;
 import Modelo.Salas;
 import Modelo.SalasRepositorio;
+import com.restaurante.shared.catalogo.ReglasCatalogo;
+import com.restaurante.shared.error.ExcepcionApi;
 import java.util.List;
 
 /** Casos de uso de salas con autorización y validación antes de tocar persistencia. */
@@ -29,17 +31,16 @@ public final class SalasServicio {
 
     public boolean registrar(Salas sala) {
         exigir(PoliticaAcceso.Accion.GESTIONAR_SALAS);
-        validarDatos(sala);
-        return repositorio.registrar(normalizar(sala));
+        return repositorio.registrar(validarYNormalizar(sala));
     }
 
     public boolean modificar(Salas sala) {
         exigir(PoliticaAcceso.Accion.GESTIONAR_SALAS);
-        validarDatos(sala);
-        if (sala.getId() <= 0) {
+        Salas normalizada = validarYNormalizar(sala);
+        if (normalizada.getId() <= 0) {
             throw ErrorAplicacionException.validacion("Selecciona una sala válida para modificar.");
         }
-        return repositorio.modificar(normalizar(sala));
+        return repositorio.modificar(normalizada);
     }
 
     public boolean eliminar(int id) {
@@ -56,16 +57,17 @@ public final class SalasServicio {
         }
     }
 
-    private void validarDatos(Salas sala) {
-        if (sala == null || sala.getNombre() == null || sala.getNombre().trim().isEmpty()) {
+    private Salas validarYNormalizar(Salas sala) {
+        if (sala == null) {
             throw ErrorAplicacionException.validacion("El nombre de la sala es obligatorio.");
         }
-        if (sala.getMesas() <= 0) {
-            throw ErrorAplicacionException.validacion("La sala debe tener al menos una mesa.");
+        try {
+            String nombre = ReglasCatalogo.validarNombreSala(sala.getNombre());
+            int mesas = ReglasCatalogo.validarMesasSala(sala.getMesas());
+            String tipo = ReglasCatalogo.normalizarTipoSala(sala.getTipo());
+            return new Salas(sala.getId(), nombre, mesas, tipo);
+        } catch (ExcepcionApi ex) {
+            throw ErrorAplicacionException.validacion(ex.getMessage());
         }
-    }
-
-    private Salas normalizar(Salas sala) {
-        return new Salas(sala.getId(), sala.getNombre().trim(), sala.getMesas());
     }
 }

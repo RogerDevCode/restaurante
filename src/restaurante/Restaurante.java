@@ -2,17 +2,23 @@ package restaurante;
 
 import Vista.FrmLogin;
 import Vista.ManejadorErroresSwing;
+import Controlador.CategoriaControlador;
+import Controlador.FavoritoControlador;
 import Controlador.LoginControlador;
 import Controlador.PedidosControlador;
 import Controlador.PlatosControlador;
 import Controlador.SalasControlador;
+import Modelo.CategoriaDao;
+import Modelo.FavoritoDao;
 import Modelo.LoginDao;
 import Modelo.PedidosDao;
 import Modelo.PlatosDao;
 import Modelo.SalasDao;
 import Modelo.Usuario;
 import Servicio.AutenticacionServicio;
+import Servicio.CategoriaServicio;
 import Servicio.ConsultaPedidosServicio;
+import Servicio.FavoritoServicio;
 import Servicio.GeneradorPdfPedido;
 import Servicio.PedidoPdfServicio;
 import Servicio.PedidoServicio;
@@ -297,12 +303,13 @@ public class Restaurante {
                     new PedidoServicio(pedidosDao, politica), pdfServicio, politica,
                     new ConsultaPedidosServicio(pedidosDao, politica),
                     cierreServicio);
+            ControladoresCatalogo catalogos = crearControladoresCatalogo(nuevo, politica);
             return new Sistema(usuario,
-                    new SalasControlador(new SalasServicio(new SalasDao(), politica)),
-                    new PlatosControlador(new PlatosServicio(new PlatosDao(), politica)),
+                    catalogos.salas(),
+                    catalogos.platos(),
                     pedidosControlador,
-                    new Controlador.CategoriaControlador(new Servicio.CategoriaServicio(new Modelo.CategoriaDao(), politica)),
-                    new Controlador.FavoritoControlador(new Servicio.FavoritoServicio(new Modelo.FavoritoDao(), politica)),
+                    catalogos.categorias(),
+                    catalogos.favoritos(),
                     empresaDao,
                     nuevo.esModoRemoto() ? () -> nuevo.verificarVigenciaUsuario(usuario) : null,
                     nuevo.esModoRemoto() ? nuevo::close : null,
@@ -312,5 +319,36 @@ public class Restaurante {
             FrmLogin iniciar = new FrmLogin(controlador, crearSistema);
             iniciar.setVisible(true);
         });
+    }
+
+    /** Agrupa los controladores de catálogo inyectados según modo remoto (HTTP) o local (JDBC). */
+    public record ControladoresCatalogo(
+            SalasControlador salas,
+            PlatosControlador platos,
+            CategoriaControlador categorias,
+            FavoritoControlador favoritos
+    ) {
+    }
+
+    /** Crea los controladores de catálogo reutilizando el adaptador HTTP remoto cuando está configurado. */
+    public static ControladoresCatalogo crearControladoresCatalogo(
+            com.restaurante.swing.cliente.EnsambladorLoginSwing ensamblador,
+            PoliticaAcceso politica
+    ) {
+        var remoto = ensamblador != null ? ensamblador.adaptadorCatalogo().orElse(null) : null;
+        if (remoto != null) {
+            return new ControladoresCatalogo(
+                    new SalasControlador(new SalasServicio(remoto.salas(), politica)),
+                    new PlatosControlador(new PlatosServicio(remoto.platos(), politica)),
+                    new CategoriaControlador(new CategoriaServicio(remoto.categorias(), politica)),
+                    new FavoritoControlador(new FavoritoServicio(remoto.favoritos(), politica))
+            );
+        }
+        return new ControladoresCatalogo(
+                new SalasControlador(new SalasServicio(new SalasDao(), politica)),
+                new PlatosControlador(new PlatosServicio(new PlatosDao(), politica)),
+                new CategoriaControlador(new CategoriaServicio(new CategoriaDao(), politica)),
+                new FavoritoControlador(new FavoritoServicio(new FavoritoDao(), politica))
+        );
     }
 }

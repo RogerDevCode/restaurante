@@ -316,6 +316,9 @@ public final class Sistema extends javax.swing.JFrame {
 
     // --- Modalidad de Atención Directa de Mesas y Prefijos ---
     private List<Salas> salasCache = new ArrayList<>();
+    private long versionCargaSalasDirecta;
+    private long versionCargaSalasTabla;
+    private long versionCargaSalasPanel;
     private final Map<Integer, String> salaIdAPrefijo = new java.util.concurrent.ConcurrentHashMap<>();
     private final Map<String, Integer> prefijoASalaId = new java.util.concurrent.ConcurrentHashMap<>();
 
@@ -2748,6 +2751,11 @@ public final class Sistema extends javax.swing.JFrame {
 
     private Controlador.CategoriaControlador categoriaControlador() {
         if (categoriaControlador == null) {
+            if (adaptadorConfigHttp != null
+                    || com.restaurante.swing.cliente.EnsambladorLoginSwing.hayApiConfiguradaEnEntorno()) {
+                throw new IllegalStateException(
+                        "En modo remoto deben inyectarse los controladores de catálogo HTTP.");
+            }
             categoriaControlador = new Controlador.CategoriaControlador(
                     new Servicio.CategoriaServicio(new Modelo.CategoriaDao(), politicaAcceso));
         }
@@ -2756,6 +2764,11 @@ public final class Sistema extends javax.swing.JFrame {
 
     private Controlador.FavoritoControlador favoritoControlador() {
         if (favoritoControlador == null) {
+            if (adaptadorConfigHttp != null
+                    || com.restaurante.swing.cliente.EnsambladorLoginSwing.hayApiConfiguradaEnEntorno()) {
+                throw new IllegalStateException(
+                        "En modo remoto deben inyectarse los controladores de catálogo HTTP.");
+            }
             favoritoControlador = new Controlador.FavoritoControlador(
                     new Servicio.FavoritoServicio(new Modelo.FavoritoDao(), politicaAcceso));
         }
@@ -5528,33 +5541,54 @@ public final class Sistema extends javax.swing.JFrame {
         }
     }
 
+    private static void establecerHabilitadoBotones(boolean habilitado, javax.swing.JButton... botones) {
+        if (botones == null) {
+            return;
+        }
+        for (javax.swing.JButton boton : botones) {
+            if (boton != null) {
+                boton.setEnabled(habilitado);
+            }
+        }
+    }
+
     private void ejecutarRegistrarSala() {
         if (txtNombreSala.getText().trim().isEmpty() || txtMesas.getText().trim().isEmpty()) {
             if (txtNombreSala.getText().trim().isEmpty()) mostrarAlertaCampo(txtNombreSala, "El nombre de la sala es obligatorio.");
             else mostrarAlertaCampo(txtMesas, "El número de mesas es obligatorio.");
         } else {
             try {
-                sl.setNombre(txtNombreSala.getText().trim());
-                sl.setMesas(Integer.parseInt(txtMesas.getText().trim()));
+                Salas candidata = new Salas();
+                candidata.setNombre(txtNombreSala.getText().trim());
+                candidata.setMesas(Integer.parseInt(txtMesas.getText().trim()));
                 if (cbTipoSala != null) {
-                    sl.setTipo(String.valueOf(cbTipoSala.getSelectedItem()));
+                    candidata.setTipo(String.valueOf(cbTipoSala.getSelectedItem()));
                 }
-                sl.validarParaGuardar();
-                if (salasControlador.registrar(sl)) {
-                    LimpiarSala();
-                    ListarSalas();
-                    RefrescoVistas.notificar(RefrescoVistas.SALAS);
-                    mostrarAvisoEnBanda("Sala registrada");
-                } else {
-                    mostrarAvisoEnBanda("No se registró la sala");
-                }
+                candidata.validarParaGuardar();
+                establecerHabilitadoBotones(false, btnRegistrarSala, btnActualizarSala, btnEliminarSala);
+                Servicio.ConcurrenciaServicio.ejecutarAsync(
+                        () -> salasControlador.registrar(candidata),
+                        ok -> {
+                            establecerHabilitadoBotones(true, btnRegistrarSala, btnActualizarSala, btnEliminarSala);
+                            actualizarEstadoBotonesSalas();
+                            if (Boolean.TRUE.equals(ok)) {
+                                LimpiarSala();
+                                ListarSalas();
+                                RefrescoVistas.notificar(RefrescoVistas.SALAS);
+                                mostrarAvisoEnBanda("Sala registrada");
+                            } else {
+                                mostrarAvisoEnBanda("No se registró la sala");
+                            }
+                        },
+                        err -> {
+                            establecerHabilitadoBotones(true, btnRegistrarSala, btnActualizarSala, btnEliminarSala);
+                            actualizarEstadoBotonesSalas();
+                            manejarErrorSalaEnEdt(err, "Error al registrar sala");
+                        });
             } catch (NumberFormatException ex) {
                 mostrarAlertaCampo(txtMesas, "Indica el número de mesas como un entero válido.");
-            } catch (Modelo.DataAccessException ex) {
-                JOptionPane.showMessageDialog(this, ex.getMessage(), "Error al registrar sala", JOptionPane.ERROR_MESSAGE);
             } catch (ErrorAplicacionException ex) {
-                mostrarAlertaCampo(ex.getMessage().toLowerCase(java.util.Locale.ROOT).contains("nombre")
-                        ? txtNombreSala : txtMesas, ex.getMessage());
+                manejarErrorSalaEnEdt(ex, "Error al registrar sala");
             }
         }
     }
@@ -5562,33 +5596,58 @@ public final class Sistema extends javax.swing.JFrame {
     private void ejecutarModificarSala() {
         if (!txtNombreSala.getText().trim().isEmpty()) {
             try {
-                sl.setNombre(txtNombreSala.getText().trim());
-                sl.setId(Integer.parseInt(txtIdSala.getText().trim()));
+                Salas candidata = new Salas();
+                candidata.setNombre(txtNombreSala.getText().trim());
+                candidata.setId(Integer.parseInt(txtIdSala.getText().trim()));
                 if (!txtMesas.getText().trim().isEmpty()) {
-                    sl.setMesas(Integer.parseInt(txtMesas.getText().trim()));
+                    candidata.setMesas(Integer.parseInt(txtMesas.getText().trim()));
                 }
                 if (cbTipoSala != null) {
-                    sl.setTipo(String.valueOf(cbTipoSala.getSelectedItem()));
+                    candidata.setTipo(String.valueOf(cbTipoSala.getSelectedItem()));
                 }
-                sl.validarParaGuardar();
-                if (salasControlador.modificar(sl)) {
-                    LimpiarSala();
-                    ListarSalas();
-                    RefrescoVistas.notificar(RefrescoVistas.SALAS);
-                    mostrarAvisoEnBanda("Sala modificada");
-                } else {
-                    mostrarAvisoEnBanda("No se aplicaron cambios a la sala");
-                }
+                candidata.validarParaGuardar();
+                establecerHabilitadoBotones(false, btnRegistrarSala, btnActualizarSala, btnEliminarSala);
+                Servicio.ConcurrenciaServicio.ejecutarAsync(
+                        () -> salasControlador.modificar(candidata),
+                        ok -> {
+                            establecerHabilitadoBotones(true, btnRegistrarSala, btnActualizarSala, btnEliminarSala);
+                            actualizarEstadoBotonesSalas();
+                            if (Boolean.TRUE.equals(ok)) {
+                                LimpiarSala();
+                                ListarSalas();
+                                RefrescoVistas.notificar(RefrescoVistas.SALAS);
+                                mostrarAvisoEnBanda("Sala modificada");
+                            } else {
+                                mostrarAvisoEnBanda("No se aplicaron cambios a la sala");
+                            }
+                        },
+                        err -> {
+                            establecerHabilitadoBotones(true, btnRegistrarSala, btnActualizarSala, btnEliminarSala);
+                            actualizarEstadoBotonesSalas();
+                            manejarErrorSalaEnEdt(err, "Error al actualizar sala");
+                        });
             } catch (NumberFormatException ex) {
                 mostrarAlertaCampo(txtMesas, "El número de mesas debe ser un entero válido.");
-            } catch (Modelo.DataAccessException ex) {
-                JOptionPane.showMessageDialog(this, ex.getMessage(), "Error al actualizar sala", JOptionPane.ERROR_MESSAGE);
             } catch (ErrorAplicacionException ex) {
-                mostrarAlertaCampo(ex.getMessage().toLowerCase(java.util.Locale.ROOT).contains("nombre")
-                        ? txtNombreSala : txtMesas, ex.getMessage());
+                manejarErrorSalaEnEdt(ex, "Error al actualizar sala");
             }
         } else {
             mostrarAlertaCampo(txtNombreSala, "El nombre de la sala es obligatorio.");
+        }
+    }
+
+    private void manejarErrorSalaEnEdt(Throwable err, String titulo) {
+        if (err instanceof Modelo.DataAccessException dataEx) {
+            JOptionPane.showMessageDialog(this, dataEx.getMessage(), titulo, JOptionPane.ERROR_MESSAGE);
+        } else if (err instanceof ErrorAplicacionException appEx) {
+            String msg = appEx.getMessage() != null ? appEx.getMessage() : "Error de validación";
+            String lower = msg.toLowerCase(java.util.Locale.ROOT);
+            javax.swing.JComponent campo = lower.contains("nombre")
+                    ? txtNombreSala
+                    : (lower.contains("tipo") && cbTipoSala != null ? cbTipoSala : txtMesas);
+            mostrarAlertaCampo(campo, msg);
+        } else {
+            JOptionPane.showMessageDialog(this, mensajeError(err), titulo, JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -5615,14 +5674,26 @@ public final class Sistema extends javax.swing.JFrame {
                         "¿Eliminar la sala '" + txtNombreSala.getText().trim() + "'? Esta acción no se puede deshacer.",
                         "Confirmar eliminación", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
                 if (confirmacion != JOptionPane.YES_OPTION) return;
-                if (salasControlador.eliminar(id)) {
-                    LimpiarSala();
-                    ListarSalas();
-                    RefrescoVistas.notificar(RefrescoVistas.SALAS);
-                    mostrarAvisoEnBanda("Sala eliminada");
-                } else {
-                    mostrarAvisoEnBanda("No se eliminó la sala");
-                }
+                establecerHabilitadoBotones(false, btnRegistrarSala, btnActualizarSala, btnEliminarSala);
+                Servicio.ConcurrenciaServicio.ejecutarAsync(
+                        () -> salasControlador.eliminar(id),
+                        ok -> {
+                            establecerHabilitadoBotones(true, btnRegistrarSala, btnActualizarSala, btnEliminarSala);
+                            actualizarEstadoBotonesSalas();
+                            if (Boolean.TRUE.equals(ok)) {
+                                LimpiarSala();
+                                ListarSalas();
+                                RefrescoVistas.notificar(RefrescoVistas.SALAS);
+                                mostrarAvisoEnBanda("Sala eliminada");
+                            } else {
+                                mostrarAvisoEnBanda("No se eliminó la sala");
+                            }
+                        },
+                        err -> {
+                            establecerHabilitadoBotones(true, btnRegistrarSala, btnActualizarSala, btnEliminarSala);
+                            actualizarEstadoBotonesSalas();
+                            manejarErrorSalaEnEdt(err, "Error al eliminar sala");
+                        });
             } catch (NumberFormatException ex) {
                 JOptionPane.showMessageDialog(this, "Identificador de sala inválido.", "Error", JOptionPane.ERROR_MESSAGE);
             }
@@ -6372,6 +6443,43 @@ public final class Sistema extends javax.swing.JFrame {
         }
     }
 
+    private record FichaCategoriaSnapshot(boolean tieneCategoria, int idCategoria, boolean tieneFavorito, boolean favorito) {
+    }
+
+    private FichaCategoriaSnapshot capturarFichaCategoriaEnEdt() {
+        boolean tieneCat = cbCategoriaFicha != null;
+        int idCat = 0;
+        if (tieneCat && cbCategoriaFicha.getSelectedItem() instanceof Modelo.Categoria c) {
+            idCat = c.getId();
+        }
+        boolean tieneFav = chkFavoritoFicha != null;
+        boolean fav = tieneFav && chkFavoritoFicha.isSelected();
+        return new FichaCategoriaSnapshot(tieneCat, idCat, tieneFav, fav);
+    }
+
+    private String aplicarCategoriaFichaFueraEdt(String nombrePlato, FichaCategoriaSnapshot snap) {
+        if (nombrePlato == null || nombrePlato.isBlank() || snap == null) {
+            return null;
+        }
+        String nombreLimpio = nombrePlato.trim();
+        String aviso = null;
+        if (snap.tieneCategoria()) {
+            try {
+                categoriaControlador().asignarPlato(nombreLimpio, snap.idCategoria());
+            } catch (Exception ex) {
+                aviso = "Plato guardado, pero la categoría no se aplicó: " + mensajeError(ex);
+            }
+        }
+        if (snap.tieneFavorito()) {
+            try {
+                favoritoControlador().marcar(nombreLimpio, snap.favorito());
+            } catch (Exception ex) {
+                aviso = "Plato guardado, pero el estado favorito no se aplicó: " + mensajeError(ex);
+            }
+        }
+        return aviso;
+    }
+
     private void ejecutarRegistrarPlato() {
         if (txtNombrePlato.getText().trim().isEmpty()) {
             mostrarAlertaCampo(txtNombrePlato, "El nombre del plato es obligatorio.");
@@ -6382,29 +6490,46 @@ public final class Sistema extends javax.swing.JFrame {
             return;
         }
         try {
-            pla = new Platos();
-            pla.setNombre(txtNombrePlato.getText().trim());
-            pla.setPrecioDecimal(importeMonetario(txtPrecioPlato.getText().trim()));
-            pla.setFecha(fechaActual());
+            Platos candidato = new Platos();
+            candidato.setNombre(txtNombrePlato.getText().trim());
+            candidato.setPrecioDecimal(importeMonetario(txtPrecioPlato.getText().trim()));
+            candidato.setFecha(fechaActual());
             String moneda = cbMonedaBasePlato != null ? String.valueOf(cbMonedaBasePlato.getSelectedItem()) : "USD";
-            pla.setMonedaBase(moneda);
+            candidato.setMonedaBase(moneda);
             boolean aplicaIva = chkAplicaIvaPlato == null || chkAplicaIvaPlato.isSelected();
-            pla.setAplicaIva(aplicaIva);
-            pla.setPrecioIncluyeIva(aplicaIva && chkPrecioIncluyeIvaPlato != null && chkPrecioIncluyeIvaPlato.isSelected());
+            candidato.setAplicaIva(aplicaIva);
+            candidato.setPrecioIncluyeIva(aplicaIva && chkPrecioIncluyeIvaPlato != null && chkPrecioIncluyeIvaPlato.isSelected());
             BigDecimal tasa = getTasaActual();
-            if (platosControlador.registrar(pla, tasa)) {
-                aplicarCategoriaFicha(pla.getNombre());
-                ListarPlatos(TablePlatos, "");
-                LimpiarPlatos();
-                RefrescoVistas.notificar(RefrescoVistas.PLATOS);
-                mostrarAvisoEnBanda("Plato registrado");
-            } else {
-                mostrarAvisoEnBanda("No se registró el plato");
-            }
+            FichaCategoriaSnapshot fichaCat = capturarFichaCategoriaEnEdt();
+
+            establecerHabilitadoBotones(false, btnGuardarPlato, btnEditarPlato, btnEliminarPlato);
+            Servicio.ConcurrenciaServicio.ejecutarAsync(
+                    () -> {
+                        boolean ok = platosControlador.registrar(candidato, tasa);
+                        String avisoFicha = ok ? aplicarCategoriaFichaFueraEdt(candidato.getNombre(), fichaCat) : null;
+                        return new Object[]{ok, avisoFicha};
+                    },
+                    res -> {
+                        establecerHabilitadoBotones(true, btnGuardarPlato, btnEditarPlato, btnEliminarPlato);
+                        actualizarEstadoBotonesPlatos();
+                        boolean ok = Boolean.TRUE.equals(res[0]);
+                        String avisoFicha = (String) res[1];
+                        if (ok) {
+                            ListarPlatos(TablePlatos, "");
+                            LimpiarPlatos();
+                            RefrescoVistas.notificar(RefrescoVistas.PLATOS);
+                            mostrarAvisoEnBanda(avisoFicha != null ? avisoFicha : "Plato registrado");
+                        } else {
+                            mostrarAvisoEnBanda("No se registró el plato");
+                        }
+                    },
+                    ex -> {
+                        establecerHabilitadoBotones(true, btnGuardarPlato, btnEditarPlato, btnEliminarPlato);
+                        actualizarEstadoBotonesPlatos();
+                        manejarErrorPlatoEnEdt(ex, "Error al registrar plato");
+                    });
         } catch (ErrorAplicacionException ex) {
-            javax.swing.JComponent campo = (chkPrecioIncluyeIvaPlato != null && ex.getMessage().toLowerCase().contains("iva")) ? chkPrecioIncluyeIvaPlato : txtPrecioPlato;
-            mostrarAlertaCampo(campo, ex.getMessage());
-            campo.requestFocusInWindow();
+            manejarErrorPlatoEnEdt(ex, "Error al registrar plato");
         }
     }
 
@@ -6418,70 +6543,112 @@ public final class Sistema extends javax.swing.JFrame {
             return;
         }
         try {
-            pla = new Platos();
-            pla.setNombre(txtNombrePlato.getText().trim());
-            pla.setPrecioDecimal(importeMonetario(txtPrecioPlato.getText().trim()));
-            pla.setId(Integer.parseInt(txtIdPlato.getText().trim()));
-            if (pla.getFecha() == null || pla.getFecha().isBlank()) {
-                pla.setFecha(fechaActual());
-            }
+            Platos candidato = new Platos();
+            candidato.setNombre(txtNombrePlato.getText().trim());
+            candidato.setPrecioDecimal(importeMonetario(txtPrecioPlato.getText().trim()));
+            candidato.setId(Integer.parseInt(txtIdPlato.getText().trim()));
+            candidato.setFecha(fechaActual());
             String moneda = cbMonedaBasePlato != null ? String.valueOf(cbMonedaBasePlato.getSelectedItem()) : "USD";
-            pla.setMonedaBase(moneda);
+            candidato.setMonedaBase(moneda);
             boolean aplicaIva = chkAplicaIvaPlato == null || chkAplicaIvaPlato.isSelected();
-            pla.setAplicaIva(aplicaIva);
-            pla.setPrecioIncluyeIva(aplicaIva && chkPrecioIncluyeIvaPlato != null && chkPrecioIncluyeIvaPlato.isSelected());
+            candidato.setAplicaIva(aplicaIva);
+            candidato.setPrecioIncluyeIva(aplicaIva && chkPrecioIncluyeIvaPlato != null && chkPrecioIncluyeIvaPlato.isSelected());
             BigDecimal tasa = getTasaActual();
-            int estimados = platosControlador.contarPedidosAbiertosConPlato(pla.getId());
-            if (estimados > 0) {
-                int confirmacion = JOptionPane.showConfirmDialog(
-                        this,
-                        "Modificar este plato recalculará aproximadamente " + estimados + " pedido(s) abierto(s) pendiente(s) de cobro.\n¿Desea continuar?",
-                        "Confirmar modificación de catálogo",
-                        JOptionPane.YES_NO_OPTION,
-                        JOptionPane.WARNING_MESSAGE);
-                if (confirmacion != JOptionPane.YES_OPTION) {
-                    return;
-                }
-            }
-            Modelo.ResultadoActualizacionPrecios res;
-            try {
-                res = platosControlador.modificarProductoYRecalcularPendientes(pla, tasa, getNombreUsuarioActual());
-            } catch (ErrorAplicacionException ex) {
-                javax.swing.JComponent campo = (chkPrecioIncluyeIvaPlato != null && ex.getMessage().toLowerCase().contains("iva")) ? chkPrecioIncluyeIvaPlato : txtPrecioPlato;
-                mostrarAlertaCampo(campo, ex.getMessage());
-                campo.requestFocusInWindow();
-                return;
-            } catch (Exception ex) {
-                JOptionPane.showMessageDialog(this,
-                        "La operación fue completamente revertida. No se aplicaron cambios al catálogo ni a los pedidos:\n"
-                                + (ex.getMessage() != null ? ex.getMessage() : ex.toString()),
-                        "Error al modificar plato", JOptionPane.ERROR_MESSAGE);
-                return;
-            }
-            if (res != null) {
-                aplicarCategoriaFicha(pla.getNombre());
-                ListarPlatos(TablePlatos, "");
-                LimpiarPlatos();
-                RefrescoVistas.notificar(RefrescoVistas.PLATOS, res);
-                RefrescoVistas.notificar(RefrescoVistas.PEDIDOS, res);
-                String mensaje = "Plato modificado.";
-                if (res.pedidosRecalculados() > 0) {
-                    mensaje += " Recalculados " + res.pedidosRecalculados() + " pedidos abiertos.";
-                }
-                if (res.lineasNoEnlazadasOmitidas() > 0) {
-                    mensaje += " (" + res.lineasNoEnlazadasOmitidas() + " líneas históricas no vinculadas permanecen intactas).";
-                }
-                mostrarAvisoEnBanda(mensaje);
-            } else {
-                mostrarAvisoEnBanda("No se aplicaron cambios al plato");
-            }
+            String usuarioActor = getNombreUsuarioActual();
+            FichaCategoriaSnapshot fichaCat = capturarFichaCategoriaEnEdt();
+
+            establecerHabilitadoBotones(false, btnGuardarPlato, btnEditarPlato, btnEliminarPlato);
+            Servicio.ConcurrenciaServicio.ejecutarAsync(
+                    () -> platosControlador.contarPedidosAbiertosConPlato(candidato.getId()),
+                    estimados -> {
+                        if (estimados != null && estimados > 0) {
+                            int confirmacion = JOptionPane.showConfirmDialog(
+                                    this,
+                                    "Modificar este plato recalculará aproximadamente " + estimados
+                                            + " pedido(s) abierto(s) pendiente(s) de cobro.\n¿Desea continuar?",
+                                    "Confirmar modificación de catálogo",
+                                    JOptionPane.YES_NO_OPTION,
+                                    JOptionPane.WARNING_MESSAGE);
+                            if (confirmacion != JOptionPane.YES_OPTION) {
+                                establecerHabilitadoBotones(true, btnGuardarPlato, btnEditarPlato, btnEliminarPlato);
+                                actualizarEstadoBotonesPlatos();
+                                return;
+                            }
+                        }
+                        ejecutarPropagacionPlatoAsync(candidato, tasa, usuarioActor, fichaCat);
+                    },
+                    ex -> {
+                        establecerHabilitadoBotones(true, btnGuardarPlato, btnEditarPlato, btnEliminarPlato);
+                        actualizarEstadoBotonesPlatos();
+                        JOptionPane.showMessageDialog(this,
+                                "No se pudo consultar los pedidos abiertos:\n" + mensajeError(ex),
+                                "Error al modificar plato", JOptionPane.ERROR_MESSAGE);
+                    });
         } catch (NumberFormatException ex) {
             mostrarAvisoEnBanda("No se pudo leer el identificador del plato");
         } catch (ErrorAplicacionException ex) {
-            javax.swing.JComponent campo = (chkPrecioIncluyeIvaPlato != null && ex.getMessage().toLowerCase().contains("iva")) ? chkPrecioIncluyeIvaPlato : txtPrecioPlato;
-            mostrarAlertaCampo(campo, ex.getMessage());
-            campo.requestFocusInWindow();
+            manejarErrorPlatoEnEdt(ex, "Error al modificar plato");
         }
+    }
+
+    private void ejecutarPropagacionPlatoAsync(
+            Platos candidato, BigDecimal tasa, String usuarioActor, FichaCategoriaSnapshot fichaCat) {
+        Servicio.ConcurrenciaServicio.ejecutarAsync(
+                () -> {
+                    Modelo.ResultadoActualizacionPrecios res =
+                            platosControlador.modificarProductoYRecalcularPendientes(candidato, tasa, usuarioActor);
+                    String avisoFicha = (res != null) ? aplicarCategoriaFichaFueraEdt(candidato.getNombre(), fichaCat) : null;
+                    return new Object[]{res, avisoFicha};
+                },
+                salida -> {
+                    establecerHabilitadoBotones(true, btnGuardarPlato, btnEditarPlato, btnEliminarPlato);
+                    actualizarEstadoBotonesPlatos();
+                    Modelo.ResultadoActualizacionPrecios res = (Modelo.ResultadoActualizacionPrecios) salida[0];
+                    String avisoFicha = (String) salida[1];
+                    if (res != null) {
+                        ListarPlatos(TablePlatos, "");
+                        LimpiarPlatos();
+                        RefrescoVistas.notificar(RefrescoVistas.PLATOS, res);
+                        RefrescoVistas.notificar(RefrescoVistas.PEDIDOS, res);
+                        String mensaje = "Plato modificado.";
+                        if (res.pedidosRecalculados() > 0) {
+                            mensaje += " Recalculados " + res.pedidosRecalculados() + " pedidos abiertos.";
+                        }
+                        if (res.lineasNoEnlazadasOmitidas() > 0) {
+                            mensaje += " (" + res.lineasNoEnlazadasOmitidas() + " líneas históricas no vinculadas permanecen intactas).";
+                        }
+                        if (avisoFicha != null) {
+                            mensaje = avisoFicha;
+                        }
+                        mostrarAvisoEnBanda(mensaje);
+                    } else {
+                        mostrarAvisoEnBanda("No se aplicaron cambios al plato");
+                    }
+                },
+                ex -> {
+                    establecerHabilitadoBotones(true, btnGuardarPlato, btnEditarPlato, btnEliminarPlato);
+                    actualizarEstadoBotonesPlatos();
+                    if (ex instanceof ErrorAplicacionException && !(ex instanceof Modelo.DataAccessException)) {
+                        manejarErrorPlatoEnEdt(ex, "Error al modificar plato");
+                    } else {
+                        JOptionPane.showMessageDialog(this,
+                                "La operación fue completamente revertida. No se aplicaron cambios al catálogo ni a los pedidos:\n"
+                                        + mensajeError(ex),
+                                "Error al modificar plato", JOptionPane.ERROR_MESSAGE);
+                    }
+                });
+    }
+
+    private void manejarErrorPlatoEnEdt(Throwable ex, String titulo) {
+        if (ex instanceof Modelo.DataAccessException dataEx) {
+            JOptionPane.showMessageDialog(this, dataEx.getMessage(), titulo, JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        String msg = ex != null && ex.getMessage() != null ? ex.getMessage() : "Error al procesar el plato";
+        javax.swing.JComponent campo = (chkPrecioIncluyeIvaPlato != null && msg.toLowerCase(java.util.Locale.ROOT).contains("iva"))
+                ? chkPrecioIncluyeIvaPlato : txtPrecioPlato;
+        mostrarAlertaCampo(campo, msg);
+        campo.requestFocusInWindow();
     }
 
     private void btnGuardarPlatoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnGuardarPlatoActionPerformed
@@ -6497,14 +6664,27 @@ public final class Sistema extends javax.swing.JFrame {
         if (!"".equals(txtIdPlato.getText())) {
             try {
                 int id = Integer.parseInt(txtIdPlato.getText().trim());
-                if (platosControlador.desactivar(id)) {
-                    LimpiarPlatos();
-                    ListarPlatos(TablePlatos, "");
-                    RefrescoVistas.notificar(RefrescoVistas.PLATOS);
-                    mostrarAvisoEnBanda("Plato desactivado");
-                } else {
-                    mostrarAvisoEnBanda("No se desactivó el plato");
-                }
+                establecerHabilitadoBotones(false, btnGuardarPlato, btnEditarPlato, btnEliminarPlato);
+                Servicio.ConcurrenciaServicio.ejecutarAsync(
+                        () -> platosControlador.desactivar(id),
+                        ok -> {
+                            establecerHabilitadoBotones(true, btnGuardarPlato, btnEditarPlato, btnEliminarPlato);
+                            actualizarEstadoBotonesPlatos();
+                            if (Boolean.TRUE.equals(ok)) {
+                                LimpiarPlatos();
+                                ListarPlatos(TablePlatos, "");
+                                RefrescoVistas.notificar(RefrescoVistas.PLATOS);
+                                mostrarAvisoEnBanda("Plato desactivado");
+                            } else {
+                                mostrarAvisoEnBanda("No se desactivó el plato");
+                            }
+                        },
+                        err -> {
+                            establecerHabilitadoBotones(true, btnGuardarPlato, btnEditarPlato, btnEliminarPlato);
+                            actualizarEstadoBotonesPlatos();
+                            JOptionPane.showMessageDialog(this, "Error al desactivar plato: " + mensajeError(err),
+                                    "Error", JOptionPane.ERROR_MESSAGE);
+                        });
             } catch (NumberFormatException ex) {
                 JOptionPane.showMessageDialog(this, "Identificador de plato inválido.", "Error", JOptionPane.ERROR_MESSAGE);
             }
@@ -7525,14 +7705,30 @@ public final class Sistema extends javax.swing.JFrame {
             }
         }
         if (favoritos.isEmpty() && platosControlador != null) {
-            try {
-                for (Platos p : platosControlador.listarPlatosParaVenta("", fechaActual())) {
-                    if (p != null && p.isFavorito()) {
-                        favoritos.add(p);
-                    }
-                }
-            } catch (Exception ignored) {}
+            final boolean splitFinal = esSplit;
+            final String descFinal = descMesa;
+            final Component anclaFinal = ancla;
+            final String fecha = fechaActual();
+            Servicio.ConcurrenciaServicio.ejecutarAsync(
+                    () -> {
+                        java.util.List<Platos> encontrados = new java.util.ArrayList<>();
+                        for (Platos p : platosControlador.listarPlatosParaVenta("", fecha)) {
+                            if (p != null && p.isFavorito()) {
+                                encontrados.add(p);
+                            }
+                        }
+                        return encontrados;
+                    },
+                    encontrados -> mostrarPopupFavoritosConLista(encontrados, splitFinal, descFinal, anclaFinal),
+                    err -> mostrarAvisoEnBanda("No se pudieron cargar los platos favoritos."));
+            return;
         }
+        mostrarPopupFavoritosConLista(favoritos, esSplit, descMesa, ancla);
+    }
+
+    private void mostrarPopupFavoritosConLista(
+            java.util.List<Platos> favoritosIn, boolean esSplit, String descMesa, Component ancla) {
+        java.util.List<Platos> favoritos = new java.util.ArrayList<>(favoritosIn);
         favoritos.sort((a, b) -> a.getNombre().compareToIgnoreCase(b.getNombre()));
 
         if (favoritos.isEmpty()) {
@@ -10223,12 +10419,20 @@ public final class Sistema extends javax.swing.JFrame {
         if (!autorizar(PoliticaAcceso.Accion.GESTIONAR_PLATOS)) {
             return;
         }
-        List<Platos> inactivos = platosControlador.listarInactivos();
-        if (inactivos == null || inactivos.isEmpty()) {
-            mostrarAvisoEnBanda("No hay platos desactivados para reactivar");
-            return;
-        }
+        Servicio.ConcurrenciaServicio.ejecutarAsync(
+                () -> platosControlador.listarInactivos(),
+                inactivos -> {
+                    if (inactivos == null || inactivos.isEmpty()) {
+                        mostrarAvisoEnBanda("No hay platos desactivados para reactivar");
+                        return;
+                    }
+                    abrirDialogoReactivarPlatos(inactivos);
+                },
+                err -> JOptionPane.showMessageDialog(this, "Error consultando platos inactivos: " + mensajeError(err),
+                        "Error", JOptionPane.ERROR_MESSAGE));
+    }
 
+    private void abrirDialogoReactivarPlatos(List<Platos> inactivos) {
         javax.swing.JDialog dialogo = new javax.swing.JDialog(this, "Reactivar Platos Inactivos", true);
         dialogo.setSize(520, 360);
         dialogo.setLocationRelativeTo(this);
@@ -10287,21 +10491,27 @@ public final class Sistema extends javax.swing.JFrame {
             }
             int id = (int) Tables.valorModelo(tablaInactivos, fila, 0);
             String nombrePlato = Tables.valorModelo(tablaInactivos, fila, 1).toString();
-            try {
-                if (platosControlador.reactivar(id)) {
-                    dialogo.dispose();
-                    LimpiarPlatos();
-                    ListarPlatos(TablePlatos, "");
-                    RefrescoVistas.notificar(RefrescoVistas.PLATOS);
-                    mostrarAvisoEnBanda("Plato reactivado: " + nombrePlato);
-                } else {
-                    JOptionPane.showMessageDialog(dialogo, "No se pudo reactivar el plato.",
-                            "Error", JOptionPane.ERROR_MESSAGE);
-                }
-            } catch (Exception ex) {
-                JOptionPane.showMessageDialog(dialogo, "Error al reactivar el plato: " + mensajeError(ex),
-                        "Error", JOptionPane.ERROR_MESSAGE);
-            }
+            btnConfirmar.setEnabled(false);
+            Servicio.ConcurrenciaServicio.ejecutarAsync(
+                    () -> platosControlador.reactivar(id),
+                    ok -> {
+                        btnConfirmar.setEnabled(true);
+                        if (Boolean.TRUE.equals(ok)) {
+                            dialogo.dispose();
+                            LimpiarPlatos();
+                            ListarPlatos(TablePlatos, "");
+                            RefrescoVistas.notificar(RefrescoVistas.PLATOS);
+                            mostrarAvisoEnBanda("Plato reactivado: " + nombrePlato);
+                        } else {
+                            JOptionPane.showMessageDialog(dialogo, "No se pudo reactivar el plato.",
+                                    "Error", JOptionPane.ERROR_MESSAGE);
+                        }
+                    },
+                    ex -> {
+                        btnConfirmar.setEnabled(true);
+                        JOptionPane.showMessageDialog(dialogo, "Error al reactivar el plato: " + mensajeError(ex),
+                                "Error", JOptionPane.ERROR_MESSAGE);
+                    });
         });
 
         btnCancelar.addActionListener(e -> dialogo.dispose());
@@ -11445,8 +11655,11 @@ public final class Sistema extends javax.swing.JFrame {
     }
 
     private void ListarSalas() {
-        new ListaSalasSwingWorker(salasControlador, this::mostrarSalasEnTabla,
-                this::mostrarErrorCargaSalas).execute();
+        final long miVersion = ++versionCargaSalasTabla;
+        new ListaSalasSwingWorker(
+                salasControlador,
+                lista -> { if (miVersion == versionCargaSalasTabla) mostrarSalasEnTabla(lista); },
+                error -> { if (miVersion == versionCargaSalasTabla) mostrarErrorCargaSalas(error); }).execute();
     }
 
     private void mostrarSalasEnTabla(List<Salas> Listar) {
@@ -11947,8 +12160,11 @@ public final class Sistema extends javax.swing.JFrame {
     }
 
     private void panelSalas() {
-        new ListaSalasSwingWorker(salasControlador, this::mostrarSalasEnPanel,
-                this::mostrarErrorCargaSalas).execute();
+        final long miVersion = ++versionCargaSalasPanel;
+        new ListaSalasSwingWorker(
+                salasControlador,
+                lista -> { if (miVersion == versionCargaSalasPanel) mostrarSalasEnPanel(lista); },
+                error -> { if (miVersion == versionCargaSalasPanel) mostrarErrorCargaSalas(error); }).execute();
     }
 
     private void abrirPedidoRapido() {
@@ -12447,29 +12663,6 @@ public final class Sistema extends javax.swing.JFrame {
             }
         }
         cbCategoriaFicha.setSelectedIndex(0);
-    }
-
-    /** Guarda la categoría y el estado de favorito elegidos en la ficha para el plato indicado. */
-    private void aplicarCategoriaFicha(String nombrePlato) {
-        if (nombrePlato == null || nombrePlato.isBlank()) {
-            return;
-        }
-        if (cbCategoriaFicha != null) {
-            Object sel = cbCategoriaFicha.getSelectedItem();
-            int idCat = (sel instanceof Modelo.Categoria c) ? c.getId() : 0;
-            try {
-                categoriaControlador().asignarPlato(nombrePlato.trim(), idCat);
-            } catch (Exception ex) {
-                mostrarAvisoEnBanda("Plato guardado, pero la categoría no se aplicó: " + mensajeError(ex));
-            }
-        }
-        if (chkFavoritoFicha != null) {
-            try {
-                favoritoControlador().marcar(nombrePlato.trim(), chkFavoritoFicha.isSelected());
-            } catch (Exception ex) {
-                mostrarAvisoEnBanda("Plato guardado, pero el estado favorito no se aplicó: " + mensajeError(ex));
-            }
-        }
     }
 
     private void initPanelMesasMejorado() {
@@ -13036,14 +13229,31 @@ public final class Sistema extends javax.swing.JFrame {
     }
 
     private void asegurarSalasCargadas() {
-        if (salasCache == null || salasCache.isEmpty()) {
-            try {
-                List<Salas> cargadas = salasControlador.listar();
-                if (cargadas != null && !cargadas.isEmpty()) {
-                    mostrarSalasEnPanel(cargadas);
-                }
-            } catch (Exception ignored) {}
+        asegurarSalasCargadas(null);
+    }
+
+    private void asegurarSalasCargadas(Runnable alCompletar) {
+        if (salasCache != null && !salasCache.isEmpty()) {
+            if (alCompletar != null) {
+                alCompletar.run();
+            }
+            return;
         }
+        final long version = ++versionCargaSalasDirecta;
+        Servicio.ConcurrenciaServicio.ejecutarAsync(
+                () -> salasControlador.listar(),
+                cargadas -> {
+                    if (version != versionCargaSalasDirecta) {
+                        return;
+                    }
+                    if (cargadas != null && !cargadas.isEmpty()) {
+                        mostrarSalasEnPanel(cargadas);
+                    }
+                    if (alCompletar != null) {
+                        alCompletar.run();
+                    }
+                },
+                this::mostrarErrorCargaSalas);
     }
 
     private void abrirAtencionDirectaSegunModo() {
@@ -13057,24 +13267,26 @@ public final class Sistema extends javax.swing.JFrame {
     }
 
     private void abrirModoB() {
-        asegurarSalasCargadas();
-        if (idSalaActualMesas <= 0 && !salasCache.isEmpty()) {
-            Salas primera = salasCache.get(0);
-            panelMesas(primera.getId(), primera.getNombre(), primera.getMesas(), primera.esBarra());
-        } else if (idSalaActualMesas > 0) {
-            refrescarPanelMesasActual();
-        } else {
-            panelSalas();
-        }
-        int idx = jTabbedPane1.indexOfTab("Mesas");
-        if (idx != -1) {
-            jTabbedPane1.setSelectedIndex(idx);
-        }
-        mostrarAvisoEnBanda("Modo B activo: Mapa con pestañas de sala");
+        Runnable mostrarVistaModoB = () -> {
+            if (idSalaActualMesas <= 0 && !salasCache.isEmpty()) {
+                Salas primera = salasCache.get(0);
+                panelMesas(primera.getId(), primera.getNombre(), primera.getMesas(), primera.esBarra());
+            } else if (idSalaActualMesas > 0) {
+                refrescarPanelMesasActual();
+            } else {
+                panelSalas();
+            }
+            int idx = jTabbedPane1.indexOfTab("Mesas");
+            if (idx != -1) {
+                jTabbedPane1.setSelectedIndex(idx);
+            }
+            mostrarAvisoEnBanda("Modo B activo: Mapa con pestañas de sala");
+        };
+        asegurarSalasCargadas(mostrarVistaModoB);
     }
 
     private void abrirModoA() {
-        asegurarSalasCargadas();
+        asegurarSalasCargadas(null);
         if (tblTemPlatos != null) {
             ListarPlatos(tblTemPlatos, "");
         }
@@ -13091,19 +13303,21 @@ public final class Sistema extends javax.swing.JFrame {
     }
 
     private void abrirModoC() {
-        asegurarSalasCargadas();
-        if (salaIdAPrefijo.isEmpty() && !salasCache.isEmpty()) {
-            salaIdAPrefijo.putAll(ServicioMesa.generarPrefijosSalas(salasCache));
-            prefijoASalaId.putAll(ServicioMesa.invertirPrefijos(salaIdAPrefijo));
-        }
-        int idx = jTabbedPane1.indexOfTab("Atención Directa (Split)");
-        if (idx != -1) {
-            jTabbedPane1.setSelectedIndex(idx);
-            if (panelSplitScreen != null && !salasCache.isEmpty()) {
-                panelSplitScreen.actualizarSalas(salasCache, salaIdAPrefijo);
+        Runnable mostrarVistaModoC = () -> {
+            if (salaIdAPrefijo.isEmpty() && !salasCache.isEmpty()) {
+                salaIdAPrefijo.putAll(ServicioMesa.generarPrefijosSalas(salasCache));
+                prefijoASalaId.putAll(ServicioMesa.invertirPrefijos(salaIdAPrefijo));
             }
-        }
-        mostrarAvisoEnBanda("Modo C activo: Pantalla dividida (Split-Screen)");
+            int idx = jTabbedPane1.indexOfTab("Atención Directa (Split)");
+            if (idx != -1) {
+                jTabbedPane1.setSelectedIndex(idx);
+                if (panelSplitScreen != null && !salasCache.isEmpty()) {
+                    panelSplitScreen.actualizarSalas(salasCache, salaIdAPrefijo);
+                }
+            }
+            mostrarAvisoEnBanda("Modo C activo: Pantalla dividida (Split-Screen)");
+        };
+        asegurarSalasCargadas(mostrarVistaModoC);
     }
 
     private void abrirModoClasico() {
@@ -13601,8 +13815,8 @@ public final class Sistema extends javax.swing.JFrame {
                 if (tabla == TablePlatos) {
                     desplazarAPlatoIdAdmin = null;
                 }
-                for (int i = 0; i < modelo.getRowCount(); i++) {
-                    Object v = modelo.getValueAt(i, 0);
+                for (int i = 0; i < modeloTabla.getRowCount(); i++) {
+                    Object v = modeloTabla.getValueAt(i, 0);
                     if (v != null && String.valueOf(objetivo).equals(v.toString())) {
                         int filaV = tabla.convertRowIndexToView(i);
                         if (filaV >= 0) {
@@ -13906,6 +14120,17 @@ public final class Sistema extends javax.swing.JFrame {
         }
     }
 
+    private void bloquearBotonesCategoriaEnCurso() {
+        establecerHabilitadoBotones(false, btnGuardarCategoria, btnEditarCategoria,
+                btnEliminarCategoria, btnReactivarCategoria, btnAsignarCategoria);
+    }
+
+    private void restaurarBotonesCategoriaTrasAccion() {
+        boolean puedeGestionar = politicaAcceso != null && politicaAcceso.permite(PoliticaAcceso.Accion.GESTIONAR_PLATOS);
+        establecerHabilitadoBotones(puedeGestionar, btnGuardarCategoria, btnEditarCategoria, btnAsignarCategoria);
+        cargarCategoriaSeleccionadaEnFormulario();
+    }
+
     private void registrarCategoria() {
         if (!autorizar(PoliticaAcceso.Accion.GESTIONAR_PLATOS)) {
             return;
@@ -13914,19 +14139,23 @@ public final class Sistema extends javax.swing.JFrame {
             mostrarAlertaCampo(txtNombreCategoria, "El nombre de la categoría es obligatorio.");
             return;
         }
-        try {
-            Modelo.Categoria c = new Modelo.Categoria();
-            c.setNombre(txtNombreCategoria.getText());
-            c.setColor((String) cbColorCategoria.getSelectedItem());
-            categoriaControlador().registrar(c);
-            limpiarFormularioCategoria();
-            cargarCategorias();
-            RefrescoVistas.notificar(RefrescoVistas.CATEGORIAS);
-            RefrescoVistas.notificar(RefrescoVistas.PLATOS);
-            mostrarAvisoEnBanda("Categoría registrada");
-        } catch (Exception ex) {
-            mostrarErrorCategorias(ex);
-        }
+        Modelo.Categoria c = new Modelo.Categoria();
+        c.setNombre(txtNombreCategoria.getText());
+        c.setColor((String) cbColorCategoria.getSelectedItem());
+        bloquearBotonesCategoriaEnCurso();
+        Servicio.ConcurrenciaServicio.ejecutarAsync(
+                () -> categoriaControlador().registrar(c),
+                id -> {
+                    limpiarFormularioCategoria();
+                    restaurarBotonesCategoriaTrasAccion();
+                    RefrescoVistas.notificar(RefrescoVistas.CATEGORIAS);
+                    RefrescoVistas.notificar(RefrescoVistas.PLATOS);
+                    mostrarAvisoEnBanda("Categoría registrada");
+                },
+                ex -> {
+                    restaurarBotonesCategoriaTrasAccion();
+                    mostrarErrorCategorias(ex);
+                });
     }
 
     private void modificarCategoria() {
@@ -13942,50 +14171,61 @@ public final class Sistema extends javax.swing.JFrame {
             mostrarAlertaCampo(txtNombreCategoria, "El nombre de la categoría es obligatorio.");
             return;
         }
-        try {
-            Modelo.Categoria c = new Modelo.Categoria(seleccionada.getId(), txtNombreCategoria.getText(),
-                    (String) cbColorCategoria.getSelectedItem(), seleccionada.getOrden());
-            categoriaControlador().modificar(c);
-            cargarCategorias();
-            RefrescoVistas.notificar(RefrescoVistas.CATEGORIAS);
-            RefrescoVistas.notificar(RefrescoVistas.PLATOS);
-        } catch (Exception ex) {
-            mostrarErrorCategorias(ex);
-        }
+        Modelo.Categoria c = new Modelo.Categoria(seleccionada.getId(), txtNombreCategoria.getText(),
+                (String) cbColorCategoria.getSelectedItem(), seleccionada.getOrden());
+        c.setActivo(seleccionada.isActivo());
+        bloquearBotonesCategoriaEnCurso();
+        Servicio.ConcurrenciaServicio.ejecutarAsync(
+                () -> categoriaControlador().modificar(c),
+                ok -> {
+                    restaurarBotonesCategoriaTrasAccion();
+                    RefrescoVistas.notificar(RefrescoVistas.CATEGORIAS);
+                    RefrescoVistas.notificar(RefrescoVistas.PLATOS);
+                },
+                ex -> {
+                    restaurarBotonesCategoriaTrasAccion();
+                    mostrarErrorCategorias(ex);
+                });
     }
+
     private void intercambiarCategorias(int direccion) {
         if (!autorizar(PoliticaAcceso.Accion.GESTIONAR_PLATOS)) return;
-        
+
         int idx = listaCategorias.getSelectedIndex();
         if (idx == -1) return;
-        
+
         int nuevoIdx = idx + direccion;
         if (nuevoIdx < 0 || nuevoIdx >= modeloListaCategorias.getSize()) return;
 
-        try {
-            // Normalizamos todo a la secuencia visual
-            for (int i = 0; i < modeloListaCategorias.getSize(); i++) {
-                Modelo.Categoria c = modeloListaCategorias.getElementAt(i);
-                c.setOrden(i);
+        List<Modelo.Categoria> aActualizar = new ArrayList<>();
+        for (int i = 0; i < modeloListaCategorias.getSize(); i++) {
+            Modelo.Categoria orig = modeloListaCategorias.getElementAt(i);
+            int ordenObjetivo = (i == idx) ? nuevoIdx : (i == nuevoIdx ? idx : i);
+            if (orig.getOrden() != ordenObjetivo || i == idx || i == nuevoIdx) {
+                aActualizar.add(new Modelo.Categoria(
+                        orig.getId(), orig.getNombre(), orig.getColor(), ordenObjetivo, orig.isActivo()));
             }
-            
-            Modelo.Categoria catActual = modeloListaCategorias.getElementAt(idx);
-            Modelo.Categoria catDestino = modeloListaCategorias.getElementAt(nuevoIdx);
-            
-            int tempOrden = catActual.getOrden();
-            catActual.setOrden(catDestino.getOrden());
-            catDestino.setOrden(tempOrden);
-            
-            for (int i = 0; i < modeloListaCategorias.getSize(); i++) {
-                categoriaControlador().modificar(modeloListaCategorias.getElementAt(i));
-            }
-            
-            cargarCategorias();
-            ListarPlatos(tblTemPlatos, txtBuscarPlato.getText());
-            cargarPlatosAsignacion();
-        } catch (Exception ex) {
-            mostrarErrorCategorias(ex);
         }
+        String filtroPlatos = txtBuscarPlato != null ? txtBuscarPlato.getText() : "";
+
+        bloquearBotonesCategoriaEnCurso();
+        Servicio.ConcurrenciaServicio.ejecutarAsync(
+                () -> {
+                    for (Modelo.Categoria item : aActualizar) {
+                        categoriaControlador().modificar(item);
+                    }
+                    return Boolean.TRUE;
+                },
+                ok -> {
+                    restaurarBotonesCategoriaTrasAccion();
+                    RefrescoVistas.notificar(RefrescoVistas.CATEGORIAS);
+                    ListarPlatos(tblTemPlatos, filtroPlatos);
+                    cargarPlatosAsignacion();
+                },
+                ex -> {
+                    restaurarBotonesCategoriaTrasAccion();
+                    mostrarErrorCategorias(ex);
+                });
     }
 
     private void eliminarCategoria() {
@@ -14005,31 +14245,52 @@ public final class Sistema extends javax.swing.JFrame {
             return;
         }
 
-        int platosAsociados = categoriaControlador().contarPlatosEnCategoria(seleccionada.getId());
+        bloquearBotonesCategoriaEnCurso();
+        Servicio.ConcurrenciaServicio.ejecutarAsync(
+                () -> {
+                    int platosAsociados = categoriaControlador().contarPlatosEnCategoria(seleccionada.getId());
+                    List<Modelo.Categoria> activas = platosAsociados > 0 ? categoriaControlador().listar() : List.of();
+                    Modelo.Categoria catGeneral = platosAsociados > 0 ? categoriaControlador().obtenerGeneral() : null;
+                    return new Object[]{platosAsociados, activas, catGeneral};
+                },
+                datos -> manejarConfirmacionEliminacionCategoriaEnEdt(
+                        seleccionada,
+                        (Integer) datos[0],
+                        (List<Modelo.Categoria>) datos[1],
+                        (Modelo.Categoria) datos[2]),
+                ex -> {
+                    restaurarBotonesCategoriaTrasAccion();
+                    mostrarErrorCategorias(ex);
+                });
+    }
+
+    private void manejarConfirmacionEliminacionCategoriaEnEdt(
+            Modelo.Categoria seleccionada,
+            int platosAsociados,
+            List<Modelo.Categoria> activas,
+            Modelo.Categoria catGeneral) {
         if (platosAsociados > 0) {
-            // Presentar diálogo interactivo al usuario con combo de categorías activas preseleccionado en 'General'
-            List<Modelo.Categoria> activas = categoriaControlador().listar();
             List<Modelo.Categoria> opciones = new ArrayList<>();
-            Modelo.Categoria catGeneral = null;
+            Modelo.Categoria generalActiva = null;
             for (Modelo.Categoria c : activas) {
                 if (c.getId() != seleccionada.getId()) {
                     opciones.add(c);
                     if (c.isGeneral() || "General".equalsIgnoreCase(c.getNombre().trim())) {
-                        catGeneral = c;
+                        generalActiva = c;
                     }
                 }
             }
-            if (catGeneral == null) {
-                catGeneral = categoriaControlador().obtenerGeneral();
-                if (catGeneral != null && !opciones.contains(catGeneral)) {
-                    opciones.add(0, catGeneral);
+            if (generalActiva == null && catGeneral != null) {
+                generalActiva = catGeneral;
+                if (!opciones.contains(generalActiva)) {
+                    opciones.add(0, generalActiva);
                 }
             }
 
             JComboBox<Modelo.Categoria> cbDestino = new JComboBox<>(opciones.toArray(new Modelo.Categoria[0]));
             cbDestino.setRenderer(new RendererCategoria());
-            if (catGeneral != null) {
-                cbDestino.setSelectedItem(catGeneral);
+            if (generalActiva != null) {
+                cbDestino.setSelectedItem(generalActiva);
             }
 
             JPanel pnlReasignacion = new JPanel(new BorderLayout(8, 10));
@@ -14042,8 +14303,8 @@ public final class Sistema extends javax.swing.JFrame {
             int opcion = JOptionPane.showConfirmDialog(this, pnlReasignacion,
                     "Reasignar platos asociados",
                     JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE);
-
             if (opcion != JOptionPane.OK_OPTION) {
+                restaurarBotonesCategoriaTrasAccion();
                 mostrarAvisoEnBanda("Operación cancelada: La categoría '" + seleccionada.getNombre() + "' no se puede eliminar.");
                 JOptionPane.showMessageDialog(this,
                         "La categoría '" + seleccionada.getNombre() + "' no se puede eliminar.",
@@ -14053,41 +14314,47 @@ public final class Sistema extends javax.swing.JFrame {
 
             Modelo.Categoria destino = (Modelo.Categoria) cbDestino.getSelectedItem();
             if (destino == null) {
-                destino = catGeneral;
+                destino = generalActiva;
             }
-
-            try {
-                categoriaControlador().desactivarConReasignacion(seleccionada.getId(), destino.getId());
-                limpiarFormularioCategoria();
-                cargarCategorias();
-                RefrescoVistas.notificar(RefrescoVistas.CATEGORIAS);
-                RefrescoVistas.notificar(RefrescoVistas.PLATOS);
-                mostrarAvisoEnBanda("Categoría \"" + seleccionada.getNombre() + "\" dada de baja. Platos reasignados a \"" + destino.getNombre() + "\".");
-            } catch (Exception ex) {
-                mostrarErrorCategorias(ex);
-            }
+            final Modelo.Categoria destinoFinal = destino;
+            Servicio.ConcurrenciaServicio.ejecutarAsync(
+                    () -> categoriaControlador().desactivarConReasignacion(seleccionada.getId(), destinoFinal.getId()),
+                    ok -> {
+                        limpiarFormularioCategoria();
+                        restaurarBotonesCategoriaTrasAccion();
+                        RefrescoVistas.notificar(RefrescoVistas.CATEGORIAS);
+                        RefrescoVistas.notificar(RefrescoVistas.PLATOS);
+                        mostrarAvisoEnBanda("Categoría \"" + seleccionada.getNombre() + "\" dada de baja. Platos reasignados a \"" + destinoFinal.getNombre() + "\".");
+                    },
+                    ex -> {
+                        restaurarBotonesCategoriaTrasAccion();
+                        mostrarErrorCategorias(ex);
+                    });
         } else {
-            // Sin platos asociados: soft-delete directo tras confirmación
             int confirm = JOptionPane.showConfirmDialog(this,
                     "¿Dar de baja la categoría \"" + seleccionada.getNombre() + "\"?",
                     "Confirmar baja", JOptionPane.YES_NO_OPTION);
             if (confirm != JOptionPane.YES_OPTION) {
+                restaurarBotonesCategoriaTrasAccion();
                 mostrarAvisoEnBanda("Operación cancelada: La categoría '" + seleccionada.getNombre() + "' no se puede eliminar.");
                 JOptionPane.showMessageDialog(this,
                         "La categoría '" + seleccionada.getNombre() + "' no se puede eliminar.",
                         "Operación cancelada", JOptionPane.INFORMATION_MESSAGE);
                 return;
             }
-            try {
-                categoriaControlador().eliminar(seleccionada.getId());
-                limpiarFormularioCategoria();
-                cargarCategorias();
-                RefrescoVistas.notificar(RefrescoVistas.CATEGORIAS);
-                RefrescoVistas.notificar(RefrescoVistas.PLATOS);
-                mostrarAvisoEnBanda("Categoría \"" + seleccionada.getNombre() + "\" dada de baja.");
-            } catch (Exception ex) {
-                mostrarErrorCategorias(ex);
-            }
+            Servicio.ConcurrenciaServicio.ejecutarAsync(
+                    () -> categoriaControlador().eliminar(seleccionada.getId()),
+                    ok -> {
+                        limpiarFormularioCategoria();
+                        restaurarBotonesCategoriaTrasAccion();
+                        RefrescoVistas.notificar(RefrescoVistas.CATEGORIAS);
+                        RefrescoVistas.notificar(RefrescoVistas.PLATOS);
+                        mostrarAvisoEnBanda("Categoría \"" + seleccionada.getNombre() + "\" dada de baja.");
+                    },
+                    ex -> {
+                        restaurarBotonesCategoriaTrasAccion();
+                        mostrarErrorCategorias(ex);
+                    });
         }
     }
 
@@ -14100,16 +14367,20 @@ public final class Sistema extends javax.swing.JFrame {
             mostrarAvisoEnBanda("Selecciona una categoría para reactivar");
             return;
         }
-        try {
-            categoriaControlador().reactivar(seleccionada.getId());
-            limpiarFormularioCategoria();
-            cargarCategorias();
-            RefrescoVistas.notificar(RefrescoVistas.CATEGORIAS);
-            RefrescoVistas.notificar(RefrescoVistas.PLATOS);
-            mostrarAvisoEnBanda("Categoría \"" + seleccionada.getNombre() + "\" reactivada con éxito.");
-        } catch (Exception ex) {
-            mostrarErrorCategorias(ex);
-        }
+        bloquearBotonesCategoriaEnCurso();
+        Servicio.ConcurrenciaServicio.ejecutarAsync(
+                () -> categoriaControlador().reactivar(seleccionada.getId()),
+                ok -> {
+                    limpiarFormularioCategoria();
+                    restaurarBotonesCategoriaTrasAccion();
+                    RefrescoVistas.notificar(RefrescoVistas.CATEGORIAS);
+                    RefrescoVistas.notificar(RefrescoVistas.PLATOS);
+                    mostrarAvisoEnBanda("Categoría \"" + seleccionada.getNombre() + "\" reactivada con éxito.");
+                },
+                ex -> {
+                    restaurarBotonesCategoriaTrasAccion();
+                    mostrarErrorCategorias(ex);
+                });
     }
 
     private void limpiarFormularioCategoria() {
@@ -14171,19 +14442,35 @@ public final class Sistema extends javax.swing.JFrame {
             mostrarAlertaCampo(cbCategoriaPlato, "Selecciona una categoría.");
             return;
         }
-        try {
-            categoriaControlador().asignarPlato(p.getNombre(), c.getId());
-            favoritoControlador().marcar(p.getNombre(), chkFavoritoPlato.isSelected());
-            cargarPlatosAsignacion();
-            ListarPlatos(tblTemPlatos, txtBuscarPlato.getText());
-            RefrescoVistas.notificar(RefrescoVistas.CATEGORIAS);
-            RefrescoVistas.notificar(RefrescoVistas.PLATOS);
-        } catch (Exception ex) {
-            mostrarErrorCategorias(ex);
-        }
+        String nombrePlato = p.getNombre();
+        int idCat = c.getId();
+        boolean fav = chkFavoritoPlato.isSelected();
+        String filtroPlatos = txtBuscarPlato != null ? txtBuscarPlato.getText() : "";
+        establecerHabilitadoBotones(false, btnAsignarCategoria);
+        Servicio.ConcurrenciaServicio.ejecutarAsync(
+                () -> {
+                    categoriaControlador().asignarPlato(nombrePlato, idCat);
+                    favoritoControlador().marcar(nombrePlato, fav);
+                    return Boolean.TRUE;
+                },
+                ok -> {
+                    establecerHabilitadoBotones(true, btnAsignarCategoria);
+                    cargarPlatosAsignacion();
+                    ListarPlatos(tblTemPlatos, filtroPlatos);
+                    RefrescoVistas.notificar(RefrescoVistas.CATEGORIAS);
+                    RefrescoVistas.notificar(RefrescoVistas.PLATOS);
+                },
+                ex -> {
+                    establecerHabilitadoBotones(true, btnAsignarCategoria);
+                    mostrarErrorCategorias(ex);
+                });
     }
 
     private void mostrarErrorCategorias(Throwable error) {
+        if (error instanceof Modelo.DataAccessException dataEx) {
+            JOptionPane.showMessageDialog(this, dataEx.getMessage(), "Categorías", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
         if (error instanceof ErrorAplicacionException) {
             mostrarAlertaCampo(txtNombreCategoria, error.getMessage());
             return;

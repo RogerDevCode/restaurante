@@ -1,12 +1,12 @@
 package Servicio;
 
 import Modelo.Salas;
+import com.restaurante.shared.catalogo.ReglasCatalogo;
+import com.restaurante.shared.dto.SalaDto;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -33,10 +33,6 @@ public final class ServicioMesa {
 
     /** Registro en memoria de pedidos con pre-factura emitida y esperando pago. */
     private static final java.util.Set<Integer> PEDIDOS_PREFACTURADOS = java.util.concurrent.ConcurrentHashMap.newKeySet();
-
-    private static final Set<String> PALABRAS_IGNORADAS = Set.of(
-            "SALA", "SALON", "AREA", "ZONA", "ESPACIO", "SECTOR", "DE", "DEL", "LA", "EL", "LOS", "LAS"
-    );
 
     private static final Pattern PATRON_CODIGO_MESA = Pattern.compile(
             "^([A-Z0-9]+)\\s*[-/._#]?\\s*0*(\\d+)$"
@@ -162,93 +158,20 @@ public final class ServicioMesa {
         if (salas == null || salas.isEmpty()) {
             return Collections.emptyMap();
         }
-
-        Map<Integer, String> candidatos = new LinkedHashMap<>();
+        List<SalaDto> dtos = new ArrayList<>(salas.size());
         for (Salas s : salas) {
             if (s != null) {
-                candidatos.put(s.getId(), sugerirPrefijoBase(s.getNombre(), s.esBarra()));
+                dtos.add(new SalaDto(s.getId(), s.getNombre(), s.getMesas(), s.getTipo()));
             }
         }
-
-        // Resolver colisiones
-        Map<Integer, String> resultado = new LinkedHashMap<>();
-        Set<String> prefijosAsignados = new HashSet<>();
-
-        for (Map.Entry<Integer, String> entry : candidatos.entrySet()) {
-            int idSala = entry.getKey();
-            String base = entry.getValue();
-            String elegido = base;
-            int sufijo = 2;
-
-            if (prefijosAsignados.contains(elegido)) {
-                Salas sala = salas.stream().filter(s -> s != null && s.getId() == idSala).findFirst().orElse(null);
-                String extendido = sugerirPrefijoExtendido(sala != null ? sala.getNombre() : null);
-                if (extendido != null && !prefijosAsignados.contains(extendido)) {
-                    elegido = extendido;
-                } else {
-                    while (prefijosAsignados.contains(base + sufijo)) {
-                        sufijo++;
-                    }
-                    elegido = base + sufijo;
-                }
-            }
-
-            prefijosAsignados.add(elegido);
-            resultado.put(idSala, elegido);
-        }
-
-        return Collections.unmodifiableMap(resultado);
+        return ReglasCatalogo.generarPrefijosSalas(dtos);
     }
 
     /**
      * Sugiere el prefijo base de 1 o 2 caracteres para el nombre de una sala.
      */
     public static String sugerirPrefijoBase(String nombreSala, boolean esBarra) {
-        if (esBarra) {
-            return "B";
-        }
-        if (nombreSala == null || nombreSala.trim().isEmpty()) {
-            return "S";
-        }
-
-        String limpio = nombreSala.trim().toUpperCase(Locale.ROOT);
-        if (limpio.contains("VIP")) {
-            return "V";
-        }
-        if (limpio.contains("BARRA")) {
-            return "B";
-        }
-
-        String[] palabras = limpio.split("[\\s_\\-]+");
-        for (String palabra : palabras) {
-            if (!palabra.isEmpty() && !PALABRAS_IGNORADAS.contains(palabra)) {
-                if (palabra.matches("^\\d+.*")) {
-                    return palabra.substring(0, Math.min(2, palabra.length()));
-                }
-                return String.valueOf(palabra.charAt(0));
-            }
-        }
-
-        // Si todas eran palabras ignoradas (ej. "SALA"), usar la inicial de la primera palabra
-        return palabras.length > 0 && !palabras[0].isEmpty()
-                ? String.valueOf(palabras[0].charAt(0))
-                : "S";
-    }
-
-    private static String sugerirPrefijoExtendido(String nombreSala) {
-        if (nombreSala == null || nombreSala.trim().isEmpty()) {
-            return null;
-        }
-        String limpio = nombreSala.trim().toUpperCase(Locale.ROOT);
-        String[] palabras = limpio.split("[\\s_\\-]+");
-        for (String palabra : palabras) {
-            if (!palabra.isEmpty() && !PALABRAS_IGNORADAS.contains(palabra)) {
-                if (palabra.length() >= 2) {
-                    return palabra.substring(0, 2);
-                }
-            }
-        }
-        return null;
+        return ReglasCatalogo.sugerirPrefijoSala(nombreSala, esBarra);
     }
 
     /**
@@ -256,8 +179,7 @@ public final class ServicioMesa {
      * Ejemplo: ("P", 1) -> "P-1"
      */
     public static String formatearCodigo(String prefijo, int numMesa) {
-        String p = (prefijo != null && !prefijo.trim().isEmpty()) ? prefijo.trim().toUpperCase(Locale.ROOT) : "M";
-        return p + "-" + Math.max(1, numMesa);
+        return ReglasCatalogo.formatearCodigoMesa(prefijo, numMesa);
     }
 
     /**

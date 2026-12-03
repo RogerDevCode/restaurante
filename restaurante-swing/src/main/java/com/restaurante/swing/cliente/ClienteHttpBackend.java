@@ -4,28 +4,43 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.restaurante.shared.dto.CategoriaDto;
 import com.restaurante.shared.dto.ConfiguracionOperativaDto;
+import com.restaurante.shared.dto.ConteoPedidosPlatoDto;
 import com.restaurante.shared.dto.EmpresaConfigDto;
 import com.restaurante.shared.dto.ErrorApiDto;
 import com.restaurante.shared.dto.EstadoTasaCambioDto;
+import com.restaurante.shared.dto.MesaDto;
+import com.restaurante.shared.dto.PlatoDto;
 import com.restaurante.shared.dto.RespuestaLoginDto;
 import com.restaurante.shared.dto.RespuestaSaludDto;
+import com.restaurante.shared.dto.ResultadoActualizacionPreciosPlatoDto;
 import com.restaurante.shared.dto.ResultadoTasaCambioDto;
+import com.restaurante.shared.dto.SalaDto;
 import com.restaurante.shared.dto.SolicitudActualizarConfiguracionDto;
 import com.restaurante.shared.dto.SolicitudActualizarEmpresaDto;
 import com.restaurante.shared.dto.SolicitudActualizarTasaDto;
+import com.restaurante.shared.dto.SolicitudAsignarCategoriaPlatoDto;
+import com.restaurante.shared.dto.SolicitudCambiarEstadoCategoriaDto;
+import com.restaurante.shared.dto.SolicitudFavoritoDto;
+import com.restaurante.shared.dto.SolicitudGuardarCategoriaDto;
+import com.restaurante.shared.dto.SolicitudGuardarPlatoDto;
+import com.restaurante.shared.dto.SolicitudGuardarSalaDto;
 import com.restaurante.shared.dto.SolicitudLoginDto;
+import com.restaurante.shared.dto.SolicitudReasignarCategoriaDto;
 import com.restaurante.shared.dto.UsuarioSesionDto;
 import com.restaurante.shared.error.CodigoErrorApi;
 import com.restaurante.shared.error.ExcepcionApi;
 
 import java.io.IOException;
 import java.net.URI;
+import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -117,6 +132,132 @@ public final class ClienteHttpBackend implements AutoCloseable {
         return ejecutarJsonConBearer("PUT", "api/v1/tasa-cambio", solicitud, bearerToken, ResultadoTasaCambioDto.class);
     }
 
+    public List<SalaDto> listarSalas(String bearerToken) {
+        return List.of(ejecutarJsonConBearer("GET", "api/v1/salas", null, bearerToken, SalaDto[].class));
+    }
+
+    public SalaDto registrarSala(String bearerToken, SolicitudGuardarSalaDto solicitud) {
+        Objects.requireNonNull(solicitud, "solicitud es obligatoria");
+        return ejecutarJsonConBearer("POST", "api/v1/salas", solicitud, bearerToken, SalaDto.class);
+    }
+
+    public SalaDto modificarSala(String bearerToken, int id, SolicitudGuardarSalaDto solicitud) {
+        Objects.requireNonNull(solicitud, "solicitud es obligatoria");
+        return ejecutarJsonConBearer("PUT", "api/v1/salas/" + id, solicitud, bearerToken, SalaDto.class);
+    }
+
+    public void eliminarSala(String bearerToken, int id) {
+        ejecutarSinCuerpoConBearer("DELETE", "api/v1/salas/" + id, null, bearerToken);
+    }
+
+    public List<MesaDto> listarMesas(String bearerToken, Integer idSala) {
+        String ruta = idSala != null ? "api/v1/mesas?idSala=" + idSala : "api/v1/mesas";
+        return List.of(ejecutarJsonConBearer("GET", ruta, null, bearerToken, MesaDto[].class));
+    }
+
+    public List<MesaDto> listarMesasDeSala(String bearerToken, int idSala) {
+        return List.of(ejecutarJsonConBearer("GET", "api/v1/salas/" + idSala + "/mesas", null, bearerToken, MesaDto[].class));
+    }
+
+    public List<CategoriaDto> listarCategorias(String bearerToken, boolean incluirInactivas) {
+        String ruta = "api/v1/categorias?incluirInactivas=" + incluirInactivas;
+        return List.of(ejecutarJsonConBearer("GET", ruta, null, bearerToken, CategoriaDto[].class));
+    }
+
+    public CategoriaDto buscarCategoria(String bearerToken, int id) {
+        return ejecutarJsonConBearer("GET", "api/v1/categorias/" + id, null, bearerToken, CategoriaDto.class);
+    }
+
+    public CategoriaDto buscarCategoriaPorNombre(String bearerToken, String nombre) {
+        String ruta = "api/v1/categorias/por-nombre?nombre=" + urlEncode(nombre != null ? nombre : "");
+        return ejecutarJsonConBearer("GET", ruta, null, bearerToken, CategoriaDto.class);
+    }
+
+    public CategoriaDto obtenerCategoriaGeneral(String bearerToken) {
+        return ejecutarJsonConBearer("GET", "api/v1/categorias/general", null, bearerToken, CategoriaDto.class);
+    }
+
+    public CategoriaDto registrarCategoria(String bearerToken, SolicitudGuardarCategoriaDto solicitud) {
+        Objects.requireNonNull(solicitud, "solicitud es obligatoria");
+        return ejecutarJsonConBearer("POST", "api/v1/categorias", solicitud, bearerToken, CategoriaDto.class);
+    }
+
+    public CategoriaDto modificarCategoria(String bearerToken, int id, SolicitudGuardarCategoriaDto solicitud) {
+        Objects.requireNonNull(solicitud, "solicitud es obligatoria");
+        return ejecutarJsonConBearer("PUT", "api/v1/categorias/" + id, solicitud, bearerToken, CategoriaDto.class);
+    }
+
+    public void eliminarCategoria(String bearerToken, int id) {
+        ejecutarSinCuerpoConBearer("DELETE", "api/v1/categorias/" + id, null, bearerToken);
+    }
+
+    public void cambiarEstadoCategoria(String bearerToken, int id, boolean activo) {
+        ejecutarSinCuerpoConBearer("PATCH", "api/v1/categorias/" + id + "/estado",
+                new SolicitudCambiarEstadoCategoriaDto(activo), bearerToken);
+    }
+
+    public void desactivarCategoriaConReasignacion(String bearerToken, int idOrigen, int idDestino) {
+        ejecutarSinCuerpoConBearer("POST", "api/v1/categorias/" + idOrigen + "/desactivar-reasignar",
+                new SolicitudReasignarCategoriaDto(idDestino), bearerToken);
+    }
+
+    public void asignarCategoriaPlato(String bearerToken, SolicitudAsignarCategoriaPlatoDto solicitud) {
+        Objects.requireNonNull(solicitud, "solicitud es obligatoria");
+        ejecutarSinCuerpoConBearer("PUT", "api/v1/platos/categoria", solicitud, bearerToken);
+    }
+
+    public List<PlatoDto> listarPlatos(String bearerToken, String nombre, String fecha, boolean soloVenta) {
+        String ruta = "api/v1/platos?nombre=" + urlEncode(nombre != null ? nombre : "")
+                + "&fecha=" + urlEncode(fecha != null ? fecha : "")
+                + "&soloVenta=" + soloVenta;
+        return List.of(ejecutarJsonConBearer("GET", ruta, null, bearerToken, PlatoDto[].class));
+    }
+
+    public List<PlatoDto> listarPlatosInactivos(String bearerToken) {
+        return List.of(ejecutarJsonConBearer("GET", "api/v1/platos/inactivos", null, bearerToken, PlatoDto[].class));
+    }
+
+    public PlatoDto buscarPlatoActivoPorNombre(String bearerToken, String nombre) {
+        String ruta = "api/v1/platos/activo?nombre=" + urlEncode(nombre != null ? nombre : "");
+        return ejecutarJsonConBearer("GET", ruta, null, bearerToken, PlatoDto.class);
+    }
+
+    public PlatoDto registrarPlato(String bearerToken, SolicitudGuardarPlatoDto solicitud) {
+        Objects.requireNonNull(solicitud, "solicitud es obligatoria");
+        return ejecutarJsonConBearer("POST", "api/v1/platos", solicitud, bearerToken, PlatoDto.class);
+    }
+
+    public PlatoDto modificarPlato(String bearerToken, int id, SolicitudGuardarPlatoDto solicitud) {
+        Objects.requireNonNull(solicitud, "solicitud es obligatoria");
+        return ejecutarJsonConBearer("PUT", "api/v1/platos/" + id, solicitud, bearerToken, PlatoDto.class);
+    }
+
+    public ResultadoActualizacionPreciosPlatoDto modificarPlatoYRecalcularPendientes(
+            String bearerToken, int id, SolicitudGuardarPlatoDto solicitud) {
+        Objects.requireNonNull(solicitud, "solicitud es obligatoria");
+        return ejecutarJsonConBearer(
+                "PUT", "api/v1/platos/" + id + "/recalcular",
+                solicitud, bearerToken, ResultadoActualizacionPreciosPlatoDto.class);
+    }
+
+    public void desactivarPlato(String bearerToken, int id) {
+        ejecutarSinCuerpoConBearer("DELETE", "api/v1/platos/" + id, null, bearerToken);
+    }
+
+    public void reactivarPlato(String bearerToken, int id) {
+        ejecutarSinCuerpoConBearer("POST", "api/v1/platos/" + id + "/reactivar", Map.of(), bearerToken);
+    }
+
+    public ConteoPedidosPlatoDto contarPedidosAbiertosConPlato(String bearerToken, int idPlato) {
+        return ejecutarJsonConBearer("GET", "api/v1/platos/" + idPlato + "/pedidos-abiertos",
+                null, bearerToken, ConteoPedidosPlatoDto.class);
+    }
+
+    public void marcarFavorito(String bearerToken, SolicitudFavoritoDto solicitud) {
+        Objects.requireNonNull(solicitud, "solicitud es obligatoria");
+        ejecutarSinCuerpoConBearer("PUT", "api/v1/favoritos", solicitud, bearerToken);
+    }
+
     @Override
     public void close() {
         httpClient.close();
@@ -134,10 +275,24 @@ public final class ClienteHttpBackend implements AutoCloseable {
             String metodo, String ruta, Object cuerpoJson, String bearerToken, Class<T> tipo) {
         String token = validarBearer(bearerToken);
         HttpResponse<String> response = ejecutar(metodo, ruta, cuerpoJson, token);
-        if (response.statusCode() == 200) {
+        int status = response.statusCode();
+        if (status == 200 || status == 201) {
             return deserializar(response.body(), tipo);
         }
-        throw traducirErrorHttp(response.statusCode(), response.body());
+        throw traducirErrorHttp(status, response.body());
+    }
+
+    private void ejecutarSinCuerpoConBearer(String metodo, String ruta, Object cuerpoJson, String bearerToken) {
+        String token = validarBearer(bearerToken);
+        HttpResponse<String> response = ejecutar(metodo, ruta, cuerpoJson, token);
+        int status = response.statusCode();
+        if (status != 200 && status != 204) {
+            throw traducirErrorHttp(status, response.body());
+        }
+    }
+
+    private static String urlEncode(String valor) {
+        return URLEncoder.encode(valor, StandardCharsets.UTF_8);
     }
 
     private static String validarBearer(String bearerToken) {

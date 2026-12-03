@@ -1,0 +1,271 @@
+package com.restaurante.backend.catalogo;
+
+import com.restaurante.shared.catalogo.ReglasCatalogo;
+import com.restaurante.shared.dto.CategoriaDto;
+import com.restaurante.shared.dto.ConteoPedidosPlatoDto;
+import com.restaurante.shared.dto.MesaDto;
+import com.restaurante.shared.dto.PlatoDto;
+import com.restaurante.shared.dto.ResultadoActualizacionPreciosPlatoDto;
+import com.restaurante.shared.dto.SalaDto;
+import com.restaurante.shared.dto.SolicitudAsignarCategoriaPlatoDto;
+import com.restaurante.shared.dto.SolicitudFavoritoDto;
+import com.restaurante.shared.dto.SolicitudGuardarCategoriaDto;
+import com.restaurante.shared.dto.SolicitudGuardarPlatoDto;
+import com.restaurante.shared.dto.SolicitudGuardarSalaDto;
+import com.restaurante.shared.error.CodigoErrorApi;
+import com.restaurante.shared.error.ExcepcionApi;
+
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+
+/** Reglas de negocio y coordinación del catálogo del restaurante en el backend HTTP. */
+public final class ServicioCatalogoBackend {
+
+    private static final Comparator<PlatoDto> ORDEN_CATALOGO_PLATOS = Comparator
+            .comparing(PlatoDto::favorito, Comparator.reverseOrder())
+            .thenComparing(p -> p.rankingTotal() != null ? p.rankingTotal() : BigDecimal.ZERO, Comparator.reverseOrder())
+            .thenComparing(PlatoDto::categoriaNombre, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER))
+            .thenComparing(p -> p.nombre() != null ? p.nombre() : "", String.CASE_INSENSITIVE_ORDER);
+
+    private final RepositorioCatalogoBackend repositorio;
+    private final Clock clock;
+    private final ZoneId zonaHoraria;
+
+    public ServicioCatalogoBackend(RepositorioCatalogoBackend repositorio, Clock clock, ZoneId zonaHoraria) {
+        this.repositorio = Objects.requireNonNull(repositorio, "repositorio es obligatorio");
+        this.clock = Objects.requireNonNull(clock, "clock es obligatorio");
+        this.zonaHoraria = Objects.requireNonNull(zonaHoraria, "zonaHoraria es obligatoria");
+    }
+
+    public List<SalaDto> listarSalas() {
+        return repositorio.listarSalas();
+    }
+
+    public SalaDto registrarSala(SolicitudGuardarSalaDto solicitud) {
+        Objects.requireNonNull(solicitud, "solicitud de sala es obligatoria");
+        return repositorio.registrarSala(solicitud);
+    }
+
+    public SalaDto modificarSala(int id, SolicitudGuardarSalaDto solicitud) {
+        validarIdPositivo(id, "sala");
+        Objects.requireNonNull(solicitud, "solicitud de sala es obligatoria");
+        return repositorio.modificarSala(id, solicitud);
+    }
+
+    public void eliminarSala(int id) {
+        validarIdPositivo(id, "sala");
+        repositorio.eliminarSala(id);
+    }
+
+    public List<MesaDto> listarMesas(Integer idSala) {
+        if (idSala != null) {
+            validarIdPositivo(idSala, "sala");
+        }
+        return repositorio.listarMesas(idSala);
+    }
+
+    public List<CategoriaDto> listarCategorias(boolean incluirInactivas) {
+        return repositorio.listarCategorias(incluirInactivas);
+    }
+
+    public CategoriaDto buscarCategoria(int id) {
+        validarIdPositivo(id, "categoría");
+        return repositorio.buscarCategoria(id)
+                .orElseThrow(() -> noEncontrado("Categoría no encontrada: #" + id));
+    }
+
+    public CategoriaDto buscarCategoriaPorNombre(String nombre) {
+        String limpio = ReglasCatalogo.validarNombreCategoria(nombre);
+        return repositorio.buscarCategoriaPorNombre(limpio)
+                .orElseThrow(() -> noEncontrado("Categoría no encontrada: '" + limpio + "'."));
+    }
+
+    public CategoriaDto obtenerCategoriaGeneral() {
+        return repositorio.obtenerCategoriaGeneral();
+    }
+
+    public CategoriaDto registrarCategoria(SolicitudGuardarCategoriaDto solicitud) {
+        Objects.requireNonNull(solicitud, "solicitud de categoría es obligatoria");
+        verificarColorUnico(solicitud.color(), -1);
+        return repositorio.registrarCategoria(solicitud);
+    }
+
+    public CategoriaDto modificarCategoria(int id, SolicitudGuardarCategoriaDto solicitud) {
+        validarIdPositivo(id, "categoría");
+        Objects.requireNonNull(solicitud, "solicitud de categoría es obligatoria");
+        CategoriaDto actual = buscarCategoria(id);
+        if (ReglasCatalogo.esCategoriaGeneral(actual.nombre())) {
+            if (!ReglasCatalogo.esCategoriaGeneral(solicitud.nombre())) {
+                throw conflicto("La categoría 'General' es la categoría canónica del sistema y no se puede renombrar.");
+            }
+            if (!solicitud.activo()) {
+                throw conflicto("La categoría 'General' es obligatoria y no se puede desactivar.");
+            }
+        }
+        verificarColorUnico(solicitud.color(), id);
+        return repositorio.modificarCategoria(id, solicitud);
+    }
+
+    public void eliminarCategoria(int id) {
+        validarIdPositivo(id, "categoría");
+        CategoriaDto actual = buscarCategoria(id);
+        if (ReglasCatalogo.esCategoriaGeneral(actual.nombre())) {
+            throw conflicto("La categoría 'General' no se puede eliminar ni dar de baja.");
+        }
+        if (actual.platosAsociados() > 0) {
+            throw conflicto("No se puede eliminar una categoría que ya tiene platos asignados. Reasigna los platos primero.");
+        }
+        repositorio.eliminarCategoria(id);
+    }
+
+    public boolean cambiarEstadoCategoria(int id, boolean activo) {
+        validarIdPositivo(id, "categoría");
+        CategoriaDto actual = buscarCategoria(id);
+        if (!activo && ReglasCatalogo.esCategoriaGeneral(actual.nombre())) {
+            throw conflicto("La categoría 'General' no se puede desactivar.");
+        }
+        return repositorio.cambiarEstadoCategoria(id, activo);
+    }
+
+    public boolean desactivarCategoriaConReasignacion(int idOrigen, int idDestino) {
+        validarIdPositivo(idOrigen, "categoría origen");
+        validarIdPositivo(idDestino, "categoría destino");
+        if (idOrigen == idDestino) {
+            throw validacion("La categoría destino debe ser diferente a la categoría que se desea dar de baja.");
+        }
+        CategoriaDto origen = buscarCategoria(idOrigen);
+        if (ReglasCatalogo.esCategoriaGeneral(origen.nombre())) {
+            throw conflicto("La categoría 'General' no se puede eliminar ni dar de baja.");
+        }
+        CategoriaDto destino = buscarCategoria(idDestino);
+        if (!destino.activo()) {
+            throw conflicto("La categoría destino seleccionada debe estar activa.");
+        }
+        return repositorio.desactivarCategoriaConReasignacion(idOrigen, idDestino);
+    }
+
+    public boolean asignarCategoriaPlato(SolicitudAsignarCategoriaPlatoDto solicitud) {
+        Objects.requireNonNull(solicitud, "solicitud de asignación es obligatoria");
+        if (solicitud.idCategoria() != null) {
+            CategoriaDto cat = buscarCategoria(solicitud.idCategoria());
+            if (!cat.activo()) {
+                throw conflicto("No se puede asignar una categoría inactiva a un plato.");
+            }
+        }
+        return repositorio.asignarCategoriaPlato(solicitud.nombrePlato(), solicitud.idCategoria());
+    }
+
+    public List<PlatoDto> listarPlatos(String nombre, String fecha, boolean soloVenta) {
+        String filtroNombre = nombre != null ? nombre.trim() : "";
+        String fechaEfectiva = (fecha == null || fecha.isBlank())
+                ? LocalDate.now(clock.withZone(zonaHoraria)).toString()
+                : ReglasCatalogo.validarFechaMenu(fecha);
+        List<PlatoDto> base = new ArrayList<>(repositorio.listarPlatos(filtroNombre, fechaEfectiva, soloVenta));
+        base.sort(ORDEN_CATALOGO_PLATOS);
+        return List.copyOf(base);
+    }
+
+    public List<PlatoDto> listarPlatosInactivos() {
+        return repositorio.listarPlatosInactivos();
+    }
+
+    public Optional<PlatoDto> buscarPlatoActivoPorNombre(String nombre) {
+        String limpio = ReglasCatalogo.validarNombrePlato(nombre);
+        return repositorio.buscarPlatoActivoPorNombre(limpio);
+    }
+
+    public PlatoDto registrarPlato(SolicitudGuardarPlatoDto solicitud) {
+        Objects.requireNonNull(solicitud, "solicitud de plato es obligatoria");
+        if (repositorio.buscarPlatoActivoPorNombre(solicitud.nombre()).isPresent()) {
+            throw conflicto("Ya existe el plato activo '" + solicitud.nombre()
+                    + "'. Selecciónelo en la tabla y use Editar para modificarlo.");
+        }
+        return repositorio.registrarPlato(solicitud);
+    }
+
+    public PlatoDto modificarPlato(int id, SolicitudGuardarPlatoDto solicitud) {
+        validarIdPositivo(id, "plato");
+        Objects.requireNonNull(solicitud, "solicitud de plato es obligatoria");
+        verificarSinOtroPlatoActivoConNombre(solicitud.nombre(), id);
+        return repositorio.modificarPlato(id, solicitud);
+    }
+
+    public ResultadoActualizacionPreciosPlatoDto modificarPlatoYRecalcularPendientes(
+            int id,
+            SolicitudGuardarPlatoDto solicitud,
+            String actor
+    ) {
+        validarIdPositivo(id, "plato");
+        Objects.requireNonNull(solicitud, "solicitud de plato es obligatoria");
+        verificarSinOtroPlatoActivoConNombre(solicitud.nombre(), id);
+        String actorEfectivo = (actor != null && !actor.isBlank()) ? actor.trim() : "Sistema";
+        return repositorio.modificarPlatoYRecalcularPendientes(id, solicitud, actorEfectivo);
+    }
+
+    private void verificarSinOtroPlatoActivoConNombre(String nombre, int idActual) {
+        Optional<PlatoDto> existente = repositorio.buscarPlatoActivoPorNombre(nombre);
+        if (existente.isPresent() && existente.get().id() != idActual) {
+            throw conflicto("Ya existe el plato activo '" + nombre
+                    + "'. Selecciónelo en la tabla y use Editar para modificarlo.");
+        }
+    }
+
+    public boolean desactivarPlato(int id) {
+        validarIdPositivo(id, "plato");
+        if (!repositorio.desactivarPlato(id)) {
+            throw noEncontrado("Plato no encontrado: #" + id);
+        }
+        return true;
+    }
+
+    public boolean reactivarPlato(int id) {
+        validarIdPositivo(id, "plato");
+        if (!repositorio.reactivarPlato(id)) {
+            throw noEncontrado("Plato no encontrado: #" + id);
+        }
+        return true;
+    }
+
+    public ConteoPedidosPlatoDto contarPedidosAbiertosConPlato(int idPlato) {
+        validarIdPositivo(idPlato, "plato");
+        return new ConteoPedidosPlatoDto(idPlato, repositorio.contarPedidosAbiertosConPlato(idPlato));
+    }
+
+    public boolean marcarFavorito(SolicitudFavoritoDto solicitud) {
+        Objects.requireNonNull(solicitud, "solicitud de favorito es obligatoria");
+        return repositorio.marcarFavorito(solicitud.nombrePlato(), solicitud.favorito());
+    }
+
+    private void verificarColorUnico(String colorHex, int idIgnorar) {
+        for (CategoriaDto existente : repositorio.listarCategorias(true)) {
+            if (existente.id() != idIgnorar && colorHex.equalsIgnoreCase(existente.color())) {
+                throw conflicto("El color " + colorHex + " ya está usado por la categoría '" + existente.nombre() + "'.");
+            }
+        }
+    }
+
+    private static void validarIdPositivo(int id, String entidad) {
+        if (id <= 0) {
+            throw validacion("El identificador de " + entidad + " debe ser positivo.");
+        }
+    }
+
+    private static ExcepcionApi validacion(String msg) {
+        return new ExcepcionApi(CodigoErrorApi.VALIDACION, msg);
+    }
+
+    private static ExcepcionApi conflicto(String msg) {
+        return new ExcepcionApi(CodigoErrorApi.CONFLICTO, msg);
+    }
+
+    private static ExcepcionApi noEncontrado(String msg) {
+        return new ExcepcionApi(CodigoErrorApi.NO_ENCONTRADO, msg);
+    }
+}

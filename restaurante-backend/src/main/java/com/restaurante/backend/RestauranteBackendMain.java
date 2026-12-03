@@ -3,6 +3,8 @@ package com.restaurante.backend;
 import com.restaurante.backend.auth.RepositorioAutenticacionJdbc;
 import com.restaurante.backend.auth.ServicioAutenticacion;
 import com.restaurante.backend.auth.ServicioTokensSesion;
+import com.restaurante.backend.catalogo.RepositorioCatalogoJdbc;
+import com.restaurante.backend.catalogo.ServicioCatalogoBackend;
 import com.restaurante.backend.config.ConfiguracionBackend;
 import com.restaurante.backend.configuracion.RepositorioConfiguracionJdbc;
 import com.restaurante.backend.configuracion.ServicioConfiguracionBackend;
@@ -80,6 +82,13 @@ public final class RestauranteBackendMain {
                         cfg.zonaHoraria()
                 )
                 : null;
-        return new AplicacionBackend(servicioSalud, servicioAuth, servicioConfig, clock).crearApp();
+        ServicioCatalogoBackend servicioCatalogo = dataSource != null
+                ? new ServicioCatalogoBackend(
+                        new RepositorioCatalogoJdbc(dataSource.dataSource()),
+                        clock,
+                        cfg.zonaHoraria()
+                )
+                : null;
+        return new AplicacionBackend(servicioSalud, servicioAuth, servicioConfig, servicioCatalogo, clock).crearApp();
     }
 }

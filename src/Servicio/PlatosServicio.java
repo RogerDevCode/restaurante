@@ -3,14 +3,14 @@ package Servicio;
 import Modelo.ErrorAplicacionException;
 import Modelo.Platos;
 import Modelo.PlatosRepositorio;
+import com.restaurante.shared.catalogo.ReglasCatalogo;
+import com.restaurante.shared.error.ExcepcionApi;
+import com.restaurante.shared.finanzas.CalculadoraMonetariaPedido;
 import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
 import java.util.List;
 
 /** Casos de uso del menú diario de platos con autorización y reglas monetarias. */
 public final class PlatosServicio {
-    private static final BigDecimal PRECIO_MAXIMO = new BigDecimal("99999999.99");
     private final PlatosRepositorio repositorio;
     private final PoliticaAcceso politica;
 
@@ -144,36 +144,35 @@ public final class PlatosServicio {
     }
 
     private void validarDatos(Platos plato) {
-        if (plato == null || plato.getNombre() == null || plato.getNombre().trim().isEmpty()) {
+        if (plato == null) {
             throw ErrorAplicacionException.validacion("El nombre del plato es obligatorio.");
         }
-        if (plato.getMonedaBase() == null || plato.getMonedaBase().trim().isEmpty()) {
-            throw ErrorAplicacionException.validacion("Debe indicar la moneda base del plato (USD o VES).");
+        try {
+            ReglasCatalogo.validarNombrePlato(plato.getNombre());
+            if (plato.getMonedaBase() == null || plato.getMonedaBase().trim().isEmpty()) {
+                throw ErrorAplicacionException.validacion("Debe indicar la moneda base del plato (USD o VES).");
+            }
+            CalculadoraMonetariaPedido.validarMoneda(plato.getMonedaBase());
+            validarPrecio(plato.getPrecioDecimal());
+            ReglasCatalogo.validarFechaMenu(plato.getFecha());
+        } catch (ExcepcionApi ex) {
+            throw ErrorAplicacionException.validacion(ex.getMessage());
         }
-        String m = plato.getMonedaBase().trim().toUpperCase(java.util.Locale.ROOT);
-        if (!"USD".equals(m) && !"VES".equals(m)) {
-            throw ErrorAplicacionException.validacion("La moneda base del plato debe ser USD o VES.");
-        }
-        validarPrecio(plato.getPrecioDecimal());
-        validarFecha(plato.getFecha());
     }
 
     private void validarPrecio(BigDecimal precio) {
-        if (precio == null || precio.signum() <= 0 || precio.scale() > 2
-                || precio.compareTo(PRECIO_MAXIMO) > 0) {
-            throw ErrorAplicacionException.validacion(
-                    "El precio debe ser positivo y caber en DECIMAL(10,2) con hasta dos decimales.");
+        try {
+            ReglasCatalogo.validarPrecioPrimarioPlato(precio);
+        } catch (ExcepcionApi ex) {
+            throw ErrorAplicacionException.validacion(ex.getMessage());
         }
     }
 
     private void validarFecha(String fecha) {
-        if (fecha == null || fecha.trim().isEmpty()) {
-            throw ErrorAplicacionException.validacion("La fecha del menú es obligatoria.");
-        }
         try {
-            LocalDate.parse(fecha);
-        } catch (DateTimeParseException error) {
-            throw ErrorAplicacionException.validacion("La fecha del menú debe usar formato AAAA-MM-DD.");
+            ReglasCatalogo.validarFechaMenu(fecha);
+        } catch (ExcepcionApi ex) {
+            throw ErrorAplicacionException.validacion(ex.getMessage());
         }
     }
 
