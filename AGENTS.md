@@ -30,6 +30,7 @@
 - `./inicio_fresco.sh [--forzar]`: **destructivo** — backup → vacía 16 tablas → siembra maestra/demos (probar con `MYSQL_DB=restaurante_prueba ... --forzar`).
 - `./limpiar_para_comenzar_hoy.sh` / `.bat`: limpieza operativa de pedidos/pagos/cierres para iniciar servicio (backup previo; preserva maestros).
 - `BD.sql` + `actualizar_bd.sql` + `db/migrations/actualizar_bd.sql` — los dos últimos **deben ser byte-idénticos** (lo exige `InstaladoresSeguridadTest`).
+- **Sincronización BD ↔ Java (regla obligatoria de redteam):** ante cualquier modificación de la base de datos (tablas, columnas, índices, constraints, triggers, migraciones) o del código Java asociado a la BD (DAOs, repositorios JDBC, consultas SQL, DTOs persistidos), se debe asegurar la mutua sincronización entre la BD viva/esquema oficial y el código Java mediante auditoría adversarial/redteam antes de cerrar la tarea.
 
 ## Instaladores Windows (un clic, requieren Admin)
 
