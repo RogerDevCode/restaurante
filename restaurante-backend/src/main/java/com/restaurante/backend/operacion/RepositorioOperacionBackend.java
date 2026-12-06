@@ -1,0 +1,72 @@
+package com.restaurante.backend.operacion;
+
+import com.restaurante.shared.dto.AuditoriaPedidoDto;
+import com.restaurante.shared.dto.ClienteResumenDto;
+import com.restaurante.shared.dto.DashboardGerencialDto;
+import com.restaurante.shared.dto.FacturaClienteDto;
+import com.restaurante.shared.dto.ItemCocinaDto;
+import com.restaurante.shared.dto.MesoneroResumenDto;
+import com.restaurante.shared.dto.RegistroLibroVentaDto;
+import com.restaurante.shared.dto.ResumenVentasDto;
+import com.restaurante.shared.dto.TicketAnuladoReporteDto;
+import com.restaurante.shared.dto.UsuarioResumenDto;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+
+/** Contrato de persistencia para operación, clientes, usuarios, dashboard, reportes y KDS. */
+public interface RepositorioOperacionBackend {
+
+    List<ClienteResumenDto> buscarClientes(String criterio);
+
+    List<FacturaClienteDto> listarFacturasCliente(String criterio);
+
+    List<FacturaClienteDto> listarFacturasRecientesDelDia();
+
+    List<UsuarioResumenDto> listarUsuarios();
+
+    boolean existeCorreoUsuario(String correoNormalizado);
+
+    int crearUsuario(String nombre, String correoNormalizado, String hashContrasena, String rol);
+
+    boolean cambiarContrasenaUsuario(int idUsuario, String nuevoHash);
+
+    boolean cambiarEstadoUsuario(int idUsuario, boolean activo);
+
+    boolean eliminarUsuario(int idUsuario);
+
+    boolean esAdministradorPrimario(int idUsuario);
+
+    Map<String, String> obtenerMatrizPermisosConfig();
+
+    void guardarPermisosRol(Map<String, String> clavesValores);
+
+    DashboardGerencialDto obtenerDashboardGerencial();
+
+    ResumenVentasDto obtenerResumenVentas(LocalDate desde, LocalDate hasta, String usuarioEmisor);
+
+    List<RegistroLibroVentaDto> consultarLibroVentas(LocalDate desde, LocalDate hasta);
+
+    List<TicketAnuladoReporteDto> consultarTicketsAnulados(
+            LocalDate desde, LocalDate hasta, Integer numMesa, String usuario, String tipo, String textoBusqueda);
+
+    List<String> listarUsuariosInvolucradosAnulados();
+
+    List<AuditoriaPedidoDto> listarAuditoriaPedidos(Integer idPedido, int limite);
+
+    List<MesoneroResumenDto> listarMesonerosActivos();
+
+    List<ComandaCocinaRow> listarComandasPendientesCocina();
+
+    record ComandaCocinaRow(
+            int idPedido,
+            int numMesa,
+            String tipoPedido,
+            String sala,
+            String mesonero,
+            long minutosTranscurridos,
+            List<ItemCocinaDto> items
+    ) {
+    }
+}

@@ -1,0 +1,237 @@
+package com.restaurante.backend.http;
+
+import com.restaurante.backend.operacion.ServicioOperacionBackend;
+import com.restaurante.shared.dto.MatrizPermisosRolDto;
+import com.restaurante.shared.dto.SolicitudCambiarContrasenaDto;
+import com.restaurante.shared.dto.SolicitudCrearUsuarioDto;
+import com.restaurante.shared.dto.SolicitudDespachoCocinaDto;
+import com.restaurante.shared.dto.SolicitudEstadoUsuarioDto;
+import com.restaurante.shared.dto.UsuarioSesionDto;
+import com.restaurante.shared.error.CodigoErrorApi;
+import com.restaurante.shared.error.ExcepcionApi;
+import io.javalin.config.RoutesConfig;
+import io.javalin.http.Context;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeParseException;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/** Controlador HTTP para clientes, usuarios/roles, dashboard, libro de ventas SENIAT, auditoría y KDS. */
+public final class ControladorOperacionHttp {
+
+    private final ServicioOperacionBackend servicio;
+
+    public ControladorOperacionHttp(ServicioOperacionBackend servicio) {
+        this.servicio = servicio;
+    }
+
+    public void registrar(RoutesConfig routes) {
+        if (servicio == null) {
+            return;
+        }
+        // Clientes
+        routes.get("/api/v1/clientes", this::buscarClientes, RolRuta.CONSULTAR_HISTORIAL);
+        routes.get("/api/v1/clientes/facturas-recientes", this::listarFacturasRecientes, RolRuta.CONSULTAR_HISTORIAL);
+        routes.get("/api/v1/clientes/{criterio}/facturas", this::listarFacturasCliente, RolRuta.CONSULTAR_HISTORIAL);
+
+        // Usuarios y Roles
+        routes.get("/api/v1/usuarios", this::listarUsuarios, RolRuta.GESTIONAR_USUARIOS);
+        routes.post("/api/v1/usuarios", this::crearUsuario, RolRuta.GESTIONAR_USUARIOS);
+        routes.put("/api/v1/usuarios/{id}/contrasena", this::cambiarContrasena, RolRuta.GESTIONAR_USUARIOS);
+        routes.put("/api/v1/usuarios/{id}/estado", this::cambiarEstadoUsuario, RolRuta.GESTIONAR_USUARIOS);
+        routes.delete("/api/v1/usuarios/{id}", this::eliminarUsuario, RolRuta.GESTIONAR_USUARIOS);
+        routes.get("/api/v1/roles/{rol}/permisos", this::obtenerPermisosRol, RolRuta.GESTIONAR_ROLES_ACCESOS);
+        routes.put("/api/v1/roles/{rol}/permisos", this::guardarPermisosRol, RolRuta.GESTIONAR_ROLES_ACCESOS);
+
+        // Dashboard y Resumen de Ventas
+        routes.get("/api/v1/dashboard/estadisticas", this::obtenerDashboard, RolRuta.CONSULTAR_HISTORIAL);
+        routes.get("/api/v1/dashboard/resumen-ventas", this::obtenerResumenVentas, RolRuta.CONSULTAR_HISTORIAL);
+
+        // Libro de Ventas SENIAT
+        routes.get("/api/v1/reportes/libro-ventas", this::consultarLibroVentas, RolRuta.CONSULTAR_HISTORIAL);
+
+        // Reporte de Anulados y Auditoría
+        routes.get("/api/v1/reportes/anulados", this::consultarTicketsAnulados, RolRuta.CONSULTAR_HISTORIAL);
+        routes.get("/api/v1/reportes/anulados/usuarios", this::listarUsuariosAnulados, RolRuta.CONSULTAR_HISTORIAL);
+        routes.get("/api/v1/auditoria/pedidos", this::listarAuditoriaPedidos, RolRuta.CONSULTAR_HISTORIAL);
+
+        // Mesoneros, Telemetría y Cocina KDS (unificación de ServidorRestTablets)
+        routes.get("/api/v1/mesoneros", this::listarMesoneros, RolRuta.PUBLICO);
+        routes.get("/api/v1/telemetria/resumen", this::obtenerTelemetriaResumen, RolRuta.CONSULTAR_HISTORIAL);
+        routes.get("/api/v1/cocina/comandas", this::obtenerComandasCocina, RolRuta.PEDIDOS_HIBRIDO);
+        routes.post("/api/v1/cocina/despachar", this::despacharCocina, RolRuta.PEDIDOS_HIBRIDO);
+    }
+
+    private void buscarClientes(Context ctx) {
+        ctx.json(servicio.buscarClientes(ctx.queryParam("q")));
+    }
+
+    private void listarFacturasRecientes(Context ctx) {
+        ctx.json(servicio.listarFacturasRecientesDelDia());
+    }
+
+    private void listarFacturasCliente(Context ctx) {
+        ctx.json(servicio.listarFacturasCliente(ctx.pathParam("criterio")));
+    }
+
+    private void listarUsuarios(Context ctx) {
+        ctx.json(servicio.listarUsuarios());
+    }
+
+    private void crearUsuario(Context ctx) {
+        SolicitudCrearUsuarioDto sol = ctx.bodyAsClass(SolicitudCrearUsuarioDto.class);
+        ctx.status(201).json(servicio.crearUsuario(sol));
+    }
+
+    private void cambiarContrasena(Context ctx) {
+        int id = parsearIdPositivo(ctx.pathParam("id"), "usuario");
+        SolicitudCambiarContrasenaDto sol = ctx.bodyAsClass(SolicitudCambiarContrasenaDto.class);
+        servicio.cambiarContrasena(id, sol);
+        ctx.status(204);
+    }
+
+    private void cambiarEstadoUsuario(Context ctx) {
+        int id = parsearIdPositivo(ctx.pathParam("id"), "usuario");
+        SolicitudEstadoUsuarioDto sol = ctx.bodyAsClass(SolicitudEstadoUsuarioDto.class);
+        UsuarioSesionDto sesion = ManejadorAccesoHttp.sesionActual(ctx);
+        int actorId = sesion != null ? sesion.id() : 0;
+        servicio.cambiarEstadoUsuario(id, actorId, sol != null && sol.activo());
+        ctx.status(204);
+    }
+
+    private void eliminarUsuario(Context ctx) {
+        int id = parsearIdPositivo(ctx.pathParam("id"), "usuario");
+        UsuarioSesionDto sesion = ManejadorAccesoHttp.sesionActual(ctx);
+        int actorId = sesion != null ? sesion.id() : 0;
+        servicio.eliminarUsuario(id, actorId);
+        ctx.status(204);
+    }
+
+    private void obtenerPermisosRol(Context ctx) {
+        ctx.json(servicio.obtenerPermisosRol(ctx.pathParam("rol")));
+    }
+
+    private void guardarPermisosRol(Context ctx) {
+        MatrizPermisosRolDto sol = ctx.bodyAsClass(MatrizPermisosRolDto.class);
+        ctx.json(servicio.guardarPermisosRol(ctx.pathParam("rol"), sol));
+    }
+
+    private void obtenerDashboard(Context ctx) {
+        ctx.json(servicio.obtenerDashboardGerencial());
+    }
+
+    private void obtenerResumenVentas(Context ctx) {
+        LocalDate desde = parsearFechaOpcional(ctx.queryParam("desde"));
+        LocalDate hasta = parsearFechaOpcional(ctx.queryParam("hasta"));
+        String usuario = ctx.queryParam("usuario");
+        ctx.json(servicio.obtenerResumenVentas(desde, hasta, usuario));
+    }
+
+    private void consultarLibroVentas(Context ctx) {
+        LocalDate hoy = LocalDate.now();
+        int ano = parsearEnteroOpcional(ctx.queryParam("ano"), hoy.getYear());
+        int mes = parsearEnteroOpcional(ctx.queryParam("mes"), hoy.getMonthValue());
+        String periodo = ctx.queryParam("periodo");
+        ctx.json(servicio.consultarLibroVentas(ano, mes, periodo));
+    }
+
+    private void consultarTicketsAnulados(Context ctx) {
+        LocalDate desde = parsearFechaOpcional(ctx.queryParam("desde"));
+        LocalDate hasta = parsearFechaOpcional(ctx.queryParam("hasta"));
+        Integer numMesa = parsearEnteroNulable(ctx.queryParam("numMesa"));
+        String usuario = ctx.queryParam("usuario");
+        String tipo = ctx.queryParam("tipo");
+        String q = ctx.queryParam("q");
+        ctx.json(servicio.consultarTicketsAnulados(desde, hasta, numMesa, usuario, tipo, q));
+    }
+
+    private void listarUsuariosAnulados(Context ctx) {
+        ctx.json(servicio.listarUsuariosInvolucradosAnulados());
+    }
+
+    private void listarAuditoriaPedidos(Context ctx) {
+        Integer idPedido = parsearEnteroNulable(ctx.queryParam("idPedido"));
+        int limite = parsearEnteroOpcional(ctx.queryParam("limite"), 100);
+        ctx.json(servicio.listarAuditoriaPedidos(idPedido, limite));
+    }
+
+    private void listarMesoneros(Context ctx) {
+        ctx.json(servicio.listarMesonerosActivos());
+    }
+
+    private void obtenerTelemetriaResumen(Context ctx) {
+        var dash = servicio.obtenerDashboardGerencial();
+        Map<String, Object> ventas = new LinkedHashMap<>();
+        ventas.put("ventas_usd", dash.ventasHoyDolares());
+        ventas.put("ventas_bs", dash.ventasHoyBs());
+        ventas.put("pedidos_hoy", dash.pedidosHoy());
+        ventas.put("pagos_metodos", dash.pagosPorMetodoHoy());
+
+        Map<String, Object> operaciones = new LinkedHashMap<>();
+        operaciones.put("mesas_ocupadas", dash.mesasOcupadasActuales());
+        operaciones.put("top_platos", dash.topPlatos().stream().limit(5).toList());
+
+        Map<String, Object> res = new LinkedHashMap<>();
+        res.put("ok", true);
+        res.put("ventas", ventas);
+        res.put("operaciones", operaciones);
+        res.put("timestamp", LocalDateTime.now().toString());
+        ctx.json(res);
+    }
+
+    private void obtenerComandasCocina(Context ctx) {
+        ctx.json(servicio.obtenerEstadoCocina(true));
+    }
+
+    private void despacharCocina(Context ctx) {
+        SolicitudDespachoCocinaDto sol = ctx.bodyAsClass(SolicitudDespachoCocinaDto.class);
+        ctx.json(servicio.despacharCocina(sol));
+    }
+
+    private static int parsearIdPositivo(String raw, String entidad) {
+        try {
+            int id = Integer.parseInt(raw);
+            if (id <= 0) {
+                throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "Identificador de " + entidad + " inválido.");
+            }
+            return id;
+        } catch (NumberFormatException ex) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "Identificador de " + entidad + " inválido.");
+        }
+    }
+
+    private static LocalDate parsearFechaOpcional(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        try {
+            return LocalDate.parse(raw.trim());
+        } catch (DateTimeParseException ex) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "Formato de fecha inválido (use YYYY-MM-DD): " + raw);
+        }
+    }
+
+    private static int parsearEnteroOpcional(String raw, int defecto) {
+        if (raw == null || raw.isBlank()) {
+            return defecto;
+        }
+        try {
+            return Integer.parseInt(raw.trim());
+        } catch (NumberFormatException ex) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "Parámetro numérico inválido: " + raw);
+        }
+    }
+
+    private static Integer parsearEnteroNulable(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        try {
+            return Integer.valueOf(raw.trim());
+        } catch (NumberFormatException ex) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "Parámetro numérico inválido: " + raw);
+        }
+    }
+}

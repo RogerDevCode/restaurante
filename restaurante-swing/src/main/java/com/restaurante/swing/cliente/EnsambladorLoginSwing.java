@@ -26,6 +26,7 @@ public final class EnsambladorLoginSwing implements AutoCloseable {
     private final AdaptadorAutenticacionHttp adaptadorHttp;
     private final AdaptadorConfiguracionHttp adaptadorConfiguracion;
     private final AdaptadorCatalogoHttp adaptadorCatalogo;
+    private final AdaptadorOperacionHttp adaptadorOperacion;
     private final LoginDao loginDaoLocal;
     private final LoginControlador controlador;
 
@@ -41,6 +42,9 @@ public final class EnsambladorLoginSwing implements AutoCloseable {
         this.adaptadorHttp = adaptadorHttp;
         this.adaptadorConfiguracion = adaptadorConfiguracion;
         this.adaptadorCatalogo = adaptadorCatalogo;
+        this.adaptadorOperacion = (clienteHttp != null && adaptadorHttp != null)
+                ? new AdaptadorOperacionHttp(clienteHttp, adaptadorHttp)
+                : null;
         this.loginDaoLocal = loginDaoLocal;
         this.controlador = Objects.requireNonNull(controlador, "controlador es obligatorio");
     }
@@ -93,6 +97,10 @@ public final class EnsambladorLoginSwing implements AutoCloseable {
 
     public java.util.Optional<AdaptadorCatalogoHttp> adaptadorCatalogo() {
         return java.util.Optional.ofNullable(adaptadorCatalogo);
+    }
+
+    public java.util.Optional<AdaptadorOperacionHttp> adaptadorOperacion() {
+        return java.util.Optional.ofNullable(adaptadorOperacion);
     }
 
     public PedidosRepositorio crearRepositorioPedidos(PedidosRepositorio repositorioLegado) {

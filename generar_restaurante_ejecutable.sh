@@ -11,6 +11,8 @@ echo "==========================================================================
 OUTPUT_DIR="$DIR/Restaurante_Ejecutable"
 ZIP_FILE="$DIR/Restaurante_Ejecutable.zip"
 DIST_JAR="$DIR/dist/Restaurante.jar"
+DIST_BACKEND_JAR="$DIR/dist/RestauranteBackend.jar"
+DIST_CLIENTE_JAR="$DIR/dist/RestauranteCliente.jar"
 LIB_DIR="$DIR/librerias"
 MANIFIESTO="ARTEFACTOS.sha256"
 ZIP_STAGING=""
@@ -31,6 +33,8 @@ FILES=(
     "eliminar_ventas_y_tickets.sql" "eliminar_ventas_y_tickets.bat" "eliminar_ventas_y_tickets.sh"
     "limpiar_sql_ventas.py"
     "iniciar_restaurante.bat" "iniciar_restaurante.sh" "actualizar_bd.bat"
+    "iniciar_backend.bat" "iniciar_backend.sh"
+    "iniciar_cliente.bat" "iniciar_cliente.sh"
     "instalar_mysql_y_bd.bat" "instalar_mysql_y_bd.ps1" "configurar_mysql.ps1"
     "instalar_acceso_directo.bat" "instalar_acceso_directo.ps1" "instalacion_completa_un_clic.bat"
     "iniciar_restaurante_silencioso.vbs" "icono_restaurante.ico" "icono_restaurante.png"
@@ -68,7 +72,7 @@ fi
 
 echo "[2/6] Eliminando artefactos gestionados anteriores (evita archivos obsoletos)..."
 mkdir -p "$OUTPUT_DIR/lib"
-rm -f "$OUTPUT_DIR/Restaurante.jar"
+rm -f "$OUTPUT_DIR/Restaurante.jar" "$OUTPUT_DIR/RestauranteBackend.jar" "$OUTPUT_DIR/RestauranteCliente.jar"
 for library in "${BIBLIOTECAS[@]}"; do
     rm -f "$OUTPUT_DIR/lib/$library"
 done
@@ -85,6 +89,8 @@ mkdir -p "$OUTPUT_DIR/facturas"
 
 echo "[4/6] Copiando archivos y dependencias..."
 cp -f "$DIST_JAR" "$OUTPUT_DIR/Restaurante.jar"
+[ ! -f "$DIST_BACKEND_JAR" ] || cp -f "$DIST_BACKEND_JAR" "$OUTPUT_DIR/RestauranteBackend.jar"
+[ ! -f "$DIST_CLIENTE_JAR" ] || cp -f "$DIST_CLIENTE_JAR" "$OUTPUT_DIR/RestauranteCliente.jar"
 for library in "${BIBLIOTECAS[@]}"; do
     [ ! -f "$LIB_DIR/$library" ] || cp -f "$LIB_DIR/$library" "$OUTPUT_DIR/lib/"
 done
@@ -94,6 +100,8 @@ done
 [ ! -f "$DIR/.env.example" ] || cp -f "$DIR/.env.example" "$OUTPUT_DIR/.env.example"
 chmod +x "$OUTPUT_DIR/limpiar_para_comenzar_hoy.sh" 2>/dev/null || true
 chmod +x "$OUTPUT_DIR/iniciar_restaurante.sh" 2>/dev/null || true
+chmod +x "$OUTPUT_DIR/iniciar_backend.sh" 2>/dev/null || true
+chmod +x "$OUTPUT_DIR/iniciar_cliente.sh" 2>/dev/null || true
 
 echo "Normalizando terminaciones de linea Windows (CRLF) para scripts .bat, .cmd, .ps1, .vbs..."
 for ext in bat cmd ps1 vbs; do
@@ -106,6 +114,8 @@ echo "[5/6] Calculando inventario SHA-256 del artefacto..."
     echo "# Inventario SHA-256 de Restaurante_Ejecutable"
     echo "# Generado por generar_restaurante_ejecutable.sh"
     echo "Restaurante.jar  $(sha256sum "$OUTPUT_DIR/Restaurante.jar" | cut -d' ' -f1)"
+    [ ! -f "$OUTPUT_DIR/RestauranteBackend.jar" ] || echo "RestauranteBackend.jar  $(sha256sum "$OUTPUT_DIR/RestauranteBackend.jar" | cut -d' ' -f1)"
+    [ ! -f "$OUTPUT_DIR/RestauranteCliente.jar" ] || echo "RestauranteCliente.jar  $(sha256sum "$OUTPUT_DIR/RestauranteCliente.jar" | cut -d' ' -f1)"
     for library in "${BIBLIOTECAS[@]}"; do
         [ ! -f "$OUTPUT_DIR/lib/$library" ] || echo "lib/$library  $(sha256sum "$OUTPUT_DIR/lib/$library" | cut -d' ' -f1)"
     done

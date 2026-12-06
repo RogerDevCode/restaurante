@@ -28,6 +28,19 @@ import com.restaurante.shared.dto.SolicitudGuardarPlatoDto;
 import com.restaurante.shared.dto.SolicitudGuardarSalaDto;
 import com.restaurante.shared.dto.SolicitudLoginDto;
 import com.restaurante.shared.dto.SolicitudReasignarCategoriaDto;
+import com.restaurante.shared.dto.ArqueoCajaDto;
+import com.restaurante.shared.dto.AuditoriaPedidoDto;
+import com.restaurante.shared.dto.ClienteResumenDto;
+import com.restaurante.shared.dto.DashboardGerencialDto;
+import com.restaurante.shared.dto.FacturaClienteDto;
+import com.restaurante.shared.dto.LibroVentasDto;
+import com.restaurante.shared.dto.MatrizPermisosRolDto;
+import com.restaurante.shared.dto.ResumenVentasDto;
+import com.restaurante.shared.dto.SolicitudCambiarContrasenaDto;
+import com.restaurante.shared.dto.SolicitudCrearUsuarioDto;
+import com.restaurante.shared.dto.SolicitudEstadoUsuarioDto;
+import com.restaurante.shared.dto.TicketAnuladoReporteDto;
+import com.restaurante.shared.dto.UsuarioResumenDto;
 import com.restaurante.shared.dto.UsuarioSesionDto;
 import com.restaurante.shared.dto.SolicitudComandaDto;
 import com.restaurante.shared.dto.ResultadoComandaDto;
@@ -366,9 +379,152 @@ public final class ClienteHttpBackend implements AutoCloseable {
         ejecutarSinCuerpoConBearer("PUT", "api/v1/favoritos", solicitud, bearerToken);
     }
 
+    // --- Fase 7: Clientes, Usuarios/Roles, Dashboard, Libro de Ventas y Auditoría ---
+
+    public List<ClienteResumenDto> buscarClientes(String bearerToken, String criterio) {
+        String q = criterio != null ? codificar(criterio.trim()) : "";
+        return ejecutarListaConBearer("GET", "api/v1/clientes?q=" + q, null, bearerToken, ClienteResumenDto.class);
+    }
+
+    public List<FacturaClienteDto> listarFacturasCliente(String bearerToken, String criterio) {
+        String c = criterio != null ? codificar(criterio.trim()) : "";
+        return ejecutarListaConBearer("GET", "api/v1/clientes/" + c + "/facturas",
+                null, bearerToken, FacturaClienteDto.class);
+    }
+
+    public List<FacturaClienteDto> listarFacturasRecientesDelDia(String bearerToken) {
+        return ejecutarListaConBearer("GET", "api/v1/clientes/facturas-recientes",
+                null, bearerToken, FacturaClienteDto.class);
+    }
+
+    public List<UsuarioResumenDto> listarUsuarios(String bearerToken) {
+        return ejecutarListaConBearer("GET", "api/v1/usuarios", null, bearerToken, UsuarioResumenDto.class);
+    }
+
+    public UsuarioResumenDto crearUsuario(String bearerToken, SolicitudCrearUsuarioDto solicitud) {
+        Objects.requireNonNull(solicitud, "solicitud es obligatoria");
+        return ejecutarJsonConBearer("POST", "api/v1/usuarios", solicitud, bearerToken, UsuarioResumenDto.class);
+    }
+
+    public void cambiarContrasenaUsuario(String bearerToken, int idUsuario, SolicitudCambiarContrasenaDto solicitud) {
+        Objects.requireNonNull(solicitud, "solicitud es obligatoria");
+        ejecutarSinCuerpoConBearer("PUT", "api/v1/usuarios/" + validarId(idUsuario) + "/contrasena",
+                solicitud, bearerToken);
+    }
+
+    public void cambiarEstadoUsuario(String bearerToken, int idUsuario, boolean activo) {
+        ejecutarSinCuerpoConBearer("PUT", "api/v1/usuarios/" + validarId(idUsuario) + "/estado",
+                new SolicitudEstadoUsuarioDto(activo), bearerToken);
+    }
+
+    public void eliminarUsuario(String bearerToken, int idUsuario) {
+        ejecutarSinCuerpoConBearer("DELETE", "api/v1/usuarios/" + validarId(idUsuario), null, bearerToken);
+    }
+
+    public MatrizPermisosRolDto obtenerPermisosRol(String bearerToken, String rol) {
+        return ejecutarJsonConBearer("GET", "api/v1/roles/" + codificar(rol) + "/permisos",
+                null, bearerToken, MatrizPermisosRolDto.class);
+    }
+
+    public MatrizPermisosRolDto guardarPermisosRol(String bearerToken, String rol, MatrizPermisosRolDto solicitud) {
+        Objects.requireNonNull(solicitud, "solicitud es obligatoria");
+        return ejecutarJsonConBearer("PUT", "api/v1/roles/" + codificar(rol) + "/permisos",
+                solicitud, bearerToken, MatrizPermisosRolDto.class);
+    }
+
+    public DashboardGerencialDto obtenerDashboardGerencial(String bearerToken) {
+        return ejecutarJsonConBearer("GET", "api/v1/dashboard/estadisticas",
+                null, bearerToken, DashboardGerencialDto.class);
+    }
+
+    public ResumenVentasDto obtenerResumenVentas(String bearerToken, String desde, String hasta, String usuario) {
+        StringBuilder ruta = new StringBuilder("api/v1/dashboard/resumen-ventas");
+        String sep = "?";
+        if (desde != null && !desde.isBlank()) {
+            ruta.append(sep).append("desde=").append(codificar(desde));
+            sep = "&";
+        }
+        if (hasta != null && !hasta.isBlank()) {
+            ruta.append(sep).append("hasta=").append(codificar(hasta));
+            sep = "&";
+        }
+        if (usuario != null && !usuario.isBlank()) {
+            ruta.append(sep).append("usuario=").append(codificar(usuario));
+        }
+        return ejecutarJsonConBearer("GET", ruta.toString(), null, bearerToken, ResumenVentasDto.class);
+    }
+
+    public LibroVentasDto consultarLibroVentas(String bearerToken, int ano, int mes, String periodo) {
+        String per = periodo != null ? codificar(periodo) : "MES_COMPLETO";
+        return ejecutarJsonConBearer("GET",
+                "api/v1/reportes/libro-ventas?ano=" + ano + "&mes=" + mes + "&periodo=" + per,
+                null, bearerToken, LibroVentasDto.class);
+    }
+
+    public List<TicketAnuladoReporteDto> consultarTicketsAnulados(
+            String bearerToken, String desde, String hasta, Integer numMesa, String usuario, String tipo, String q) {
+        StringBuilder ruta = new StringBuilder("api/v1/reportes/anulados");
+        String sep = "?";
+        if (desde != null && !desde.isBlank()) {
+            ruta.append(sep).append("desde=").append(codificar(desde));
+            sep = "&";
+        }
+        if (hasta != null && !hasta.isBlank()) {
+            ruta.append(sep).append("hasta=").append(codificar(hasta));
+            sep = "&";
+        }
+        if (numMesa != null) {
+            ruta.append(sep).append("numMesa=").append(numMesa);
+            sep = "&";
+        }
+        if (usuario != null && !usuario.isBlank()) {
+            ruta.append(sep).append("usuario=").append(codificar(usuario));
+            sep = "&";
+        }
+        if (tipo != null && !tipo.isBlank()) {
+            ruta.append(sep).append("tipo=").append(codificar(tipo));
+            sep = "&";
+        }
+        if (q != null && !q.isBlank()) {
+            ruta.append(sep).append("q=").append(codificar(q));
+        }
+        return ejecutarListaConBearer("GET", ruta.toString(), null, bearerToken, TicketAnuladoReporteDto.class);
+    }
+
+    public List<String> listarUsuariosAnulados(String bearerToken) {
+        return ejecutarListaConBearer("GET", "api/v1/reportes/anulados/usuarios",
+                null, bearerToken, String.class);
+    }
+
+    public List<AuditoriaPedidoDto> listarAuditoriaPedidos(String bearerToken, Integer idPedido, int limite) {
+        StringBuilder ruta = new StringBuilder("api/v1/auditoria/pedidos?limite=").append(limite);
+        if (idPedido != null && idPedido > 0) {
+            ruta.append("&idPedido=").append(idPedido);
+        }
+        return ejecutarListaConBearer("GET", ruta.toString(), null, bearerToken, AuditoriaPedidoDto.class);
+    }
+
     @Override
     public void close() {
         httpClient.close();
+    }
+
+    private static String codificar(String valor) {
+        return URLEncoder.encode(valor != null ? valor : "", StandardCharsets.UTF_8);
+    }
+
+    private <T> List<T> ejecutarListaConBearer(String metodo, String ruta, Object cuerpoJson,
+            String bearerToken, Class<T> tipoElemento) {
+        HttpResponse<String> response = ejecutar(metodo, ruta, cuerpoJson, validarBearer(bearerToken));
+        if (response.statusCode() == 200) {
+            try {
+                var tipoLista = mapper.getTypeFactory().constructCollectionType(List.class, tipoElemento);
+                return mapper.readValue(response.body(), tipoLista);
+            } catch (Exception ex) {
+                throw new IllegalStateException("Error deserializando lista desde backend: " + ex.getMessage(), ex);
+            }
+        }
+        throw traducirErrorHttp(response.statusCode(), response.body());
     }
 
     private <T> T ejecutarJsonSinToken(String metodo, String ruta, Object cuerpoJson, Class<T> tipo) {

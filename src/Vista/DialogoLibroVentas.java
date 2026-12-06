@@ -33,6 +33,7 @@ public class DialogoLibroVentas extends JDialog {
     private static final Logger LOGGER = Logger.getLogger(DialogoLibroVentas.class.getName());
 
     private final ServicioLibroVentas servicioLibroVentas;
+    private final com.restaurante.swing.cliente.AdaptadorOperacionHttp adaptadorOperacionHttp;
     private final GeneradorHtmlLibroVentas generadorHtml;
     private final GeneradorExcelLibroVentas generadorExcel;
     private final GeneradorPdfLibroVentas generadorPdf;
@@ -64,11 +65,17 @@ public class DialogoLibroVentas extends JDialog {
     private ResumenFiscalVentas resumenActual;
 
     public DialogoLibroVentas(Frame owner, Config configEmpresa, String usuarioActual) {
+        this(owner, configEmpresa, usuarioActual, null);
+    }
+
+    public DialogoLibroVentas(Frame owner, Config configEmpresa, String usuarioActual,
+            com.restaurante.swing.cliente.AdaptadorOperacionHttp adaptadorOperacionHttp) {
         super(owner, "Libro de Ventas Fiscal (Normativa SENIAT) · Restaurante 2026", true);
         this.configEmpresa = configEmpresa;
         this.usuarioActual = (usuarioActual != null && !usuarioActual.isBlank()) ? usuarioActual.trim() : "Sistema";
+        this.adaptadorOperacionHttp = adaptadorOperacionHttp;
 
-        this.servicioLibroVentas = new ServicioLibroVentas();
+        this.servicioLibroVentas = adaptadorOperacionHttp != null ? null : new ServicioLibroVentas();
         this.generadorHtml = new GeneradorHtmlLibroVentas();
         this.generadorExcel = new GeneradorExcelLibroVentas();
         this.generadorPdf = new GeneradorPdfLibroVentas();
@@ -78,11 +85,17 @@ public class DialogoLibroVentas extends JDialog {
     }
 
     public DialogoLibroVentas(Dialog owner, Config configEmpresa, String usuarioActual) {
+        this(owner, configEmpresa, usuarioActual, null);
+    }
+
+    public DialogoLibroVentas(Dialog owner, Config configEmpresa, String usuarioActual,
+            com.restaurante.swing.cliente.AdaptadorOperacionHttp adaptadorOperacionHttp) {
         super(owner, "Libro de Ventas Fiscal (Normativa SENIAT) · Restaurante 2026", true);
         this.configEmpresa = configEmpresa;
         this.usuarioActual = (usuarioActual != null && !usuarioActual.isBlank()) ? usuarioActual.trim() : "Sistema";
+        this.adaptadorOperacionHttp = adaptadorOperacionHttp;
 
-        this.servicioLibroVentas = new ServicioLibroVentas();
+        this.servicioLibroVentas = adaptadorOperacionHttp != null ? null : new ServicioLibroVentas();
         this.generadorHtml = new GeneradorHtmlLibroVentas();
         this.generadorExcel = new GeneradorExcelLibroVentas();
         this.generadorPdf = new GeneradorPdfLibroVentas();
@@ -294,11 +307,55 @@ public class DialogoLibroVentas extends JDialog {
 
         SwingWorker<List<RegistroLibroVenta>, Void> worker = new SwingWorker<>() {
             private ResumenFiscalVentas resumenCalculado;
+            private List<Integer> saltosDetectados = List.of();
 
             @Override
             protected List<RegistroLibroVenta> doInBackground() {
+                if (adaptadorOperacionHttp != null) {
+                    var dto = adaptadorOperacionHttp.consultarLibroVentas(
+                            filtro.getAno(), filtro.getMes(), filtro.getPeriodo().name());
+                    List<RegistroLibroVenta> registros = dto.registros().stream()
+                            .map(r -> new RegistroLibroVenta(
+                                    r.numOperacion(),
+                                    java.time.LocalDate.parse(r.fechaOperacion()),
+                                    r.clienteDocumento(),
+                                    r.clienteNombre(),
+                                    r.nroFactura(),
+                                    r.nroControl(),
+                                    r.nroNotaDebito(),
+                                    r.nroNotaCredito(),
+                                    r.facturaAfectada(),
+                                    r.tipoTransaccion(),
+                                    r.totalVentasBs(),
+                                    r.ventasExentasBs(),
+                                    r.baseImponibleBs(),
+                                    r.alicuotaPorcentaje(),
+                                    r.ivaBs(),
+                                    r.baseImponibleReducidaBs(),
+                                    r.alicuotaReducidaPorcentaje(),
+                                    r.ivaReducidoBs(),
+                                    r.baseImponibleAdicionalBs(),
+                                    r.alicuotaAdicionalPorcentaje(),
+                                    r.ivaAdicionalBs(),
+                                    r.ivaRetenidoBs(),
+                                    r.nroComprobanteRetencion(),
+                                    r.igtfPercibidoBs()
+                            )).toList();
+                    var res = dto.resumen();
+                    resumenCalculado = res != null
+                            ? new ResumenFiscalVentas(
+                                    res.totalOperaciones(), res.totalFacturasEmitidas(), res.totalFacturasAnuladas(),
+                                    res.totalVentasExentasBs(), res.totalBaseImponibleGeneralBs(), res.totalDebitoFiscalGeneralBs(),
+                                    res.totalBaseImponibleReducidaBs(), res.totalDebitoFiscalReducidoBs(),
+                                    res.totalBaseImponibleAdicionalBs(), res.totalDebitoFiscalAdicionalBs(),
+                                    res.totalVentasConIvaBs(), res.totalIvaRetenidoBs(), res.totalIgtfPercibidoBs())
+                            : ResumenFiscalVentas.desdeRegistros(registros);
+                    saltosDetectados = dto.saltosCorrelativo() != null ? dto.saltosCorrelativo() : List.of();
+                    return registros;
+                }
                 List<RegistroLibroVenta> registros = servicioLibroVentas.consultarLibro(filtro);
                 resumenCalculado = servicioLibroVentas.calcularResumen(registros);
+                saltosDetectados = servicioLibroVentas.detectarSaltosCorrelativo(registros);
                 return registros;
             }
 
@@ -307,7 +364,7 @@ public class DialogoLibroVentas extends JDialog {
                 try {
                     registrosActuales = get();
                     resumenActual = resumenCalculado;
-                    poblarTabla(registrosActuales, resumenActual);
+                    poblarTabla(registrosActuales, resumenActual, saltosDetectados);
                 } catch (Exception ex) {
                     LOGGER.log(Level.SEVERE, "Error al consultar libro de ventas: " + ex.getMessage(), ex);
                     JOptionPane.showMessageDialog(DialogoLibroVentas.this,
@@ -323,7 +380,7 @@ public class DialogoLibroVentas extends JDialog {
         worker.execute();
     }
 
-    private void poblarTabla(List<RegistroLibroVenta> registros, ResumenFiscalVentas resumen) {
+    private void poblarTabla(List<RegistroLibroVenta> registros, ResumenFiscalVentas resumen, List<Integer> saltos) {
         modeloTabla.setRowCount(0);
         DateTimeFormatter df = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
@@ -357,8 +414,7 @@ public class DialogoLibroVentas extends JDialog {
         }
 
         // Alerta de saltos correlativos si hubiese
-        List<Integer> saltos = servicioLibroVentas.detectarSaltosCorrelativo(registros);
-        if (!saltos.isEmpty()) {
+        if (saltos != null && !saltos.isEmpty()) {
             JOptionPane.showMessageDialog(this,
                     "Atención Tributaria: Se detectaron " + saltos.size() + " saltos en el correlativo de facturas:\n"
                             + saltos.stream().limit(10).map(String::valueOf).toList()

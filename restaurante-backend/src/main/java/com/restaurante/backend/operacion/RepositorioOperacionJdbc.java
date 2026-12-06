@@ -1,0 +1,961 @@
+package com.restaurante.backend.operacion;
+
+import com.restaurante.shared.dto.AuditoriaPedidoDto;
+import com.restaurante.shared.dto.ClienteResumenDto;
+import com.restaurante.shared.dto.DashboardGerencialDto;
+import com.restaurante.shared.dto.FacturaClienteDto;
+import com.restaurante.shared.dto.ItemCocinaDto;
+import com.restaurante.shared.dto.ItemEstadisticaDto;
+import com.restaurante.shared.dto.MesoneroResumenDto;
+import com.restaurante.shared.dto.RegistroLibroVentaDto;
+import com.restaurante.shared.dto.ResumenMetodoPagoDto;
+import com.restaurante.shared.dto.ResumenVentasDto;
+import com.restaurante.shared.dto.TicketAnuladoReporteDto;
+import com.restaurante.shared.dto.UsuarioResumenDto;
+import com.restaurante.shared.seguridad.CatalogoRolesPermisos;
+
+import javax.sql.DataSource;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.sql.Connection;
+import java.sql.Date;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.sql.Timestamp;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
+/** Implementación JDBC en el backend para clientes, usuarios, roles, dashboard, libro de ventas, auditoría y KDS. */
+public final class RepositorioOperacionJdbc implements RepositorioOperacionBackend {
+
+    private static final BigDecimal TASA_SEGURIDAD = new BigDecimal("44.8000");
+    private static final BigDecimal IVA_DEFECTO = new BigDecimal("16.00");
+
+    private final DataSource dataSource;
+
+    public RepositorioOperacionJdbc(DataSource dataSource) {
+        this.dataSource = Objects.requireNonNull(dataSource, "dataSource es obligatorio");
+    }
+
+    @Override
+    public List<ClienteResumenDto> buscarClientes(String criterio) {
+        String filtroLike = (criterio != null && !criterio.trim().isEmpty())
+                ? "%" + criterio.trim() + "%"
+                : "%";
+        String sql = """
+                SELECT c.id, c.documento, c.nombre, c.telefono, c.direccion, c.creado_en,
+                       COUNT(p.id) AS total_facturas,
+                       COALESCE(SUM(p.total), 0) AS total_gastado_usd,
+                       COALESCE(SUM(p.total_bs), 0) AS total_gastado_bs
+                FROM clientes c
+                LEFT JOIN pedidos p ON (p.cliente_documento = c.documento AND p.estado = 'FINALIZADO')
+                WHERE (? = '%' OR c.documento LIKE ? OR c.nombre LIKE ?)
+                GROUP BY c.id, c.documento, c.nombre, c.telefono, c.direccion, c.creado_en
+                ORDER BY c.nombre ASC
+                """;
+        List<ClienteResumenDto> lista = new ArrayList<>();
+        try (Connection con = dataSource.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, filtroLike);
+            ps.setString(2, filtroLike);
+            ps.setString(3, filtroLike);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    lista.add(new ClienteResumenDto(
+                            rs.getInt("id"),
+                            rs.getString("documento"),
+                            rs.getString("nombre"),
+                            rs.getString("telefono"),
+                            rs.getString("direccion"),
+                            rs.getString("creado_en"),
+                            rs.getInt("total_facturas"),
+                            rs.getBigDecimal("total_gastado_usd"),
+                            rs.getBigDecimal("total_gastado_bs")
+                    ));
+                }
+            }
+            return lista;
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Error consultando clientes en BD.", ex);
+        }
+    }
+
+    @Override
+    public List<FacturaClienteDto> listarFacturasCliente(String criterio) {
+        if (criterio == null || criterio.trim().isEmpty()) {
+            return List.of();
+        }
+        String texto = criterio.trim();
+        String like = "%" + texto + "%";
+        String sql = """
+                SELECT p.id, p.fecha, COALESCE(s.nombre, 'Pedido rápido') AS nombre_sala,
+                       p.num_mesa, p.tipo_pedido, p.total, p.total_bs, p.usuario, p.estado,
+                       p.numero_control
+                FROM pedidos p
+                LEFT JOIN salas s ON p.id_sala = s.id
+                WHERE (p.cliente_documento = ? OR p.cliente_nombre LIKE ?)
+                  AND p.estado = 'FINALIZADO'
+                ORDER BY p.fecha DESC
+                """;
+        List<FacturaClienteDto> lista = new ArrayList<>();
+        try (Connection con = dataSource.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, texto);
+            ps.setString(2, like);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    lista.add(mapearFactura(rs));
+                }
+            }
+            return lista;
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Error listando facturas del cliente.", ex);
+        }
+    }
+
+    @Override
+    public List<FacturaClienteDto> listarFacturasRecientesDelDia() {
+        String sqlHoy = """
+                SELECT p.id, p.fecha, COALESCE(s.nombre, 'Pedido rápido') AS nombre_sala,
+                       p.num_mesa, p.tipo_pedido, p.total, p.total_bs, p.usuario, p.estado,
+                       p.numero_control
+                FROM pedidos p
+                LEFT JOIN salas s ON p.id_sala = s.id
+                WHERE p.estado = 'FINALIZADO'
+                  AND p.fecha >= CURRENT_DATE() AND p.fecha < DATE_ADD(CURRENT_DATE(), INTERVAL 1 DAY)
+                ORDER BY p.id DESC
+                LIMIT 100
+                """;
+        String sqlFallback = """
+                SELECT p.id, p.fecha, COALESCE(s.nombre, 'Pedido rápido') AS nombre_sala,
+                       p.num_mesa, p.tipo_pedido, p.total, p.total_bs, p.usuario, p.estado,
+                       p.numero_control
+                FROM pedidos p
+                LEFT JOIN salas s ON p.id_sala = s.id
+                WHERE p.estado = 'FINALIZADO'
+                ORDER BY p.id DESC
+                LIMIT 50
+                """;
+        try (Connection con = dataSource.getConnection()) {
+            List<FacturaClienteDto> lista = ejecutarListaFacturas(con, sqlHoy);
+            if (lista.isEmpty()) {
+                lista = ejecutarListaFacturas(con, sqlFallback);
+            }
+            return lista;
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Error listando facturas recientes del día.", ex);
+        }
+    }
+
+    private static List<FacturaClienteDto> ejecutarListaFacturas(Connection con, String sql) throws SQLException {
+        List<FacturaClienteDto> lista = new ArrayList<>();
+        try (PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                lista.add(mapearFactura(rs));
+            }
+        }
+        return lista;
+    }
+
+    private static FacturaClienteDto mapearFactura(ResultSet rs) throws SQLException {
+        int id = rs.getInt("id");
+        int numMesa = rs.getInt("num_mesa");
+        String tipo = rs.getString("tipo_pedido");
+        boolean rapido = "RAPIDO".equalsIgnoreCase(tipo) || numMesa <= 0;
+        return new FacturaClienteDto(
+                id,
+                rs.getString("fecha"),
+                rs.getString("nombre_sala"),
+                numMesa,
+                rapido,
+                rs.getBigDecimal("total"),
+                rs.getBigDecimal("total_bs"),
+                rs.getString("usuario"),
+                rs.getString("estado"),
+                String.format("%08d", id),
+                rs.getString("numero_control"),
+                "USD"
+        );
+    }
+
+    @Override
+    public List<UsuarioResumenDto> listarUsuarios() {
+        String sql = "SELECT id, nombre, correo, rol, COALESCE(activo, 1) AS activo FROM usuarios ORDER BY id ASC";
+        List<UsuarioResumenDto> lista = new ArrayList<>();
+        try (Connection con = dataSource.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                lista.add(new UsuarioResumenDto(
+                        rs.getInt("id"),
+                        rs.getString("nombre"),
+                        rs.getString("correo"),
+                        rs.getString("rol"),
+                        rs.getInt("activo") == 1
+                ));
+            }
+            return lista;
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Error listando usuarios.", ex);
+        }
+    }
+
+    @Override
+    public boolean existeCorreoUsuario(String correoNormalizado) {
+        String sql = "SELECT 1 FROM usuarios WHERE LOWER(correo) = LOWER(?) LIMIT 1";
+        try (Connection con = dataSource.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, correoNormalizado);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Error verificando unicidad de correo.", ex);
+        }
+    }
+
+    @Override
+    public int crearUsuario(String nombre, String correoNormalizado, String hashContrasena, String rol) {
+        String sql = "INSERT INTO usuarios (nombre, correo, pass, rol, activo) VALUES (?, ?, ?, ?, 1)";
+        try (Connection con = dataSource.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setString(1, nombre);
+            ps.setString(2, correoNormalizado);
+            ps.setString(3, hashContrasena);
+            ps.setString(4, rol);
+            ps.executeUpdate();
+            try (ResultSet rs = ps.getGeneratedKeys()) {
+                if (rs.next()) {
+                    return rs.getInt(1);
+                }
+            }
+            throw new IllegalStateException("No se obtuvo id generado al crear usuario.");
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Error creando usuario.", ex);
+        }
+    }
+
+    @Override
+    public boolean cambiarContrasenaUsuario(int idUsuario, String nuevoHash) {
+        String sql = "UPDATE usuarios SET pass = ? WHERE id = ?";
+        try (Connection con = dataSource.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, nuevoHash);
+            ps.setInt(2, idUsuario);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Error cambiando contraseña de usuario.", ex);
+        }
+    }
+
+    @Override
+    public boolean cambiarEstadoUsuario(int idUsuario, boolean activo) {
+        String sql = "UPDATE usuarios SET activo = ? WHERE id = ?";
+        try (Connection con = dataSource.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, activo ? 1 : 0);
+            ps.setInt(2, idUsuario);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Error actualizando estado del usuario.", ex);
+        }
+    }
+
+    @Override
+    public boolean eliminarUsuario(int idUsuario) {
+        String sql = "DELETE FROM usuarios WHERE id = ?";
+        try (Connection con = dataSource.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, idUsuario);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Error eliminando usuario.", ex);
+        }
+    }
+
+    @Override
+    public boolean esAdministradorPrimario(int idUsuario) {
+        String sql = "SELECT correo, nombre, rol FROM usuarios WHERE id = ?";
+        try (Connection con = dataSource.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, idUsuario);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    return false;
+                }
+                String correo = rs.getString("correo");
+                String nombre = rs.getString("nombre");
+                String rol = rs.getString("rol");
+                return CatalogoRolesPermisos.ROL_ADMINISTRADOR.equalsIgnoreCase(rol != null ? rol.trim() : "")
+                        && ("admin".equalsIgnoreCase(correo != null ? correo.trim() : "")
+                        || "admin".equalsIgnoreCase(nombre != null ? nombre.trim() : "")
+                        || idUsuario == 1);
+            }
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Error verificando usuario administrador primario.", ex);
+        }
+    }
+
+    @Override
+    public Map<String, String> obtenerMatrizPermisosConfig() {
+        String sql = "SELECT clave, valor FROM configuracion_sistema WHERE clave LIKE ?";
+        Map<String, String> mapa = new LinkedHashMap<>();
+        try (Connection con = dataSource.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, CatalogoRolesPermisos.PREFIJO_CONFIG + "%");
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    mapa.put(rs.getString("clave"), rs.getString("valor"));
+                }
+            }
+            return mapa;
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Error consultando matriz de permisos.", ex);
+        }
+    }
+
+    @Override
+    public void guardarPermisosRol(Map<String, String> clavesValores) {
+        String sql = """
+                INSERT INTO configuracion_sistema (clave, valor) VALUES (?, ?)
+                ON DUPLICATE KEY UPDATE valor = VALUES(valor)
+                """;
+        try (Connection con = dataSource.getConnection()) {
+            boolean autoCommitOriginal = con.getAutoCommit();
+            con.setAutoCommit(false);
+            try (PreparedStatement ps = con.prepareStatement(sql)) {
+                for (Map.Entry<String, String> entry : clavesValores.entrySet()) {
+                    ps.setString(1, entry.getKey());
+                    ps.setString(2, entry.getValue());
+                    ps.addBatch();
+                }
+                ps.executeBatch();
+                con.commit();
+            } catch (SQLException ex) {
+                con.rollback();
+                throw ex;
+            } finally {
+                con.setAutoCommit(autoCommitOriginal);
+            }
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Error guardando matriz de permisos.", ex);
+        }
+    }
+
+    @Override
+    public DashboardGerencialDto obtenerDashboardGerencial() {
+        try (Connection con = dataSource.getConnection()) {
+            BigDecimal ventasHoyUsd = BigDecimal.ZERO;
+            BigDecimal ventasHoyBs = BigDecimal.ZERO;
+            int pedidosHoy = 0;
+            String sqlHoy = """
+                    SELECT COALESCE(SUM(total), 0) AS total_usd,
+                           COALESCE(SUM(COALESCE(NULLIF(total_bs, 0),
+                               CASE WHEN tasa_cambio IS NOT NULL AND tasa_cambio > 0
+                                    THEN ROUND(total * tasa_cambio, 2) ELSE 0.00 END)), 0) AS total_bs,
+                           COUNT(id) AS cant
+                    FROM pedidos
+                    WHERE estado = 'FINALIZADO'
+                      AND fecha >= CURRENT_DATE()
+                      AND fecha < DATE_ADD(CURRENT_DATE(), INTERVAL 1 DAY)
+                    """;
+            try (PreparedStatement ps = con.prepareStatement(sqlHoy);
+                 ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    ventasHoyUsd = rs.getBigDecimal("total_usd");
+                    ventasHoyBs = rs.getBigDecimal("total_bs");
+                    pedidosHoy = rs.getInt("cant");
+                }
+            }
+
+            BigDecimal ventasHistUsd = BigDecimal.ZERO;
+            BigDecimal ventasHistBs = BigDecimal.ZERO;
+            int pedidosHist = 0;
+            String sqlHist = """
+                    SELECT COALESCE(SUM(total), 0) AS total_usd,
+                           COALESCE(SUM(COALESCE(NULLIF(total_bs, 0),
+                               CASE WHEN tasa_cambio IS NOT NULL AND tasa_cambio > 0
+                                    THEN ROUND(total * tasa_cambio, 2) ELSE 0.00 END)), 0) AS total_bs,
+                           COUNT(id) AS cant
+                    FROM pedidos
+                    WHERE estado = 'FINALIZADO'
+                    """;
+            try (PreparedStatement ps = con.prepareStatement(sqlHist);
+                 ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    ventasHistUsd = rs.getBigDecimal("total_usd");
+                    ventasHistBs = rs.getBigDecimal("total_bs");
+                    pedidosHist = rs.getInt("cant");
+                }
+            }
+
+            int totalClientes = scalarInt(con, "SELECT COUNT(*) FROM clientes");
+            int mesasOcupadas = scalarInt(con, "SELECT COUNT(*) FROM pedidos WHERE estado = 'PENDIENTE'");
+
+            List<ItemEstadisticaDto> topPlatos = consultarItemsEstadistica(con, """
+                    SELECT dp.nombre AS nombre,
+                           COALESCE(SUM(dp.cantidad), 0) AS cant,
+                           COALESCE(SUM(ROUND(dp.precio * dp.cantidad, 2)), 0) AS total_usd,
+                           COALESCE(SUM(ROUND(dp.precio * dp.cantidad * COALESCE(NULLIF(p.tasa_cambio, 0), 0), 2)), 0) AS total_bs
+                    FROM detalle_pedidos dp
+                    INNER JOIN pedidos p ON p.id = dp.id_pedido
+                    WHERE p.estado = 'FINALIZADO'
+                    GROUP BY dp.nombre
+                    ORDER BY cant DESC, total_usd DESC
+                    LIMIT 10
+                    """);
+
+            List<ItemEstadisticaDto> topSalas = consultarItemsEstadistica(con, """
+                    SELECT COALESCE(s.nombre, 'Pedido rápido') AS nombre,
+                           COUNT(p.id) AS cant,
+                           COALESCE(SUM(p.total), 0) AS total_usd,
+                           COALESCE(SUM(p.total_bs), 0) AS total_bs
+                    FROM pedidos p
+                    LEFT JOIN salas s ON s.id = p.id_sala
+                    WHERE p.estado = 'FINALIZADO'
+                    GROUP BY COALESCE(s.nombre, 'Pedido rápido')
+                    ORDER BY total_usd DESC
+                    LIMIT 10
+                    """);
+
+            List<ItemEstadisticaDto> mesoneros = consultarItemsEstadistica(con, """
+                    SELECT COALESCE(NULLIF(TRIM(p.mesonero_nombre), ''), NULLIF(TRIM(p.usuario), ''), 'Caja') AS nombre,
+                           COUNT(p.id) AS cant,
+                           COALESCE(SUM(p.total), 0) AS total_usd,
+                           COALESCE(SUM(p.total_bs), 0) AS total_bs
+                    FROM pedidos p
+                    WHERE p.estado = 'FINALIZADO'
+                    GROUP BY COALESCE(NULLIF(TRIM(p.mesonero_nombre), ''), NULLIF(TRIM(p.usuario), ''), 'Caja')
+                    ORDER BY total_usd DESC
+                    LIMIT 15
+                    """);
+
+            List<ItemEstadisticaDto> pagosHoy = consultarItemsEstadistica(con, """
+                    SELECT pg.metodo_pago AS nombre,
+                           COUNT(pg.id) AS cant,
+                           COALESCE(SUM(pg.monto_usd), 0) AS total_usd,
+                           COALESCE(SUM(pg.monto_bs), 0) AS total_bs
+                    FROM pedido_pagos pg
+                    INNER JOIN pedidos p ON p.id = pg.id_pedido
+                    WHERE p.estado = 'FINALIZADO'
+                      AND p.fecha >= CURRENT_DATE()
+                      AND p.fecha < DATE_ADD(CURRENT_DATE(), INTERVAL 1 DAY)
+                    GROUP BY pg.metodo_pago
+                    ORDER BY total_usd DESC
+                    """);
+
+            return new DashboardGerencialDto(
+                    ventasHoyUsd, ventasHoyBs, pedidosHoy,
+                    ventasHistUsd, ventasHistBs, pedidosHist,
+                    totalClientes, mesasOcupadas,
+                    topPlatos, topSalas, mesoneros, pagosHoy
+            );
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Error consultando dashboard gerencial.", ex);
+        }
+    }
+
+    private static int scalarInt(Connection con, String sql) throws SQLException {
+        try (PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            return rs.next() ? rs.getInt(1) : 0;
+        }
+    }
+
+    private static List<ItemEstadisticaDto> consultarItemsEstadistica(Connection con, String sql) throws SQLException {
+        List<ItemEstadisticaDto> lista = new ArrayList<>();
+        try (PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                lista.add(new ItemEstadisticaDto(
+                        rs.getString("nombre"),
+                        rs.getInt("cant"),
+                        rs.getBigDecimal("total_usd"),
+                        rs.getBigDecimal("total_bs")
+                ));
+            }
+        }
+        return lista;
+    }
+
+    @Override
+    public ResumenVentasDto obtenerResumenVentas(LocalDate desde, LocalDate hasta, String usuarioEmisor) {
+        String sqlTotales = """
+                SELECT COUNT(id) AS pedidos,
+                       COALESCE(SUM(total), 0) AS total_usd,
+                       COALESCE(SUM(total_bs), 0) AS total_bs,
+                       COALESCE(AVG(NULLIF(tasa_cambio, 0)), 0) AS tasa_prom
+                FROM pedidos
+                WHERE estado = 'FINALIZADO'
+                  AND DATE(COALESCE(cerrada_en, fecha)) BETWEEN ? AND ?
+                """;
+        String sqlMetodos = """
+                SELECT pg.metodo_pago AS metodo,
+                       COUNT(pg.id) AS cantidad,
+                       COALESCE(SUM(pg.monto_usd), 0) AS total_usd,
+                       COALESCE(SUM(pg.monto_bs), 0) AS total_bs
+                FROM pedido_pagos pg
+                INNER JOIN pedidos p ON p.id = pg.id_pedido
+                WHERE p.estado = 'FINALIZADO'
+                  AND DATE(COALESCE(p.cerrada_en, p.fecha)) BETWEEN ? AND ?
+                GROUP BY pg.metodo_pago
+                ORDER BY total_usd DESC
+                """;
+        try (Connection con = dataSource.getConnection()) {
+            BigDecimal totalUsd = BigDecimal.ZERO;
+            BigDecimal totalBs = BigDecimal.ZERO;
+            int pedidos = 0;
+            BigDecimal tasaRef = BigDecimal.ZERO;
+            try (PreparedStatement ps = con.prepareStatement(sqlTotales)) {
+                ps.setDate(1, Date.valueOf(desde));
+                ps.setDate(2, Date.valueOf(hasta));
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) {
+                        pedidos = rs.getInt("pedidos");
+                        totalUsd = rs.getBigDecimal("total_usd");
+                        totalBs = rs.getBigDecimal("total_bs");
+                        tasaRef = rs.getBigDecimal("tasa_prom");
+                    }
+                }
+            }
+            List<ResumenMetodoPagoDto> metodos = new ArrayList<>();
+            try (PreparedStatement ps = con.prepareStatement(sqlMetodos)) {
+                ps.setDate(1, Date.valueOf(desde));
+                ps.setDate(2, Date.valueOf(hasta));
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        metodos.add(new ResumenMetodoPagoDto(
+                                rs.getString("metodo"),
+                                rs.getInt("cantidad"),
+                                rs.getBigDecimal("total_usd"),
+                                rs.getBigDecimal("total_bs")
+                        ));
+                    }
+                }
+            }
+            return new ResumenVentasDto(
+                    desde.toString(),
+                    hasta.toString(),
+                    totalUsd,
+                    totalBs,
+                    pedidos,
+                    tasaRef,
+                    metodos
+            );
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Error consultando resumen de ventas.", ex);
+        }
+    }
+
+    @Override
+    public List<RegistroLibroVentaDto> consultarLibroVentas(LocalDate desde, LocalDate hasta) {
+        String sql = """
+                SELECT
+                    p.id,
+                    DATE(COALESCE(p.cerrada_en, p.fecha)) AS fecha_operacion,
+                    p.cliente_documento,
+                    p.cliente_nombre,
+                    p.numero_control,
+                    p.nc_numero_control,
+                    p.estado,
+                    p.total_bs,
+                    p.subtotal_bs,
+                    p.iva_bs,
+                    p.iva_porcentaje,
+                    p.tasa_cambio,
+                    p.total AS total_usd,
+                    p.subtotal AS subtotal_usd,
+                    p.iva_monto AS iva_usd,
+                    p.igtf_total_bs,
+                    COALESCE(ex.total_exento_usd, 0.00) AS total_exento_usd
+                FROM pedidos p
+                LEFT JOIN (
+                    SELECT id_pedido, SUM(precio * cantidad) AS total_exento_usd
+                    FROM detalle_pedidos
+                    WHERE aplica_iva = 0
+                    GROUP BY id_pedido
+                ) ex ON ex.id_pedido = p.id
+                WHERE p.estado IN ('FINALIZADO', 'ANULADO')
+                  AND DATE(COALESCE(p.cerrada_en, p.fecha)) BETWEEN ? AND ?
+                ORDER BY p.id ASC
+                """;
+        List<RegistroLibroVentaDto> registros = new ArrayList<>();
+        try (Connection con = dataSource.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setDate(1, Date.valueOf(desde));
+            ps.setDate(2, Date.valueOf(hasta));
+            try (ResultSet rs = ps.executeQuery()) {
+                int numOp = 1;
+                while (rs.next()) {
+                    registros.add(mapearRegistroLibroVenta(rs, numOp++, desde));
+                }
+            }
+            return registros;
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Error consultando libro de ventas SENIAT.", ex);
+        }
+    }
+
+    private static RegistroLibroVentaDto mapearRegistroLibroVenta(ResultSet rs, int numOp, LocalDate fallbackFecha)
+            throws SQLException {
+        int idPedido = rs.getInt("id");
+        Date fechaSql = rs.getDate("fecha_operacion");
+        LocalDate fechaOperacion = fechaSql != null ? fechaSql.toLocalDate() : fallbackFecha;
+        String docCliente = rs.getString("cliente_documento");
+        String nombreCliente = rs.getString("cliente_nombre");
+        String numControl = rs.getString("numero_control");
+        String ncControl = rs.getString("nc_numero_control");
+        String estado = rs.getString("estado");
+
+        BigDecimal totalBs = rs.getBigDecimal("total_bs");
+        BigDecimal subtotalBs = rs.getBigDecimal("subtotal_bs");
+        BigDecimal ivaBs = rs.getBigDecimal("iva_bs");
+        BigDecimal ivaPct = rs.getBigDecimal("iva_porcentaje");
+        BigDecimal tasa = rs.getBigDecimal("tasa_cambio");
+        BigDecimal totalUsd = rs.getBigDecimal("total_usd");
+        BigDecimal subtotalUsd = rs.getBigDecimal("subtotal_usd");
+        BigDecimal ivaUsd = rs.getBigDecimal("iva_usd");
+        BigDecimal igtfBs = rs.getBigDecimal("igtf_total_bs");
+        BigDecimal exentoUsd = rs.getBigDecimal("total_exento_usd");
+
+        if (tasa == null || tasa.compareTo(BigDecimal.ZERO) <= 0) {
+            tasa = TASA_SEGURIDAD;
+        }
+        if (ivaPct == null || ivaPct.compareTo(BigDecimal.ZERO) < 0) {
+            ivaPct = IVA_DEFECTO;
+        }
+
+        boolean anulado = "ANULADO".equalsIgnoreCase(estado);
+        String tipoTransaccion = anulado ? "03-ANU" : "01-REG";
+        String nroFactura = String.format("%08d", idPedido);
+        String facturaAfectada = anulado ? nroFactura : "";
+        String nroNotaCredito = (ncControl != null && !ncControl.isBlank())
+                ? ncControl.trim()
+                : (anulado ? "NC-" + nroFactura : "");
+
+        BigDecimal totalFinalBs;
+        BigDecimal exentoFinalBs;
+        BigDecimal baseFinalBs;
+        BigDecimal ivaFinalBs;
+        BigDecimal igtfFinalBs;
+
+        if (anulado) {
+            totalFinalBs = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+            exentoFinalBs = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+            baseFinalBs = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+            ivaFinalBs = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+            igtfFinalBs = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+            nombreCliente = (nombreCliente != null && !nombreCliente.isBlank())
+                    ? nombreCliente.trim() + " (ANULADA)"
+                    : "ANULADA";
+        } else {
+            totalFinalBs = montoBs(totalBs, totalUsd, tasa);
+            exentoFinalBs = (exentoUsd != null && exentoUsd.compareTo(BigDecimal.ZERO) > 0)
+                    ? exentoUsd.multiply(tasa).setScale(2, RoundingMode.HALF_UP)
+                    : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+            ivaFinalBs = (ivaBs != null && ivaBs.compareTo(BigDecimal.ZERO) >= 0)
+                    ? ivaBs.setScale(2, RoundingMode.HALF_UP)
+                    : (ivaUsd != null
+                            ? ivaUsd.multiply(tasa).setScale(2, RoundingMode.HALF_UP)
+                            : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
+            if (subtotalBs != null && subtotalBs.compareTo(BigDecimal.ZERO) > 0) {
+                baseFinalBs = subtotalBs.setScale(2, RoundingMode.HALF_UP)
+                        .subtract(exentoFinalBs).max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP);
+            } else if (subtotalUsd != null) {
+                baseFinalBs = subtotalUsd.multiply(tasa).setScale(2, RoundingMode.HALF_UP)
+                        .subtract(exentoFinalBs).max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP);
+            } else {
+                baseFinalBs = totalFinalBs.subtract(ivaFinalBs).subtract(exentoFinalBs)
+                        .max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP);
+            }
+            igtfFinalBs = igtfBs != null
+                    ? igtfBs.setScale(2, RoundingMode.HALF_UP)
+                    : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        }
+
+        return new RegistroLibroVentaDto(
+                numOp,
+                fechaOperacion.toString(),
+                docCliente,
+                nombreCliente,
+                nroFactura,
+                numControl != null ? numControl : "",
+                "",
+                nroNotaCredito,
+                facturaAfectada,
+                tipoTransaccion,
+                totalFinalBs,
+                exentoFinalBs,
+                baseFinalBs,
+                ivaPct,
+                ivaFinalBs,
+                BigDecimal.ZERO,
+                BigDecimal.ZERO,
+                BigDecimal.ZERO,
+                BigDecimal.ZERO,
+                BigDecimal.ZERO,
+                BigDecimal.ZERO,
+                BigDecimal.ZERO,
+                "",
+                igtfFinalBs
+        );
+    }
+
+    private static BigDecimal montoBs(BigDecimal bs, BigDecimal usd, BigDecimal tasa) {
+        if (bs != null && bs.compareTo(BigDecimal.ZERO) > 0) {
+            return bs.setScale(2, RoundingMode.HALF_UP);
+        }
+        if (usd != null) {
+            return usd.multiply(tasa).setScale(2, RoundingMode.HALF_UP);
+        }
+        return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+    }
+
+    @Override
+    public List<TicketAnuladoReporteDto> consultarTicketsAnulados(
+            LocalDate desde, LocalDate hasta, Integer numMesa, String usuario, String tipo, String textoBusqueda) {
+        StringBuilder sql = new StringBuilder("""
+                SELECT p.id,
+                       COALESCE(s.nombre, CASE WHEN p.tipo_pedido = 'RAPIDO' THEN 'Pedido rápido' ELSE 'General' END) AS sala,
+                       p.num_mesa,
+                       p.tipo_pedido,
+                       p.usuario AS atendido_por,
+                       p.fecha AS fecha_emision,
+                       COALESCE(a.fecha_hora, p.cerrada_en, p.fecha) AS fecha_anulacion,
+                       p.total,
+                       p.total_bs,
+                       p.tasa_cambio,
+                       p.cliente_nombre,
+                       p.cliente_documento,
+                       COALESCE(a.usuario, 'Sistema') AS anulado_por,
+                       COALESCE(a.motivo, 'Sin justificación registrada') AS motivo,
+                       COALESCE(a.accion, 'ANULACION') AS accion_auditoria,
+                       (SELECT COUNT(*) FROM pedido_pagos pg WHERE pg.id_pedido = p.id) AS cant_pagos
+                FROM pedidos p
+                LEFT JOIN salas s ON s.id = p.id_sala
+                LEFT JOIN (
+                    SELECT a1.id_pedido, a1.usuario, a1.motivo, a1.fecha_hora, a1.accion
+                    FROM auditoria_pedidos a1
+                    INNER JOIN (
+                        SELECT id_pedido, MAX(id) AS max_id
+                        FROM auditoria_pedidos
+                        WHERE accion LIKE 'ANULACION%'
+                        GROUP BY id_pedido
+                    ) a2 ON a1.id = a2.max_id
+                ) a ON p.id = a.id_pedido
+                WHERE p.estado = 'ANULADO'
+                """);
+        List<Object> params = new ArrayList<>();
+        if (desde != null) {
+            sql.append(" AND DATE(COALESCE(a.fecha_hora, p.cerrada_en, p.fecha)) >= ?");
+            params.add(Date.valueOf(desde));
+        }
+        if (hasta != null) {
+            sql.append(" AND DATE(COALESCE(a.fecha_hora, p.cerrada_en, p.fecha)) <= ?");
+            params.add(Date.valueOf(hasta));
+        }
+        if (numMesa != null) {
+            if (numMesa <= 0) {
+                sql.append(" AND (p.num_mesa <= 0 OR p.tipo_pedido = 'RAPIDO')");
+            } else {
+                sql.append(" AND p.num_mesa = ?");
+                params.add(numMesa);
+            }
+        }
+        if (usuario != null && !usuario.isBlank()) {
+            sql.append(" AND (LOWER(COALESCE(a.usuario, '')) = LOWER(?) OR LOWER(COALESCE(p.usuario, '')) = LOWER(?))");
+            params.add(usuario.trim());
+            params.add(usuario.trim());
+        }
+        if ("SOLO_PENDIENTES_FUGAS".equalsIgnoreCase(tipo)) {
+            sql.append(" AND (SELECT COUNT(*) FROM pedido_pagos pg WHERE pg.id_pedido = p.id) = 0");
+        } else if ("SOLO_FACTURAS_COBRADAS".equalsIgnoreCase(tipo)) {
+            sql.append(" AND (SELECT COUNT(*) FROM pedido_pagos pg WHERE pg.id_pedido = p.id) > 0");
+        }
+        if (textoBusqueda != null && !textoBusqueda.isBlank()) {
+            String pattern = "%" + textoBusqueda.trim().toLowerCase(java.util.Locale.ROOT) + "%";
+            sql.append(" AND (CAST(p.id AS CHAR) LIKE ? OR LOWER(COALESCE(a.motivo, '')) LIKE ? OR LOWER(COALESCE(p.cliente_nombre, '')) LIKE ? OR LOWER(COALESCE(p.cliente_documento, '')) LIKE ?)");
+            params.add(pattern);
+            params.add(pattern);
+            params.add(pattern);
+            params.add(pattern);
+        }
+        sql.append(" ORDER BY fecha_anulacion DESC, p.id DESC");
+
+        List<TicketAnuladoReporteDto> lista = new ArrayList<>();
+        try (Connection con = dataSource.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql.toString())) {
+            for (int i = 0; i < params.size(); i++) {
+                ps.setObject(i + 1, params.get(i));
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    Timestamp ts = rs.getTimestamp("fecha_anulacion");
+                    lista.add(new TicketAnuladoReporteDto(
+                            rs.getInt("id"),
+                            rs.getString("sala"),
+                            rs.getInt("num_mesa"),
+                            rs.getString("tipo_pedido"),
+                            rs.getString("atendido_por"),
+                            rs.getString("fecha_emision"),
+                            ts != null ? ts.getTime() : 0L,
+                            rs.getBigDecimal("total"),
+                            rs.getBigDecimal("total_bs"),
+                            rs.getBigDecimal("tasa_cambio"),
+                            rs.getString("cliente_nombre"),
+                            rs.getString("cliente_documento"),
+                            rs.getString("anulado_por"),
+                            rs.getString("motivo"),
+                            rs.getString("accion_auditoria"),
+                            rs.getInt("cant_pagos") > 0
+                    ));
+                }
+            }
+            return lista;
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Error consultando reporte de tickets anulados.", ex);
+        }
+    }
+
+    @Override
+    public List<String> listarUsuariosInvolucradosAnulados() {
+        String sql = """
+                SELECT DISTINCT usuario FROM (
+                    SELECT usuario FROM auditoria_pedidos WHERE usuario IS NOT NULL AND usuario != ''
+                    UNION
+                    SELECT usuario FROM pedidos WHERE estado = 'ANULADO' AND usuario IS NOT NULL AND usuario != ''
+                ) u ORDER BY usuario ASC
+                """;
+        List<String> usuarios = new ArrayList<>();
+        try (Connection con = dataSource.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                usuarios.add(rs.getString("usuario"));
+            }
+            return usuarios;
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Error listando usuarios involucrados en anulaciones.", ex);
+        }
+    }
+
+    @Override
+    public List<AuditoriaPedidoDto> listarAuditoriaPedidos(Integer idPedido, int limite) {
+        int tope = Math.max(1, Math.min(500, limite));
+        String sql = idPedido != null && idPedido > 0
+                ? "SELECT id, id_pedido, accion, usuario, motivo, detalle, fecha_hora FROM auditoria_pedidos WHERE id_pedido = ? ORDER BY id DESC LIMIT ?"
+                : "SELECT id, id_pedido, accion, usuario, motivo, detalle, fecha_hora FROM auditoria_pedidos ORDER BY id DESC LIMIT ?";
+        List<AuditoriaPedidoDto> lista = new ArrayList<>();
+        try (Connection con = dataSource.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            if (idPedido != null && idPedido > 0) {
+                ps.setInt(1, idPedido);
+                ps.setInt(2, tope);
+            } else {
+                ps.setInt(1, tope);
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    lista.add(new AuditoriaPedidoDto(
+                            rs.getInt("id"),
+                            rs.getInt("id_pedido"),
+                            rs.getString("accion"),
+                            rs.getString("usuario"),
+                            rs.getString("motivo"),
+                            rs.getString("detalle"),
+                            rs.getString("fecha_hora")
+                    ));
+                }
+            }
+            return lista;
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Error consultando auditoría de pedidos.", ex);
+        }
+    }
+
+    @Override
+    public List<MesoneroResumenDto> listarMesonerosActivos() {
+        String sql = "SELECT id, cedula, nombre, activo FROM mesoneros WHERE activo = 1 ORDER BY nombre ASC";
+        List<MesoneroResumenDto> lista = new ArrayList<>();
+        try (Connection con = dataSource.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                lista.add(new MesoneroResumenDto(
+                        rs.getInt("id"),
+                        rs.getString("cedula"),
+                        rs.getString("nombre"),
+                        rs.getInt("activo") == 1
+                ));
+            }
+            return lista;
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Error listando mesoneros activos.", ex);
+        }
+    }
+
+    @Override
+    public List<ComandaCocinaRow> listarComandasPendientesCocina() {
+        String sqlPedidos = """
+                SELECT p.id, p.num_mesa, p.tipo_pedido, p.usuario, p.mesonero_nombre,
+                       s.nombre AS sala_nombre,
+                       TIMESTAMPDIFF(MINUTE, p.fecha, NOW()) AS minutos_transcurridos
+                FROM pedidos p
+                LEFT JOIN salas s ON p.id_sala = s.id
+                WHERE p.estado = 'PENDIENTE' AND p.cerrada_en IS NULL
+                ORDER BY p.id ASC
+                """;
+        String sqlItems = """
+                SELECT d.id, d.nombre, d.cantidad, d.comentario
+                FROM detalle_pedidos d
+                WHERE d.id_pedido = ?
+                ORDER BY d.id ASC
+                """;
+        List<ComandaCocinaRow> filas = new ArrayList<>();
+        try (Connection con = dataSource.getConnection();
+             PreparedStatement psPed = con.prepareStatement(sqlPedidos);
+             PreparedStatement psIt = con.prepareStatement(sqlItems);
+             ResultSet rsPed = psPed.executeQuery()) {
+            while (rsPed.next()) {
+                int idPedido = rsPed.getInt("id");
+                psIt.setInt(1, idPedido);
+                List<ItemCocinaDto> items = new ArrayList<>();
+                try (ResultSet rsIt = psIt.executeQuery()) {
+                    while (rsIt.next()) {
+                        items.add(new ItemCocinaDto(
+                                rsIt.getInt("id"),
+                                rsIt.getString("nombre"),
+                                rsIt.getInt("cantidad"),
+                                rsIt.getString("comentario"),
+                                false
+                        ));
+                    }
+                }
+                if (!items.isEmpty()) {
+                    long minutos = Math.max(0L, rsPed.getLong("minutos_transcurridos"));
+                    String mesonero = rsPed.getString("mesonero_nombre");
+                    String usuario = rsPed.getString("usuario");
+                    filas.add(new ComandaCocinaRow(
+                            idPedido,
+                            rsPed.getInt("num_mesa"),
+                            rsPed.getString("tipo_pedido"),
+                            rsPed.getString("sala_nombre"),
+                            (mesonero != null && !mesonero.isBlank()) ? mesonero : (usuario != null ? usuario : "Caja"),
+                            minutos,
+                            items
+                    ));
+                }
+            }
+            return filas;
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Error consultando comandas de cocina.", ex);
+        }
+    }
+}

@@ -193,6 +193,8 @@ public final class Sistema extends javax.swing.JFrame {
     private final java.util.function.BooleanSupplier verificadorVigenciaRemota;
     private final Runnable alCerrarSesion;
     private final com.restaurante.swing.cliente.AdaptadorConfiguracionHttp adaptadorConfigHttp;
+    private final com.restaurante.swing.cliente.AdaptadorOperacionHttp adaptadorOperacionHttp;
+    private final Modelo.ClienteRepositorio clienteRepositorioRemoto;
     private java.util.Set<PoliticaAcceso.Accion> ultimosPermisosAplicados = java.util.Set.of();
     private javax.swing.JLabel lblLogoPreview;
     private javax.swing.JTextField txtRutaLogo;
@@ -383,12 +385,26 @@ public final class Sistema extends javax.swing.JFrame {
             java.util.function.BooleanSupplier verificadorVigenciaRemota,
             Runnable alCerrarSesion,
             com.restaurante.swing.cliente.AdaptadorConfiguracionHttp adaptadorConfigHttp) {
+        this(priv, salasControlador, platosControlador, pedidosControlador,
+                categoriaControlador, favoritoControlador, loginDao,
+                verificadorVigenciaRemota, alCerrarSesion, adaptadorConfigHttp, null);
+    }
+
+    public Sistema(Usuario priv, SalasControlador salasControlador, PlatosControlador platosControlador,
+            PedidosControlador pedidosControlador, Controlador.CategoriaControlador categoriaControlador,
+            Controlador.FavoritoControlador favoritoControlador, LoginDao loginDao,
+            java.util.function.BooleanSupplier verificadorVigenciaRemota,
+            Runnable alCerrarSesion,
+            com.restaurante.swing.cliente.AdaptadorConfiguracionHttp adaptadorConfigHttp,
+            com.restaurante.swing.cliente.AdaptadorOperacionHttp adaptadorOperacionHttp) {
         if (salasControlador == null || platosControlador == null || pedidosControlador == null) {
             throw ErrorAplicacionException.validacion("Los controladores de salas, platos y pedidos son obligatorios.");
         }
         this.verificadorVigenciaRemota = verificadorVigenciaRemota;
         this.alCerrarSesion = alCerrarSesion;
         this.adaptadorConfigHttp = adaptadorConfigHttp;
+        this.adaptadorOperacionHttp = adaptadorOperacionHttp;
+        this.clienteRepositorioRemoto = adaptadorOperacionHttp != null ? crearClienteRepositorioRemoto(adaptadorOperacionHttp) : null;
         this.configServicio = adaptadorConfigHttp != null
                 ? new Servicio.ConfiguracionServicio(
                         adaptadorConfigHttp,
@@ -2880,7 +2896,22 @@ public final class Sistema extends javax.swing.JFrame {
         lblEstadoPermisosRol.setText("Cargando permisos...");
         final long miVersion = ++versionCargaPermisosRol;
         Servicio.ConcurrenciaServicio.ejecutarAsync(
-                () -> configuracionAccesos.cargarPermisos(rol),
+                () -> {
+                    if (adaptadorOperacionHttp != null) {
+                        var matriz = adaptadorOperacionHttp.obtenerPermisosRol(rol);
+                        java.util.EnumSet<PoliticaAcceso.Accion> set = java.util.EnumSet.noneOf(PoliticaAcceso.Accion.class);
+                        matriz.permisos().forEach((nombre, activo) -> {
+                            if (Boolean.TRUE.equals(activo)) {
+                                try {
+                                    set.add(PoliticaAcceso.Accion.valueOf(nombre));
+                                } catch (IllegalArgumentException ignored) {
+                                }
+                            }
+                        });
+                        return java.util.Collections.unmodifiableSet(set);
+                    }
+                    return configuracionAccesos.cargarPermisos(rol);
+                },
                 permisos -> {
                     if (miVersion != versionCargaPermisosRol || !java.util.Objects.equals(rol, cbRolAccesos.getSelectedItem())) {
                         return;
@@ -2924,8 +2955,14 @@ public final class Sistema extends javax.swing.JFrame {
             cambios.put(entrada.getKey(), entrada.getValue().isSelected());
         }
         try {
-            configuracionAccesos.guardarPermisos(rol, cambios, politicaAcceso,
-                    usuarioActual != null ? usuarioActual.getId() : 0);
+            if (adaptadorOperacionHttp != null) {
+                java.util.Map<String, Boolean> mapa = new java.util.LinkedHashMap<>();
+                cambios.forEach((k, v) -> mapa.put(k.name(), v));
+                adaptadorOperacionHttp.guardarPermisosRol(rol, mapa);
+            } else {
+                configuracionAccesos.guardarPermisos(rol, cambios, politicaAcceso,
+                        usuarioActual != null ? usuarioActual.getId() : 0);
+            }
             lblEstadoPermisosRol.setText("Permisos guardados; se aplicarán en el próximo inicio de sesión.");
             mostrarAvisoEnBanda("Permisos del rol " + rol + " guardados exitosamente.");
         } catch (RuntimeException ex) {
@@ -5738,7 +5775,14 @@ public final class Sistema extends javax.swing.JFrame {
             lg.setPassword(pass);
             lg.setRol(rol);
             try {
-                if (lgDao.Registrar(lg)) {
+                boolean registrado;
+                if (adaptadorOperacionHttp != null) {
+                    adaptadorOperacionHttp.crearUsuario(nom, correo, pass, rol);
+                    registrado = true;
+                } else {
+                    registrado = lgDao.Registrar(lg);
+                }
+                if (registrado) {
                     mostrarAvisoEnBanda("Usuario registrado");
                     ListarUsuarios();
                     RefrescoVistas.notificar(RefrescoVistas.USUARIOS);
@@ -9019,7 +9063,9 @@ public final class Sistema extends javax.swing.JFrame {
         resumenVentasEnPantalla = null;
         String usuarioEmisor = usuarioEmisorResumen();
         new ResumenVentasSwingWorker(
-                () -> servicioResumenVentas().obtenerResumenVentas(fDesde.toString(), fHasta.toString(), usuarioEmisor),
+                () -> adaptadorOperacionHttp != null
+                        ? mapearResumenVentasRemoto(adaptadorOperacionHttp.obtenerResumenVentas(fDesde.toString(), fHasta.toString(), usuarioEmisor), usuarioEmisor)
+                        : servicioResumenVentas().obtenerResumenVentas(fDesde.toString(), fHasta.toString(), usuarioEmisor),
                 datos -> {
                     if (version == versionResumenVentas) {
                         mostrarResumenVentasEnPantalla(datos);
@@ -9147,7 +9193,7 @@ public final class Sistema extends javax.swing.JFrame {
         if (lblMesonerosTotalPedidos != null) lblMesonerosTotalPedidos.setText("<html><small>Cargando...</small></html>");
 
         String criterio = (txtBuscarCliente != null) ? txtBuscarCliente.getText().trim() : "";
-        new DashboardSwingWorker(clienteDao, criterio,
+        new DashboardSwingWorker(repositorioClientesActivo(), criterio,
                 datos -> {
                     if (version == versionDashboard) {
                         mostrarDashboardEnPantalla(datos);
@@ -9369,7 +9415,7 @@ public final class Sistema extends javax.swing.JFrame {
         new javax.swing.SwingWorker<List<Pedidos>, Void>() {
             @Override
             protected List<Pedidos> doInBackground() {
-                return clienteDao.listarFacturasRecientesDelDia();
+                return repositorioClientesActivo().listarFacturasRecientesDelDia();
             }
 
             @Override
@@ -9574,7 +9620,7 @@ public final class Sistema extends javax.swing.JFrame {
         new javax.swing.SwingWorker<List<Modelo.Cliente>, Void>() {
             @Override
             protected List<Modelo.Cliente> doInBackground() {
-                return clienteDao.buscarClientes(criterio);
+                return repositorioClientesActivo().buscarClientes(criterio);
             }
 
             @Override
@@ -9600,7 +9646,7 @@ public final class Sistema extends javax.swing.JFrame {
         new javax.swing.SwingWorker<List<Pedidos>, Void>() {
             @Override
             protected List<Pedidos> doInBackground() {
-                return clienteDao.listarFacturasCliente(doc);
+                return repositorioClientesActivo().listarFacturasCliente(doc);
             }
 
             @Override
@@ -11264,7 +11310,7 @@ public final class Sistema extends javax.swing.JFrame {
         if (!autorizar(PoliticaAcceso.Accion.CONSULTAR_HISTORIAL)) return;
         Config cfg = obtenerEmpresaCacheOEnEdt();
         String usr = (LabelVendedor != null && !LabelVendedor.getText().isBlank()) ? LabelVendedor.getText().trim() : "Sistema";
-        DialogoReporteAnulados dlg = new DialogoReporteAnulados(this, auditoriaPedidosDao, cfg, usr);
+        DialogoReporteAnulados dlg = new DialogoReporteAnulados(this, auditoriaPedidosDao, cfg, usr, adaptadorOperacionHttp);
         dlg.setVisible(true);
     }
 
@@ -11272,7 +11318,7 @@ public final class Sistema extends javax.swing.JFrame {
         if (!autorizar(PoliticaAcceso.Accion.CONSULTAR_HISTORIAL)) return;
         Config cfg = obtenerEmpresaCacheOEnEdt();
         String usr = (LabelVendedor != null && !LabelVendedor.getText().isBlank()) ? LabelVendedor.getText().trim() : "Sistema";
-        DialogoLibroVentas dlg = new DialogoLibroVentas(this, cfg, usr);
+        DialogoLibroVentas dlg = new DialogoLibroVentas(this, cfg, usr, adaptadorOperacionHttp);
         dlg.setVisible(true);
     }
 
@@ -11420,7 +11466,20 @@ public final class Sistema extends javax.swing.JFrame {
     private void ListarUsuarios() {
         final long miVersion = ++versionCargaUsuarios;
         Servicio.ConcurrenciaServicio.ejecutarAsync(
-                () -> lgDao.ListarUsuarios(),
+                () -> {
+                    if (adaptadorOperacionHttp != null) {
+                        return adaptadorOperacionHttp.listarUsuarios().stream().map(u -> {
+                            Usuario usr = new Usuario();
+                            usr.setId(u.id());
+                            usr.setNombre(u.nombre());
+                            usr.setCorreo(u.correo());
+                            usr.setRol(u.rol());
+                            usr.setActivo(u.activo());
+                            return usr;
+                        }).toList();
+                    }
+                    return lgDao.ListarUsuarios();
+                },
                 lista -> { if (miVersion == versionCargaUsuarios) mostrarUsuariosEnTabla(lista); },
                 ex -> { if (miVersion == versionCargaUsuarios) mostrarErrorCargaUsuarios(ex); });
     }
@@ -11585,7 +11644,13 @@ public final class Sistema extends javax.swing.JFrame {
             }
 
             try {
-                boolean exito = lgDao.cambiarContrasena(idUsuario, pass1);
+                boolean exito;
+                if (adaptadorOperacionHttp != null) {
+                    adaptadorOperacionHttp.cambiarContrasenaUsuario(idUsuario, new String(pass1));
+                    exito = true;
+                } else {
+                    exito = lgDao.cambiarContrasena(idUsuario, pass1);
+                }
                 if (exito) {
                     mostrarAvisoEnBanda("Contraseña actualizada con éxito para " + nombre);
                 } else {
@@ -11627,7 +11692,13 @@ public final class Sistema extends javax.swing.JFrame {
         }
 
         try {
-            boolean exito = estaActivo ? lgDao.desactivarUsuario(idUsuario) : lgDao.reactivarUsuario(idUsuario);
+            boolean exito;
+            if (adaptadorOperacionHttp != null) {
+                adaptadorOperacionHttp.cambiarEstadoUsuario(idUsuario, !estaActivo);
+                exito = true;
+            } else {
+                exito = estaActivo ? lgDao.desactivarUsuario(idUsuario) : lgDao.reactivarUsuario(idUsuario);
+            }
             if (exito) {
                 mostrarAvisoEnBanda("Usuario " + (estaActivo ? "desactivado" : "reactivado") + " con éxito");
                 ListarUsuarios();
@@ -11664,7 +11735,13 @@ public final class Sistema extends javax.swing.JFrame {
         }
 
         try {
-            boolean exito = lgDao.eliminarUsuario(idUsuario);
+            boolean exito;
+            if (adaptadorOperacionHttp != null) {
+                adaptadorOperacionHttp.eliminarUsuario(idUsuario);
+                exito = true;
+            } else {
+                exito = lgDao.eliminarUsuario(idUsuario);
+            }
             if (exito) {
                 mostrarAvisoEnBanda("Usuario eliminado con éxito");
                 ListarUsuarios();
@@ -15124,6 +15201,111 @@ public final class Sistema extends javax.swing.JFrame {
                 ? error.getMessage()
                 : "No se pudo cargar el pedido. El detalle quedó registrado.";
         JOptionPane.showMessageDialog(this, mensaje, "Error al cargar pedido", JOptionPane.ERROR_MESSAGE);
+    }
+
+    private Modelo.ClienteRepositorio repositorioClientesActivo() {
+        return clienteRepositorioRemoto != null ? clienteRepositorioRemoto : clienteDao;
+    }
+
+    private static Modelo.ClienteRepositorio crearClienteRepositorioRemoto(
+            com.restaurante.swing.cliente.AdaptadorOperacionHttp adaptador) {
+        return new Modelo.ClienteRepositorio() {
+            @Override
+            public boolean guardarOActualizar(Modelo.Cliente cliente) {
+                throw new UnsupportedOperationException("El registro de clientes ocurre vía backend al facturar.");
+            }
+
+            @Override
+            public List<Modelo.Cliente> buscarClientes(String criterio) {
+                return adaptador.buscarClientes(criterio).stream().map(dto -> {
+                    Modelo.Cliente c = new Modelo.Cliente(dto.id(), dto.documento(), dto.nombre(), dto.telefono(), dto.direccion());
+                    c.setCreadoEn(dto.creadoEn());
+                    c.setTotalFacturas(dto.totalFacturas());
+                    c.setTotalGastadoDolares(dto.totalGastadoDolares());
+                    c.setTotalGastadoBs(dto.totalGastadoBs());
+                    return c;
+                }).toList();
+            }
+
+            @Override
+            public Modelo.Cliente buscarPorDocumento(String documento) {
+                return buscarClientes(documento).stream()
+                        .filter(c -> c.getDocumento() != null && c.getDocumento().equalsIgnoreCase(documento))
+                        .findFirst().orElse(null);
+            }
+
+            @Override
+            public List<Pedidos> listarFacturasCliente(String criterio) {
+                return mapearFacturasCliente(adaptador.listarFacturasCliente(criterio));
+            }
+
+            @Override
+            public List<Pedidos> listarFacturasRecientesDelDia() {
+                return mapearFacturasCliente(adaptador.listarFacturasRecientesDelDia());
+            }
+
+            @Override
+            public Modelo.EstadisticasDashboard obtenerEstadisticasDashboard() {
+                var dto = adaptador.obtenerDashboardGerencial();
+                Modelo.EstadisticasDashboard stats = new Modelo.EstadisticasDashboard();
+                stats.setVentasHoyDolares(dto.ventasHoyDolares());
+                stats.setVentasHoyBs(dto.ventasHoyBs());
+                stats.setPedidosHoy(dto.pedidosHoy());
+                stats.setVentasHistoricasDolares(dto.ventasHistoricasDolares());
+                stats.setVentasHistoricasBs(dto.ventasHistoricasBs());
+                stats.setPedidosHistoricos(dto.pedidosHistoricos());
+                stats.setTotalClientes(dto.totalClientes());
+                stats.setMesasOcupadasActuales(dto.mesasOcupadasActuales());
+                stats.setTopPlatos(mapearItemsEstadistica(dto.topPlatos()));
+                stats.setTopSalas(mapearItemsEstadistica(dto.topSalas()));
+                stats.setEstadisticasMesoneros(mapearItemsEstadistica(dto.estadisticasMesoneros()));
+                stats.setPagosPorMetodoHoy(mapearItemsEstadistica(dto.pagosPorMetodoHoy()));
+                return stats;
+            }
+        };
+    }
+
+    private static List<Pedidos> mapearFacturasCliente(List<com.restaurante.shared.dto.FacturaClienteDto> lista) {
+        return lista.stream().map(f -> {
+            Pedidos p = new Pedidos();
+            p.setId(f.id());
+            p.setFecha(f.fecha());
+            p.setSala(f.sala());
+            p.setNum_mesa(f.numMesa());
+            p.setTipoPedido(f.pedidoRapido() ? "RAPIDO" : "MESA");
+            p.setTotalDecimal(f.totalUsd());
+            p.setTotalBs(f.totalBs());
+            p.setUsuario(f.usuario());
+            p.setEstado(f.estado());
+            return p;
+        }).toList();
+    }
+
+    private static List<Modelo.EstadisticasDashboard.ItemEstadistica> mapearItemsEstadistica(
+            List<com.restaurante.shared.dto.ItemEstadisticaDto> items) {
+        return items.stream()
+                .map(i -> new Modelo.EstadisticasDashboard.ItemEstadistica(
+                        i.nombre(), i.cantidad(), i.totalDolares(), i.totalBs()))
+                .toList();
+    }
+
+    private static Modelo.CierreCaja mapearResumenVentasRemoto(
+            com.restaurante.shared.dto.ResumenVentasDto dto, String usuarioEmisor) {
+        Modelo.CierreCaja c = new Modelo.CierreCaja();
+        c.setTipo(Modelo.CierreCaja.TipoCierre.RESUMEN);
+        c.setFecha(dto.fechaDesde());
+        c.setUsuarioEmisor(usuarioEmisor != null ? usuarioEmisor : "Sistema");
+        c.setTotalVentasUsd(dto.totalUsd());
+        c.setTotalVentasBs(dto.totalBs());
+        c.setPedidosFinalizados(dto.pedidosFinalizados());
+        c.setTasaCambioReferencia(dto.tasaCambioReferencia());
+        List<Modelo.CierreCaja.ResumenMetodoPago> metodos = new ArrayList<>();
+        for (var m : dto.desgloseMetodos()) {
+            metodos.add(new Modelo.CierreCaja.ResumenMetodoPago(
+                    m.metodo(), m.cantidad(), m.totalUsd(), m.totalBs()));
+        }
+        c.setDesgloseMetodos(metodos);
+        return c;
     }
 
     private static String escapeHtml(String s) {

@@ -34,6 +34,10 @@ public enum RolRuta implements RouteRole {
     GESTIONAR_CIERRE_CAJA("GESTIONAR_CIERRE_CAJA"),
     /** Requiere permiso {@code CONSULTAR_HISTORIAL} (o rol Administrador). */
     CONSULTAR_HISTORIAL("CONSULTAR_HISTORIAL"),
+    /** Requiere permiso {@code GESTIONAR_USUARIOS} (o rol Administrador). */
+    GESTIONAR_USUARIOS("GESTIONAR_USUARIOS"),
+    /** Requiere permiso {@code GESTIONAR_ROLES_ACCESOS} (o rol Administrador). */
+    GESTIONAR_ROLES_ACCESOS("GESTIONAR_ROLES_ACCESOS"),
     /** Permite sesión de usuario con permiso o sesión HMAC activa de mesonero en rutas de pedidos. */
     PEDIDOS_HIBRIDO(null);
 

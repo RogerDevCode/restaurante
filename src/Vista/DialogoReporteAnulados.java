@@ -42,6 +42,7 @@ public class DialogoReporteAnulados extends JDialog {
     private static final Color COLOR_BORDE = new Color(226, 232, 240);
 
     private final AuditoriaPedidosDao auditoriaDao;
+    private final com.restaurante.swing.cliente.AdaptadorOperacionHttp adaptadorOperacionHttp;
     private final Config configEmpresa;
     private final String usuarioActual;
 
@@ -73,8 +74,14 @@ public class DialogoReporteAnulados extends JDialog {
     private List<TicketAnuladoReporte> ticketsActuales = new ArrayList<>();
 
     public DialogoReporteAnulados(Window owner, AuditoriaPedidosDao auditoriaDao, Config configEmpresa, String usuarioActual) {
+        this(owner, auditoriaDao, configEmpresa, usuarioActual, null);
+    }
+
+    public DialogoReporteAnulados(Window owner, AuditoriaPedidosDao auditoriaDao, Config configEmpresa,
+            String usuarioActual, com.restaurante.swing.cliente.AdaptadorOperacionHttp adaptadorOperacionHttp) {
         super(owner, "Reporte Ejecutivo de Auditoría: Tickets y Facturas Anuladas", ModalityType.APPLICATION_MODAL);
-        this.auditoriaDao = auditoriaDao != null ? auditoriaDao : new AuditoriaPedidosDao();
+        this.adaptadorOperacionHttp = adaptadorOperacionHttp;
+        this.auditoriaDao = adaptadorOperacionHttp != null ? null : (auditoriaDao != null ? auditoriaDao : new AuditoriaPedidosDao());
         this.configEmpresa = configEmpresa;
         this.usuarioActual = (usuarioActual != null && !usuarioActual.isBlank()) ? usuarioActual.trim() : "Sistema";
 
@@ -84,11 +91,11 @@ public class DialogoReporteAnulados extends JDialog {
     }
 
     public DialogoReporteAnulados(Frame owner, AuditoriaPedidosDao auditoriaDao, Config configEmpresa, String usuarioActual) {
-        this((Window) owner, auditoriaDao, configEmpresa, usuarioActual);
+        this((Window) owner, auditoriaDao, configEmpresa, usuarioActual, null);
     }
 
     public DialogoReporteAnulados(Dialog owner, AuditoriaPedidosDao auditoriaDao, Config configEmpresa, String usuarioActual) {
-        this((Window) owner, auditoriaDao, configEmpresa, usuarioActual);
+        this((Window) owner, auditoriaDao, configEmpresa, usuarioActual, null);
     }
 
     private void construirUi() {
@@ -507,6 +514,21 @@ public class DialogoReporteAnulados extends JDialog {
         new SwingWorker<List<TicketAnuladoReporte>, Void>() {
             @Override
             protected List<TicketAnuladoReporte> doInBackground() {
+                if (adaptadorOperacionHttp != null) {
+                    String desde = filtro.getFechaDesde() != null ? filtro.getFechaDesde().toString() : null;
+                    String hasta = filtro.getFechaHasta() != null ? filtro.getFechaHasta().toString() : null;
+                    String tipo = filtro.getTipo() != null ? filtro.getTipo().name() : null;
+                    return adaptadorOperacionHttp.consultarTicketsAnulados(
+                                    desde, hasta, filtro.getNumMesa(), filtro.getUsuario(), tipo, filtro.getTextoBusqueda())
+                            .stream()
+                            .map(t -> new TicketAnuladoReporte(
+                                    t.idPedido(), t.sala(), t.numMesa(), t.tipoPedido(), t.atendidoPor(),
+                                    t.fechaEmision(), new java.sql.Timestamp(t.fechaAnulacionEpochMs()),
+                                    t.totalUsd(), t.totalBs(), t.tasaCambio(), t.clienteNombre(),
+                                    t.clienteDocumento(), t.anuladoPor(), t.motivo(), t.accionAuditoria(),
+                                    t.eraFacturaCobrada()))
+                            .toList();
+                }
                 return auditoriaDao.consultarReporteTicketsAnulados(filtro);
             }
 
@@ -567,6 +589,9 @@ public class DialogoReporteAnulados extends JDialog {
         new SwingWorker<List<String>, Void>() {
             @Override
             protected List<String> doInBackground() {
+                if (adaptadorOperacionHttp != null) {
+                    return adaptadorOperacionHttp.listarUsuariosAnulados();
+                }
                 return auditoriaDao.listarUsuariosInvolucrados();
             }
 

@@ -396,25 +396,29 @@
         </ul>
       </div>
 
-      <div class="phase" data-state="pending">
+      <div class="phase done" data-state="done">
         <div class="phase-head">
           <span class="phase-title">Fase 7 · Clientes, Usuarios, Dashboard, Libro de Ventas y Auditoría</span>
-          <span class="badge pending">Pendiente</span>
+          <span class="badge done">Completada</span>
         </div>
         <ul>
-          <li>Migración de gestión de usuarios/roles, clientes, dashboard gerencial y Libro de Ventas SENIAT.</li>
-          <li>Reemplazo definitivo de <code>ServidorRestTablets</code> legado por el servidor unificado en <code>restaurante-backend</code>.</li>
+          <li><strong>Estado (06/12/2026):</strong> Contratos compartidos en <code>restaurante-shared</code> (clientes, facturas de cliente, usuarios, matriz de permisos por rol, dashboard gerencial, resumen de ventas, Libro de Ventas SENIAT 22 columnas, reporte de anulados, auditoría de pedidos, mesoneros y cocina KDS).</li>
+          <li><strong>Backend unificado (<code>restaurante-backend</code>):</strong> <code>RepositorioOperacionJdbc</code>, <code>ServicioOperacionBackend</code> y <code>ControladorOperacionHttp</code> protegen usuarios con <code>GESTIONAR_USUARIOS</code>, permisos con <code>GESTIONAR_ROLES_ACCESOS</code>, clientes/dashboard/resumen/Libro de Ventas/anulados/auditoría/telemetría con <code>CONSULTAR_HISTORIAL</code>, KDS cocina con <code>PEDIDOS_HIBRIDO</code> y listado de mesoneros en <code>PUBLICO</code>.</li>
+          <li><strong>Cliente Swing remoto:</strong> <code>ClienteHttpBackend</code> y <code>AdaptadorOperacionHttp</code> migran gestión de usuarios, roles/permisos, búsqueda de clientes, facturas recientes del día, dashboard gerencial, resumen de ventas, <code>DialogoLibroVentas</code> y <code>DialogoReporteAnulados</code> sin invocar DAOs locales en modo remoto, conservando la generación local de PDF/HTML/Excel.</li>
+          <li><strong>Evidencia (06/12/2026):</strong> <code>./mvnw test</code> → <code>BUILD SUCCESS</code> (214 tests: shared 62, backend 101, swing 51, 0 fallos); <code>RepositorioOperacionJdbcIT</code> + <code>RepositorioPedidosJdbcIT</code> en <code>docker-compose.integration.yml</code> efímero → 11 tests, 0 fallos; <code>./e2e_fase6_remota_virtual.sh</code> → <code>FASE6_REMOTA_E2E_OK</code> sin advertencias en carga remota de facturas recientes.</li>
         </ul>
       </div>
 
-      <div class="phase" data-state="pending">
+      <div class="phase done" data-state="done">
         <div class="phase-head">
           <span class="phase-title">Fase 8 · Desconexión Total de MySQL en Swing y Empaquetado Dual</span>
-          <span class="badge pending">Pendiente</span>
+          <span class="badge done">Completada</span>
         </div>
         <ul>
-          <li>Eliminar dependencia de <code>mysql-connector-j</code>, DAOs y credenciales BD del módulo <code>restaurante-swing</code>.</li>
-          <li>Mover fuentes Swing a <code>restaurante-swing/src/main/java</code> y actualizar scripts de arranque/instalación (<code>RestauranteBackend.jar</code> + <code>RestauranteCliente.jar</code>).</li>
+          <li><strong>Estado (06/12/2026):</strong> Retirado <code>com.mysql:mysql-connector-j</code> de las dependencias de ejecución del módulo <code>restaurante-swing</code> (conservado solo en el perfil de pruebas legadas <code>legacy-tests</code>); <code>RestauranteCliente.jar</code> empaca el cliente Swing sin clases de MySQL (<code>0</code> entradas <code>com/mysql/</code>).</li>
+          <li><strong>Empaquetado dual:</strong> <code>build.xml</code> (target <code>-do-jar</code>) y <code>generar_restaurante_ejecutable.sh</code> generan y publican por separado <code>RestauranteBackend.jar</code> (15 MB, con <code>RestauranteBackendMain</code> y driver MySQL) y <code>RestauranteCliente.jar</code> (11 MB, junto a <code>Restaurante.jar</code> compatible).</li>
+          <li><strong>Arranque y configuración:</strong> añadidos scripts <code>iniciar_backend.{sh,bat}</code> e <code>iniciar_cliente.{sh,bat}</code> (CRLF ASCII puro en Windows) y documentadas las variables <code>API_HOST</code>, <code>API_PORT</code>, <code>AUTH_TOKEN_SECRET</code> y <code>RESTAURANTE_API_URL</code> en <code>.env.example</code>.</li>
+          <li><strong>Evidencia (06/12/2026):</strong> <code>ant -q compile jar</code> → <code>BUILD SUCCESSFUL</code>; <code>jar tf dist/RestauranteCliente.jar | grep -c 'com/mysql/'</code> → <code>0</code>; <code>InstaladoresSeguridadTest</code> → 7 tests, 0 fallos; <code>./mvnw test</code> → <code>BUILD SUCCESS</code> (214 tests, 0 fallos); <code>./e2e_fase6_remota_virtual.sh</code> → <code>FASE6_REMOTA_E2E_OK</code>.</li>
         </ul>
       </div>
     </section>
