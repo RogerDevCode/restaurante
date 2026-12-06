@@ -42,6 +42,7 @@ public class DialogoAnulacionAsistida extends JDialog {
     private final PoliticaAcceso politica;
     private final String usuarioActual;
     private final Modelo.Config configEmpresa;
+    private final com.restaurante.swing.cliente.AdaptadorOperacionHttp adaptadorOperacionHttp;
 
     private JTextField txtIdDocumento;
     private JLabel lblEstadoBusqueda;
@@ -67,10 +68,15 @@ public class DialogoAnulacionAsistida extends JDialog {
     }
 
     public DialogoAnulacionAsistida(Frame owner, PedidosControlador controlador, PoliticaAcceso politica, String usuarioActual, Integer idInicial, Modelo.Config configEmpresa) {
+        this(owner, controlador, politica, usuarioActual, idInicial, configEmpresa, null);
+    }
+
+    public DialogoAnulacionAsistida(Frame owner, PedidosControlador controlador, PoliticaAcceso politica, String usuarioActual, Integer idInicial, Modelo.Config configEmpresa, com.restaurante.swing.cliente.AdaptadorOperacionHttp adaptadorOperacionHttp) {
         super(owner, "Anulación Asistida de Facturas y Comprobantes (F8)", true);
         this.controlador = controlador;
         this.politica = politica;
         this.usuarioActual = (usuarioActual != null && !usuarioActual.isBlank()) ? usuarioActual.trim() : "Sistema";
+        this.adaptadorOperacionHttp = adaptadorOperacionHttp;
         this.configEmpresa = configEmpresa != null ? configEmpresa
                 : (controlador != null && controlador.soportaCobroFiscalRemoto()) ? new Modelo.Config()
                         : new Modelo.LoginDao().datosEmpresa();
@@ -214,7 +220,9 @@ public class DialogoAnulacionAsistida extends JDialog {
                 + "</body></html>");
         btnVerReporte.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnVerReporte.addActionListener(e -> {
-            DialogoReporteAnulados rep = new DialogoReporteAnulados(this, new Modelo.AuditoriaPedidosDao(), configEmpresa, usuarioActual);
+            DialogoReporteAnulados rep = new DialogoReporteAnulados(this,
+                    adaptadorOperacionHttp != null ? null : new Modelo.AuditoriaPedidosDao(),
+                    configEmpresa, usuarioActual, adaptadorOperacionHttp);
             rep.setVisible(true);
         });
 

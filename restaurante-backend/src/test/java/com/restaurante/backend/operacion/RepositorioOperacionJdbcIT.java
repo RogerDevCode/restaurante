@@ -68,6 +68,7 @@ class RepositorioOperacionJdbcIT {
         assertThat(libro.resumen()).isNotNull();
 
         assertThat(servicio.listarUsuariosInvolucradosAnulados()).isNotNull();
+        assertThat(servicio.listarMesonerosActivos()).isNotNull();
         assertThat(servicio.obtenerEstadoCocina(true).ok()).isTrue();
     }
 }

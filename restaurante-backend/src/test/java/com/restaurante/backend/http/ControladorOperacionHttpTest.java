@@ -94,6 +94,12 @@ class ControladorOperacionHttpTest {
                     req -> req.header("Authorization", "Bearer tok-admin")).code()).isEqualTo(200);
             assertThat(client.get("/api/v1/cocina/comandas", req -> req.header("Authorization", "Bearer tok-admin")).code())
                     .isEqualTo(200);
+            // Vistas web PWA / KDS / Gerencia servidas desde el backend unificado
+            assertThat(client.get("/").code()).isEqualTo(200);
+            assertThat(client.get("/cocina").code()).isEqualTo(200);
+            assertThat(client.get("/gerencia").code()).isEqualTo(200);
+            assertThat(client.get("/service-worker.js").code()).isEqualTo(200);
+            assertThat(client.get("/manifest.json").code()).isEqualTo(200);
         });
     }
 }

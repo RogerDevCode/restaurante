@@ -6,6 +6,7 @@ import com.restaurante.shared.dto.DashboardGerencialDto;
 import com.restaurante.shared.dto.FacturaClienteDto;
 import com.restaurante.shared.dto.LibroVentasDto;
 import com.restaurante.shared.dto.MatrizPermisosRolDto;
+import com.restaurante.shared.dto.MesoneroResumenDto;
 import com.restaurante.shared.dto.ResumenVentasDto;
 import com.restaurante.shared.dto.SolicitudCambiarContrasenaDto;
 import com.restaurante.shared.dto.SolicitudCrearUsuarioDto;
@@ -91,6 +92,10 @@ public final class AdaptadorOperacionHttp {
 
     public List<AuditoriaPedidoDto> listarAuditoriaPedidos(Integer idPedido, int limite) {
         return clienteHttp.listarAuditoriaPedidos(tokenActivo(), idPedido, limite);
+    }
+
+    public List<MesoneroResumenDto> listarMesonerosActivos() {
+        return clienteHttp.listarMesonerosActivos();
     }
 
     private String tokenActivo() {

@@ -11294,7 +11294,7 @@ public final class Sistema extends javax.swing.JFrame {
         }
 
         String usr = (LabelVendedor != null && !LabelVendedor.getText().isBlank()) ? LabelVendedor.getText().trim() : "Sistema";
-        DialogoAnulacionAsistida dialogo = new DialogoAnulacionAsistida(this, pedidosControlador, politicaAcceso, usr, idInicial, obtenerEmpresaCacheOEnEdt());
+        DialogoAnulacionAsistida dialogo = new DialogoAnulacionAsistida(this, pedidosControlador, politicaAcceso, usr, idInicial, obtenerEmpresaCacheOEnEdt(), adaptadorOperacionHttp);
         dialogo.setVisible(true);
 
         if (dialogo.isAnulacionExitosa()) {
@@ -15201,6 +15201,15 @@ public final class Sistema extends javax.swing.JFrame {
                 ? error.getMessage()
                 : "No se pudo cargar el pedido. El detalle quedó registrado.";
         JOptionPane.showMessageDialog(this, mensaje, "Error al cargar pedido", JOptionPane.ERROR_MESSAGE);
+    }
+
+    public List<Mesonero> listarMesonerosActivos() {
+        if (adaptadorOperacionHttp != null) {
+            return adaptadorOperacionHttp.listarMesonerosActivos().stream()
+                    .map(m -> new Mesonero(m.id(), m.nombre(), m.cedula(), "", m.activo(), false))
+                    .toList();
+        }
+        return mesoneroDao.listarActivos();
     }
 
     private Modelo.ClienteRepositorio repositorioClientesActivo() {

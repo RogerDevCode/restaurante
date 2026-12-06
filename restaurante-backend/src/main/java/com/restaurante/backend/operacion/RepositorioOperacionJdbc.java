@@ -882,7 +882,7 @@ public final class RepositorioOperacionJdbc implements RepositorioOperacionBacke
 
     @Override
     public List<MesoneroResumenDto> listarMesonerosActivos() {
-        String sql = "SELECT id, cedula, nombre, activo FROM mesoneros WHERE activo = 1 ORDER BY nombre ASC";
+        String sql = "SELECT id, cedula, nombre_completo, activo FROM mesoneros WHERE activo = 1 AND eliminado = 0 ORDER BY nombre_completo ASC";
         List<MesoneroResumenDto> lista = new ArrayList<>();
         try (Connection con = dataSource.getConnection();
              PreparedStatement ps = con.prepareStatement(sql);
@@ -891,7 +891,7 @@ public final class RepositorioOperacionJdbc implements RepositorioOperacionBacke
                 lista.add(new MesoneroResumenDto(
                         rs.getInt("id"),
                         rs.getString("cedula"),
-                        rs.getString("nombre"),
+                        rs.getString("nombre_completo"),
                         rs.getInt("activo") == 1
                 ));
             }

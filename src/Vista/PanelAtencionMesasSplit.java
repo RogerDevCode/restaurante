@@ -2235,12 +2235,9 @@ public class PanelAtencionMesasSplit extends JPanel {
         Integer idSeleccionado = (seleccionado instanceof Mesonero m) ? m.getId() : null;
         cbMesonero.removeAllItems();
         cbMesonero.addItem("— Sin mesonero —");
-        if (sistema != null && sistema.esModoRemoto()) {
-            return;
-        }
         final long token = tokenCargaMesoneros.incrementAndGet();
         Servicio.ConcurrenciaServicio.ejecutarAsync(
-                () -> new MesoneroDao().listarActivos(),
+                () -> sistema != null ? sistema.listarMesonerosActivos() : new MesoneroDao().listarActivos(),
                 activos -> {
                     if (token != tokenCargaMesoneros.get()) {
                         return;

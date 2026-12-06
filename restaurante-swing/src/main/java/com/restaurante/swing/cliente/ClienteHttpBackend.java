@@ -35,6 +35,7 @@ import com.restaurante.shared.dto.DashboardGerencialDto;
 import com.restaurante.shared.dto.FacturaClienteDto;
 import com.restaurante.shared.dto.LibroVentasDto;
 import com.restaurante.shared.dto.MatrizPermisosRolDto;
+import com.restaurante.shared.dto.MesoneroResumenDto;
 import com.restaurante.shared.dto.ResumenVentasDto;
 import com.restaurante.shared.dto.SolicitudCambiarContrasenaDto;
 import com.restaurante.shared.dto.SolicitudCrearUsuarioDto;
@@ -502,6 +503,19 @@ public final class ClienteHttpBackend implements AutoCloseable {
             ruta.append("&idPedido=").append(idPedido);
         }
         return ejecutarListaConBearer("GET", ruta.toString(), null, bearerToken, AuditoriaPedidoDto.class);
+    }
+
+    public List<MesoneroResumenDto> listarMesonerosActivos() {
+        HttpResponse<String> response = ejecutar("GET", "api/v1/mesoneros", null, null);
+        if (response.statusCode() == 200) {
+            try {
+                var tipoLista = mapper.getTypeFactory().constructCollectionType(List.class, MesoneroResumenDto.class);
+                return mapper.readValue(response.body(), tipoLista);
+            } catch (Exception ex) {
+                throw new IllegalStateException("Error deserializando mesoneros desde backend: " + ex.getMessage(), ex);
+            }
+        }
+        throw traducirErrorHttp(response.statusCode(), response.body());
     }
 
     @Override
