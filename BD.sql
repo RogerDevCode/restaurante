@@ -117,10 +117,16 @@ CREATE TABLE `pedido_liquidaciones` (
   `version_regla` varchar(40) COLLATE utf8_spanish_ci NOT NULL,
   `actor` varchar(100) COLLATE utf8_spanish_ci NOT NULL,
   `idempotency_key` varchar(100) COLLATE utf8_spanish_ci NOT NULL,
+  `payload_sha256` char(64) COLLATE utf8_spanish_ci DEFAULT NULL,
+  `respuesta_json` longtext COLLATE utf8_spanish_ci,
+  `anulacion_idempotency_key` varchar(100) COLLATE utf8_spanish_ci DEFAULT NULL,
+  `anulacion_payload_sha256` char(64) COLLATE utf8_spanish_ci DEFAULT NULL,
+  `anulacion_respuesta_json` longtext COLLATE utf8_spanish_ci,
   `creado_en` timestamp NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_pedido_liquidacion_version` (`id_pedido`,`version_precio`),
   UNIQUE KEY `uq_pedido_liquidacion_idempotencia` (`idempotency_key`),
+  UNIQUE KEY `uq_pedido_liquidacion_anulacion_key` (`anulacion_idempotency_key`),
   CONSTRAINT `fk_pedido_liquidaciones_pedido` FOREIGN KEY (`id_pedido`) REFERENCES `pedidos` (`id`) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_spanish_ci;
 
@@ -200,7 +206,7 @@ CREATE TABLE `pedido_pagos` (
   KEY `idx_pedido_pagos_pedido` (`id_pedido`),
   KEY `idx_pedido_pagos_metodo_fecha` (`metodo_pago`,`creado_en`),
   UNIQUE KEY `uq_pedido_pagos_idempotencia` (`idempotency_key`),
-  CONSTRAINT chk_pedido_pagos_montos CHECK (es_legado = 1 OR (monto_recibido IS NOT NULL AND monto_aplicado IS NOT NULL AND cambio_devuelto IS NOT NULL AND monto_recibido = monto_aplicado + cambio_devuelto)),
+  CONSTRAINT chk_pedido_pagos_montos CHECK (es_legado = 1 OR (monto_recibido IS NOT NULL AND monto_aplicado IS NOT NULL AND cambio_devuelto IS NOT NULL AND (monto_recibido = monto_aplicado + cambio_devuelto OR monto_recibido = monto_aplicado + cambio_devuelto + CASE WHEN metodo_pago = 'EFECTIVO_USD' THEN igtf_monto_usd ELSE 0.00 END))),
   CONSTRAINT fk_pedido_pagos_pedido FOREIGN KEY (id_pedido) REFERENCES pedidos (id) ON DELETE RESTRICT,
   CONSTRAINT fk_pedido_pagos_liquidacion FOREIGN KEY (id_liquidacion) REFERENCES pedido_liquidaciones (id) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_spanish_ci;
@@ -628,10 +634,14 @@ CREATE TABLE `cierres_caja` (
   `ruta_pdf` varchar(255) COLLATE utf8_spanish_ci DEFAULT NULL,
   `creado_en` timestamp NOT NULL DEFAULT current_timestamp(),
   `fecha_jornada_z` date GENERATED ALWAYS AS (CASE WHEN `tipo` = 'TOTAL' THEN `fecha_jornada` ELSE NULL END) STORED,
+  `idempotency_key` varchar(100) COLLATE utf8_spanish_ci DEFAULT NULL,
+  `payload_sha256` char(64) COLLATE utf8_spanish_ci DEFAULT NULL,
+  `snapshot_json` longtext COLLATE utf8_spanish_ci,
   PRIMARY KEY (`id`),
   KEY `idx_cierres_fecha` (`fecha_jornada`),
   KEY `idx_cierres_tipo` (`tipo`),
-  UNIQUE KEY `uq_cierres_caja_z_fecha` (`fecha_jornada_z`)
+  UNIQUE KEY `uq_cierres_caja_z_fecha` (`fecha_jornada_z`),
+  UNIQUE KEY `uq_cierres_caja_idempotency_key` (`idempotency_key`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_spanish_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 

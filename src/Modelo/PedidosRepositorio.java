@@ -4,6 +4,31 @@ import java.util.List;
 
 /** Puerto de persistencia de pedidos, inyectable para probar el servicio sin MySQL. */
 public interface PedidosRepositorio {
+    default boolean soportaCobroFiscalRemoto() { return false; }
+    default com.restaurante.shared.dto.ConfiguracionOperativaDto consultarConfiguracionOperativaRemota() {
+        throw new UnsupportedOperationException("El repositorio no ofrece configuración remota.");
+    }
+
+    /** Ejecuta el cobro remoto si el repositorio ofrece el contrato fiscal backend. */
+    default com.restaurante.shared.dto.ResultadoCobroDto cobrarFiscal(int idPedido, String clave,
+            com.restaurante.shared.dto.SolicitudCobroDto solicitud) {
+        throw new UnsupportedOperationException("El repositorio no ofrece cobro fiscal remoto.");
+    }
+
+    default com.restaurante.shared.dto.ResultadoAnulacionFacturaDto anularFacturaFiscal(int idPedido,
+            int versionEsperada, String clave, String motivo) {
+        throw new UnsupportedOperationException("El repositorio no ofrece anulación fiscal remota.");
+    }
+
+    default com.restaurante.shared.dto.ArqueoCajaDto consultarArqueoRemoto(java.time.LocalDate fecha) {
+        throw new UnsupportedOperationException("El repositorio no ofrece arqueo remoto.");
+    }
+
+    default com.restaurante.shared.dto.ResultadoCierreCajaDto cerrarCajaRemoto(String clave,
+            com.restaurante.shared.dto.SolicitudCierreCajaDto solicitud) {
+        throw new UnsupportedOperationException("El repositorio no ofrece cierre remoto.");
+    }
+
     int registrarPedidoCompleto(Pedidos pedido, List<DetallePedido> detalles);
 
     /** Registra el pedido y su primera marcha de cocina de forma atómica. */

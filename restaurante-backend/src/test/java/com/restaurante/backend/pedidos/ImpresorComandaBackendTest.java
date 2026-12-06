@@ -43,4 +43,30 @@ class ImpresorComandaBackendTest {
         assertThat(texto).doesNotContain("\u001b", "\u0000").contains("Pollo @asado", "normal");
     }
 
+    @Test
+    void identificaAjusteYAccionDeRetiroEnTicketDeCocina() {
+        MovimientoComandaDto retiro = new MovimientoComandaDto("RETIRAR", 4, "Pollo asado", 1,
+                "sin cebolla", 12, "USD", new BigDecimal("9.50"), true, false, new BigDecimal("16.00"));
+        ResultadoComandaDto resultado = new ResultadoComandaDto(41, 2, 7, 1, 98, 4, 8, false,
+                new ComandaDto(98, 41, 4, "AJUSTE", List.of(retiro)));
+        SolicitudComandaDto solicitud = new SolicitudComandaDto(2, 7,
+                List.of(new ItemComandaDto(12, 1, "sin cebolla")), 7);
+
+        String texto = new String(ImpresorComandaBackend.formato(solicitud, resultado, "Ana"), StandardCharsets.UTF_8);
+
+        assertThat(texto).contains("AJUSTE DE COMANDA", "RETIRAR [1] Pollo asado", "NOTA: sin cebolla");
+    }
+
+    @Test
+    void identificaPedidoRapidoSinSalaNiMesa() {
+        ResultadoComandaDto resultado = new ResultadoComandaDto(41, 0, 0, 1, 98, 4, 1, false,
+                new ComandaDto(98, 41, 4, "INICIAL", List.of()));
+        SolicitudComandaDto solicitud = new SolicitudComandaDto(0, 0,
+                List.of(new ItemComandaDto(12, 1, "")), 0, true, "RAPIDO");
+
+        String texto = new String(ImpresorComandaBackend.formato(solicitud, resultado, "Ana"), StandardCharsets.UTF_8);
+
+        assertThat(texto).contains("Pedido rápido").doesNotContain("Sala: 0", "Mesa: 0");
+    }
+
 }

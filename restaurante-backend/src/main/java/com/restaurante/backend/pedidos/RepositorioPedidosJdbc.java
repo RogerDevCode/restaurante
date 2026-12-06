@@ -8,12 +8,25 @@ import com.restaurante.shared.dto.MovimientoComandaDto;
 import com.restaurante.shared.dto.PedidoDto;
 import com.restaurante.shared.dto.ResultadoComandaDto;
 import com.restaurante.shared.dto.SolicitudComandaDto;
+import com.restaurante.shared.dto.FacturaFiscalDto;
+import com.restaurante.shared.dto.PagoCobroDto;
+import com.restaurante.shared.dto.ResultadoCobroDto;
+import com.restaurante.shared.dto.SolicitudCobroDto;
+import com.restaurante.shared.dto.ResultadoAnulacionFacturaDto;
+import com.restaurante.shared.dto.SolicitudAnularFacturaDto;
+import com.restaurante.shared.dto.ArqueoCajaDto;
+import com.restaurante.shared.dto.DetallePagoArqueoDto;
+import com.restaurante.shared.dto.ResultadoCierreCajaDto;
+import com.restaurante.shared.dto.SolicitudCierreCajaDto;
+import com.restaurante.shared.dto.SolicitudAjustarComandaDto;
 import com.restaurante.shared.error.CodigoErrorApi;
 import com.restaurante.shared.error.ExcepcionApi;
 import com.restaurante.shared.finanzas.CalculadoraMonetariaPedido;
 import com.restaurante.shared.finanzas.LineaPedidoCalculo;
 
 import javax.sql.DataSource;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -28,10 +41,24 @@ import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Objects;
+import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.text.Normalizer;
+import java.util.Map;
+import java.time.LocalDateTime;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 
 /** Persistencia transaccional de pedidos de mesa y marchas incrementales. */
 public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
     private final DataSource dataSource;
+    private static final ObjectMapper JSON = new ObjectMapper().registerModule(new JavaTimeModule());
+    private static final String EPOCH_LEDGER_DEV = "DEV-GENESIS-KEY";
+    private static final byte[] SALT_LEDGER = "CAPIP_LEDGER_FISCAL_SALT_2026".getBytes(StandardCharsets.UTF_8);
 
     private record Linea(
             int idPlato,
@@ -50,6 +77,343 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
     public RepositorioPedidosJdbc(DataSource dataSource) {
         this.dataSource = Objects.requireNonNull(dataSource, "dataSource es obligatorio");
     }
+
+    @Override
+    public ResultadoCobroDto cobrar(int idPedido, SolicitudCobroDto solicitud, String claveIdempotencia, String actor) {
+        String hashSolicitud = hashCobro(idPedido, solicitud);
+        try (Connection con = dataSource.getConnection()) {
+            con.setAutoCommit(false);
+            try {
+                ResultadoCobroDto repetida;
+                BigDecimal totalUsd;
+                BigDecimal totalBs;
+                BigDecimal subtotalBs;
+                BigDecimal ivaBs;
+                BigDecimal ivaPorcentaje;
+                BigDecimal tasa;
+                int version;
+                try (PreparedStatement ps = con.prepareStatement("""
+                        SELECT total,total_bs,subtotal_bs,iva_bs,iva_porcentaje,tasa_cambio,version_precio,estado,cerrada_en
+                        FROM pedidos WHERE id=? FOR UPDATE
+                        """)) {
+                    ps.setInt(1, idPedido);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (!rs.next()) throw new ExcepcionApi(CodigoErrorApi.NO_ENCONTRADO, "Pedido no encontrado: #" + idPedido);
+                        if (!"PENDIENTE".equalsIgnoreCase(rs.getString("estado")) || rs.getTimestamp("cerrada_en") != null) {
+                            repetida = buscarCobroPorClave(con, claveIdempotencia, hashSolicitud);
+                            if (repetida != null) { con.commit(); return repetida; }
+                            throw new ExcepcionApi(CodigoErrorApi.CONFLICTO, "El pedido ya no está pendiente de cobro.");
+                        }
+                        totalUsd = rs.getBigDecimal("total");
+                        totalBs = rs.getBigDecimal("total_bs");
+                        subtotalBs = rs.getBigDecimal("subtotal_bs");
+                        ivaBs = rs.getBigDecimal("iva_bs");
+                        ivaPorcentaje = rs.getBigDecimal("iva_porcentaje");
+                        tasa = rs.getBigDecimal("tasa_cambio");
+                        version = rs.getInt("version_precio");
+                    }
+                }
+                repetida = buscarCobroPorClave(con, claveIdempotencia, hashSolicitud);
+                if (repetida != null) { con.commit(); return repetida; }
+                if (version != solicitud.versionEsperada()) throw new ExcepcionApi(CodigoErrorApi.CONFLICTO,
+                        "La cuenta cambió desde la consulta; actualiza antes de cobrar.");
+                if (tasa == null || totalBs == null || subtotalBs == null || ivaBs == null) {
+                    throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "El pedido no tiene una tasa o snapshot monetario completo.");
+                }
+                CalculadoraCobroBackend.Resultado calculo = CalculadoraCobroBackend.calcular(totalUsd, totalBs, tasa, solicitud.pagos());
+                BigDecimal alicuota = leerAlicuotaIgtf(con);
+                BigDecimal igtfUsd = BigDecimal.ZERO.setScale(2);
+                BigDecimal igtfBs = BigDecimal.ZERO.setScale(2);
+                for (PagoCobroDto pago : solicitud.pagos()) {
+                    BigDecimal impuestoLinea=BigDecimal.ZERO.setScale(2);
+                    if (pago.metodo().equals("EFECTIVO_USD")) {
+                        BigDecimal lineaIgtfUsd = pago.montoAplicado().multiply(alicuota)
+                                .divide(new BigDecimal("100"), 8, java.math.RoundingMode.HALF_UP)
+                                .setScale(2, java.math.RoundingMode.HALF_UP);
+                        impuestoLinea=lineaIgtfUsd;
+                        igtfUsd = igtfUsd.add(lineaIgtfUsd);
+                        igtfBs = igtfBs.add(lineaIgtfUsd.multiply(tasa).setScale(2, java.math.RoundingMode.HALF_UP));
+                    }
+                    BigDecimal recibidoEsperado=pago.montoAplicado().add(pago.cambioDevuelto()).add(impuestoLinea);
+                    if(pago.montoRecibido().compareTo(recibidoEsperado)!=0) throw new ExcepcionApi(CodigoErrorApi.VALIDACION,
+                            "El efectivo recibido debe incluir exactamente el IGTF calculado para la línea.");
+                }
+
+                long idLiquidacion;
+                try (PreparedStatement ps = con.prepareStatement("""
+                        INSERT INTO pedido_liquidaciones
+                          (id_pedido,version_precio,saldo_restante_ves,aplicado_ves,aplicado_usd,tasa_cambio,
+                           ajuste_cambio_bs,diferencia_usd,version_regla,actor,idempotency_key,payload_sha256)
+                        VALUES(?,?,0.00,?,?,?,?,0.00,'BACKEND_COBRO_V1',?,?,?)
+                        """, Statement.RETURN_GENERATED_KEYS)) {
+                    ps.setInt(1,idPedido); ps.setInt(2,version); ps.setBigDecimal(3,calculo.aplicadoVes());
+                    ps.setBigDecimal(4,calculo.aplicadoUsd()); ps.setBigDecimal(5,tasa); ps.setBigDecimal(6,calculo.ajusteCambioBs());
+                    ps.setString(7,actor); ps.setString(8,claveIdempotencia); ps.setString(9,hashSolicitud); ps.executeUpdate();
+                    try (ResultSet keys=ps.getGeneratedKeys()) { if (!keys.next()) throw new SQLException("No se obtuvo id de liquidación."); idLiquidacion=keys.getLong(1); }
+                }
+
+                try (PreparedStatement ps = con.prepareStatement("""
+                        INSERT INTO pedido_pagos
+                          (id_pedido,metodo_pago,moneda,monto,tasa_cambio,monto_bs,monto_usd,monto_recibido,
+                           monto_aplicado,cambio_devuelto,es_legado,id_liquidacion,idempotency_key,igtf_porcentaje,igtf_monto_usd,igtf_monto_bs)
+                        VALUES(?,?,?,?,?,?,?,?,?,?,0,?,?,?,?,?)
+                        """)) {
+                    int n=0;
+                    for (PagoCobroDto pago : solicitud.pagos()) {
+                        BigDecimal aplicado=pago.montoAplicado();
+                        BigDecimal equivalenciaBs=pago.moneda().equals("USD")
+                                ? aplicado.multiply(tasa).setScale(2,java.math.RoundingMode.HALF_UP) : aplicado;
+                        BigDecimal equivalenciaUsd=pago.moneda().equals("USD") ? aplicado
+                                : aplicado.divide(tasa,2,java.math.RoundingMode.HALF_UP);
+                        BigDecimal pagoIgtfUsd=pago.metodo().equals("EFECTIVO_USD")
+                                ? aplicado.multiply(alicuota).divide(new BigDecimal("100"),8,java.math.RoundingMode.HALF_UP).setScale(2,java.math.RoundingMode.HALF_UP)
+                                : BigDecimal.ZERO.setScale(2);
+                        BigDecimal pagoIgtfBs=pagoIgtfUsd.multiply(tasa).setScale(2,java.math.RoundingMode.HALF_UP);
+                        ps.setInt(1,idPedido); ps.setString(2,pago.metodo()); ps.setString(3,pago.moneda());
+                        ps.setBigDecimal(4,aplicado); ps.setBigDecimal(5,tasa); ps.setBigDecimal(6,equivalenciaBs); ps.setBigDecimal(7,equivalenciaUsd);
+                        ps.setBigDecimal(8,pago.montoRecibido()); ps.setBigDecimal(9,aplicado); ps.setBigDecimal(10,pago.cambioDevuelto());
+                        ps.setLong(11,idLiquidacion); ps.setString(12,claveIdempotencia+"-"+(++n)); ps.setBigDecimal(13,pagoIgtfUsd.signum()>0?alicuota:BigDecimal.ZERO);
+                        ps.setBigDecimal(14,pagoIgtfUsd); ps.setBigDecimal(15,pagoIgtfBs); ps.addBatch();
+                    }
+                    ps.executeBatch();
+                }
+
+                try (PreparedStatement ps=con.prepareStatement("""
+                        UPDATE pedidos SET estado='FINALIZADO',cliente_nombre=?,cliente_documento=?,metodo_pago=?,
+                          efectivo_bs=?,efectivo_usd=?,igtf_total_usd=?,igtf_total_bs=?,cerrada_en=CURRENT_TIMESTAMP
+                        WHERE id=? AND estado='PENDIENTE' AND version_precio=?
+                        """)) {
+                    ps.setString(1,solicitud.clienteNombre()); ps.setString(2,solicitud.clienteDocumento()); ps.setString(3,calculo.metodoResumen());
+                    ps.setBigDecimal(4,calculo.efectivoBs()); ps.setBigDecimal(5,calculo.efectivoUsd().add(igtfUsd)); ps.setBigDecimal(6,igtfUsd);
+                    ps.setBigDecimal(7,igtfBs); ps.setInt(8,idPedido); ps.setInt(9,version);
+                    if (ps.executeUpdate()!=1) throw new ExcepcionApi(CodigoErrorApi.CONFLICTO,"El pedido cambió durante el cobro.");
+                }
+                try (PreparedStatement ps=con.prepareStatement("INSERT INTO clientes(documento,nombre) VALUES(?,?) ON DUPLICATE KEY UPDATE nombre=VALUES(nombre)")) {
+                    ps.setString(1,solicitud.clienteDocumento()); ps.setString(2,solicitud.clienteNombre()); ps.executeUpdate();
+                }
+
+                List<Linea> detalles = leerDetalles(con, idPedido, ivaPorcentaje);
+                var calculoFiscal = CalculadoraMonetariaPedido.calcularPedido(detalles.stream().map(l -> new LineaPedidoCalculo(
+                        l.precio(), l.cantidad(), l.moneda(), l.aplicaIva(), l.incluyeIva(), l.iva())).toList(), tasa);
+                List<com.restaurante.shared.dto.DetalleFacturaFiscalDto> detalleFiscal = new ArrayList<>();
+                for (int i = 0; i < detalles.size(); i++) {
+                    Linea linea = detalles.get(i);
+                    var importes = calculoFiscal.lineas().get(i);
+                    detalleFiscal.add(new com.restaurante.shared.dto.DetalleFacturaFiscalDto(linea.nombre(), linea.cantidad(),
+                            linea.precio(), linea.moneda(), Boolean.TRUE.equals(linea.aplicaIva()),
+                            Boolean.TRUE.equals(linea.incluyeIva()), linea.iva(), importes.baseImponibleVes(),
+                            importes.exentoVes(), importes.ivaVes(), importes.totalVes()));
+                }
+                String fecha=LocalDateTime.now().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME);
+                FacturaFiscalDto factura=new FacturaFiscalDto("FAC-"+idPedido,null,fecha,solicitud.clienteNombre(),solicitud.clienteDocumento(),
+                        subtotalBs,ivaBs,subtotalBs.add(ivaBs).setScale(2,java.math.RoundingMode.HALF_UP),tasa,igtfBs,solicitud.pagos(),detalleFiscal);
+                ResultadoCobroDto resultado=new ResultadoCobroDto(idPedido,version,false,factura);
+                String motivoAuditoria=solicitud.motivoCortesia().isBlank()?"Cobro registrado":"CORTESIA: "+solicitud.motivoCortesia();
+                try (PreparedStatement ps=con.prepareStatement("INSERT INTO auditoria_pedidos(id_pedido,accion,motivo,usuario,fecha_hora) VALUES(?,'COBRO',?,?,CURRENT_TIMESTAMP)")) {
+                    ps.setInt(1,idPedido); ps.setString(2,motivoAuditoria); ps.setString(3,actor); ps.executeUpdate();
+                }
+                anexarFacturaLedger(con,idPedido,"FAC-"+idPedido,fecha,subtotalBs,ivaBs,subtotalBs.add(ivaBs),leerRif(con));
+                try (PreparedStatement ps=con.prepareStatement("UPDATE pedido_liquidaciones SET respuesta_json=? WHERE id=?")) {
+                    ps.setString(1,serializarResultado(resultado)); ps.setLong(2,idLiquidacion); ps.executeUpdate();
+                }
+                con.commit();
+                return resultado;
+            } catch (SQLException | RuntimeException ex) {
+                try { con.rollback(); } catch (SQLException rollback) { ex.addSuppressed(rollback); }
+                if (ex instanceof ExcepcionApi api) throw api;
+                if (ex instanceof SQLException sql) {
+                    if (esClaveDuplicada(sql)) throw new ExcepcionApi(CodigoErrorApi.CONFLICTO,
+                            "La clave de idempotencia del cobro ya fue utilizada.");
+                    throw ErroresJdbcBackend.traducirErrorSql("Error registrando cobro",sql);
+                }
+                throw ex;
+            } finally { try { con.setAutoCommit(true); } catch (SQLException ignored) { } }
+        } catch (SQLException ex) { throw ErroresJdbcBackend.traducirErrorSql("Error iniciando cobro",ex); }
+    }
+
+    @Override
+    public ResultadoAnulacionFacturaDto anularFactura(int idPedido,SolicitudAnularFacturaDto solicitud,String clave,String actor) {
+        String hash=hashAnulacion(idPedido,solicitud);
+        try(Connection con=dataSource.getConnection()) {
+            con.setAutoCommit(false);
+            try {
+                String estado; int version; BigDecimal totalBs;
+                try(PreparedStatement ps=con.prepareStatement("SELECT estado,version_precio,total_bs FROM pedidos WHERE id=? FOR UPDATE")) {
+                    ps.setInt(1,idPedido);try(ResultSet rs=ps.executeQuery()) {
+                        if(!rs.next()) throw new ExcepcionApi(CodigoErrorApi.NO_ENCONTRADO,"Factura no encontrada: #"+idPedido);
+                        estado=rs.getString("estado");version=rs.getInt("version_precio");totalBs=rs.getBigDecimal("total_bs");
+                    }
+                }
+                ResultadoAnulacionFacturaDto previa=buscarAnulacionPorClave(con,clave,hash);
+                if(previa!=null) {con.commit();return previa;}
+                if(!"FINALIZADO".equalsIgnoreCase(estado)) throw new ExcepcionApi(CodigoErrorApi.CONFLICTO,
+                        "Solo se puede anular una factura FINALIZADO que aún no tenga contra-asiento.");
+                if(version!=solicitud.versionEsperada()) throw new ExcepcionApi(CodigoErrorApi.CONFLICTO,
+                        "La factura cambió desde la consulta; actualiza antes de anular.");
+                long idLiquidacion; String numeroFactura="FAC-"+idPedido;
+                try(PreparedStatement ps=con.prepareStatement("SELECT id FROM pedido_liquidaciones WHERE id_pedido=? AND version_precio=? FOR UPDATE")) {
+                    ps.setInt(1,idPedido);ps.setInt(2,version);try(ResultSet rs=ps.executeQuery()) {
+                        if(!rs.next()) throw new ExcepcionApi(CodigoErrorApi.CONFLICTO,"La factura no tiene liquidación asociada.");
+                        idLiquidacion=rs.getLong(1);
+                    }
+                }
+                record PagoReversion(long id,Long liquidacion,String moneda,BigDecimal origen,BigDecimal equivalenteBs,BigDecimal tasa) { }
+                List<PagoReversion> pagos=new ArrayList<>();
+                try(PreparedStatement ps=con.prepareStatement("SELECT id,id_liquidacion,moneda,monto_aplicado,monto,monto_bs,tasa_cambio FROM pedido_pagos WHERE id_pedido=? ORDER BY id FOR UPDATE")) {
+                    ps.setInt(1,idPedido);try(ResultSet rs=ps.executeQuery()) { while(rs.next()) {
+                        long pagoId=rs.getLong("id");Object rawLiq=rs.getObject("id_liquidacion");
+                        BigDecimal origen=rs.getBigDecimal("monto_aplicado");if(origen==null) origen=rs.getBigDecimal("monto");
+                        BigDecimal eq=rs.getBigDecimal("monto_bs");if(eq==null) eq=origen;
+                        Long liq=rawLiq==null?idLiquidacion:((Number)rawLiq).longValue();
+                        pagos.add(new PagoReversion(pagoId,liq,rs.getString("moneda"),origen,eq,rs.getBigDecimal("tasa_cambio")));
+                    }}
+                }
+                if(pagos.isEmpty()) throw new ExcepcionApi(CodigoErrorApi.CONFLICTO,"La factura no conserva pagos para generar contra-asientos.");
+                BigDecimal revertido=BigDecimal.ZERO.setScale(2);
+                try(PreparedStatement ps=con.prepareStatement("""
+                        INSERT INTO pedido_saldos_movimientos(id_pedido,id_liquidacion,tipo,moneda,monto_origen,equivalente_ves,tasa_cambio,actor,motivo,idempotency_key)
+                        VALUES(?,?,'ANULACION',?,?,?,?,?,?,?)
+                        """)) {
+                    for(PagoReversion pago:pagos) {
+                        ps.setInt(1,idPedido);ps.setLong(2,pago.liquidacion());ps.setString(3,pago.moneda());ps.setBigDecimal(4,pago.origen());
+                        ps.setBigDecimal(5,pago.equivalenteBs());ps.setBigDecimal(6,pago.tasa());ps.setString(7,actor);
+                        ps.setString(8,"Anulación factura #"+idPedido+" ("+pago.moneda()+"): "+solicitud.motivo());
+                        ps.setString(9,"ANUL-"+idPedido+"-PAGO-"+pago.id());ps.addBatch();revertido=revertido.add(pago.equivalenteBs());
+                    }
+                    ps.executeBatch();
+                }
+                try(PreparedStatement ps=con.prepareStatement("UPDATE pedidos SET estado='ANULADO',cerrada_en=CURRENT_TIMESTAMP WHERE id=? AND estado='FINALIZADO' AND version_precio=?")) {
+                    ps.setInt(1,idPedido);ps.setInt(2,version);if(ps.executeUpdate()!=1) throw new ExcepcionApi(CodigoErrorApi.CONFLICTO,"La factura cambió durante la anulación.");
+                }
+                try(PreparedStatement ps=con.prepareStatement("INSERT INTO auditoria_pedidos(id_pedido,accion,motivo,usuario,fecha_hora) VALUES(?,'ANULACION',?,?,CURRENT_TIMESTAMP)")) {
+                    ps.setInt(1,idPedido);ps.setString(2,solicitud.motivo());ps.setString(3,actor);ps.executeUpdate();
+                }
+                String fecha=LocalDateTime.now().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME);
+                ResultadoAnulacionFacturaDto resultado=new ResultadoAnulacionFacturaDto(idPedido,version,false,"NC-"+idPedido,
+                        numeroFactura,fecha,solicitud.motivo(),revertido.setScale(2,java.math.RoundingMode.HALF_UP));
+                anexarAnulacionLedger(con,idPedido,"ANUL-"+idPedido,fecha,resultado.totalRevertidoBs(),solicitud.motivo(),leerRif(con));
+                try(PreparedStatement ps=con.prepareStatement("UPDATE pedido_liquidaciones SET anulacion_idempotency_key=?,anulacion_payload_sha256=?,anulacion_respuesta_json=? WHERE id=?")) {
+                    ps.setString(1,clave);ps.setString(2,hash);ps.setString(3,serializarAnulacion(resultado));ps.setLong(4,idLiquidacion);
+                    if(ps.executeUpdate()!=1) throw new SQLException("No se conservó el resultado durable de la anulación.");
+                }
+                con.commit();return resultado;
+            } catch(SQLException|RuntimeException ex) {
+                try{con.rollback();}catch(SQLException rollback){ex.addSuppressed(rollback);}
+                if(ex instanceof ExcepcionApi api) throw api;
+                if(ex instanceof SQLException sql) {
+                    if(esClaveDuplicada(sql)) throw new ExcepcionApi(CodigoErrorApi.CONFLICTO,"La factura o la clave ya se usó en otra anulación.");
+                    throw ErroresJdbcBackend.traducirErrorSql("Error registrando anulación fiscal",sql);
+                }
+                throw ex;
+            } finally {try{con.setAutoCommit(true);}catch(SQLException ignored){}}
+        } catch(SQLException ex) {throw ErroresJdbcBackend.traducirErrorSql("Error iniciando anulación fiscal",ex);}
+    }
+
+    @Override
+    public ArqueoCajaDto consultarArqueo(LocalDate fecha) {
+        try(Connection con=dataSource.getConnection()){return consultarArqueo(con,fecha);}
+        catch(SQLException ex){throw ErroresJdbcBackend.traducirErrorSql("Error consultando arqueo de caja",ex);}
+    }
+
+    @Override
+    public ResultadoCierreCajaDto cerrarCaja(SolicitudCierreCajaDto solicitud,String clave,String actor) {
+        String hash=hashCierre(solicitud);
+        try(Connection con=dataSource.getConnection()) {
+            con.setAutoCommit(false);
+            try {
+                ResultadoCierreCajaDto previa=buscarCierrePorClave(con,clave,hash);
+                if(previa!=null){con.commit();return previa;}
+                if("TOTAL".equals(solicitud.tipo())) {
+                    try(PreparedStatement ps=con.prepareStatement("SELECT id FROM cierres_caja WHERE tipo='TOTAL' AND fecha_jornada=? FOR UPDATE")) {
+                        ps.setObject(1,solicitud.fechaJornada());try(ResultSet rs=ps.executeQuery()) {
+                            if(rs.next()) throw new ExcepcionApi(CodigoErrorApi.CONFLICTO,"Ya existe un Cierre Z para esta jornada.");
+                        }
+                    }
+                }
+                try(PreparedStatement ps=con.prepareStatement("SELECT id FROM pedidos WHERE estado='FINALIZADO' AND DATE(COALESCE(cerrada_en,fecha))=? ORDER BY id FOR UPDATE")) {
+                    ps.setObject(1,solicitud.fechaJornada());try(ResultSet rs=ps.executeQuery()){while(rs.next()) { /* bloqueo de los pedidos que forman el snapshot */ }}
+                }
+                ArqueoCajaDto arqueo=consultarArqueo(con,solicitud.fechaJornada());
+                BigDecimal diferenciaBs=solicitud.efectivoDeclaradoBs().subtract(arqueo.efectivoEsperadoBs()).setScale(2,java.math.RoundingMode.HALF_UP);
+                BigDecimal diferenciaUsd=solicitud.efectivoDeclaradoUsd().subtract(arqueo.efectivoEsperadoUsd()).setScale(2,java.math.RoundingMode.HALF_UP);
+                int id;
+                String emision=LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+                try(PreparedStatement ps=con.prepareStatement("""
+                        INSERT INTO cierres_caja(tipo,fecha_jornada,fecha_hora_emision,usuario_emisor,total_ventas_usd,total_ventas_bs,
+                          efectivo_esperado_bs,efectivo_declarado_bs,diferencia_bs,estado_conciliacion_bs,
+                          efectivo_esperado_usd,efectivo_declarado_usd,diferencia_usd,estado_conciliacion_usd,tasa_cambio,
+                          idempotency_key,payload_sha256,snapshot_json)
+                        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                        """,Statement.RETURN_GENERATED_KEYS)) {
+                    ps.setString(1,solicitud.tipo());ps.setObject(2,solicitud.fechaJornada());ps.setString(3,emision);ps.setString(4,actor);
+                    ps.setBigDecimal(5,arqueo.ventasUsd());ps.setBigDecimal(6,arqueo.ventasBs());ps.setBigDecimal(7,arqueo.efectivoEsperadoBs());
+                    ps.setBigDecimal(8,solicitud.efectivoDeclaradoBs());ps.setBigDecimal(9,diferenciaBs);ps.setString(10,estadoConciliacion(diferenciaBs));
+                    ps.setBigDecimal(11,arqueo.efectivoEsperadoUsd());ps.setBigDecimal(12,solicitud.efectivoDeclaradoUsd());ps.setBigDecimal(13,diferenciaUsd);
+                    ps.setString(14,estadoConciliacion(diferenciaUsd));ps.setBigDecimal(15,arqueo.tasaCambio());ps.setString(16,clave);ps.setString(17,hash);ps.setNull(18,Types.LONGVARCHAR);
+                    if(ps.executeUpdate()!=1) throw new SQLException("No se insertó el cierre de caja.");
+                    try(ResultSet rs=ps.getGeneratedKeys()){if(!rs.next())throw new SQLException("No se obtuvo el id del cierre.");id=rs.getInt(1);}
+                }
+                ResultadoCierreCajaDto resultado=new ResultadoCierreCajaDto(id,false,solicitud.tipo(),actor,
+                        solicitud.efectivoDeclaradoBs(),solicitud.efectivoDeclaradoUsd(),diferenciaBs,diferenciaUsd,arqueo);
+                try(PreparedStatement ps=con.prepareStatement("UPDATE cierres_caja SET snapshot_json=? WHERE id=?")) {
+                    ps.setString(1,serializarCierre(resultado));ps.setInt(2,id);ps.executeUpdate();
+                }
+                if("TOTAL".equals(solicitud.tipo())) anexarCierreZLedger(con,id,solicitud.fechaJornada().toString(),arqueo.ventasBs(),arqueo.ventasUsd(),leerRif(con));
+                con.commit();return resultado;
+            } catch(SQLException|RuntimeException ex) {
+                try{con.rollback();}catch(SQLException rollback){ex.addSuppressed(rollback);}
+                if(ex instanceof ExcepcionApi api) throw api;
+                if(ex instanceof SQLException sql){if(esClaveDuplicada(sql)) throw new ExcepcionApi(CodigoErrorApi.CONFLICTO,"Ya existe un cierre para la fecha o la clave ya fue utilizada.");throw ErroresJdbcBackend.traducirErrorSql("Error guardando Cierre Z",sql);}
+                throw ex;
+            } finally {try{con.setAutoCommit(true);}catch(SQLException ignored){}}
+        } catch(SQLException ex){throw ErroresJdbcBackend.traducirErrorSql("Error iniciando Cierre Z",ex);}
+    }
+
+    private ArqueoCajaDto consultarArqueo(Connection con,LocalDate fecha) throws SQLException {
+        BigDecimal totalUsd=BigDecimal.ZERO.setScale(2),totalBs=BigDecimal.ZERO.setScale(2),tasa=null,igtfUsd=BigDecimal.ZERO.setScale(2),igtfBs=BigDecimal.ZERO.setScale(2);
+        try(PreparedStatement ps=con.prepareStatement("""
+                SELECT COALESCE(SUM(total),0),COALESCE(SUM(total_bs),0),COALESCE(MAX(tasa_cambio),0),
+                       COALESCE(SUM(igtf_total_usd),0),COALESCE(SUM(igtf_total_bs),0)
+                FROM pedidos WHERE estado='FINALIZADO' AND DATE(COALESCE(cerrada_en,fecha))=?
+                """)) {
+            ps.setObject(1,fecha);try(ResultSet rs=ps.executeQuery()){rs.next();totalUsd=rs.getBigDecimal(1).setScale(2,java.math.RoundingMode.HALF_UP);
+                totalBs=rs.getBigDecimal(2).setScale(2,java.math.RoundingMode.HALF_UP);tasa=rs.getBigDecimal(3);
+                igtfUsd=rs.getBigDecimal(4).setScale(2,java.math.RoundingMode.HALF_UP);igtfBs=rs.getBigDecimal(5).setScale(2,java.math.RoundingMode.HALF_UP);}
+        }
+        if(tasa==null||tasa.signum()<=0) tasa=leerConfiguracion(con,"tasa_dolar","tasa_dolar");
+        if(tasa==null||tasa.signum()<=0) throw new ExcepcionApi(CodigoErrorApi.SERVICIO_NO_DISPONIBLE,"No hay una tasa válida para el arqueo.");
+        List<DetallePagoArqueoDto> pagos=new ArrayList<>();BigDecimal efectivoBs=BigDecimal.ZERO.setScale(2),efectivoUsd=BigDecimal.ZERO.setScale(2);
+        try(PreparedStatement ps=con.prepareStatement("""
+                SELECT pp.metodo_pago,pp.moneda,COALESCE(SUM(COALESCE(pp.monto_aplicado,pp.monto)),0)
+                FROM pedido_pagos pp JOIN pedidos p ON p.id=pp.id_pedido
+                WHERE p.estado='FINALIZADO' AND DATE(COALESCE(p.cerrada_en,p.fecha))=?
+                GROUP BY pp.metodo_pago,pp.moneda ORDER BY pp.metodo_pago,pp.moneda
+                """)) {
+            ps.setObject(1,fecha);try(ResultSet rs=ps.executeQuery()){while(rs.next()) {
+                String metodo=rs.getString(1),moneda=rs.getString(2);BigDecimal monto=rs.getBigDecimal(3).setScale(2,java.math.RoundingMode.HALF_UP);
+                pagos.add(new DetallePagoArqueoDto(metodo,moneda,monto));
+                if("EFECTIVO_BS".equalsIgnoreCase(metodo)&&"VES".equalsIgnoreCase(moneda)) efectivoBs=efectivoBs.add(monto);
+                if("EFECTIVO_USD".equalsIgnoreCase(metodo)&&"USD".equalsIgnoreCase(moneda)) efectivoUsd=efectivoUsd.add(monto);
+            }}
+        }
+        efectivoUsd=efectivoUsd.add(igtfUsd);
+        if(igtfUsd.signum()>0) pagos.add(new DetallePagoArqueoDto("IGTF","USD",igtfUsd));
+        if(igtfBs.signum()>0) pagos.add(new DetallePagoArqueoDto("IGTF","VES",igtfBs));
+        return new ArqueoCajaDto(fecha,tasa,totalUsd,totalBs,efectivoBs,efectivoUsd,igtfUsd,igtfBs,pagos);
+    }
+
+    private ResultadoCierreCajaDto buscarCierrePorClave(Connection con,String clave,String hash) throws SQLException {
+        try(PreparedStatement ps=con.prepareStatement("SELECT payload_sha256,snapshot_json FROM cierres_caja WHERE idempotency_key=? FOR UPDATE")) {
+            ps.setString(1,clave);try(ResultSet rs=ps.executeQuery()){if(!rs.next())return null;
+                if(!MessageDigest.isEqual(rs.getString(1).getBytes(StandardCharsets.US_ASCII),hash.getBytes(StandardCharsets.US_ASCII)))
+                    throw new ExcepcionApi(CodigoErrorApi.CONFLICTO,"La clave de idempotencia ya se usó con otro cierre.");
+                try {ResultadoCierreCajaDto r=JSON.readValue(rs.getString(2),ResultadoCierreCajaDto.class);return new ResultadoCierreCajaDto(r.idCierre(),true,r.tipo(),r.usuarioEmisor(),r.efectivoDeclaradoBs(),r.efectivoDeclaradoUsd(),r.diferenciaBs(),r.diferenciaUsd(),r.arqueo());}
+                catch(com.fasterxml.jackson.core.JsonProcessingException ex){throw new SQLException("No se pudo recuperar el snapshot de cierre.",ex);}
+            }
+        }
+    }
+
+    private static String estadoConciliacion(BigDecimal diferencia){return diferencia.signum()==0?"CUADRADO":diferencia.signum()>0?"SOBRANTE":"FALTANTE";}
 
     @Override
     public List<PedidoDto> listarPendientes(Integer idSala) {
@@ -89,12 +453,278 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
         } catch(SQLException ex) { throw ErroresJdbcBackend.traducirErrorSql("Error consultando pedido pendiente",ex); }
     }
 
+    @Override
+    public PedidoDto obtenerDocumento(int idPedido) {
+        try(Connection con=dataSource.getConnection()) {
+            con.setAutoCommit(false);
+            try {
+                PedidoDto pedido = leerPedido(con,idPedido,false);
+                con.commit();
+                return pedido;
+            } catch(SQLException | RuntimeException ex) {
+                try { con.rollback(); } catch(SQLException rollback) { ex.addSuppressed(rollback); }
+                throw ex;
+            } finally {
+                try { con.setAutoCommit(true); } catch(SQLException ignored) { }
+            }
+        } catch(SQLException ex) { throw ErroresJdbcBackend.traducirErrorSql("Error consultando documento",ex); }
+    }
+
+    @Override
+    public boolean anularFuga(int idPedido, int versionEsperada, String motivo, String actor) {
+        try (Connection con = dataSource.getConnection()) {
+            con.setAutoCommit(false);
+            try {
+                String estado;
+                int version;
+                boolean cerrada;
+                try (PreparedStatement ps = con.prepareStatement(
+                        "SELECT estado,version_precio,cerrada_en FROM pedidos WHERE id=? FOR UPDATE")) {
+                    ps.setInt(1, idPedido);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (!rs.next()) throw new ExcepcionApi(CodigoErrorApi.NO_ENCONTRADO, "Pedido no encontrado: #" + idPedido);
+                        estado = rs.getString("estado");
+                        version = rs.getInt("version_precio");
+                        cerrada = rs.getTimestamp("cerrada_en") != null;
+                    }
+                }
+                if (!"PENDIENTE".equalsIgnoreCase(estado) || cerrada) {
+                    throw new ExcepcionApi(CodigoErrorApi.CONFLICTO, "Solo se puede anular por fuga una cuenta pendiente abierta.");
+                }
+                if (version != versionEsperada) {
+                    throw new ExcepcionApi(CodigoErrorApi.CONFLICTO, "La cuenta cambió desde la consulta; actualiza antes de anular.");
+                }
+                try (PreparedStatement ps = con.prepareStatement("SELECT COUNT(*) FROM pedido_pagos WHERE id_pedido=?")) {
+                    ps.setInt(1, idPedido);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        rs.next();
+                        if (rs.getInt(1) > 0) throw new ExcepcionApi(CodigoErrorApi.CONFLICTO,
+                                "La cuenta tiene pagos registrados y requiere el flujo formal de devolución.");
+                    }
+                }
+                try (PreparedStatement ps = con.prepareStatement(
+                        "UPDATE pedidos SET estado='ANULADO',version_precio=version_precio+1 WHERE id=? AND estado='PENDIENTE' AND version_precio=?")) {
+                    ps.setInt(1, idPedido); ps.setInt(2, versionEsperada);
+                    if (ps.executeUpdate() != 1) throw new ExcepcionApi(CodigoErrorApi.CONFLICTO, "El pedido cambió durante la anulación.");
+                }
+                try (PreparedStatement ps = con.prepareStatement(
+                        "INSERT INTO auditoria_pedidos(id_pedido,accion,motivo,usuario,fecha_hora) VALUES(?,'ANULACION',?,?,CURRENT_TIMESTAMP)")) {
+                    ps.setInt(1, idPedido); ps.setString(2, motivo); ps.setString(3, actor); ps.executeUpdate();
+                }
+                con.commit();
+                return true;
+            } catch (SQLException | RuntimeException ex) {
+                try { con.rollback(); } catch (SQLException rollback) { ex.addSuppressed(rollback); }
+                if (ex instanceof ExcepcionApi api) throw api;
+                if (ex instanceof SQLException sql) throw ErroresJdbcBackend.traducirErrorSql("Error anulando cuenta por fuga", sql);
+                throw ex;
+            } finally {
+                try { con.setAutoCommit(true); } catch (SQLException ignored) { }
+            }
+        } catch (SQLException ex) {
+            throw ErroresJdbcBackend.traducirErrorSql("Error iniciando anulación por fuga", ex);
+        }
+    }
+
+    @Override
+    public ResultadoComandaDto ajustarComanda(int idPedido, SolicitudAjustarComandaDto solicitud,
+            String claveIdempotencia, String actor, Integer idMesonero) {
+        String hash = hashSolicitud(idPedido, solicitud);
+        try (Connection con = dataSource.getConnection()) {
+            con.setAutoCommit(false);
+            try {
+                ClaveEncontrada previa = buscarIdempotencia(con, claveIdempotencia);
+                if (previa != null) {
+                    validarMismoPayload(previa.hash(), hash);
+                    con.commit();
+                    return marcarRepetida(previa.resultado());
+                }
+                int sala;
+                int mesa;
+                int version;
+                try (PreparedStatement ps = con.prepareStatement(
+                        "SELECT id_sala,num_mesa,version_precio FROM pedidos WHERE id=? AND estado='PENDIENTE' AND cerrada_en IS NULL FOR UPDATE")) {
+                    ps.setInt(1, idPedido);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (!rs.next()) throw new ExcepcionApi(CodigoErrorApi.NO_ENCONTRADO, "Pedido pendiente no encontrado: #" + idPedido);
+                        sala = rs.getInt("id_sala");
+                        mesa = rs.getInt("num_mesa");
+                        version = rs.getInt("version_precio");
+                    }
+                }
+                if (version != solicitud.versionEsperada()) {
+                    throw new ExcepcionApi(CodigoErrorApi.CONFLICTO, "La cuenta cambió desde la consulta; actualiza antes de ajustar.");
+                }
+                BigDecimal tasa = leerConfiguracion(con, "tasa_dolar", "tasa_dolar");
+                BigDecimal iva = leerConfiguracion(con, "iva_porcentaje", "iva_porcentaje");
+                List<Linea> actuales = leerDetalles(con, idPedido, iva);
+                List<Linea> destino = resolverAjustePlatos(con, solicitud.items(), iva, actuales);
+                List<com.restaurante.shared.dto.MovimientoComandaDto> cambios = calcularAjuste(leerEstadoPreparado(con, idPedido), destino);
+                if (cambios.isEmpty()) {
+                    throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "La cuenta no tiene cambios de preparación para aplicar.");
+                }
+                try (PreparedStatement ps = con.prepareStatement("DELETE FROM detalle_pedidos WHERE id_pedido=?")) {
+                    ps.setInt(1, idPedido);
+                    ps.executeUpdate();
+                }
+                insertarDetalles(con, idPedido, destino);
+                actualizarTotales(con, idPedido, actor, idMesonero, tasa, iva, destino);
+                long idMarcha = insertarMarchaConMovimientos(con, idPedido, actor,
+                        solicitud.imprimirComanda() ? cambios : List.of(), hash, claveIdempotencia, "AJUSTE");
+                try (PreparedStatement ps = con.prepareStatement(
+                        "INSERT INTO auditoria_pedidos(id_pedido,accion,motivo,usuario,fecha_hora) VALUES(?,'AJUSTE_COMANDA',?,?,CURRENT_TIMESTAMP)")) {
+                    ps.setInt(1, idPedido);
+                    ps.setString(2, solicitud.motivo());
+                    ps.setString(3, actor);
+                    ps.executeUpdate();
+                }
+                int secuencia = consultarSecuencia(con, idMarcha);
+                ResultadoComandaDto resultado = resultadoComanda(con, idPedido, sala, mesa, idMarcha, secuencia, version + 1, false);
+                con.commit();
+                return resultado;
+            } catch (SQLException | RuntimeException ex) {
+                try { con.rollback(); } catch (SQLException rollback) { ex.addSuppressed(rollback); }
+                if (esClaveDuplicada(ex)) {
+                    ResultadoComandaDto repetida = resolverDuplicado(claveIdempotencia, hash);
+                    if (repetida != null) return repetida;
+                }
+                if (ex instanceof ExcepcionApi api) throw api;
+                if (ex instanceof SQLException sql) throw ErroresJdbcBackend.traducirErrorSql("Error ajustando comanda", sql);
+                throw ex;
+            } finally {
+                try { con.setAutoCommit(true); } catch (SQLException ignored) { }
+            }
+        } catch (SQLException ex) {
+            throw ErroresJdbcBackend.traducirErrorSql("Error iniciando ajuste de comanda", ex);
+        }
+    }
+
+    private List<Linea> leerEstadoPreparado(Connection con, int idPedido) throws SQLException {
+        Map<String, Linea> estado = new LinkedHashMap<>();
+        String sql = "SELECT md.accion,md.id_plato,md.nombre,md.precio,md.cantidad,md.comentario,md.moneda_base,md.aplica_iva,md.precio_incluye_iva,md.iva_porcentaje FROM comandas_marchas m JOIN comandas_marchas_detalle md ON md.id_marcha=m.id WHERE m.id_pedido=? ORDER BY m.secuencia,md.id";
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, idPedido);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    int rawId = rs.getInt("id_plato");
+                    int idPlato = rs.wasNull() ? 0 : rawId;
+                    String comentario = rs.getString("comentario");
+                    Linea movimiento = new Linea(idPlato, rs.getString("nombre"), rs.getBigDecimal("precio"),
+                            rs.getInt("cantidad"), comentario, rs.getString("moneda_base"),
+                            rs.getBoolean("aplica_iva"), rs.getBoolean("precio_incluye_iva"), rs.getBigDecimal("iva_porcentaje"));
+                    String key = claveLinea(movimiento);
+                    Linea anterior = estado.get(key);
+                    int cantidadAnterior = anterior == null ? 0 : anterior.cantidad();
+                    int cantidadNueva = "PREPARAR".equals(rs.getString("accion"))
+                            ? Math.addExact(cantidadAnterior, movimiento.cantidad())
+                            : Math.max(0, cantidadAnterior - movimiento.cantidad());
+                    if (cantidadNueva == 0) estado.remove(key);
+                    else estado.put(key, new Linea(movimiento.idPlato(), movimiento.nombre(), movimiento.precio(),
+                            cantidadNueva, movimiento.comentario(), movimiento.moneda(), movimiento.aplicaIva(),
+                            movimiento.incluyeIva(), movimiento.iva()));
+                }
+            }
+        }
+        return List.copyOf(estado.values());
+    }
+
+    private boolean existeMovimientoHistorico(Connection con, int idPedido) throws SQLException {
+        try (PreparedStatement ps = con.prepareStatement(
+                "SELECT 1 FROM comandas_marchas_detalle md JOIN comandas_marchas m ON m.id=md.id_marcha WHERE m.id_pedido=? LIMIT 1")) {
+            ps.setInt(1, idPedido);
+            try (ResultSet rs = ps.executeQuery()) { return rs.next(); }
+        }
+    }
+
+    private static List<com.restaurante.shared.dto.MovimientoComandaDto> calcularAjuste(
+            List<Linea> preparados, List<Linea> destino) {
+        Map<String, Linea> enviados = acumular(preparados);
+        Map<String, Linea> actuales = acumular(destino);
+        List<com.restaurante.shared.dto.MovimientoComandaDto> movimientos = new ArrayList<>();
+        for (Map.Entry<String, Linea> entry : actuales.entrySet()) {
+            Linea preparado = enviados.get(entry.getKey());
+            int anterior = preparado == null ? 0 : preparado.cantidad();
+            if (entry.getValue().cantidad() > anterior) movimientos.add(aMovimiento("PREPARAR", entry.getValue(), entry.getValue().cantidad() - anterior));
+        }
+        for (Map.Entry<String, Linea> entry : enviados.entrySet()) {
+            Linea actual = actuales.get(entry.getKey());
+            int cantidadActual = actual == null ? 0 : actual.cantidad();
+            if (entry.getValue().cantidad() > cantidadActual) movimientos.add(aMovimiento("RETIRAR", entry.getValue(), entry.getValue().cantidad() - cantidadActual));
+        }
+        return List.copyOf(movimientos);
+    }
+
+    private static Map<String, Linea> acumular(List<Linea> lineas) {
+        Map<String, Linea> resultado = new LinkedHashMap<>();
+        for (Linea linea : lineas) {
+            String key = claveLinea(linea);
+            Linea previa = resultado.get(key);
+            resultado.put(key, previa == null ? linea : new Linea(previa.idPlato(), previa.nombre(), previa.precio(),
+                    previa.cantidad() + linea.cantidad(), previa.comentario(), previa.moneda(), previa.aplicaIva(),
+                    previa.incluyeIva(), previa.iva()));
+        }
+        return resultado;
+    }
+
+    private static String claveLinea(Linea linea) {
+        String plato = linea.idPlato() > 0 ? "id:" + linea.idPlato() : "nombre:" + normalizarComanda(linea.nombre());
+        return plato + "|nota:" + normalizarComanda(linea.comentario());
+    }
+
+    private static String normalizarComanda(String texto) {
+        return Normalizer.normalize(texto == null ? "" : texto.trim().toLowerCase(Locale.ROOT), Normalizer.Form.NFC);
+    }
+
+    private static com.restaurante.shared.dto.MovimientoComandaDto aMovimiento(String accion, Linea linea, int cantidad) {
+        return new com.restaurante.shared.dto.MovimientoComandaDto(accion, 1, linea.nombre(), cantidad,
+                linea.comentario(), linea.idPlato() > 0 ? linea.idPlato() : null, linea.moneda(), linea.precio(),
+                linea.aplicaIva(), linea.incluyeIva(), linea.iva());
+    }
+
+    private long insertarMarchaConMovimientos(Connection con, int idPedido, String actor,
+            List<com.restaurante.shared.dto.MovimientoComandaDto> movimientos, String hash, String key,
+            String tipo) throws SQLException {
+        int secuencia;
+        try (PreparedStatement ps = con.prepareStatement("SELECT COALESCE(MAX(secuencia),0)+1 FROM comandas_marchas WHERE id_pedido=?")) {
+            ps.setInt(1, idPedido); try (ResultSet rs = ps.executeQuery()) { rs.next(); secuencia = rs.getInt(1); }
+        }
+        long id;
+        try (PreparedStatement ps = con.prepareStatement(
+                "INSERT INTO comandas_marchas(id_pedido,secuencia,tipo,actor,idempotency_key,payload_sha256) VALUES(?,?,?,?,?,?)",
+                Statement.RETURN_GENERATED_KEYS)) {
+            ps.setInt(1, idPedido); ps.setInt(2, secuencia); ps.setString(3, tipo); ps.setString(4, actor); ps.setString(5, key); ps.setString(6, hash);
+            ps.executeUpdate();
+            try (ResultSet rs = ps.getGeneratedKeys()) { if (!rs.next()) throw new SQLException("MySQL no devolvió el ID de marcha."); id = rs.getLong(1); }
+        }
+        String sql = "INSERT INTO comandas_marchas_detalle(id_marcha,accion,nombre,cantidad,comentario,id_plato,moneda_base,precio,aplica_iva,precio_incluye_iva,iva_porcentaje) VALUES(?,?,?,?,?,?,?,?,?,?,?)";
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            for (var movimiento : movimientos) {
+                ps.setLong(1, id); ps.setString(2, movimiento.accion()); ps.setString(3, movimiento.nombre());
+                ps.setInt(4, movimiento.cantidad()); ps.setString(5, movimiento.comentario());
+                if (movimiento.idPlato() == null) ps.setNull(6, Types.INTEGER); else ps.setInt(6, movimiento.idPlato());
+                ps.setString(7, movimiento.monedaBase()); ps.setBigDecimal(8, movimiento.precio());
+                if (movimiento.aplicaIva() == null) ps.setNull(9, Types.TINYINT); else ps.setBoolean(9, movimiento.aplicaIva());
+                if (movimiento.precioIncluyeIva() == null) ps.setNull(10, Types.TINYINT); else ps.setBoolean(10, movimiento.precioIncluyeIva());
+                if (movimiento.ivaPorcentaje() == null) ps.setNull(11, Types.DECIMAL); else ps.setBigDecimal(11, movimiento.ivaPorcentaje());
+                ps.addBatch();
+            }
+            ps.executeBatch();
+        }
+        return id;
+    }
+
     private PedidoDto leerPedido(Connection con,int idPedido) throws SQLException {
-        String sql="SELECT id,id_sala,num_mesa,tipo_pedido,estado,version_precio,iva_porcentaje,subtotal,iva_monto,total,tasa_cambio,subtotal_bs,iva_bs,total_bs,usuario,fecha FROM pedidos WHERE id=? AND estado='PENDIENTE' AND cerrada_en IS NULL";
+        return leerPedido(con, idPedido, true);
+    }
+
+    private PedidoDto leerPedido(Connection con,int idPedido,boolean soloPendiente) throws SQLException {
+        String sql="SELECT id,id_sala,num_mesa,tipo_pedido,estado,version_precio,iva_porcentaje,subtotal,iva_monto,total,tasa_cambio,subtotal_bs,iva_bs,total_bs,usuario,fecha FROM pedidos WHERE id=?"
+                + (soloPendiente ? " AND estado='PENDIENTE' AND cerrada_en IS NULL" : "");
         try(PreparedStatement ps=con.prepareStatement(sql)) {
             ps.setInt(1,idPedido);
             try(ResultSet rs=ps.executeQuery()) {
-                if(!rs.next()) throw new ExcepcionApi(CodigoErrorApi.NO_ENCONTRADO,"Pedido pendiente no encontrado: #"+idPedido);
+                if(!rs.next()) throw new ExcepcionApi(CodigoErrorApi.NO_ENCONTRADO,
+                        (soloPendiente ? "Pedido pendiente no encontrado: #" : "Documento no encontrado: #")+idPedido);
                 List<DetallePedidoDto> detalles=new ArrayList<>();
                 try(PreparedStatement pd=con.prepareStatement("SELECT id,id_plato,nombre,precio,cantidad,comentario,moneda_base,aplica_iva,precio_incluye_iva,iva_porcentaje,precio_congelado FROM detalle_pedidos WHERE id_pedido=? ORDER BY id")) {
                     pd.setInt(1,idPedido);
@@ -135,14 +765,20 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
 
                 BigDecimal tasa = leerConfiguracion(con, "tasa_dolar", "tasa_dolar");
                 BigDecimal iva = leerConfiguracion(con, "iva_porcentaje", "iva_porcentaje");
-                PedidoMesa pedidoExistente = buscarPedidoMesa(con, solicitud.idSala(), solicitud.numeroMesa());
-                bloquearSala(con, solicitud.idSala(), solicitud.numeroMesa());
-                if (pedidoExistente == null) {
-                    // El bloqueo de sala serializa la creación de la primera cuenta para esa mesa.
-                    pedidoExistente = buscarPedidoMesa(con, solicitud.idSala(), solicitud.numeroMesa());
+                boolean rapido = "RAPIDO".equals(solicitud.tipoPedido());
+                PedidoMesa pedidoExistente = rapido ? null : buscarPedidoMesa(con, solicitud.idSala(), solicitud.numeroMesa());
+                if (!rapido) {
+                    bloquearSala(con, solicitud.idSala(), solicitud.numeroMesa());
+                    if (pedidoExistente == null) {
+                        // El bloqueo de sala serializa la creación de la primera cuenta para esa mesa.
+                        pedidoExistente = buscarPedidoMesa(con, solicitud.idSala(), solicitud.numeroMesa());
+                    }
+                } else if (solicitud.versionEsperada() == null || solicitud.versionEsperada() != 0) {
+                    throw new ExcepcionApi(CodigoErrorApi.CONFLICTO, "Un pedido rápido nuevo debe usar versionEsperada=0.");
                 }
                 Integer idPedido = pedidoExistente == null ? null : pedidoExistente.id();
                 validarVersionEsperada(solicitud, pedidoExistente);
+                List<Linea> preparados = idPedido == null ? List.of() : leerEstadoPreparado(con, idPedido);
                 List<Linea> existentes = idPedido == null ? new ArrayList<>() : leerDetalles(con, idPedido, iva);
                 List<Linea> nuevas = resolverPlatos(con, solicitud.items(), iva);
 
@@ -154,7 +790,12 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
                 List<Linea> todas = new ArrayList<>(existentes);
                 todas.addAll(nuevas);
                 actualizarTotales(con, pedido, actor, idMesonero, tasa, iva, todas);
-                long idMarcha = insertarMarcha(con, pedido, actor, nuevas, hash, claveIdempotencia);
+                List<com.restaurante.shared.dto.MovimientoComandaDto> cambios = calcularAjuste(preparados, todas);
+                boolean huboDespachoPrevio = existeMovimientoHistorico(con, pedido);
+                String tipoMarcha = !huboDespachoPrevio ? "INICIAL"
+                        : (cambios.stream().anyMatch(m -> "RETIRAR".equals(m.accion())) ? "AJUSTE" : "INCREMENTO");
+                long idMarcha = insertarMarchaConMovimientos(con, pedido, actor,
+                        solicitud.imprimirComanda() ? cambios : List.of(), hash, claveIdempotencia, tipoMarcha);
                 int secuencia = consultarSecuencia(con, idMarcha);
                 ResultadoComandaDto resultado = resultadoComanda(con, pedido, solicitud.idSala(),
                         solicitud.numeroMesa(), idMarcha, secuencia,
@@ -271,6 +912,28 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
         return lineas;
     }
 
+    private List<Linea> resolverAjustePlatos(Connection con, List<ItemComandaDto> items, BigDecimal iva,
+            List<Linea> actuales) throws SQLException {
+        List<Linea> disponibles = new ArrayList<>(actuales);
+        List<Linea> resultado = new ArrayList<>();
+        for (ItemComandaDto item : items) {
+            Linea coincidente = disponibles.stream().filter(l -> l.idPlato() == item.idPlato()
+                    && normalizarComanda(l.comentario()).equals(normalizarComanda(item.comentario())))
+                    .findFirst().orElse(null);
+            if (coincidente == null) {
+                coincidente = disponibles.stream().filter(l -> l.idPlato() == item.idPlato()).findFirst().orElse(null);
+            }
+            if (coincidente != null) {
+                disponibles.remove(coincidente);
+                resultado.add(new Linea(coincidente.idPlato(), coincidente.nombre(), coincidente.precio(), item.cantidad(),
+                        item.comentario(), coincidente.moneda(), coincidente.aplicaIva(), coincidente.incluyeIva(), coincidente.iva()));
+            } else {
+                resultado.addAll(resolverPlatos(con, List.of(item), iva));
+            }
+        }
+        return List.copyOf(resultado);
+    }
+
     private List<Linea> leerDetalles(Connection con, int pedido, BigDecimal iva) throws SQLException {
         List<Linea> lineas = new ArrayList<>();
         String sql = "SELECT id_plato,nombre,precio,cantidad,comentario,COALESCE(moneda_base,'USD') moneda_base,aplica_iva,COALESCE(precio_incluye_iva,0) precio_incluye_iva,COALESCE(iva_porcentaje,?) iva_porcentaje FROM detalle_pedidos WHERE id_pedido=? ORDER BY id FOR UPDATE";
@@ -290,11 +953,16 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
 
     private int crearPedido(Connection con, SolicitudComandaDto sol, String actor, Integer idMesonero,
             BigDecimal tasa, BigDecimal iva) throws SQLException {
-        String sql = "INSERT INTO pedidos(id_sala,num_mesa,tipo_pedido,subtotal,iva_porcentaje,iva_monto,total,usuario,tasa_cambio,subtotal_bs,iva_bs,total_bs,version_precio,id_mesonero,mesonero_nombre) VALUES(?,?,'MESA',0,?,0,0,?,?,0,0,0,0,?,?)";
+        String sql = "INSERT INTO pedidos(id_sala,num_mesa,tipo_pedido,subtotal,iva_porcentaje,iva_monto,total,usuario,tasa_cambio,subtotal_bs,iva_bs,total_bs,version_precio,id_mesonero,mesonero_nombre) VALUES(?,?,?,0,?,0,0,?,?,0,0,0,0,?,?)";
         try (PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-            ps.setInt(1, sol.idSala()); ps.setInt(2, sol.numeroMesa()); ps.setBigDecimal(3, iva); ps.setString(4, actor); ps.setBigDecimal(5, tasa);
-            if (idMesonero == null) ps.setNull(6, Types.INTEGER); else ps.setInt(6,idMesonero);
-            ps.setString(7,actor); ps.executeUpdate();
+            if ("RAPIDO".equals(sol.tipoPedido())) {
+                ps.setNull(1, Types.INTEGER); ps.setNull(2, Types.INTEGER);
+            } else {
+                ps.setInt(1, sol.idSala()); ps.setInt(2, sol.numeroMesa());
+            }
+            ps.setString(3, sol.tipoPedido()); ps.setBigDecimal(4, iva); ps.setString(5, actor); ps.setBigDecimal(6, tasa);
+            if (idMesonero == null) ps.setNull(7, Types.INTEGER); else ps.setInt(7,idMesonero);
+            ps.setString(8,actor); ps.executeUpdate();
             try (ResultSet rs = ps.getGeneratedKeys()) { if (!rs.next()) throw new SQLException("MySQL no devolvió el ID del pedido."); return rs.getInt(1); }
         }
     }
@@ -324,24 +992,6 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
             ps.setString(11,actor); ps.setInt(12,pedido);
             if (ps.executeUpdate()!=1) throw new ExcepcionApi(CodigoErrorApi.CONFLICTO,"El pedido ya no está pendiente.");
         }
-    }
-
-    private long insertarMarcha(Connection con, int pedido, String actor, List<Linea> lineas, String hash, String key) throws SQLException {
-        int secuencia;
-        try (PreparedStatement ps = con.prepareStatement("SELECT COALESCE(MAX(secuencia),0)+1 FROM comandas_marchas WHERE id_pedido=?")) {
-            ps.setInt(1,pedido); try (ResultSet rs=ps.executeQuery()){rs.next();secuencia=rs.getInt(1);}
-        }
-        long id;
-        String sql="INSERT INTO comandas_marchas(id_pedido,secuencia,tipo,actor,idempotency_key,payload_sha256) VALUES(?,?,?, ?,?,?)";
-        try(PreparedStatement ps=con.prepareStatement(sql,Statement.RETURN_GENERATED_KEYS)){
-            ps.setInt(1,pedido);ps.setInt(2,secuencia);ps.setString(3,secuencia==1?"INICIAL":"INCREMENTO");ps.setString(4,actor);ps.setString(5,key);ps.setString(6,hash);ps.executeUpdate();
-            try(ResultSet rs=ps.getGeneratedKeys()){if(!rs.next())throw new SQLException("MySQL no devolvió el ID de marcha.");id=rs.getLong(1);}
-        }
-        String detalle="INSERT INTO comandas_marchas_detalle(id_marcha,accion,nombre,cantidad,comentario,id_plato,moneda_base,precio,aplica_iva,precio_incluye_iva,iva_porcentaje) VALUES(?,'PREPARAR',?,?,?,?,?,?,?,?,?)";
-        try(PreparedStatement ps=con.prepareStatement(detalle)){
-            for(Linea l:lineas){ps.setLong(1,id);ps.setString(2,l.nombre());ps.setInt(3,l.cantidad());ps.setString(4,l.comentario());ps.setInt(5,l.idPlato());ps.setString(6,l.moneda());ps.setBigDecimal(7,l.precio());ps.setBoolean(8,Boolean.TRUE.equals(l.aplicaIva()));ps.setBoolean(9,Boolean.TRUE.equals(l.incluyeIva()));ps.setBigDecimal(10,l.iva());ps.addBatch();}ps.executeBatch();
-        }
-        return id;
     }
 
     private int consultarSecuencia(Connection con, long id) throws SQLException {
@@ -376,6 +1026,12 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
             }
         }
         int cantidad = movimientos.stream().mapToInt(MovimientoComandaDto::cantidad).sum();
+        if (cantidad == 0) {
+            try (PreparedStatement ps = con.prepareStatement("SELECT COALESCE(SUM(cantidad),0) FROM detalle_pedidos WHERE id_pedido=?")) {
+                ps.setInt(1, pedido);
+                try (ResultSet rs = ps.executeQuery()) { rs.next(); cantidad = rs.getInt(1); }
+            }
+        }
         String tipo;
         try (PreparedStatement ps = con.prepareStatement("SELECT tipo FROM comandas_marchas WHERE id=?")) {
             ps.setLong(1, marcha);
@@ -419,10 +1075,167 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
         return false;
     }
 
+    private ResultadoCobroDto buscarCobroPorClave(Connection con, String clave, String hash) throws SQLException {
+        try (PreparedStatement ps=con.prepareStatement("SELECT payload_sha256,respuesta_json FROM pedido_liquidaciones WHERE idempotency_key=? FOR UPDATE")) {
+            ps.setString(1,clave);
+            try (ResultSet rs=ps.executeQuery()) {
+                if (!rs.next()) return null;
+                String previo=rs.getString("payload_sha256");
+                if (previo==null || !MessageDigest.isEqual(previo.getBytes(StandardCharsets.US_ASCII),hash.getBytes(StandardCharsets.US_ASCII))) {
+                    throw new ExcepcionApi(CodigoErrorApi.CONFLICTO,"La clave de idempotencia ya se usó con otro cobro.");
+                }
+                String json=rs.getString("respuesta_json");
+                if (json==null || json.isBlank()) throw new ExcepcionApi(CodigoErrorApi.CONFLICTO,
+                        "El cobro tiene una clave registrada sin snapshot fiscal recuperable.");
+                try {
+                    ResultadoCobroDto resultado=JSON.readValue(json,ResultadoCobroDto.class);
+                    return new ResultadoCobroDto(resultado.idPedido(),resultado.version(),true,resultado.factura());
+                } catch (com.fasterxml.jackson.core.JsonProcessingException ex) {
+                    throw new SQLException("No se pudo leer el snapshot fiscal guardado para el cobro.",ex);
+                }
+            }
+        }
+    }
+
+    private ResultadoAnulacionFacturaDto buscarAnulacionPorClave(Connection con,String clave,String hash) throws SQLException {
+        try(PreparedStatement ps=con.prepareStatement("SELECT anulacion_payload_sha256,anulacion_respuesta_json FROM pedido_liquidaciones WHERE anulacion_idempotency_key=? FOR UPDATE")) {
+            ps.setString(1,clave);try(ResultSet rs=ps.executeQuery()) {
+                if(!rs.next()) return null;
+                String previo=rs.getString(1);
+                if(previo==null || !MessageDigest.isEqual(previo.getBytes(StandardCharsets.US_ASCII),hash.getBytes(StandardCharsets.US_ASCII))) {
+                    throw new ExcepcionApi(CodigoErrorApi.CONFLICTO,"La clave de idempotencia ya se usó con otra anulación.");
+                }
+                String json=rs.getString(2);
+                if(json==null || json.isBlank()) throw new SQLException("No existe respuesta durable para la anulación fiscal.");
+                try {ResultadoAnulacionFacturaDto r=JSON.readValue(json,ResultadoAnulacionFacturaDto.class);
+                    return new ResultadoAnulacionFacturaDto(r.idPedido(),r.version(),true,r.numeroNotaCredito(),r.numeroFactura(),r.fechaEmision(),r.motivo(),r.totalRevertidoBs());}
+                catch(com.fasterxml.jackson.core.JsonProcessingException ex){throw new SQLException("No se pudo leer el snapshot de nota de crédito.",ex);}
+            }
+        }
+    }
+
+    private static String serializarResultado(ResultadoCobroDto resultado) throws SQLException {
+        try { return JSON.writeValueAsString(resultado); }
+        catch (com.fasterxml.jackson.core.JsonProcessingException ex) { throw new SQLException("No se pudo serializar el snapshot fiscal del cobro.",ex); }
+    }
+
+    private static String serializarAnulacion(ResultadoAnulacionFacturaDto resultado) throws SQLException {
+        try{return JSON.writeValueAsString(resultado);}
+        catch(com.fasterxml.jackson.core.JsonProcessingException ex){throw new SQLException("No se pudo serializar la nota de crédito.",ex);}
+    }
+
+    private static String serializarCierre(ResultadoCierreCajaDto resultado) throws SQLException {
+        try{return JSON.writeValueAsString(resultado);}
+        catch(com.fasterxml.jackson.core.JsonProcessingException ex){throw new SQLException("No se pudo serializar el snapshot del cierre.",ex);}
+    }
+
+    private BigDecimal leerAlicuotaIgtf(Connection con) throws SQLException {
+        try (PreparedStatement ps=con.prepareStatement("SELECT valor FROM configuracion_sistema WHERE clave='fiscal_alicuota_igtf' FOR UPDATE");
+             ResultSet rs=ps.executeQuery()) {
+            if (!rs.next() || rs.getString(1)==null || rs.getString(1).isBlank()) return BigDecimal.ZERO.setScale(2);
+            BigDecimal valor=new BigDecimal(rs.getString(1).trim());
+            if (valor.signum()<0 || valor.compareTo(new BigDecimal("100"))>0 || valor.scale()>2) {
+                throw new ExcepcionApi(CodigoErrorApi.SERVICIO_NO_DISPONIBLE,"La configuración de IGTF no es válida.");
+            }
+            return valor.setScale(2,java.math.RoundingMode.UNNECESSARY);
+        }
+    }
+
+    private String leerRif(Connection con) throws SQLException {
+        try (PreparedStatement ps=con.prepareStatement("SELECT ruc FROM config ORDER BY id LIMIT 1"); ResultSet rs=ps.executeQuery()) {
+            if (!rs.next()) return "V-00000000";
+            String rif=rs.getString(1);
+            return rif==null?"V-00000000":rif.replaceAll("[|\\r\\n]","").trim();
+        }
+    }
+
+    /** Agrega una factura con el mismo formato y encadenamiento del ledger legado. */
+    private static void anexarFacturaLedger(Connection con,int id,String correlativo,String fecha,BigDecimal subtotal,
+            BigDecimal iva,BigDecimal total,String rif) throws SQLException {
+        String parcial="FACTURA|id="+id+"|corr="+correlativo+"|fecha="+fecha+"|sub="+subtotal.setScale(2,java.math.RoundingMode.HALF_UP).toPlainString()
+                +"|iva="+iva.setScale(2,java.math.RoundingMode.HALF_UP).toPlainString()+"|tot="+total.setScale(2,java.math.RoundingMode.HALF_UP).toPlainString()+"|rif="+rif;
+        anexarEventoLedger(con,"FACTURA",id,correlativo,parcial);
+    }
+
+    private static void anexarAnulacionLedger(Connection con,int id,String correlativo,String fecha,BigDecimal total,String motivo,String rif) throws SQLException {
+        String seguro=motivo.replaceAll("[|\\r\\n]"," ").trim();
+        String parcial="ANULACION|id="+id+"|corr="+correlativo+"|fecha="+fecha+"|tot_rev="+total.setScale(2,java.math.RoundingMode.HALF_UP).toPlainString()
+                +"|motivo="+seguro+"|rif="+rif;
+        anexarEventoLedger(con,"ANULACION_FACTURA",id,correlativo,parcial);
+    }
+
+    private static void anexarCierreZLedger(Connection con,int id,String jornada,BigDecimal ventasBs,BigDecimal ventasUsd,String rif) throws SQLException {
+        String parcial="CIERRE_Z|id="+id+"|jornada="+jornada+"|bs="+ventasBs.setScale(2,java.math.RoundingMode.HALF_UP).toPlainString()
+                +"|usd="+ventasUsd.setScale(2,java.math.RoundingMode.HALF_UP).toPlainString()+"|rif="+rif;
+        anexarEventoLedger(con,"CIERRE_Z",id,"Z-"+jornada,parcial);
+    }
+
+    private static void anexarEventoLedger(Connection con,String tipo,int id,String correlativo,String parcial) throws SQLException {
+        long secuencia=0; String anterior="0".repeat(64);
+        try (PreparedStatement ps=con.prepareStatement("SELECT secuencia,hash_actual FROM ledger_fiscal_ancla WHERE id=1 FOR UPDATE"); ResultSet rs=ps.executeQuery()) {
+            if (rs.next()) { secuencia=rs.getLong(1); anterior=rs.getString(2); }
+            else try (Statement st=con.createStatement()) { st.executeUpdate("INSERT IGNORE INTO ledger_fiscal_ancla(id,secuencia,hash_actual) VALUES(1,0,'"+anterior+"')"); }
+        }
+        String epoch=EPOCH_LEDGER_DEV;
+        try (Statement st=con.createStatement(); ResultSet rs=st.executeQuery("SELECT key_epoch_id FROM ledger_fiscal ORDER BY secuencia DESC LIMIT 1")) {
+            if (rs.next() && rs.getString(1)!=null) epoch=rs.getString(1);
+        }
+        String payload=parcial+"|ant="+anterior;
+        try {
+            MessageDigest digest=MessageDigest.getInstance("SHA-256"); digest.update(SALT_LEDGER); digest.update(epoch.getBytes(StandardCharsets.UTF_8));
+            byte[] key=digest.digest(); Mac mac=Mac.getInstance("HmacSHA256"); mac.init(new SecretKeySpec(key,"HmacSHA256"));
+            String actual=HexFormat.of().formatHex(mac.doFinal(payload.getBytes(StandardCharsets.UTF_8)));
+            long siguiente=secuencia+1;
+            try (PreparedStatement ps=con.prepareStatement("INSERT INTO ledger_fiscal(secuencia,tipo_evento,referencia_id,correlativo,payload_canonico,hash_anterior,hash_actual,key_epoch_id) VALUES(?,?,?,?,?,?,?,?)")) {
+                ps.setLong(1,siguiente);ps.setString(2,tipo);ps.setInt(3,id);ps.setString(4,correlativo);ps.setString(5,payload);ps.setString(6,anterior);ps.setString(7,actual);ps.setString(8,epoch);ps.executeUpdate();
+            }
+            try (PreparedStatement ps=con.prepareStatement("UPDATE ledger_fiscal_ancla SET secuencia=?,hash_actual=? WHERE id=1")) {
+                ps.setLong(1,siguiente); ps.setString(2,actual); if (ps.executeUpdate()!=1) throw new SQLException("No se pudo actualizar el ancla del ledger.");
+            }
+        } catch (java.security.GeneralSecurityException ex) { throw new SQLException("No se pudo calcular el sello HMAC del ledger fiscal.",ex); }
+    }
+
+    private static String hashCobro(int idPedido,SolicitudCobroDto solicitud) {
+        StringBuilder texto=new StringBuilder().append(idPedido).append('|').append(solicitud.versionEsperada()).append('|')
+                .append(solicitud.clienteNombre()).append('|').append(solicitud.clienteDocumento()).append('|').append(solicitud.motivoCortesia());
+        for (PagoCobroDto p:solicitud.pagos()) texto.append('|').append(p.metodo()).append(':').append(p.moneda()).append(':')
+                .append(p.montoRecibido().toPlainString()).append(':').append(p.montoAplicado().toPlainString()).append(':').append(p.cambioDevuelto().toPlainString());
+        try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(texto.toString().getBytes(StandardCharsets.UTF_8))); }
+        catch (NoSuchAlgorithmException ex) { throw new IllegalStateException("SHA-256 no disponible",ex); }
+    }
+
+    private static String hashAnulacion(int idPedido,SolicitudAnularFacturaDto solicitud) {
+        String canonico=idPedido+"|"+solicitud.versionEsperada()+"|"+solicitud.motivo();
+        try{return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(canonico.getBytes(StandardCharsets.UTF_8)));}
+        catch(NoSuchAlgorithmException ex){throw new IllegalStateException("SHA-256 no disponible",ex);}
+    }
+
+    private static String hashCierre(SolicitudCierreCajaDto solicitud) {
+        String canonico=solicitud.tipo()+"|"+solicitud.fechaJornada()+"|"+solicitud.efectivoDeclaradoBs().toPlainString()+"|"+solicitud.efectivoDeclaradoUsd().toPlainString();
+        try{return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(canonico.getBytes(StandardCharsets.UTF_8)));}
+        catch(NoSuchAlgorithmException ex){throw new IllegalStateException("SHA-256 no disponible",ex);}
+    }
+
     static String hashSolicitud(SolicitudComandaDto solicitud) {
         StringBuilder canonico = new StringBuilder()
                 .append(solicitud.idSala()).append('|')
-                .append(solicitud.numeroMesa());
+                .append(solicitud.numeroMesa()).append('|').append(solicitud.tipoPedido()).append('|')
+                .append(solicitud.imprimirComanda());
+        for (ItemComandaDto item : solicitud.items()) {
+            canonico.append('|').append(item.idPlato()).append(':').append(item.cantidad()).append(':').append(item.comentario());
+        }
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256")
+                    .digest(canonico.toString().getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(digest);
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("SHA-256 no disponible", ex);
+        }
+    }
+
+    static String hashSolicitud(int idPedido, SolicitudAjustarComandaDto solicitud) {
+        StringBuilder canonico = new StringBuilder().append(idPedido).append('|').append(solicitud.versionEsperada()).append('|')
+                .append(solicitud.motivo()).append('|').append(solicitud.imprimirComanda());
         for (ItemComandaDto item : solicitud.items()) {
             canonico.append('|').append(item.idPlato()).append(':').append(item.cantidad()).append(':').append(item.comentario());
         }

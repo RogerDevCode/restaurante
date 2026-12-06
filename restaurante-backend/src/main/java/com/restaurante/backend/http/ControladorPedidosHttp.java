@@ -5,12 +5,18 @@ import com.restaurante.shared.dto.ResultadoComandaDto;
 import com.restaurante.shared.dto.SolicitudComandaDto;
 import com.restaurante.shared.dto.UsuarioSesionDto;
 import com.restaurante.shared.dto.PedidoDto;
+import com.restaurante.shared.dto.SolicitudAnularFugaDto;
+import com.restaurante.shared.dto.SolicitudAjustarComandaDto;
+import com.restaurante.shared.dto.SolicitudCobroDto;
+import com.restaurante.shared.dto.SolicitudAnularFacturaDto;
+import com.restaurante.shared.dto.SolicitudCierreCajaDto;
 import com.restaurante.shared.error.CodigoErrorApi;
 import com.restaurante.shared.error.ExcepcionApi;
 import io.javalin.http.Context;
 import io.javalin.router.JavalinDefaultRoutingApi;
 
 import java.util.Map;
+import java.time.LocalDate;
 
 /** Endpoints de pedidos expuestos por el proceso backend separado. */
 public final class ControladorPedidosHttp {
@@ -24,7 +30,14 @@ public final class ControladorPedidosHttp {
         routes.get("/api/v1/pedidos", this::listarPendientes, RolRuta.PEDIDOS_HIBRIDO, RolRuta.CONSULTAR_PEDIDOS);
         routes.get("/api/v1/pedidos/version-mesa", this::versionMesa, RolRuta.PEDIDOS_HIBRIDO, RolRuta.CONSULTAR_PEDIDOS);
         routes.get("/api/v1/pedidos/{id}", this::obtenerPendiente, RolRuta.PEDIDOS_HIBRIDO, RolRuta.CONSULTAR_PEDIDOS);
+        routes.get("/api/v1/pedidos/{id}/documento", this::obtenerDocumento, RolRuta.CONSULTAR_HISTORIAL);
         routes.post("/api/v1/comandas", this::registrarComanda, RolRuta.PEDIDOS_HIBRIDO, RolRuta.REGISTRAR_PEDIDOS);
+        routes.post("/api/v1/pedidos/{id}/anular-fuga", this::anularFuga, RolRuta.CANCELAR_CUENTA_PENDIENTE);
+        routes.post("/api/v1/pedidos/{id}/cobrar", this::cobrar, RolRuta.COBRAR_PEDIDOS);
+        routes.post("/api/v1/pedidos/{id}/anular-factura", this::anularFactura, RolRuta.ANULAR_FACTURA_COBRADA);
+        routes.get("/api/v1/caja/arqueo", this::consultarArqueo, RolRuta.GESTIONAR_CIERRE_CAJA);
+        routes.post("/api/v1/caja/cierres", this::cerrarCaja, RolRuta.GESTIONAR_CIERRE_CAJA);
+        routes.put("/api/v1/pedidos/{id}/comanda", this::ajustarComanda, RolRuta.PEDIDOS_HIBRIDO, RolRuta.REGISTRAR_PEDIDOS);
     }
 
     private void listarPendientes(Context ctx) {
@@ -47,11 +60,78 @@ public final class ControladorPedidosHttp {
         ctx.status(200).json(pedido);
     }
 
+    private void obtenerDocumento(Context ctx) {
+        requerirServicio();
+        int id = enteroRequerido(ctx.pathParam("id"), "id");
+        ctx.status(200).json(servicio.obtenerDocumento(id));
+    }
+
     private void versionMesa(Context ctx) {
         requerirServicio();
         int sala = enteroRequerido(ctx.queryParam("idSala"), "idSala");
         int mesa = enteroRequerido(ctx.queryParam("numeroMesa"), "numeroMesa");
         ctx.status(200).json(Map.of("version", servicio.versionMesa(sala, mesa)));
+    }
+
+    private void anularFuga(Context ctx) {
+        requerirServicio();
+        int id = enteroRequerido(ctx.pathParam("id"), "id");
+        SolicitudAnularFugaDto solicitud = ctx.bodyAsClass(SolicitudAnularFugaDto.class);
+        UsuarioSesionDto sesion = ManejadorAccesoHttp.sesionActual(ctx);
+        if (sesion == null) throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO, "Se requiere sesión de usuario.");
+        servicio.anularFuga(id, solicitud.versionEsperada(), solicitud.motivo(), sesion.nombre());
+        ctx.status(204);
+    }
+
+    private void ajustarComanda(Context ctx) {
+        requerirServicio();
+        int id = enteroRequerido(ctx.pathParam("id"), "id");
+        SolicitudAjustarComandaDto solicitud = ctx.bodyAsClass(SolicitudAjustarComandaDto.class);
+        UsuarioSesionDto sesion = ManejadorAccesoHttp.sesionActual(ctx);
+        var mesonero = ManejadorAccesoHttp.mesoneroActual(ctx);
+        if (sesion == null && mesonero == null) {
+            throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO, "Sesión de usuario o mesonero requerida.");
+        }
+        ResultadoComandaDto resultado = servicio.ajustarComanda(id, solicitud, ctx.header("Idempotency-Key"),
+                sesion != null ? sesion.nombre() : mesonero.nombre(), mesonero != null ? mesonero.idMesonero() : null);
+        ctx.status(resultado.repetida() ? 200 : 201).json(resultado);
+    }
+
+    private void cobrar(Context ctx) {
+        requerirServicio();
+        int id = enteroRequerido(ctx.pathParam("id"), "id");
+        UsuarioSesionDto sesion = ManejadorAccesoHttp.sesionActual(ctx);
+        if (sesion == null) throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO, "Se requiere sesión de caja.");
+        SolicitudCobroDto solicitud = ctx.bodyAsClass(SolicitudCobroDto.class);
+        var resultado = servicio.cobrar(id, solicitud, ctx.header("Idempotency-Key"), sesion.nombre());
+        ctx.status(resultado.repetida() ? 200 : 201).json(resultado);
+    }
+
+    private void anularFactura(Context ctx) {
+        requerirServicio();
+        int id=enteroRequerido(ctx.pathParam("id"),"id");
+        UsuarioSesionDto sesion=ManejadorAccesoHttp.sesionActual(ctx);
+        if (sesion==null) throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO,"Se requiere sesión de usuario.");
+        SolicitudAnularFacturaDto solicitud=ctx.bodyAsClass(SolicitudAnularFacturaDto.class);
+        var resultado=servicio.anularFactura(id,solicitud,ctx.header("Idempotency-Key"),sesion.nombre());
+        ctx.status(resultado.repetida()?200:201).json(resultado);
+    }
+
+    private void consultarArqueo(Context ctx) {
+        requerirServicio();
+        UsuarioSesionDto sesion=ManejadorAccesoHttp.sesionActual(ctx);
+        if(sesion==null) throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO,"Se requiere sesión de caja.");
+        try {ctx.status(200).json(servicio.consultarArqueo(LocalDate.parse(ctx.queryParam("fecha"))));}
+        catch(java.time.format.DateTimeParseException|NullPointerException ex){throw new ExcepcionApi(CodigoErrorApi.VALIDACION,"fecha debe usar formato AAAA-MM-DD.");}
+    }
+
+    private void cerrarCaja(Context ctx) {
+        requerirServicio();
+        UsuarioSesionDto sesion=ManejadorAccesoHttp.sesionActual(ctx);
+        if(sesion==null) throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO,"Se requiere sesión de caja.");
+        SolicitudCierreCajaDto solicitud=ctx.bodyAsClass(SolicitudCierreCajaDto.class);
+        var resultado=servicio.cerrarCaja(solicitud,ctx.header("Idempotency-Key"),sesion.nombre());
+        ctx.status(resultado.repetida()?200:201).json(resultado);
     }
 
     private static int enteroRequerido(String raw, String nombre) {

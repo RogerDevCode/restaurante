@@ -1,0 +1,290 @@
+package com.restaurante.swing.cliente;
+
+import Modelo.ComandaMarcha;
+import Modelo.DetallePedido;
+import Modelo.Pedidos;
+import Modelo.PedidosRepositorio;
+import Modelo.ResultadoPedidoComanda;
+import com.restaurante.shared.dto.DetallePedidoDto;
+import com.restaurante.shared.dto.ItemComandaDto;
+import com.restaurante.shared.dto.PedidoDto;
+import com.restaurante.shared.dto.SolicitudComandaDto;
+import com.restaurante.shared.dto.SolicitudAnularFugaDto;
+import com.restaurante.shared.dto.SolicitudAjustarComandaDto;
+import com.restaurante.shared.dto.SolicitudCobroDto;
+import com.restaurante.shared.dto.SolicitudAnularFacturaDto;
+import com.restaurante.shared.dto.SolicitudCierreCajaDto;
+import com.restaurante.shared.error.CodigoErrorApi;
+import com.restaurante.shared.error.ExcepcionApi;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Supplier;
+
+/** Envía altas e incrementos de cuentas al backend y conserva el DAO para consultas/cobro en transición. */
+public final class AdaptadorPedidosHttp implements PedidosRepositorio {
+    private final ClienteHttpBackend cliente;
+    private final Supplier<String> proveedorToken;
+    private final PedidosRepositorio legado;
+    private final GestorClaveIdempotencia clavesIdempotencia = new GestorClaveIdempotencia();
+
+    public AdaptadorPedidosHttp(ClienteHttpBackend cliente, Supplier<String> proveedorToken, PedidosRepositorio legado) {
+        this.cliente = Objects.requireNonNull(cliente, "cliente es obligatorio");
+        this.proveedorToken = Objects.requireNonNull(proveedorToken, "proveedorToken es obligatorio");
+        this.legado = Objects.requireNonNull(legado, "repositorio legado es obligatorio");
+    }
+
+    @Override public boolean soportaCobroFiscalRemoto() { return true; }
+    @Override public com.restaurante.shared.dto.ConfiguracionOperativaDto consultarConfiguracionOperativaRemota() {
+        return cliente.consultarConfiguracion(tokenActual());
+    }
+
+    @Override
+    public int registrarPedidoCompleto(Pedidos pedido, List<DetallePedido> detalles) {
+        return registrarPedidoCompletoConMarcha(pedido, detalles, true).idPedido();
+    }
+
+    @Override
+    public ResultadoPedidoComanda registrarPedidoCompletoConMarcha(
+            Pedidos pedido, List<DetallePedido> detalles, boolean imprimirComanda) {
+        Objects.requireNonNull(pedido, "pedido es obligatorio");
+        List<ItemComandaDto> items = detalles.stream().map(AdaptadorPedidosHttp::aItem).toList();
+        String tipoPedido = "RAPIDO".equalsIgnoreCase(pedido.getTipoPedido()) ? "RAPIDO" : "MESA";
+        int sala = "RAPIDO".equals(tipoPedido) ? 0 : pedido.getId_sala();
+        int numeroMesa = "RAPIDO".equals(tipoPedido) ? 0 : pedido.getNum_mesa();
+        var solicitud = new SolicitudComandaDto(sala, numeroMesa, items, 0, imprimirComanda, tipoPedido);
+        String mesa = "RAPIDO".equals(tipoPedido)
+                ? clavePedidoRapido(pedido.getId() > 0 ? pedido.getId() : System.identityHashCode(pedido))
+                : claveMesa(sala, numeroMesa);
+        String huella = huella(solicitud);
+        String clave = clavesIdempotencia.clavePara(mesa, huella);
+        var respuesta = cliente.registrarComanda(tokenActual(), clave, solicitud);
+        clavesIdempotencia.olvidar(mesa, huella);
+        // La impresora del backend ya despachó esta marcha; no pedirle al Swing que la vuelva a imprimir.
+        return new ResultadoPedidoComanda(respuesta.idPedido(), true, null);
+    }
+
+    @Override
+    public boolean actualizarPedidoCompleto(int idPedido, Pedidos pedido, List<DetallePedido> detalles) {
+        return actualizarPedidoCompletoConMarcha(idPedido, pedido, detalles, true).guardado();
+    }
+
+    @Override
+    public ResultadoPedidoComanda actualizarPedidoCompletoConMarcha(
+            int idPedido, Pedidos pedido, List<DetallePedido> detalles, boolean imprimirComanda) {
+        PedidoDto actual = cliente.consultarPedidoPendiente(tokenActual(), idPedido);
+        Map<Integer, DetallePedidoDto> existentes = new HashMap<>();
+        for (DetallePedidoDto detalle : actual.detalles()) existentes.put(detalle.id(), detalle);
+        boolean cambio = false;
+        List<ItemComandaDto> destino = new ArrayList<>();
+        for (DetallePedido detalle : detalles) {
+            if (detalle.getId() > 0) {
+                DetallePedidoDto guardado = existentes.remove(detalle.getId());
+                if (guardado == null) throw conflictoEdicion();
+                cambio |= guardado.cantidad() != detalle.getCantidad()
+                        || !Objects.equals(guardado.idPlato(), detalle.getIdPlato())
+                        || !Objects.equals(normalizar(guardado.comentario()), normalizar(detalle.getComentario()));
+            } else {
+                cambio = true;
+            }
+            destino.add(aItem(detalle));
+        }
+        cambio |= !existentes.isEmpty();
+        if (!cambio) return new ResultadoPedidoComanda(idPedido, true, null);
+
+        SolicitudAjustarComandaDto solicitud = new SolicitudAjustarComandaDto(actual.version(),
+                "Ajuste o anulación de líneas solicitado desde Swing", destino, imprimirComanda);
+        String mesa = "RAPIDO".equalsIgnoreCase(actual.tipoPedido())
+                ? clavePedidoRapido(actual.id()) : claveMesa(actual.idSala(), actual.numeroMesa());
+        String huella = huella(solicitud);
+        String clave = clavesIdempotencia.clavePara(mesa, huella);
+        var respuesta = cliente.ajustarComanda(tokenActual(), idPedido, clave, solicitud);
+        clavesIdempotencia.olvidar(mesa, huella);
+        return new ResultadoPedidoComanda(respuesta.idPedido(), true, null);
+    }
+
+    private static String claveMesa(int sala, int mesa) { return sala + ":" + mesa; }
+    private static String clavePedidoRapido(int idPedido) { return "RAPIDO:" + idPedido; }
+
+    private static String huella(SolicitudComandaDto solicitud) {
+        StringBuilder valor = new StringBuilder().append(solicitud.tipoPedido()).append('|')
+                .append(solicitud.imprimirComanda()).append('|');
+        for (ItemComandaDto item : solicitud.items()) {
+            valor.append(item.idPlato()).append(':').append(item.cantidad()).append(':')
+                    .append(item.comentario()).append('|');
+        }
+        return valor.toString();
+    }
+
+    private static String huella(SolicitudAjustarComandaDto solicitud) {
+        StringBuilder valor = new StringBuilder().append(solicitud.versionEsperada()).append('|')
+                .append(solicitud.motivo()).append('|').append(solicitud.imprimirComanda());
+        for (ItemComandaDto item : solicitud.items()) {
+            valor.append('|').append(item.idPlato()).append(':').append(item.cantidad()).append(':')
+                    .append(item.comentario());
+        }
+        return valor.toString();
+    }
+
+    private String tokenActual() {
+        String token = proveedorToken.get();
+        if (token == null || token.isBlank()) throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO, "No hay una sesión remota activa.");
+        return token;
+    }
+
+    private static ItemComandaDto aItem(DetallePedido detalle) {
+        if (detalle == null || detalle.getIdPlato() == null || detalle.getIdPlato() <= 0) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "Cada línea nueva debe identificar un plato del catálogo.");
+        }
+        return new ItemComandaDto(detalle.getIdPlato(), detalle.getCantidad(), detalle.getComentario());
+    }
+
+    private static String normalizar(String valor) { return valor == null ? "" : valor.trim(); }
+
+    private static Pedidos aPedido(PedidoDto dto) {
+        Pedidos pedido = new Pedidos();
+        pedido.setId(dto.id());
+        pedido.setId_sala(dto.idSala());
+        pedido.setNum_mesa(dto.numeroMesa());
+        pedido.setSala("RAPIDO".equalsIgnoreCase(dto.tipoPedido()) ? "Pedido rápido" : "Sala " + dto.idSala());
+        pedido.setFecha(dto.fecha());
+        pedido.setTipoPedido(dto.tipoPedido());
+        pedido.setEstado(dto.estado());
+        pedido.setVersionPrecio(dto.version());
+        pedido.setUsuario(dto.usuario());
+        pedido.setIvaPorcentaje(dto.ivaPorcentaje());
+        pedido.setSubtotal(dto.subtotal());
+        pedido.setIvaMonto(dto.ivaMonto());
+        pedido.setTotalDecimal(dto.total());
+        pedido.setTasaCambio(dto.tasaCambio());
+        pedido.setSubtotalBs(dto.subtotalBs());
+        pedido.setIvaBs(dto.ivaBs());
+        pedido.setTotalBs(dto.totalBs());
+        return pedido;
+    }
+
+    private static DetallePedido aDetalle(DetallePedidoDto dto, int idPedido) {
+        DetallePedido detalle = new DetallePedido(dto.id(), dto.nombre(), dto.precio(), dto.cantidad(), dto.comentario(), idPedido);
+        detalle.setIdPlato(dto.idPlato());
+        detalle.setMonedaBase(dto.monedaBase());
+        detalle.setAplicaIva(dto.aplicaIva());
+        detalle.setPrecioIncluyeIva(dto.precioIncluyeIva());
+        detalle.setIvaPorcentaje(dto.ivaPorcentaje());
+        detalle.setPrecioCongelado(dto.precioCongelado());
+        return detalle;
+    }
+
+    private static ExcepcionApi conflictoEdicion() {
+        return new ExcepcionApi(CodigoErrorApi.CONFLICTO,
+                "La cuenta cambió desde la consulta; actualiza la mesa antes de ajustar sus líneas.");
+    }
+
+    @Override
+    public int verificarStado(int mesa, int idSala) {
+        return cliente.listarPedidosPendientes(tokenActual(), idSala).stream()
+                .filter(p -> p.numeroMesa() == mesa)
+                .mapToInt(PedidoDto::id)
+                .findFirst().orElse(0);
+    }
+    @Override
+    public Pedidos verPedido(int idPedido) {
+        try {
+            return aPedido(cliente.consultarPedidoPendiente(tokenActual(), idPedido));
+        } catch (ExcepcionApi ex) {
+            if (ex.getCodigo() == CodigoErrorApi.NO_ENCONTRADO) {
+                return aPedido(cliente.consultarDocumento(tokenActual(), idPedido));
+            }
+            throw ex;
+        }
+    }
+
+    @Override
+    public List<DetallePedido> verPedidoDetalle(int idPedido) {
+        try {
+            return cliente.consultarPedidoPendiente(tokenActual(), idPedido).detalles().stream()
+                    .map(dto -> aDetalle(dto, idPedido))
+                    .toList();
+        } catch (ExcepcionApi ex) {
+            if (ex.getCodigo() == CodigoErrorApi.NO_ENCONTRADO) {
+                return cliente.consultarDocumento(tokenActual(), idPedido).detalles().stream()
+                        .map(dto -> aDetalle(dto, idPedido))
+                        .toList();
+            }
+            throw ex;
+        }
+    }
+    @Override public List<DetallePedido> finalizarPedido(int idPedido) { return legado.finalizarPedido(idPedido); }
+    @Override public boolean actualizarEstado(int idPedido) { return legado.actualizarEstado(idPedido); }
+    @Override public List<Pedidos> listarPedidos() { return legado.listarPedidos(); }
+    @Override public ComandaMarcha obtenerComandaMarcha(long idMarcha) { return legado.obtenerComandaMarcha(idMarcha); }
+    @Override public List<ComandaMarcha> listarComandasMarchas(int idPedido) { return legado.listarComandasMarchas(idPedido); }
+
+    @Override
+    public Map<Integer, Integer> contarMesasOcupadasPorSala() {
+        Map<Integer, Integer> conteo = new HashMap<>();
+        cliente.listarPedidosPendientes(tokenActual(), null).stream().filter(p -> "MESA".equalsIgnoreCase(p.tipoPedido()))
+                .forEach(p -> conteo.merge(p.idSala(), 1, Integer::sum));
+        return Map.copyOf(conteo);
+    }
+
+    @Override
+    public Map<Integer, String> consultarMesonerosMesasPendientes(int idSala) {
+        Map<Integer, String> mesoneros = new HashMap<>();
+        cliente.listarPedidosPendientes(tokenActual(), idSala).stream().filter(p -> "MESA".equalsIgnoreCase(p.tipoPedido())).forEach(p ->
+                mesoneros.put(p.numeroMesa(), p.usuario() == null ? "" : p.usuario()));
+        return Map.copyOf(mesoneros);
+    }
+
+    @Override
+    public Map<Integer, PedidosRepositorio.InfoMesaResumen> consultarDetalleMesasPendientes(int idSala) {
+        Map<Integer, PedidosRepositorio.InfoMesaResumen> resumenes = new HashMap<>();
+        cliente.listarPedidosPendientes(tokenActual(), idSala).stream().filter(p -> "MESA".equalsIgnoreCase(p.tipoPedido())).forEach(p -> resumenes.put(p.numeroMesa(),
+                new PedidosRepositorio.InfoMesaResumen(p.numeroMesa(), p.id(), p.usuario() == null ? "" : p.usuario(),
+                        p.total(), p.totalBs(), p.fecha() == null ? "" : p.fecha())));
+        return Map.copyOf(resumenes);
+    }
+
+    @Override
+    public boolean anularPedidoConAuditoria(int idPedido, String motivo, String usuario) {
+        try {
+            PedidoDto pendiente = cliente.consultarPedidoPendiente(tokenActual(), idPedido);
+            cliente.anularFuga(tokenActual(), idPedido, new SolicitudAnularFugaDto(pendiente.version(), motivo));
+            return true;
+        } catch (ExcepcionApi ex) {
+            if (ex.getCodigo() == CodigoErrorApi.NO_ENCONTRADO) {
+                // Facturas finalizadas siguen en el flujo fiscal de fase 6.
+                return legado.anularPedidoConAuditoria(idPedido, motivo, usuario);
+            }
+            throw ex;
+        }
+    }
+
+    @Override public boolean anularFacturaCobradaConDevolucion(int idPedido, String motivo, String usuario) {
+        throw new UnsupportedOperationException("La anulación fiscal remota requiere la versión del pedido.");
+    }
+
+    @Override public com.restaurante.shared.dto.ResultadoCobroDto cobrarFiscal(int idPedido, String clave,
+            SolicitudCobroDto solicitud) {
+        return cliente.cobrarPedido(tokenActual(), idPedido, clave, solicitud);
+    }
+
+    @Override public com.restaurante.shared.dto.ResultadoAnulacionFacturaDto anularFacturaFiscal(int idPedido,
+            int versionEsperada, String clave, String motivo) {
+        return cliente.anularFactura(tokenActual(), idPedido, clave,
+                new SolicitudAnularFacturaDto(versionEsperada, motivo));
+    }
+
+    @Override public com.restaurante.shared.dto.ArqueoCajaDto consultarArqueoRemoto(java.time.LocalDate fecha) {
+        return cliente.consultarArqueo(tokenActual(), fecha);
+    }
+
+    @Override public com.restaurante.shared.dto.ResultadoCierreCajaDto cerrarCajaRemoto(String clave,
+            SolicitudCierreCajaDto solicitud) {
+        return cliente.cerrarCaja(tokenActual(), clave, solicitud);
+    }
+
+    @Override public boolean anularPedido(int idPedido) { return legado.anularPedido(idPedido); }
+}

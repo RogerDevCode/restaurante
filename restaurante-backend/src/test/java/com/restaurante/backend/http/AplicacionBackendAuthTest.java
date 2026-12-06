@@ -142,4 +142,23 @@ class AplicacionBackendAuthTest {
                     .isEqualTo(CodigoErrorApi.LIMITE_EXCEDIDO.name());
         });
     }
+
+    @Test
+    void cajeroSinPermisoFiscalNoPuedeAnularFacturaCobrada() {
+        Javalin app=crearAppConAuth(30);
+        JavalinTest.test(app,(server,client)->{
+            var login=client.post("/api/v1/auth/login",new SolicitudLoginDto("cajero@rest.local","clave123","CAJA-1"));
+            RespuestaLoginDto sesion;
+            try {sesion=mapper.readValue(login.body().string(),RespuestaLoginDto.class);}
+            catch(java.io.IOException ex){throw new RuntimeException(ex);}
+            var response=client.post("/api/v1/pedidos/41/anular-factura","{\"versionEsperada\":3,\"motivo\":\"error\"}",request->{
+                request.header("Authorization","Bearer "+sesion.token());request.header("Idempotency-Key",java.util.UUID.randomUUID().toString());
+            });
+            assertThat(response.code()).isEqualTo(403);
+            var arqueo=client.get("/api/v1/caja/arqueo?fecha=2026-12-03",request->request.header("Authorization","Bearer "+sesion.token()));
+            assertThat(arqueo.code()).isEqualTo(403);
+            var documento=client.get("/api/v1/pedidos/41/documento",request->request.header("Authorization","Bearer "+sesion.token()));
+            assertThat(documento.code()).isEqualTo(403);
+        });
+    }
 }

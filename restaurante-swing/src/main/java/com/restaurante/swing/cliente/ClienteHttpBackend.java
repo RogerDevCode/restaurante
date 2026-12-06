@@ -29,6 +29,19 @@ import com.restaurante.shared.dto.SolicitudGuardarSalaDto;
 import com.restaurante.shared.dto.SolicitudLoginDto;
 import com.restaurante.shared.dto.SolicitudReasignarCategoriaDto;
 import com.restaurante.shared.dto.UsuarioSesionDto;
+import com.restaurante.shared.dto.SolicitudComandaDto;
+import com.restaurante.shared.dto.ResultadoComandaDto;
+import com.restaurante.shared.dto.PedidoDto;
+import com.restaurante.shared.dto.VersionPedidoMesaDto;
+import com.restaurante.shared.dto.SolicitudAnularFugaDto;
+import com.restaurante.shared.dto.SolicitudAjustarComandaDto;
+import com.restaurante.shared.dto.SolicitudCobroDto;
+import com.restaurante.shared.dto.ResultadoCobroDto;
+import com.restaurante.shared.dto.SolicitudAnularFacturaDto;
+import com.restaurante.shared.dto.ResultadoAnulacionFacturaDto;
+import com.restaurante.shared.dto.ArqueoCajaDto;
+import com.restaurante.shared.dto.SolicitudCierreCajaDto;
+import com.restaurante.shared.dto.ResultadoCierreCajaDto;
 import com.restaurante.shared.error.CodigoErrorApi;
 import com.restaurante.shared.error.ExcepcionApi;
 
@@ -102,6 +115,101 @@ public final class ClienteHttpBackend implements AutoCloseable {
         if (response.statusCode() < 200 || response.statusCode() >= 300) {
             throw traducirErrorHttp(response.statusCode(), response.body());
         }
+    }
+
+    public VersionPedidoMesaDto consultarVersionMesa(String bearerToken, int idSala, int numeroMesa) {
+        if (idSala <= 0 || numeroMesa <= 0) throw new IllegalArgumentException("Sala y mesa deben ser positivas.");
+        return ejecutarJsonConBearer("GET", "api/v1/pedidos/version-mesa?idSala=" + idSala
+                + "&numeroMesa=" + numeroMesa, null, bearerToken, VersionPedidoMesaDto.class);
+    }
+
+    public List<PedidoDto> listarPedidosPendientes(String bearerToken, Integer idSala) {
+        String ruta = "api/v1/pedidos" + (idSala == null ? "" : "?idSala=" + idSala);
+        return List.of(ejecutarJsonConBearer("GET", ruta, null, bearerToken, PedidoDto[].class));
+    }
+
+    public PedidoDto consultarPedidoPendiente(String bearerToken, int idPedido) {
+        if (idPedido <= 0) throw new IllegalArgumentException("El pedido debe ser positivo.");
+        return ejecutarJsonConBearer("GET", "api/v1/pedidos/" + idPedido, null, bearerToken, PedidoDto.class);
+    }
+
+    /** Consulta una cuenta o factura por id sin exigir que siga pendiente. */
+    public PedidoDto consultarDocumento(String bearerToken, int idPedido) {
+        if (idPedido <= 0) throw new IllegalArgumentException("El pedido debe ser positivo.");
+        return ejecutarJsonConBearer("GET", "api/v1/pedidos/" + idPedido + "/documento", null,
+                bearerToken, PedidoDto.class);
+    }
+
+    public ResultadoComandaDto registrarComanda(String bearerToken, String idempotencyKey,
+            SolicitudComandaDto solicitud) {
+        Objects.requireNonNull(solicitud, "solicitud es obligatoria");
+        if (idempotencyKey == null || idempotencyKey.isBlank()) {
+            throw new IllegalArgumentException("Idempotency-Key es obligatorio.");
+        }
+        HttpResponse<String> response = ejecutar("POST", "api/v1/comandas", solicitud,
+                validarBearer(bearerToken), idempotencyKey.trim());
+        if (response.statusCode() == 200 || response.statusCode() == 201) {
+            return deserializar(response.body(), ResultadoComandaDto.class);
+        }
+        throw traducirErrorHttp(response.statusCode(), response.body());
+    }
+
+    public void anularFuga(String bearerToken, int idPedido, SolicitudAnularFugaDto solicitud) {
+        Objects.requireNonNull(solicitud, "solicitud es obligatoria");
+        ejecutarSinCuerpoConBearer("POST", "api/v1/pedidos/" + idPedido + "/anular-fuga", solicitud, bearerToken);
+    }
+
+    public ResultadoComandaDto ajustarComanda(String bearerToken, int idPedido, String idempotencyKey,
+            SolicitudAjustarComandaDto solicitud) {
+        if (idPedido <= 0) throw new IllegalArgumentException("El pedido debe ser positivo.");
+        Objects.requireNonNull(solicitud, "solicitud es obligatoria");
+        if (idempotencyKey == null || idempotencyKey.isBlank()) {
+            throw new IllegalArgumentException("Idempotency-Key es obligatorio.");
+        }
+        HttpResponse<String> response = ejecutar("PUT", "api/v1/pedidos/" + idPedido + "/comanda", solicitud,
+                validarBearer(bearerToken), idempotencyKey.trim());
+        if (response.statusCode() == 200 || response.statusCode() == 201) {
+            return deserializar(response.body(), ResultadoComandaDto.class);
+        }
+        throw traducirErrorHttp(response.statusCode(), response.body());
+    }
+
+    public ResultadoCobroDto cobrarPedido(String bearerToken, int idPedido, String idempotencyKey,
+            SolicitudCobroDto solicitud) {
+        return ejecutarIdempotente("POST", "api/v1/pedidos/" + validarId(idPedido) + "/cobrar",
+                idempotencyKey, solicitud, bearerToken, ResultadoCobroDto.class);
+    }
+
+    public ResultadoAnulacionFacturaDto anularFactura(String bearerToken, int idPedido, String idempotencyKey,
+            SolicitudAnularFacturaDto solicitud) {
+        return ejecutarIdempotente("POST", "api/v1/pedidos/" + validarId(idPedido) + "/anular-factura",
+                idempotencyKey, solicitud, bearerToken, ResultadoAnulacionFacturaDto.class);
+    }
+
+    public ArqueoCajaDto consultarArqueo(String bearerToken, java.time.LocalDate fecha) {
+        Objects.requireNonNull(fecha, "fecha es obligatoria");
+        return ejecutarJsonConBearer("GET", "api/v1/caja/arqueo?fecha=" + fecha, null,
+                bearerToken, ArqueoCajaDto.class);
+    }
+
+    public ResultadoCierreCajaDto cerrarCaja(String bearerToken, String idempotencyKey,
+            SolicitudCierreCajaDto solicitud) {
+        return ejecutarIdempotente("POST", "api/v1/caja/cierres", idempotencyKey,
+                solicitud, bearerToken, ResultadoCierreCajaDto.class);
+    }
+
+    private <T> T ejecutarIdempotente(String metodo, String ruta, String clave, Object solicitud,
+            String bearerToken, Class<T> tipo) {
+        Objects.requireNonNull(solicitud, "solicitud es obligatoria");
+        if (clave == null || clave.isBlank()) throw new IllegalArgumentException("Idempotency-Key es obligatorio.");
+        HttpResponse<String> response = ejecutar(metodo, ruta, solicitud, validarBearer(bearerToken), clave.trim());
+        if (response.statusCode() == 200 || response.statusCode() == 201) return deserializar(response.body(), tipo);
+        throw traducirErrorHttp(response.statusCode(), response.body());
+    }
+
+    private static int validarId(int id) {
+        if (id <= 0) throw new IllegalArgumentException("El pedido debe ser positivo.");
+        return id;
     }
 
     public EmpresaConfigDto consultarEmpresa(String bearerToken) {
@@ -303,6 +411,11 @@ public final class ClienteHttpBackend implements AutoCloseable {
     }
 
     private HttpResponse<String> ejecutar(String metodo, String rutaRelativa, Object cuerpoJson, String bearerToken) {
+        return ejecutar(metodo, rutaRelativa, cuerpoJson, bearerToken, null);
+    }
+
+    private HttpResponse<String> ejecutar(String metodo, String rutaRelativa, Object cuerpoJson,
+            String bearerToken, String idempotencyKey) {
         URI destino = baseUriNormalizada.resolve(rutaRelativa);
         HttpRequest.Builder builder = HttpRequest.newBuilder(destino)
                 .timeout(timeout)
@@ -310,6 +423,7 @@ public final class ClienteHttpBackend implements AutoCloseable {
         if (bearerToken != null) {
             builder.header("Authorization", "Bearer " + bearerToken);
         }
+        if (idempotencyKey != null) builder.header("Idempotency-Key", idempotencyKey);
         if (cuerpoJson != null) {
             String json = serializarJson(cuerpoJson);
             builder.header("Content-Type", "application/json; charset=UTF-8");

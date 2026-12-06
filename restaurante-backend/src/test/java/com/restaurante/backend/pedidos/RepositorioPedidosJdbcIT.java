@@ -1,0 +1,415 @@
+package com.restaurante.backend.pedidos;
+
+import com.mysql.cj.jdbc.MysqlDataSource;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.restaurante.backend.auth.RepositorioSesionMesoneroJdbc;
+import com.restaurante.backend.auth.ServicioSesionMesoneroBackend;
+import com.restaurante.shared.dto.ItemComandaDto;
+import com.restaurante.shared.dto.SolicitudAjustarComandaDto;
+import com.restaurante.shared.dto.SolicitudComandaDto;
+import com.restaurante.shared.dto.PagoCobroDto;
+import com.restaurante.shared.dto.SolicitudCobroDto;
+import com.restaurante.shared.dto.SolicitudAnularFacturaDto;
+import com.restaurante.shared.dto.SolicitudCierreCajaDto;
+import com.restaurante.shared.error.ExcepcionApi;
+import com.restaurante.shared.error.CodigoErrorApi;
+import org.junit.jupiter.api.Test;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.Statement;
+import java.util.List;
+import java.util.UUID;
+import java.math.BigDecimal;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.Base64;
+import java.util.HexFormat;
+import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/** Integración transaccional de comandas y ajustes en MySQL 8.4 efímero, nunca en producción. */
+class RepositorioPedidosJdbcIT {
+    private static MysqlDataSource dataSourceIntegracion() {
+        String url = System.getProperty("DB_URL",
+                "jdbc:mysql://127.0.0.1:3307/restaurante_test?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC");
+        assertThat(url).matches("jdbc:mysql://127\\.0\\.0\\.1:3307/restaurante_test(?:\\?.*)?");
+        MysqlDataSource ds = new MysqlDataSource();
+        ds.setURL(url);
+        ds.setUser(System.getProperty("DB_USER", "restaurante_test_app"));
+        ds.setPassword(System.getProperty("DB_PASSWORD", "test_only_app_password"));
+        return ds;
+    }
+
+    @Test
+    void validaTokenHmacEmitidoConSecretoCompartidoEnLaBaseDelDespliegue() throws Exception {
+        MysqlDataSource ds = dataSourceIntegracion();
+        String claveHex = HexFormat.of().formatHex(java.security.SecureRandom.getInstanceStrong().generateSeed(32));
+        try (Connection con = ds.getConnection(); PreparedStatement ps = con.prepareStatement(
+                "INSERT INTO configuracion_sistema(clave,valor,descripcion) VALUES('api_tablets_jwt_secret',?,'prueba HMAC fase 5') ON DUPLICATE KEY UPDATE valor=VALUES(valor)")) {
+            ps.setString(1, claveHex);
+            ps.executeUpdate();
+        }
+        long expira = System.currentTimeMillis() + 60_000;
+        String payload = "{\"sub\":1,\"cedula\":\"V-20111222\",\"nombre\":\"Juan Pérez\",\"rol\":\"MESONERO\",\"iat\":"
+                + System.currentTimeMillis() + ",\"exp\":" + expira + ",\"nonce\":\"fase5-it\"}";
+        String parte = Base64.getUrlEncoder().withoutPadding().encodeToString(payload.getBytes(StandardCharsets.UTF_8));
+        Mac mac = Mac.getInstance("HmacSHA256");
+        mac.init(new SecretKeySpec(HexFormat.of().parseHex(claveHex), "HmacSHA256"));
+        String token = parte + "." + HexFormat.of().formatHex(mac.doFinal(parte.getBytes(StandardCharsets.UTF_8)));
+
+        var servicio = new ServicioSesionMesoneroBackend(new RepositorioSesionMesoneroJdbc(ds),
+                new ObjectMapper(), Clock.systemUTC());
+
+        assertThat(servicio.validar(token)).contains(new ServicioSesionMesoneroBackend.SesionMesonero(1, "Juan Pérez"));
+        assertThat(servicio.validar(token + "x")).isEmpty();
+    }
+
+    @Test
+    void auditaAjusteVersionadoYReenviaSoloLoQueAunNoSeHabiaImpreso() throws Exception {
+        MysqlDataSource ds = dataSourceIntegracion();
+        RepositorioPedidosJdbc repo = new RepositorioPedidosJdbc(ds);
+        int sala;
+        int plato;
+        try (Connection con = ds.getConnection()) {
+            try (PreparedStatement ps = con.prepareStatement(
+                    "INSERT INTO salas(nombre,mesas,tipo) VALUES(?,4,'SALON')", Statement.RETURN_GENERATED_KEYS)) {
+                ps.setString(1, "Fase5 pedidos " + UUID.randomUUID());
+                ps.executeUpdate();
+                try (ResultSet rs = ps.getGeneratedKeys()) { rs.next(); sala = rs.getInt(1); }
+            }
+            try (PreparedStatement ps = con.prepareStatement(
+                    "SELECT id FROM platos WHERE activo=1 AND precio_clasificado=1 ORDER BY id LIMIT 1");
+                 ResultSet rs = ps.executeQuery()) {
+                assertThat(rs.next()).isTrue();
+                plato = rs.getInt(1);
+            }
+        }
+
+        String keyInicial = UUID.randomUUID().toString();
+        var inicial = repo.registrarComanda(new SolicitudComandaDto(sala, 1,
+                List.of(new ItemComandaDto(plato, 3, "fase5 audit")), 0, true), keyInicial, "it", null);
+        assertThat(inicial.comanda().tipo()).isEqualTo("INICIAL");
+
+        String keyAjuste = UUID.randomUUID().toString();
+        var solicitudAjuste = new SolicitudAjustarComandaDto(1, "Retiro solicitado en prueba", 
+                List.of(new ItemComandaDto(plato, 1, "fase5 audit")), true);
+        var ajuste = repo.ajustarComanda(inicial.idPedido(), solicitudAjuste, keyAjuste, "it", null);
+        assertThat(ajuste.versionPedido()).isEqualTo(2);
+        assertThat(ajuste.comanda().tipo()).isEqualTo("AJUSTE");
+        assertThat(ajuste.comanda().movimientos()).singleElement()
+                .satisfies(m -> assertThat(m.accion()).isEqualTo("RETIRAR"))
+                .satisfies(m -> assertThat(m.cantidad()).isEqualTo(2));
+        assertThat(repo.obtenerPendiente(inicial.idPedido()).detalles()).singleElement()
+                .satisfies(d -> assertThat(d.cantidad()).isEqualTo(1));
+
+        var repetido = repo.ajustarComanda(inicial.idPedido(), solicitudAjuste, keyAjuste, "it", null);
+        assertThat(repetido.repetida()).isTrue();
+        try (Connection con = ds.getConnection(); PreparedStatement ps = con.prepareStatement(
+                "SELECT COUNT(*) FROM auditoria_pedidos WHERE id_pedido=? AND accion='AJUSTE_COMANDA'")) {
+            ps.setInt(1, inicial.idPedido());
+            try (ResultSet rs = ps.executeQuery()) { rs.next(); assertThat(rs.getInt(1)).isEqualTo(1); }
+        }
+        assertThat(repo.anularFuga(inicial.idPedido(), 2, "Cliente se retiró sin pagar", "it")).isTrue();
+        try (Connection con = ds.getConnection(); PreparedStatement ps = con.prepareStatement(
+                "SELECT estado FROM pedidos WHERE id=?")) {
+            ps.setInt(1, inicial.idPedido());
+            try (ResultSet rs = ps.executeQuery()) { rs.next(); assertThat(rs.getString(1)).isEqualTo("ANULADO"); }
+        }
+
+        int segundaSala;
+        try (Connection con = ds.getConnection(); PreparedStatement ps = con.prepareStatement(
+                "INSERT INTO salas(nombre,mesas,tipo) VALUES(?,4,'SALON')", Statement.RETURN_GENERATED_KEYS)) {
+            ps.setString(1, "Fase5 cola " + UUID.randomUUID());
+            ps.executeUpdate();
+            try (ResultSet rs = ps.getGeneratedKeys()) { rs.next(); segundaSala = rs.getInt(1); }
+        }
+        repo.registrarComanda(new SolicitudComandaDto(segundaSala, 1,
+                List.of(new ItemComandaDto(plato, 2, "sin imprimir")), 0, false), UUID.randomUUID().toString(), "it", null);
+        var enviadoLuego = repo.registrarComanda(new SolicitudComandaDto(segundaSala, 1,
+                List.of(new ItemComandaDto(plato, 1, "nuevo")), 1, true), UUID.randomUUID().toString(), "it", null);
+        assertThat(enviadoLuego.comanda().movimientos()).extracting("cantidad").containsExactly(2, 1);
+        assertThat(enviadoLuego.comanda().movimientos()).extracting("accion").containsOnly("PREPARAR");
+    }
+
+    @Test
+    void registraPedidoRapidoSinOcuparMesaYConservaSuTipoAlConsultar() throws Exception {
+        MysqlDataSource ds = dataSourceIntegracion();
+        int plato;
+        try (Connection con = ds.getConnection(); PreparedStatement ps = con.prepareStatement(
+                "SELECT id FROM platos WHERE activo=1 AND precio_clasificado=1 ORDER BY id LIMIT 1");
+             ResultSet rs = ps.executeQuery()) {
+            assertThat(rs.next()).isTrue();
+            plato = rs.getInt(1);
+        }
+        RepositorioPedidosJdbc repo = new RepositorioPedidosJdbc(ds);
+        var resultado = repo.registrarComanda(new SolicitudComandaDto(0, 0,
+                List.of(new ItemComandaDto(plato, 1, "para llevar")), 0, true, "RAPIDO"),
+                UUID.randomUUID().toString(), "it", null);
+
+        assertThat(resultado.idSala()).isZero();
+        assertThat(resultado.numeroMesa()).isZero();
+        var pendiente = repo.obtenerPendiente(resultado.idPedido());
+        assertThat(pendiente.tipoPedido()).isEqualTo("RAPIDO");
+        assertThat(pendiente.idSala()).isZero();
+        assertThat(pendiente.numeroMesa()).isZero();
+        try (Connection con = ds.getConnection(); PreparedStatement ps = con.prepareStatement(
+                "SELECT id_sala,num_mesa,tipo_pedido FROM pedidos WHERE id=?")) {
+            ps.setInt(1, resultado.idPedido());
+            try (ResultSet rs = ps.executeQuery()) {
+                assertThat(rs.next()).isTrue();
+                assertThat(rs.getObject("id_sala")).isNull();
+                assertThat(rs.getObject("num_mesa")).isNull();
+                assertThat(rs.getString("tipo_pedido")).isEqualTo("RAPIDO");
+            }
+        }
+    }
+
+    @Test
+    void cobraConSnapshotFiscalDurableYRechazaReusoDeClaveConOtroPayload() throws Exception {
+        MysqlDataSource ds=dataSourceIntegracion();
+        int plato;
+        try (Connection con=ds.getConnection(); PreparedStatement ps=con.prepareStatement(
+                "SELECT id FROM platos WHERE activo=1 AND precio_clasificado=1 ORDER BY id LIMIT 1"); ResultSet rs=ps.executeQuery()) {
+            assertThat(rs.next()).isTrue(); plato=rs.getInt(1);
+        }
+        RepositorioPedidosJdbc repo=new RepositorioPedidosJdbc(ds);
+        var creado=repo.registrarComanda(new SolicitudComandaDto(0,0,
+                List.of(new ItemComandaDto(plato,1,"cobro fase6")),0,false,"RAPIDO"),UUID.randomUUID().toString(),"caja-it",null);
+        var pendiente=repo.obtenerPendiente(creado.idPedido());
+        BigDecimal pagoBs=pendiente.totalBs().setScale(2);
+        var linea=new PagoCobroDto("TRANSFERENCIA","VES",pagoBs,pagoBs,new BigDecimal("0.00"));
+        var solicitud=new SolicitudCobroDto(pendiente.version(),"Cliente Fase6","V-12345678",List.of(linea),null);
+        String key=UUID.randomUUID().toString();
+
+        var emitido=repo.cobrar(creado.idPedido(),solicitud,key,"caja-it");
+        var repetido=repo.cobrar(creado.idPedido(),solicitud,key,"caja-it");
+
+        assertThat(emitido.repetida()).isFalse();
+        assertThat(emitido.factura().numeroFactura()).isEqualTo("FAC-"+creado.idPedido());
+        assertThat(repetido.repetida()).isTrue();
+        assertThat(repetido.factura()).isEqualTo(emitido.factura());
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> repo.obtenerPendiente(creado.idPedido()))
+                .isInstanceOf(ExcepcionApi.class)
+                .extracting(ex -> ((ExcepcionApi) ex).getCodigo()).isEqualTo(CodigoErrorApi.NO_ENCONTRADO);
+        var documento = repo.obtenerDocumento(creado.idPedido());
+        assertThat(documento.estado()).isEqualTo("FINALIZADO");
+        assertThat(documento.version()).isEqualTo(pendiente.version());
+        assertThat(documento.detalles()).singleElement()
+                .satisfies(d -> assertThat(d.cantidad()).isEqualTo(1));
+        try (Connection con=ds.getConnection(); PreparedStatement ps=con.prepareStatement(
+                "SELECT COUNT(*) FROM pedido_pagos WHERE id_pedido=?")) {
+            ps.setInt(1,creado.idPedido()); try(ResultSet rs=ps.executeQuery()){rs.next();assertThat(rs.getInt(1)).isEqualTo(1);}
+        }
+        var otraCarga=new SolicitudCobroDto(pendiente.version(),"Otro Cliente","V-12345678",List.of(linea),null);
+        org.assertj.core.api.Assertions.assertThatThrownBy(()->repo.cobrar(creado.idPedido(),otraCarga,key,"caja-it"))
+                .isInstanceOf(ExcepcionApi.class);
+    }
+
+    @Test
+    void calculaIgtfConfiguradoSoloSobreEfectivoUsdYLoPersisteEnPagoYFactura() throws Exception {
+        MysqlDataSource ds=dataSourceIntegracion();
+        String valorPrevio=null;
+        try (Connection con=ds.getConnection(); PreparedStatement ps=con.prepareStatement(
+                "SELECT valor FROM configuracion_sistema WHERE clave='fiscal_alicuota_igtf'"); ResultSet rs=ps.executeQuery()) {
+            if(rs.next()) valorPrevio=rs.getString(1);
+        }
+        try {
+            try (Connection con=ds.getConnection(); PreparedStatement ps=con.prepareStatement(
+                    "INSERT INTO configuracion_sistema(clave,valor,descripcion) VALUES('fiscal_alicuota_igtf','3.00','IT fase 6') ON DUPLICATE KEY UPDATE valor='3.00'")) { ps.executeUpdate(); }
+            int plato;
+            try (Connection con=ds.getConnection(); PreparedStatement ps=con.prepareStatement(
+                    "SELECT id FROM platos WHERE activo=1 AND precio_clasificado=1 ORDER BY id LIMIT 1"); ResultSet rs=ps.executeQuery()) { rs.next(); plato=rs.getInt(1); }
+            RepositorioPedidosJdbc repo=new RepositorioPedidosJdbc(ds);
+            var creado=repo.registrarComanda(new SolicitudComandaDto(0,0,List.of(new ItemComandaDto(plato,1,"igtf")),0,false,"RAPIDO"),
+                    UUID.randomUUID().toString(),"caja-it",null);
+            var pendiente=repo.obtenerPendiente(creado.idPedido());
+            BigDecimal usd=pendiente.total().setScale(2);
+            BigDecimal esperado=usd.multiply(new BigDecimal("3.00")).divide(new BigDecimal("100"),8,java.math.RoundingMode.HALF_UP).setScale(2,java.math.RoundingMode.HALF_UP);
+            var pago=new PagoCobroDto("EFECTIVO_USD","USD",usd.add(esperado),usd,new BigDecimal("0.00"));
+            var resultado=repo.cobrar(creado.idPedido(),new SolicitudCobroDto(pendiente.version(),"Cliente IGTF","V-87654321",List.of(pago),null),
+                    UUID.randomUUID().toString(),"caja-it");
+            assertThat(resultado.factura().igtfBs()).isEqualByComparingTo(esperado.multiply(pendiente.tasaCambio()).setScale(2,java.math.RoundingMode.HALF_UP));
+            try (Connection con=ds.getConnection(); PreparedStatement ps=con.prepareStatement(
+                    "SELECT igtf_porcentaje,igtf_monto_usd,igtf_monto_bs FROM pedido_pagos WHERE id_pedido=?")) {
+                ps.setInt(1,creado.idPedido()); try(ResultSet rs=ps.executeQuery()) {
+                    assertThat(rs.next()).isTrue(); assertThat(rs.getBigDecimal(1)).isEqualByComparingTo("3.00");
+                    assertThat(rs.getBigDecimal(2)).isEqualByComparingTo(esperado);
+                    assertThat(rs.getBigDecimal(3)).isEqualByComparingTo(resultado.factura().igtfBs());
+                }
+            }
+        } finally {
+            try (Connection con=ds.getConnection()) {
+                if (valorPrevio==null) try (PreparedStatement ps=con.prepareStatement("DELETE FROM configuracion_sistema WHERE clave='fiscal_alicuota_igtf'")) { ps.executeUpdate(); }
+                else try (PreparedStatement ps=con.prepareStatement("UPDATE configuracion_sistema SET valor=? WHERE clave='fiscal_alicuota_igtf'")) { ps.setString(1,valorPrevio); ps.executeUpdate(); }
+            }
+        }
+    }
+
+    @Test
+    void dosCobrosConcurrentesConVersionIgualSoloFinalizanUnaVez() throws Exception {
+        MysqlDataSource ds=dataSourceIntegracion();
+        int plato;
+        try (Connection con=ds.getConnection(); PreparedStatement ps=con.prepareStatement(
+                "SELECT id FROM platos WHERE activo=1 AND precio_clasificado=1 ORDER BY id LIMIT 1"); ResultSet rs=ps.executeQuery()) { rs.next(); plato=rs.getInt(1); }
+        RepositorioPedidosJdbc repo=new RepositorioPedidosJdbc(ds);
+        var creado=repo.registrarComanda(new SolicitudComandaDto(0,0,List.of(new ItemComandaDto(plato,1,"carrera cobro")),0,false,"RAPIDO"),
+                UUID.randomUUID().toString(),"caja-it",null);
+        var pendiente=repo.obtenerPendiente(creado.idPedido());
+        BigDecimal monto=pendiente.totalBs().setScale(2);
+        var solicitud=new SolicitudCobroDto(pendiente.version(),"Cliente Carrera","V-11111111",
+                List.of(new PagoCobroDto("TRANSFERENCIA","VES",monto,monto,new BigDecimal("0.00"))),null);
+        CountDownLatch salida=new CountDownLatch(1);
+        try (var pool=Executors.newFixedThreadPool(2)) {
+            var primero=pool.submit(()->intentarCobro(repo,creado.idPedido(),solicitud,UUID.randomUUID().toString(),salida));
+            var segundo=pool.submit(()->intentarCobro(repo,creado.idPedido(),solicitud,UUID.randomUUID().toString(),salida));
+            salida.countDown();
+            assertThat(primero.get(10,TimeUnit.SECONDS).intValue()+segundo.get(10,TimeUnit.SECONDS).intValue()).isEqualTo(1);
+        }
+        try(Connection con=ds.getConnection();PreparedStatement ps=con.prepareStatement("SELECT COUNT(*) FROM pedido_pagos WHERE id_pedido=?")) {
+            ps.setInt(1,creado.idPedido());try(ResultSet rs=ps.executeQuery()){rs.next();assertThat(rs.getInt(1)).isEqualTo(1);}
+        }
+    }
+
+    @Test
+    void fallaAlSellarLedgerReviertePagoLiquidacionYFinalizacion() throws Exception {
+        MysqlDataSource ds=dataSourceIntegracion();
+        String trigger="trg_it_falla_ledger_fase6";
+        try (Connection con=ds.getConnection();Statement st=con.createStatement()) {
+            st.executeUpdate("DROP TRIGGER IF EXISTS "+trigger);
+            st.executeUpdate("CREATE TRIGGER "+trigger+" BEFORE INSERT ON ledger_fiscal FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='fallo fiscal IT'");
+        }
+        try {
+            int plato;
+            try (Connection con=ds.getConnection(); PreparedStatement ps=con.prepareStatement(
+                    "SELECT id FROM platos WHERE activo=1 AND precio_clasificado=1 ORDER BY id LIMIT 1"); ResultSet rs=ps.executeQuery()) { rs.next(); plato=rs.getInt(1); }
+            RepositorioPedidosJdbc repo=new RepositorioPedidosJdbc(ds);
+            var creado=repo.registrarComanda(new SolicitudComandaDto(0,0,List.of(new ItemComandaDto(plato,1,"rollback cobro")),0,false,"RAPIDO"),
+                    UUID.randomUUID().toString(),"caja-it",null);
+            var pendiente=repo.obtenerPendiente(creado.idPedido());
+            BigDecimal monto=pendiente.totalBs().setScale(2);
+            var solicitud=new SolicitudCobroDto(pendiente.version(),"Cliente Rollback","V-22222222",
+                    List.of(new PagoCobroDto("TRANSFERENCIA","VES",monto,monto,new BigDecimal("0.00"))),null);
+            org.assertj.core.api.Assertions.assertThatThrownBy(()->repo.cobrar(creado.idPedido(),solicitud,UUID.randomUUID().toString(),"caja-it"))
+                    .isInstanceOf(RuntimeException.class);
+            try (Connection con=ds.getConnection();PreparedStatement ps=con.prepareStatement("SELECT estado FROM pedidos WHERE id=?")) {
+                ps.setInt(1,creado.idPedido());try(ResultSet rs=ps.executeQuery()){assertThat(rs.next()).isTrue();assertThat(rs.getString(1)).isEqualTo("PENDIENTE");}
+            }
+            for(String tabla:List.of("pedido_pagos","pedido_liquidaciones")) try(Connection con=ds.getConnection();PreparedStatement ps=con.prepareStatement("SELECT COUNT(*) FROM "+tabla+" WHERE id_pedido=?")) {
+                ps.setInt(1,creado.idPedido());try(ResultSet rs=ps.executeQuery()){rs.next();assertThat(rs.getInt(1)).isZero();}
+            }
+        } finally {
+            try(Connection con=ds.getConnection();Statement st=con.createStatement()){st.executeUpdate("DROP TRIGGER IF EXISTS "+trigger);}
+        }
+    }
+
+    @Test
+    void anulaFacturaUnaVezConContraAsientoNotaCreditoYReplayDurable() throws Exception {
+        MysqlDataSource ds=dataSourceIntegracion();
+        int plato;
+        try(Connection con=ds.getConnection();PreparedStatement ps=con.prepareStatement("SELECT id FROM platos WHERE activo=1 AND precio_clasificado=1 ORDER BY id LIMIT 1");ResultSet rs=ps.executeQuery()){rs.next();plato=rs.getInt(1);}
+        RepositorioPedidosJdbc repo=new RepositorioPedidosJdbc(ds);
+        var creado=repo.registrarComanda(new SolicitudComandaDto(0,0,List.of(new ItemComandaDto(plato,1,"anulacion")),0,false,"RAPIDO"),
+                UUID.randomUUID().toString(),"caja-it",null);
+        var pendiente=repo.obtenerPendiente(creado.idPedido());
+        BigDecimal monto=pendiente.totalBs().setScale(2);
+        var cobro=new SolicitudCobroDto(pendiente.version(),"Cliente Anulado","V-33333333",
+                List.of(new PagoCobroDto("TRANSFERENCIA","VES",monto,monto,new BigDecimal("0.00"))),null);
+        repo.cobrar(creado.idPedido(),cobro,UUID.randomUUID().toString(),"caja-it");
+        String key=UUID.randomUUID().toString();
+        var solicitud=new SolicitudAnularFacturaDto(pendiente.version(),"Factura duplicada");
+
+        var nota=repo.anularFactura(creado.idPedido(),solicitud,key,"supervisor-it");
+        var replay=repo.anularFactura(creado.idPedido(),solicitud,key,"supervisor-it");
+
+        assertThat(nota.repetida()).isFalse();assertThat(nota.numeroNotaCredito()).isEqualTo("NC-"+creado.idPedido());
+        assertThat(nota.totalRevertidoBs()).isEqualByComparingTo(monto);assertThat(replay.repetida()).isTrue();assertThat(replay).usingRecursiveComparison().ignoringFields("repetida").isEqualTo(nota);
+        try(Connection con=ds.getConnection();PreparedStatement ps=con.prepareStatement("SELECT estado FROM pedidos WHERE id=?")){
+            ps.setInt(1,creado.idPedido());try(ResultSet rs=ps.executeQuery()){rs.next();assertThat(rs.getString(1)).isEqualTo("ANULADO");}
+        }
+        try(Connection con=ds.getConnection();PreparedStatement ps=con.prepareStatement("SELECT COUNT(*) FROM pedido_saldos_movimientos WHERE id_pedido=? AND tipo='ANULACION'")){
+            ps.setInt(1,creado.idPedido());try(ResultSet rs=ps.executeQuery()){rs.next();assertThat(rs.getInt(1)).isEqualTo(1);}
+        }
+        try(Connection con=ds.getConnection();PreparedStatement ps=con.prepareStatement("SELECT COUNT(*) FROM ledger_fiscal WHERE tipo_evento='ANULACION_FACTURA' AND referencia_id=?")){
+            ps.setInt(1,creado.idPedido());try(ResultSet rs=ps.executeQuery()){rs.next();assertThat(rs.getInt(1)).isEqualTo(1);}
+        }
+        org.assertj.core.api.Assertions.assertThatThrownBy(()->repo.anularFactura(creado.idPedido(),solicitud,UUID.randomUUID().toString(),"supervisor-it"))
+                .isInstanceOf(ExcepcionApi.class);
+    }
+
+    @Test
+    void cierreZPersisteSnapshotLedgerYReplayDeLaMismaClave() throws Exception {
+        MysqlDataSource ds=dataSourceIntegracion();RepositorioPedidosJdbc repo=new RepositorioPedidosJdbc(ds);
+        var jornada=java.time.LocalDate.of(2001,1,1).plusDays(Math.floorMod(UUID.randomUUID().getLeastSignificantBits(),8000));
+        int plato;
+        try(Connection con=ds.getConnection();PreparedStatement ps=con.prepareStatement("SELECT id FROM platos WHERE activo=1 AND precio_clasificado=1 ORDER BY id LIMIT 1");ResultSet rs=ps.executeQuery()){rs.next();plato=rs.getInt(1);}
+        var pedido=repo.registrarComanda(new SolicitudComandaDto(0,0,List.of(new ItemComandaDto(plato,1,"cierre test")),0,false,"RAPIDO"),
+                UUID.randomUUID().toString(),"caja-it",null);
+        var cuenta=repo.obtenerPendiente(pedido.idPedido());
+        BigDecimal efectivo=cuenta.totalBs().setScale(2);
+        repo.cobrar(pedido.idPedido(),new SolicitudCobroDto(cuenta.version(),"Cliente Cierre","V-44444444",
+                List.of(new PagoCobroDto("EFECTIVO_BS","VES",efectivo,efectivo,new BigDecimal("0.00"))),null),UUID.randomUUID().toString(),"caja-it");
+        try(Connection con=ds.getConnection();PreparedStatement ps=con.prepareStatement("UPDATE pedidos SET cerrada_en=? WHERE id=?")){
+            ps.setTimestamp(1,java.sql.Timestamp.valueOf(jornada.atTime(12,0)));ps.setInt(2,pedido.idPedido());ps.executeUpdate();
+        }
+        var arqueo=repo.consultarArqueo(jornada);
+        assertThat(arqueo.ventasBs()).isGreaterThan(BigDecimal.ZERO);
+        assertThat(arqueo.efectivoEsperadoBs()).isEqualByComparingTo(efectivo);
+        assertThat(arqueo.pagos()).extracting("metodo").contains("EFECTIVO_BS");
+        var solicitud=new SolicitudCierreCajaDto("TOTAL",jornada,arqueo.efectivoEsperadoBs(),arqueo.efectivoEsperadoUsd());
+        String key=UUID.randomUUID().toString();
+
+        var cierre=repo.cerrarCaja(solicitud,key,"admin-it");
+        var replay=repo.cerrarCaja(solicitud,key,"admin-it");
+
+        assertThat(cierre.repetida()).isFalse();assertThat(replay.repetida()).isTrue();assertThat(replay.arqueo()).isEqualTo(cierre.arqueo());
+        try(Connection con=ds.getConnection();PreparedStatement ps=con.prepareStatement("SELECT COUNT(*) FROM cierres_caja WHERE tipo='TOTAL' AND fecha_jornada=?")){
+            ps.setObject(1,solicitud.fechaJornada());try(ResultSet rs=ps.executeQuery()){rs.next();assertThat(rs.getInt(1)).isEqualTo(1);}
+        }
+        try(Connection con=ds.getConnection();PreparedStatement ps=con.prepareStatement("SELECT COUNT(*) FROM ledger_fiscal WHERE tipo_evento='CIERRE_Z' AND referencia_id=?")){
+            ps.setInt(1,cierre.idCierre());try(ResultSet rs=ps.executeQuery()){rs.next();assertThat(rs.getInt(1)).isEqualTo(1);}
+        }
+        var cargaIncompatible=new SolicitudCierreCajaDto("TOTAL",solicitud.fechaJornada(),new BigDecimal("1.00"),BigDecimal.ZERO.setScale(2));
+        org.assertj.core.api.Assertions.assertThatThrownBy(()->repo.cerrarCaja(cargaIncompatible,key,"admin-it")).isInstanceOf(ExcepcionApi.class);
+        org.assertj.core.api.Assertions.assertThatThrownBy(()->repo.cerrarCaja(solicitud,UUID.randomUUID().toString(),"admin-it"))
+                .isInstanceOf(ExcepcionApi.class);
+    }
+
+    @Test
+    void fallaLedgerDeCierreZRevierteFilaYClaveIdempotente() throws Exception {
+        MysqlDataSource ds=dataSourceIntegracion();RepositorioPedidosJdbc repo=new RepositorioPedidosJdbc(ds);
+        var fecha=java.time.LocalDate.of(1999,1,1).plusDays(Math.floorMod(UUID.randomUUID().getLeastSignificantBits(),8000));
+        String trigger="trg_it_falla_cierre_z_fase6";
+        try(Connection con=ds.getConnection();Statement st=con.createStatement()){
+            st.executeUpdate("DROP TRIGGER IF EXISTS "+trigger);
+            st.executeUpdate("CREATE TRIGGER "+trigger+" BEFORE INSERT ON ledger_fiscal FOR EACH ROW BEGIN IF NEW.tipo_evento='CIERRE_Z' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='fallo Cierre Z IT'; END IF; END");
+        }
+        try{
+            var arqueo=repo.consultarArqueo(fecha);
+            var solicitud=new SolicitudCierreCajaDto("TOTAL",fecha,arqueo.efectivoEsperadoBs(),arqueo.efectivoEsperadoUsd());
+            String key=UUID.randomUUID().toString();
+            org.assertj.core.api.Assertions.assertThatThrownBy(()->repo.cerrarCaja(solicitud,key,"admin-it")).isInstanceOf(RuntimeException.class);
+            try(Connection con=ds.getConnection();PreparedStatement ps=con.prepareStatement("SELECT COUNT(*) FROM cierres_caja WHERE tipo='TOTAL' AND fecha_jornada=?")){
+                ps.setObject(1,fecha);try(ResultSet rs=ps.executeQuery()){rs.next();assertThat(rs.getInt(1)).isZero();}
+            }
+            try(Connection con=ds.getConnection();PreparedStatement ps=con.prepareStatement("SELECT COUNT(*) FROM cierres_caja WHERE idempotency_key=?")){
+                ps.setString(1,key);try(ResultSet rs=ps.executeQuery()){rs.next();assertThat(rs.getInt(1)).isZero();}
+            }
+        }finally{try(Connection con=ds.getConnection();Statement st=con.createStatement()){st.executeUpdate("DROP TRIGGER IF EXISTS "+trigger);}}
+    }
+
+    private static Integer intentarCobro(RepositorioPedidosJdbc repo,int id,SolicitudCobroDto solicitud,String key,CountDownLatch salida) {
+        try {
+            salida.await(5,TimeUnit.SECONDS);
+            repo.cobrar(id,solicitud,key,"caja-it");
+            return 1;
+        } catch (ExcepcionApi conflicto) { return 0; }
+        catch (Exception ex) { throw new RuntimeException(ex); }
+    }
+}

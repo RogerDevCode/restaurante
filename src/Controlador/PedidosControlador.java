@@ -257,6 +257,36 @@ public final class PedidosControlador {
         return consultas.finalizarConCliente(idPedido, clienteNombre, clienteDocumento, metodoPago, pagos);
     }
 
+    public com.restaurante.shared.dto.ResultadoCobroDto cobrarFiscalRemoto(int idPedido, String clave,
+            com.restaurante.shared.dto.SolicitudCobroDto solicitud) {
+        exigirPermiso(PoliticaAcceso.Accion.COBRAR_PEDIDOS);
+        return consultas.cobrarFiscal(idPedido, clave, solicitud);
+    }
+
+    public boolean soportaCobroFiscalRemoto() { return consultas.soportaCobroFiscalRemoto(); }
+
+    public com.restaurante.shared.dto.ConfiguracionOperativaDto consultarConfiguracionOperativaRemota() {
+        exigirPermiso(PoliticaAcceso.Accion.COBRAR_PEDIDOS);
+        return consultas.consultarConfiguracionOperativaRemota();
+    }
+
+    public com.restaurante.shared.dto.ResultadoAnulacionFacturaDto anularFacturaFiscalRemota(int idPedido,
+            int versionEsperada, String clave, String motivo) {
+        exigirPermiso(PoliticaAcceso.Accion.ANULAR_FACTURA_COBRADA);
+        return consultas.anularFacturaFiscal(idPedido, versionEsperada, clave, motivo);
+    }
+
+    public com.restaurante.shared.dto.ArqueoCajaDto consultarArqueoRemoto(java.time.LocalDate fecha) {
+        exigirPermiso(PoliticaAcceso.Accion.GESTIONAR_CIERRE_CAJA);
+        return consultas.consultarArqueoRemoto(fecha);
+    }
+
+    public com.restaurante.shared.dto.ResultadoCierreCajaDto cerrarCajaRemoto(String clave,
+            com.restaurante.shared.dto.SolicitudCierreCajaDto solicitud) {
+        exigirPermiso(PoliticaAcceso.Accion.GESTIONAR_CIERRE_CAJA);
+        return consultas.cerrarCajaRemoto(clave, solicitud);
+    }
+
     public boolean cerrarMesa(int idPedido, int versionEsperada) {
         return consultas.cerrarMesa(idPedido, versionEsperada);
     }

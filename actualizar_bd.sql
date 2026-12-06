@@ -828,6 +828,49 @@ BEGIN
         ALTER TABLE comandas_marchas ADD UNIQUE KEY uq_comandas_marchas_idempotency_key (idempotency_key);
     END IF;
 
+    -- 54. Idempotencia durable de cobros y snapshot fiscal para reintentos (v20)
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='pedido_liquidaciones' AND column_name='payload_sha256') THEN
+        ALTER TABLE pedido_liquidaciones ADD COLUMN payload_sha256 CHAR(64) NULL;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='pedido_liquidaciones' AND column_name='respuesta_json') THEN
+        ALTER TABLE pedido_liquidaciones ADD COLUMN respuesta_json LONGTEXT NULL;
+    END IF;
+
+    -- 55. Idempotencia durable y payload imprimible de anulación fiscal (v21)
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='pedido_liquidaciones' AND column_name='anulacion_idempotency_key') THEN
+        ALTER TABLE pedido_liquidaciones ADD COLUMN anulacion_idempotency_key VARCHAR(100) NULL;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='pedido_liquidaciones' AND column_name='anulacion_payload_sha256') THEN
+        ALTER TABLE pedido_liquidaciones ADD COLUMN anulacion_payload_sha256 CHAR(64) NULL;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='pedido_liquidaciones' AND column_name='anulacion_respuesta_json') THEN
+        ALTER TABLE pedido_liquidaciones ADD COLUMN anulacion_respuesta_json LONGTEXT NULL;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM information_schema.statistics WHERE table_schema=DATABASE() AND table_name='pedido_liquidaciones' AND index_name='uq_pedido_liquidacion_anulacion_key') THEN
+        ALTER TABLE pedido_liquidaciones ADD UNIQUE KEY uq_pedido_liquidacion_anulacion_key (anulacion_idempotency_key);
+    END IF;
+
+    -- 56. IGTF cobrado como efectivo USD y cierre Z con replay durable (v22)
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='cierres_caja' AND column_name='idempotency_key') THEN
+        ALTER TABLE cierres_caja ADD COLUMN idempotency_key VARCHAR(100) NULL;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='cierres_caja' AND column_name='payload_sha256') THEN
+        ALTER TABLE cierres_caja ADD COLUMN payload_sha256 CHAR(64) NULL;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='cierres_caja' AND column_name='snapshot_json') THEN
+        ALTER TABLE cierres_caja ADD COLUMN snapshot_json LONGTEXT NULL;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM information_schema.statistics WHERE table_schema=DATABASE() AND table_name='cierres_caja' AND index_name='uq_cierres_caja_idempotency_key') THEN
+        ALTER TABLE cierres_caja ADD UNIQUE KEY uq_cierres_caja_idempotency_key (idempotency_key);
+    END IF;
+    IF EXISTS (SELECT 1 FROM information_schema.table_constraints WHERE constraint_schema=DATABASE() AND table_name='pedido_pagos' AND constraint_name='chk_pedido_pagos_montos') THEN
+        ALTER TABLE pedido_pagos DROP CHECK chk_pedido_pagos_montos;
+    END IF;
+    ALTER TABLE pedido_pagos ADD CONSTRAINT chk_pedido_pagos_montos CHECK
+        (es_legado = 1 OR (monto_recibido IS NOT NULL AND monto_aplicado IS NOT NULL AND cambio_devuelto IS NOT NULL
+         AND (monto_recibido = monto_aplicado + cambio_devuelto
+              OR monto_recibido = monto_aplicado + cambio_devuelto + CASE WHEN metodo_pago='EFECTIVO_USD' THEN igtf_monto_usd ELSE 0.00 END)));
+
     CREATE TABLE IF NOT EXISTS comandas_marchas_detalle (
         id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
         id_marcha BIGINT NOT NULL,

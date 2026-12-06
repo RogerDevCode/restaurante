@@ -6,6 +6,10 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.restaurante.shared.dto.ErrorApiDto;
 import com.restaurante.shared.dto.RespuestaLoginDto;
 import com.restaurante.shared.dto.RespuestaSaludDto;
+import com.restaurante.shared.dto.SolicitudComandaDto;
+import com.restaurante.shared.dto.ItemComandaDto;
+import com.restaurante.shared.dto.ResultadoComandaDto;
+import com.restaurante.shared.dto.VersionPedidoMesaDto;
 import com.restaurante.shared.dto.SolicitudLoginDto;
 import com.restaurante.shared.dto.UsuarioSesionDto;
 import com.restaurante.shared.error.CodigoErrorApi;
@@ -200,6 +204,40 @@ class ClienteHttpBackendTest {
 
             assertThat(cliente.consultarSesionActual("tok.A").id()).isEqualTo(5);
             assertThat(cliente.consultarSesionActual("tok.B").id()).isEqualTo(6);
+        }
+    }
+
+    @Test
+    void consultaVersionMesaYRegistraComandaConBearerEIdempotencia() {
+        AtomicReference<String> bearer = new AtomicReference<>();
+        AtomicReference<String> clave = new AtomicReference<>();
+        AtomicReference<String> payload = new AtomicReference<>();
+        servidor.createContext("/api/v1/pedidos/version-mesa", exchange -> {
+            assertThat(exchange.getRequestURI().getRawQuery()).isEqualTo("idSala=2&numeroMesa=4");
+            byte[] cuerpo = "{\"version\":7}".getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, cuerpo.length);
+            try (OutputStream os = exchange.getResponseBody()) { os.write(cuerpo); }
+        });
+        servidor.createContext("/api/v1/comandas", exchange -> {
+            bearer.set(exchange.getRequestHeaders().getFirst("Authorization"));
+            clave.set(exchange.getRequestHeaders().getFirst("Idempotency-Key"));
+            payload.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+            byte[] respuesta = mapper.writeValueAsBytes(new ResultadoComandaDto(41, 2, 4, 2, 9, 3, 8, false));
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(201, respuesta.length);
+            try (OutputStream os = exchange.getResponseBody()) { os.write(respuesta); }
+        });
+
+        try (ClienteHttpBackend cliente = new ClienteHttpBackend(baseUri, Duration.ofSeconds(2))) {
+            assertThat(cliente.consultarVersionMesa("token", 2, 4)).isEqualTo(new VersionPedidoMesaDto(7));
+            ResultadoComandaDto resultado = cliente.registrarComanda("token", "clave-uuid",
+                    new SolicitudComandaDto(2, 4, java.util.List.of(new ItemComandaDto(9, 2, "sin cebolla")), 7));
+
+            assertThat(resultado.idPedido()).isEqualTo(41);
+            assertThat(bearer.get()).isEqualTo("Bearer token");
+            assertThat(clave.get()).isEqualTo("clave-uuid");
+            assertThat(payload.get()).contains("\"versionEsperada\":7", "\"idPlato\":9");
         }
     }
 

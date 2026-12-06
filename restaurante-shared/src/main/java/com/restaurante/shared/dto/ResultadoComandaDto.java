@@ -26,7 +26,8 @@ public record ResultadoComandaDto(
     }
 
     public ResultadoComandaDto {
-        if (idPedido <= 0 || idSala <= 0 || numeroMesa <= 0 || itemsRecibidos <= 0
+        boolean mesaValida = (idSala > 0 && numeroMesa > 0) || (idSala == 0 && numeroMesa == 0);
+        if (idPedido <= 0 || !mesaValida || itemsRecibidos <= 0
                 || idMarcha <= 0 || secuenciaMarcha <= 0 || versionPedido <= 0) {
             throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "El resultado de comanda está incompleto.");
         }

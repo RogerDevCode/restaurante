@@ -2,7 +2,15 @@ package com.restaurante.backend.pedidos;
 
 import com.restaurante.shared.dto.ResultadoComandaDto;
 import com.restaurante.shared.dto.SolicitudComandaDto;
+import com.restaurante.shared.dto.SolicitudAjustarComandaDto;
 import com.restaurante.shared.dto.PedidoDto;
+import com.restaurante.shared.dto.ResultadoCobroDto;
+import com.restaurante.shared.dto.SolicitudCobroDto;
+import com.restaurante.shared.dto.ResultadoAnulacionFacturaDto;
+import com.restaurante.shared.dto.SolicitudAnularFacturaDto;
+import com.restaurante.shared.dto.ArqueoCajaDto;
+import com.restaurante.shared.dto.ResultadoCierreCajaDto;
+import com.restaurante.shared.dto.SolicitudCierreCajaDto;
 import com.restaurante.shared.error.CodigoErrorApi;
 import com.restaurante.shared.error.ExcepcionApi;
 
@@ -11,6 +19,7 @@ import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.UUID;
+import java.time.LocalDate;
 
 /** Reglas de aplicación para el ingreso idempotente de comandas desde clientes remotos. */
 public final class ServicioPedidosBackend {
@@ -50,7 +59,7 @@ public final class ServicioPedidosBackend {
         }
         String actorLimpio = actor.trim();
         ResultadoComandaDto resultado = repositorio.registrarComanda(solicitud, clave.toString(), actorLimpio, idMesonero);
-        if (!resultado.repetida()) {
+        if (!resultado.repetida() && solicitud.imprimirComanda() && tieneMovimientosImprimibles(resultado)) {
             try {
                 impresor.despachar(solicitud, resultado, actorLimpio);
             } catch (RuntimeException ex) {
@@ -70,6 +79,12 @@ public final class ServicioPedidosBackend {
         return repositorio.obtenerPendiente(idPedido);
     }
 
+    /** Devuelve la cuenta o factura completa, sin exigir que siga pendiente (historial y anulación). */
+    public PedidoDto obtenerDocumento(int idPedido) {
+        if (idPedido <= 0) throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "El pedido debe ser válido.");
+        return repositorio.obtenerDocumento(idPedido);
+    }
+
     /** Devuelve la versión que un cliente debe enviar al mutar una mesa; 0 significa mesa libre. */
     public int versionMesa(int idSala, int numeroMesa) {
         if (idSala <= 0 || numeroMesa <= 0) {
@@ -79,5 +94,85 @@ public final class ServicioPedidosBackend {
                 .filter(p -> p.numeroMesa() == numeroMesa)
                 .mapToInt(PedidoDto::version)
                 .findFirst().orElse(0);
+    }
+
+    public boolean anularFuga(int idPedido, int versionEsperada, String motivo, String actor) {
+        if (idPedido <= 0 || versionEsperada <= 0) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "Pedido y versión esperada deben ser positivos.");
+        }
+        if (actor == null || actor.isBlank()) throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO, "La sesión no identifica al usuario.");
+        String razon = motivo == null ? "" : motivo.trim();
+        if (razon.isBlank() || razon.length() > 255) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "El motivo debe contener entre 1 y 255 caracteres.");
+        }
+        return repositorio.anularFuga(idPedido, versionEsperada, razon, actor.trim());
+    }
+
+    public ResultadoComandaDto ajustarComanda(int idPedido, SolicitudAjustarComandaDto solicitud,
+            String claveIdempotencia, String actor, Integer idMesonero) {
+        Objects.requireNonNull(solicitud, "solicitud es obligatoria");
+        if (idPedido <= 0) throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "El pedido debe ser válido.");
+        if (actor == null || actor.isBlank()) throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO, "La sesión no identifica al usuario.");
+        UUID clave;
+        try {
+            clave = UUID.fromString(claveIdempotencia == null ? "" : claveIdempotencia.trim());
+        } catch (IllegalArgumentException ex) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "La cabecera Idempotency-Key debe contener un UUID válido.");
+        }
+        String actorLimpio = actor.trim();
+        ResultadoComandaDto resultado = repositorio.ajustarComanda(idPedido, solicitud, clave.toString(), actorLimpio, idMesonero);
+        if (!resultado.repetida() && solicitud.imprimirComanda() && tieneMovimientosImprimibles(resultado)) {
+            SolicitudComandaDto solicitudImpresion = new SolicitudComandaDto(resultado.idSala(), resultado.numeroMesa(),
+                    solicitud.items(), solicitud.versionEsperada(), true);
+            try {
+                impresor.despachar(solicitudImpresion, resultado, actorLimpio);
+            } catch (RuntimeException ex) {
+                LOGGER.log(Level.SEVERE, "El ajuste se guardó, pero falló su despacho de impresión", ex);
+            }
+        }
+        return resultado;
+    }
+
+    public ResultadoCobroDto cobrar(int idPedido, SolicitudCobroDto solicitud, String claveIdempotencia, String actor) {
+        Objects.requireNonNull(solicitud, "solicitud de cobro es obligatoria");
+        if (idPedido <= 0) throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "El identificador del pedido debe ser positivo.");
+        if (actor == null || actor.isBlank()) throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO, "La sesión no identifica al usuario.");
+        UUID clave;
+        try {
+            clave = UUID.fromString(claveIdempotencia == null ? "" : claveIdempotencia.trim());
+        } catch (IllegalArgumentException ex) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "La cabecera Idempotency-Key debe contener un UUID válido.");
+        }
+        return repositorio.cobrar(idPedido, solicitud, clave.toString(), actor.trim());
+    }
+
+    public ResultadoAnulacionFacturaDto anularFactura(int idPedido, SolicitudAnularFacturaDto solicitud,
+            String claveIdempotencia, String actor) {
+        Objects.requireNonNull(solicitud,"solicitud de anulación es obligatoria");
+        if (idPedido<=0) throw new ExcepcionApi(CodigoErrorApi.VALIDACION,"El identificador del pedido debe ser positivo.");
+        if (actor==null || actor.isBlank()) throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO,"La sesión no identifica al usuario.");
+        UUID clave;
+        try { clave=UUID.fromString(claveIdempotencia==null?"":claveIdempotencia.trim()); }
+        catch (IllegalArgumentException ex) { throw new ExcepcionApi(CodigoErrorApi.VALIDACION,"La cabecera Idempotency-Key debe contener un UUID válido."); }
+        return repositorio.anularFactura(idPedido,solicitud,clave.toString(),actor.trim());
+    }
+
+    public ArqueoCajaDto consultarArqueo(LocalDate fecha) {
+        if(fecha==null) throw new ExcepcionApi(CodigoErrorApi.VALIDACION,"La fecha del arqueo es obligatoria.");
+        if(fecha.isAfter(LocalDate.now())) throw new ExcepcionApi(CodigoErrorApi.VALIDACION,"No se puede consultar un arqueo futuro.");
+        return repositorio.consultarArqueo(fecha);
+    }
+
+    public ResultadoCierreCajaDto cerrarCaja(SolicitudCierreCajaDto solicitud,String claveIdempotencia,String actor) {
+        Objects.requireNonNull(solicitud,"solicitud de cierre es obligatoria");
+        if(actor==null||actor.isBlank()) throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO,"La sesión no identifica al usuario.");
+        UUID clave;
+        try{clave=UUID.fromString(claveIdempotencia==null?"":claveIdempotencia.trim());}
+        catch(IllegalArgumentException ex){throw new ExcepcionApi(CodigoErrorApi.VALIDACION,"La cabecera Idempotency-Key debe contener un UUID válido.");}
+        return repositorio.cerrarCaja(solicitud,clave.toString(),actor.trim());
+    }
+
+    private static boolean tieneMovimientosImprimibles(ResultadoComandaDto resultado) {
+        return resultado.comanda() != null && !resultado.comanda().movimientos().isEmpty();
     }
 }

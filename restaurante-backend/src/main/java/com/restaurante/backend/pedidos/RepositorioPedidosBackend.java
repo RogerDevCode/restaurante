@@ -2,14 +2,47 @@ package com.restaurante.backend.pedidos;
 
 import com.restaurante.shared.dto.ResultadoComandaDto;
 import com.restaurante.shared.dto.SolicitudComandaDto;
+import com.restaurante.shared.dto.SolicitudAjustarComandaDto;
 import com.restaurante.shared.dto.PedidoDto;
+import com.restaurante.shared.dto.ResultadoCobroDto;
+import com.restaurante.shared.dto.SolicitudCobroDto;
+import com.restaurante.shared.dto.ResultadoAnulacionFacturaDto;
+import com.restaurante.shared.dto.SolicitudAnularFacturaDto;
+import com.restaurante.shared.dto.ArqueoCajaDto;
+import com.restaurante.shared.dto.ResultadoCierreCajaDto;
+import com.restaurante.shared.dto.SolicitudCierreCajaDto;
+import com.restaurante.shared.error.CodigoErrorApi;
+import com.restaurante.shared.error.ExcepcionApi;
 
 import java.util.List;
+import java.time.LocalDate;
 
 /** Puerto para registrar una comanda incremental y su actualización de cuenta de mesa. */
 public interface RepositorioPedidosBackend {
     List<PedidoDto> listarPendientes(Integer idSala);
     PedidoDto obtenerPendiente(int idPedido);
+    /** Documento completo (pendiente o finalizado) para consulta de historial y anulación fiscal. */
+    default PedidoDto obtenerDocumento(int idPedido) {
+        return obtenerPendiente(idPedido);
+    }
     ResultadoComandaDto registrarComanda(SolicitudComandaDto solicitud, String claveIdempotencia, String actor,
             Integer idMesonero);
+    boolean anularFuga(int idPedido, int versionEsperada, String motivo, String actor);
+    ResultadoComandaDto ajustarComanda(int idPedido, SolicitudAjustarComandaDto solicitud,
+            String claveIdempotencia, String actor, Integer idMesonero);
+
+    default ResultadoCobroDto cobrar(int idPedido, SolicitudCobroDto solicitud, String claveIdempotencia, String actor) {
+        throw new ExcepcionApi(CodigoErrorApi.SERVICIO_NO_DISPONIBLE, "El cobro remoto no está implementado en este repositorio.");
+    }
+
+    default ResultadoAnulacionFacturaDto anularFactura(int idPedido, SolicitudAnularFacturaDto solicitud,
+            String claveIdempotencia, String actor) {
+        throw new ExcepcionApi(CodigoErrorApi.SERVICIO_NO_DISPONIBLE, "La anulación fiscal remota no está implementada en este repositorio.");
+    }
+    default ArqueoCajaDto consultarArqueo(LocalDate fecha) {
+        throw new ExcepcionApi(CodigoErrorApi.SERVICIO_NO_DISPONIBLE,"El arqueo remoto no está implementado.");
+    }
+    default ResultadoCierreCajaDto cerrarCaja(SolicitudCierreCajaDto solicitud,String claveIdempotencia,String actor) {
+        throw new ExcepcionApi(CodigoErrorApi.SERVICIO_NO_DISPONIBLE,"El cierre remoto no está implementado.");
+    }
 }

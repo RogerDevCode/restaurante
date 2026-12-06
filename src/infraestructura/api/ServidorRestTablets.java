@@ -871,6 +871,9 @@ public final class ServidorRestTablets {
                 } finally {
                     DB_THROTTLE.release();
                 }
+            } catch (PedidoPendienteExistenteException ex) {
+                LOGGER.log(Level.INFO, "Conflicto de concurrencia al registrar comanda: {0}", ex.getMessage());
+                enviarError(exchange, 409, ex.getMessage());
             } catch (Exception ex) {
                 LOGGER.log(Level.WARNING, "Error procesando comanda desde tablet: " + ex.getMessage(), ex);
                 enviarError(exchange, 500, "Error despachando comanda: " + ex.getMessage());
@@ -902,7 +905,7 @@ public final class ServidorRestTablets {
                 int versionEsperada = extraerInt(versionResponse.body(), "version");
                 StringBuilder json = new StringBuilder("{\"idSala\":").append(comanda.idSala)
                         .append(",\"numeroMesa\":").append(comanda.numMesa).append(",\"versionEsperada\":")
-                        .append(versionEsperada).append(",\"items\":[");
+                        .append(versionEsperada).append(",\"imprimirComanda\":true,\"items\":[");
                 for (int i = 0; i < comanda.items.size(); i++) {
                     ItemComandaDto item = comanda.items.get(i);
                     if (i > 0) json.append(',');

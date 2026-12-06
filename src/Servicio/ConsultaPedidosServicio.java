@@ -113,6 +113,18 @@ public final class ConsultaPedidosServicio {
         return repositorio.actualizarEstadoConCliente(idPedido, clienteNombre, clienteDocumento, metodoPago, pagos);
     }
 
+    public com.restaurante.shared.dto.ResultadoCobroDto cobrarFiscal(int idPedido, String clave,
+            com.restaurante.shared.dto.SolicitudCobroDto solicitud) {
+        exigir(PoliticaAcceso.Accion.COBRAR_PEDIDOS);
+        validarId(idPedido);
+        return repositorio.cobrarFiscal(idPedido, clave, solicitud);
+    }
+
+    public boolean soportaCobroFiscalRemoto() { return repositorio.soportaCobroFiscalRemoto(); }
+    public com.restaurante.shared.dto.ConfiguracionOperativaDto consultarConfiguracionOperativaRemota() {
+        return repositorio.consultarConfiguracionOperativaRemota();
+    }
+
     public boolean cerrarMesa(int idPedido, int versionEsperada) {
         exigir(PoliticaAcceso.Accion.COBRAR_PEDIDOS);
         validarId(idPedido);
@@ -147,6 +159,25 @@ public final class ConsultaPedidosServicio {
         }
         String usr = (usuario != null && !usuario.isBlank()) ? usuario.trim() : "Sistema";
         return repositorio.anularFacturaCobradaConDevolucion(idPedido, motivo.trim(), usr);
+    }
+
+    public com.restaurante.shared.dto.ResultadoAnulacionFacturaDto anularFacturaFiscal(int idPedido,
+            int versionEsperada, String clave, String motivo) {
+        exigir(PoliticaAcceso.Accion.ANULAR_FACTURA_COBRADA);
+        validarId(idPedido);
+        if (motivo == null || motivo.isBlank()) throw ErrorAplicacionException.validacion("Debe indicar el motivo de anulación de la factura.");
+        return repositorio.anularFacturaFiscal(idPedido, versionEsperada, clave, motivo.trim());
+    }
+
+    public com.restaurante.shared.dto.ArqueoCajaDto consultarArqueoRemoto(java.time.LocalDate fecha) {
+        exigir(PoliticaAcceso.Accion.GESTIONAR_CIERRE_CAJA);
+        return repositorio.consultarArqueoRemoto(fecha);
+    }
+
+    public com.restaurante.shared.dto.ResultadoCierreCajaDto cerrarCajaRemoto(String clave,
+            com.restaurante.shared.dto.SolicitudCierreCajaDto solicitud) {
+        exigir(PoliticaAcceso.Accion.GESTIONAR_CIERRE_CAJA);
+        return repositorio.cerrarCajaRemoto(clave, solicitud);
     }
 
     public int anularPedidosPendientesPorFecha(java.time.LocalDate fecha, String motivo, String usuario) {

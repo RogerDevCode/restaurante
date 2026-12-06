@@ -29,6 +29,8 @@ class CatalogoConfiguracionOperativaTest {
         assertThat(CatalogoConfiguracionOperativa.validarYNormalizarEntrada(
                 CatalogoConfiguracionOperativa.MESES_RETENCION_PEDIDOS, " 24 ")).isEqualTo("24");
         assertThat(CatalogoConfiguracionOperativa.validarYNormalizarEntrada(
+                CatalogoConfiguracionOperativa.FISCAL_ALICUOTA_IGTF, "3.5")).isEqualTo("3.50");
+        assertThat(CatalogoConfiguracionOperativa.validarYNormalizarEntrada(
                 CatalogoConfiguracionOperativa.IMPRESORA_TICKETS, "  ")).isEqualTo("DEFAULT");
         assertThat(CatalogoConfiguracionOperativa.validarYNormalizarEntrada(
                 CatalogoConfiguracionOperativa.CLIENTE_DEFAULT_NOMBRE, "  " + "A".repeat(150) + " "))
@@ -46,22 +48,19 @@ class CatalogoConfiguracionOperativaTest {
 
     @Test
     void filtraSecretosYRutasCriticasDeLecturaYFallaAlEscribirClavesProhibidas() {
-        Map<String, String> crudos = Map.of(
-                "seguridad.rol.cajero.anular_factura_cobrada", "0",
-                "pantalla_cocina_token", "secreto-kds",
-                "pantalla_cocina_pin", "1234",
-                "tunel_ssh_clave_privada", "BEGIN PRIVATE KEY",
-                "tunel_ssh_token_admin", "adm-tok",
-                "fiscal_proveedor_token", "tok-fiscal",
-                "broma_inicio_conteo", "2",
-                "tasa_dolar", "45.0000",
-                "modo_atencion", "OPCION_C",
-                "imprimir_comanda_cocina", "1"
+        Map<String, String> crudos = Map.ofEntries(
+                Map.entry("seguridad.rol.cajero.anular_factura_cobrada", "0"),
+                Map.entry("pantalla_cocina_token", "secreto-kds"), Map.entry("pantalla_cocina_pin", "1234"),
+                Map.entry("tunel_ssh_clave_privada", "BEGIN PRIVATE KEY"), Map.entry("tunel_ssh_token_admin", "adm-tok"),
+                Map.entry("fiscal_proveedor_token", "tok-fiscal"), Map.entry("broma_inicio_conteo", "2"),
+                Map.entry("tasa_dolar", "45.0000"), Map.entry("modo_atencion", "OPCION_C"),
+                Map.entry("fiscal_alicuota_igtf", "3.00"), Map.entry("imprimir_comanda_cocina", "1")
         );
 
         Map<String, String> filtrados = CatalogoConfiguracionOperativa.filtrarClavesVisibles(crudos);
         assertThat(filtrados).containsExactlyInAnyOrderEntriesOf(Map.of(
                 "modo_atencion", "OPCION_C",
+                "fiscal_alicuota_igtf", "3.00",
                 "imprimir_comanda_cocina", "1"
         ));
 
@@ -74,7 +73,6 @@ class CatalogoConfiguracionOperativaTest {
                 "tunel_ssh_clave_privada",
                 "tunel_ssh_token_admin",
                 "fiscal_proveedor_token",
-                "fiscal_alicuota_igtf",
                 "broma_inicio_conteo",
                 "clave_desconocida")) {
             assertThatThrownBy(() -> CatalogoConfiguracionOperativa.validarYNormalizarEntrada(claveProhibida, "x"))
@@ -112,6 +110,12 @@ class CatalogoConfiguracionOperativaTest {
                 .isInstanceOf(ExcepcionApi.class);
         assertThatThrownBy(() -> CatalogoConfiguracionOperativa.validarYNormalizarEntrada(
                 CatalogoConfiguracionOperativa.CLIENTE_DEFAULT_DOCUMENTO, "V".repeat(31)))
+                .isInstanceOf(ExcepcionApi.class);
+        assertThatThrownBy(() -> CatalogoConfiguracionOperativa.validarYNormalizarEntrada(
+                CatalogoConfiguracionOperativa.FISCAL_ALICUOTA_IGTF, "100.01"))
+                .isInstanceOf(ExcepcionApi.class);
+        assertThatThrownBy(() -> CatalogoConfiguracionOperativa.validarYNormalizarEntrada(
+                CatalogoConfiguracionOperativa.FISCAL_ALICUOTA_IGTF, "3.001"))
                 .isInstanceOf(ExcepcionApi.class);
     }
 }

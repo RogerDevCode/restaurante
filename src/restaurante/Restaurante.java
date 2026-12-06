@@ -287,21 +287,21 @@ public class Restaurante {
                     adaptadorConfig != null ? adaptadorConfig::cargarEmpresa : empresaDao::datosEmpresa;
             PoliticaAcceso politica = nuevo.crearPolitica(usuario);
             PedidosDao pedidosDao = new PedidosDao();
+            Modelo.PedidosRepositorio repositorioPedidos = nuevo.crearRepositorioPedidos(pedidosDao);
             PedidoPdfServicio pdfServicio = new PedidoPdfServicio(
-                    pedidosDao::verPedido,
-                    id -> pedidosDao.verPedidoDetalle(id),
+                    repositorioPedidos::verPedido,
+                    repositorioPedidos::verPedidoDetalle,
                     proveedorEmpresa,
                     GeneradorPdfPedido.conEstructuraMensual(GeneradorPdfPedido.resolverDirectorioFacturasPorDefecto()),
                     PedidoPdfServicio.AbridorPdf.porDefecto(),
                     ServicioImpresionTicket::abrirVisor,
                     PedidoPdfServicio.ProcesadorSalidaTicket.porDefecto());
-            Servicio.CierreCajaServicio cierreServicio = new Servicio.CierreCajaServicio(
-                    new Modelo.CierreCajaDao(),
-                    proveedorEmpresa,
-                    new Servicio.GeneradorPdfCierre());
+            Servicio.CierreCajaServicio cierreServicio = nuevo.esModoRemoto() ? null
+                    : new Servicio.CierreCajaServicio(new Modelo.CierreCajaDao(), proveedorEmpresa,
+                            new Servicio.GeneradorPdfCierre());
             PedidosControlador pedidosControlador = new PedidosControlador(
-                    new PedidoServicio(pedidosDao, politica), pdfServicio, politica,
-                    new ConsultaPedidosServicio(pedidosDao, politica),
+                    new PedidoServicio(repositorioPedidos, politica), pdfServicio, politica,
+                    new ConsultaPedidosServicio(repositorioPedidos, politica),
                     cierreServicio);
             ControladoresCatalogo catalogos = crearControladoresCatalogo(nuevo, politica);
             return new Sistema(usuario,

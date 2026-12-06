@@ -26,6 +26,10 @@ import java.util.logging.Logger;
 public class DialogoAnulacionAsistida extends JDialog {
 
     private static final Logger LOGGER = Logger.getLogger(DialogoAnulacionAsistida.class.getName());
+    private record ResultadoAnulacionSwing(com.restaurante.shared.dto.ResultadoAnulacionFacturaDto anulacion,
+            Servicio.ResultadoSalidaTicket salidaTicket, String errorImpresion) { }
+    private final com.restaurante.swing.cliente.GestorClaveIdempotencia clavesIdempotencia =
+            new com.restaurante.swing.cliente.GestorClaveIdempotencia();
 
     private static final Color COLOR_FONDO = new Color(248, 250, 252);
     private static final Color COLOR_PELIGRO = new Color(192, 57, 43);
@@ -67,7 +71,9 @@ public class DialogoAnulacionAsistida extends JDialog {
         this.controlador = controlador;
         this.politica = politica;
         this.usuarioActual = (usuarioActual != null && !usuarioActual.isBlank()) ? usuarioActual.trim() : "Sistema";
-        this.configEmpresa = configEmpresa != null ? configEmpresa : new Modelo.LoginDao().datosEmpresa();
+        this.configEmpresa = configEmpresa != null ? configEmpresa
+                : (controlador != null && controlador.soportaCobroFiscalRemoto()) ? new Modelo.Config()
+                        : new Modelo.LoginDao().datosEmpresa();
 
         this.timerBusquedaDebounce = new Timer(180, e -> ejecutarBusquedaDocumento());
         this.timerBusquedaDebounce.setRepeats(false);
@@ -442,6 +448,55 @@ public class DialogoAnulacionAsistida extends JDialog {
         int opcion = JOptionPane.showConfirmDialog(this, mensajeConfirm,
                 "Confirmar Anulación #" + id, JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
         if (opcion != JOptionPane.YES_OPTION) {
+            return;
+        }
+
+        if ("FINALIZADO".equalsIgnoreCase(estado) && controlador.soportaCobroFiscalRemoto()) {
+            int version = pedidoCargado.getVersionPrecio();
+            String huella = id + "|" + version + "|" + motivo.trim();
+            String clave = clavesIdempotencia.clavePara("anulacion:" + id, huella);
+            setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.WAIT_CURSOR));
+            new javax.swing.SwingWorker<ResultadoAnulacionSwing, Void>() {
+                @Override protected ResultadoAnulacionSwing doInBackground() {
+                    var resultado = controlador.anularFacturaFiscalRemota(id, version, clave, motivo);
+                    clavesIdempotencia.olvidar("anulacion:" + id, huella);
+                    try {
+                        Modelo.Config empresa = configEmpresa != null ? configEmpresa : new Modelo.Config();
+                        java.nio.file.Path pdf = Servicio.GeneradorPdfDocumentoFiscal.generarNotaCredito(
+                                resultado, empresa, Servicio.GeneradorPdfPedido.resolverDirectorioFacturasPorDefecto());
+                        var salida = Servicio.ServicioImpresionTicket.procesarSalidaResultado(pdf,
+                                empresa.getModoSalidaTickets(), empresa.getImpresoraTickets());
+                        return new ResultadoAnulacionSwing(resultado, salida, null);
+                    } catch (Exception ex) {
+                        LOGGER.log(Level.WARNING, "La anulación quedó registrada, pero no se pudo imprimir la nota local.", ex);
+                        return new ResultadoAnulacionSwing(resultado,
+                                Servicio.ResultadoSalidaTicket.fallo("Impresión fiscal local", ex.getMessage()), ex.getMessage());
+                    }
+                }
+
+                @Override protected void done() {
+                    setCursor(java.awt.Cursor.getDefaultCursor());
+                    try {
+                        var salida = get();
+                        var resultado = salida.anulacion();
+                        anulacionExitosa = true;
+                        JOptionPane.showMessageDialog(DialogoAnulacionAsistida.this,
+                                "La factura " + resultado.numeroFactura() + " fue anulada. Nota de crédito: "
+                                        + resultado.numeroNotaCredito() + ".\n"
+                                        + (salida.salidaTicket().esExito() ? "Nota de crédito enviada a salida local."
+                                                : "La anulación quedó registrada; falló la impresión local: " + salida.errorImpresion()),
+                                "Anulación Exitosa", JOptionPane.INFORMATION_MESSAGE);
+                        dispose();
+                    } catch (Exception ex) {
+                        Throwable causa = ex instanceof java.util.concurrent.ExecutionException && ex.getCause() != null
+                                ? ex.getCause() : ex;
+                        LOGGER.log(Level.WARNING, "Error remoto al anular factura #" + id, causa);
+                        JOptionPane.showMessageDialog(DialogoAnulacionAsistida.this,
+                                "Error al anular documento: " + causa.getMessage(),
+                                "Error en Transacción", JOptionPane.ERROR_MESSAGE);
+                    }
+                }
+            }.execute();
             return;
         }
 

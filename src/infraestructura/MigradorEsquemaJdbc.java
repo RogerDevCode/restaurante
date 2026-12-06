@@ -27,7 +27,7 @@ import java.util.logging.Logger;
 public final class MigradorEsquemaJdbc {
 
     private static final Logger LOGGER = Logger.getLogger(MigradorEsquemaJdbc.class.getName());
-    private static final int VERSION_ESQUEMA = 19;
+    private static final int VERSION_ESQUEMA = 22;
     private static final String DEFINICION_MIGRACION_V1 = "v1:clients,pedidos,config,platos,indices,config-kv,auditoria,cierres,generated-pending,unique-email,config-ruc30-phone30-userpass255";
     private static final String CHECKSUM_MIGRACION_V1 = calcularChecksum(DEFINICION_MIGRACION_V1);
     private static final String DEFINICION_MIGRACION_V2 = "v2:mesoneros,pedidos_mesonero";
@@ -62,7 +62,13 @@ public final class MigradorEsquemaJdbc {
     private static final String CHECKSUM_MIGRACION_V18 = calcularChecksum(DEFINICION_MIGRACION_V18);
     private static final String DEFINICION_MIGRACION_V19 = "v19:comandas_marchas_idempotencia_api";
     private static final String CHECKSUM_MIGRACION_V19 = calcularChecksum(DEFINICION_MIGRACION_V19);
-    private static final String NOMBRE_MIGRACION = "sincronizacion_esquema_v19";
+    private static final String DEFINICION_MIGRACION_V20 = "v20:cobros_hash_payload_y_respuesta_fiscal_durable";
+    private static final String CHECKSUM_MIGRACION_V20 = calcularChecksum(DEFINICION_MIGRACION_V20);
+    private static final String DEFINICION_MIGRACION_V21 = "v21:anulacion_fiscal_idempotente_con_nota_credito_durable";
+    private static final String CHECKSUM_MIGRACION_V21 = calcularChecksum(DEFINICION_MIGRACION_V21);
+    private static final String DEFINICION_MIGRACION_V22 = "v22:igtf_efectivo_recibido_y_cierres_z_idempotentes";
+    private static final String CHECKSUM_MIGRACION_V22 = calcularChecksum(DEFINICION_MIGRACION_V22);
+    private static final String NOMBRE_MIGRACION = "sincronizacion_esquema_v22";
     private static final String LOCK_MIGRACION = "restaurante_schema_migration";
 
     public static int versionEsquemaActual() { return VERSION_ESQUEMA; }
@@ -200,7 +206,7 @@ public final class MigradorEsquemaJdbc {
             if (!rs.next()) return false;
             String checksum = rs.getString("checksum");
             String estado = rs.getString("estado");
-            if (!CHECKSUM_MIGRACION_V19.equals(checksum)) {
+            if (!CHECKSUM_MIGRACION_V22.equals(checksum)) {
                 throw new SQLException("El checksum de la migración aplicada no coincide. No se modificará el historial; se requiere una nueva migración.");
             }
             return "APLICADA".equalsIgnoreCase(estado);
@@ -237,7 +243,7 @@ public final class MigradorEsquemaJdbc {
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8
                 """);
             st.executeUpdate("INSERT INTO schema_migrations (version,nombre,checksum,estado,paso_actual) VALUES ("
-                    + VERSION_ESQUEMA + ", '" + NOMBRE_MIGRACION + "', '" + CHECKSUM_MIGRACION_V19 + "', 'EN_CURSO', 'asegurar_esquema') "
+                    + VERSION_ESQUEMA + ", '" + NOMBRE_MIGRACION + "', '" + CHECKSUM_MIGRACION_V22 + "', 'EN_CURSO', 'asegurar_esquema') "
                     + "ON DUPLICATE KEY UPDATE checksum=VALUES(checksum), estado='EN_CURSO', paso_actual='asegurar_esquema', iniciada_en=CURRENT_TIMESTAMP");
         }
     }
@@ -290,6 +296,14 @@ public final class MigradorEsquemaJdbc {
                 {"pedidos", "estado_fiscal"},
                 {"pedidos", "igtf_total_usd"},
                 {"pedido_pagos", "igtf_monto_usd"}
+                ,{"pedido_liquidaciones", "payload_sha256"}
+                ,{"pedido_liquidaciones", "respuesta_json"}
+                ,{"pedido_liquidaciones", "anulacion_idempotency_key"}
+                ,{"pedido_liquidaciones", "anulacion_payload_sha256"}
+                ,{"pedido_liquidaciones", "anulacion_respuesta_json"}
+                ,{"cierres_caja", "idempotency_key"}
+                ,{"cierres_caja", "payload_sha256"}
+                ,{"cierres_caja", "snapshot_json"}
         }) {
             if (!columnaExiste(meta, catalogo, par[0], par[1])) {
                 throw new SQLException("Postcondición no cumplida: falta columna " + par[0] + "." + par[1]);
@@ -662,6 +676,16 @@ public final class MigradorEsquemaJdbc {
         asegurarTablaMovimientosSaldo(con);
         asegurarTablasComandasMarchas(con);
         asegurarColumnasPagoYRestriccion(con, meta, catalogo);
+        asegurarColumna(con, meta, catalogo, "pedido_liquidaciones", "payload_sha256", "CHAR(64) NULL DEFAULT NULL");
+        asegurarColumna(con, meta, catalogo, "pedido_liquidaciones", "respuesta_json", "LONGTEXT NULL DEFAULT NULL");
+        asegurarColumna(con, meta, catalogo, "pedido_liquidaciones", "anulacion_idempotency_key", "VARCHAR(100) NULL DEFAULT NULL");
+        asegurarColumna(con, meta, catalogo, "pedido_liquidaciones", "anulacion_payload_sha256", "CHAR(64) NULL DEFAULT NULL");
+        asegurarColumna(con, meta, catalogo, "pedido_liquidaciones", "anulacion_respuesta_json", "LONGTEXT NULL DEFAULT NULL");
+        asegurarIndice(con, meta, catalogo, "pedido_liquidaciones", "uq_pedido_liquidacion_anulacion_key", "(anulacion_idempotency_key)");
+        asegurarColumna(con, meta, catalogo, "cierres_caja", "idempotency_key", "VARCHAR(100) NULL DEFAULT NULL");
+        asegurarColumna(con, meta, catalogo, "cierres_caja", "payload_sha256", "CHAR(64) NULL DEFAULT NULL");
+        asegurarColumna(con, meta, catalogo, "cierres_caja", "snapshot_json", "LONGTEXT NULL DEFAULT NULL");
+        asegurarIndice(con, meta, catalogo, "cierres_caja", "uq_cierres_caja_idempotency_key", "(idempotency_key)");
     }
 
     private static void asegurarTablasComandasMarchas(Connection con) throws SQLException {
@@ -869,9 +893,7 @@ public final class MigradorEsquemaJdbc {
         asegurarColumna(con, meta, catalogo, "pedido_pagos", "id_liquidacion", "BIGINT NULL DEFAULT NULL");
         asegurarColumna(con, meta, catalogo, "pedido_pagos", "idempotency_key", "VARCHAR(100) NULL DEFAULT NULL");
         asegurarIndiceUnico(con, con.getMetaData(), con.getCatalog(), "pedido_pagos", "uq_pedido_pagos_idempotencia", "(idempotency_key)");
-        asegurarCheck(con, "pedido_pagos", "chk_pedido_pagos_montos",
-                "(es_legado = 1 OR (monto_recibido IS NOT NULL AND monto_aplicado IS NOT NULL "
-                        + "AND cambio_devuelto IS NOT NULL AND monto_recibido = monto_aplicado + cambio_devuelto))");
+        asegurarCheckPagoConIgtf(con);
         boolean fkCorrecta = false;
         List<String> fks = new ArrayList<>();
         try (Statement st = con.createStatement(); ResultSet rs = st.executeQuery("SELECT k.CONSTRAINT_NAME, r.DELETE_RULE "
@@ -1110,6 +1132,19 @@ public final class MigradorEsquemaJdbc {
                 st.executeUpdate("ALTER TABLE " + tabla + " ADD CONSTRAINT " + nombre + " CHECK " + expresion);
             }
         }
+    }
+
+    private static void asegurarCheckPagoConIgtf(Connection con) throws SQLException {
+        String expresion=null;
+        try(PreparedStatement ps=con.prepareStatement("SELECT check_clause FROM information_schema.check_constraints WHERE constraint_schema=DATABASE() AND constraint_name='chk_pedido_pagos_montos'" );
+            ResultSet rs=ps.executeQuery()) { if(rs.next()) expresion=rs.getString(1); }
+        if(expresion!=null && !expresion.toLowerCase(java.util.Locale.ROOT).contains("igtf_monto_usd")) {
+            try(Statement st=con.createStatement()){st.executeUpdate("ALTER TABLE pedido_pagos DROP CHECK chk_pedido_pagos_montos");}
+        }
+        asegurarCheck(con,"pedido_pagos","chk_pedido_pagos_montos",
+                "(es_legado = 1 OR (monto_recibido IS NOT NULL AND monto_aplicado IS NOT NULL "
+                        + "AND cambio_devuelto IS NOT NULL AND (monto_recibido = monto_aplicado + cambio_devuelto "
+                        + "OR monto_recibido = monto_aplicado + cambio_devuelto + CASE WHEN metodo_pago = 'EFECTIVO_USD' THEN igtf_monto_usd ELSE 0.00 END)))");
     }
 
     private static boolean checkExiste(Connection con, String tabla, String nombre) throws SQLException {

@@ -30,6 +30,7 @@ public final class CatalogoConfiguracionOperativa {
     public static final String FILTRO_RAPIDO_PLATOS = "filtro_rapido_platos";
     public static final String IMPRIMIR_COMANDA_COCINA = "imprimir_comanda_cocina";
     public static final String PANTALLA_COCINA_HABILITADA = "pantalla_cocina_habilitada";
+    public static final String FISCAL_ALICUOTA_IGTF = "fiscal_alicuota_igtf";
 
     public static final Set<String> MODOS_ATENCION_VALIDOS = Set.of(
             "OPCION_B", "OPCION_A", "OPCION_C", "CLASICO"
@@ -49,7 +50,8 @@ public final class CatalogoConfiguracionOperativa {
             IMPRIMIR_LOGO_TICKET,
             CLIENTE_DEFAULT_NOMBRE,
             CLIENTE_DEFAULT_DOCUMENTO,
-            MESES_RETENCION_PEDIDOS
+            MESES_RETENCION_PEDIDOS,
+            FISCAL_ALICUOTA_IGTF
     );
 
     private static final int MAX_MESES_RETENCION = 600;
@@ -103,8 +105,21 @@ public final class CatalogoConfiguracionOperativa {
             case CLIENTE_DEFAULT_NOMBRE -> textoAcotado(valorCrudo, null, 150, false, "cliente_predeterminado_nombre");
             case CLIENTE_DEFAULT_DOCUMENTO -> textoAcotado(valorCrudo, null, 30, false, "cliente_predeterminado_documento");
             case MESES_RETENCION_PEDIDOS -> validarMesesRetencion(valorCrudo);
+            case FISCAL_ALICUOTA_IGTF -> validarAlicuotaIgtf(valorCrudo);
             default -> throw validacion("Clave de configuración no soportada: " + clave);
         };
+    }
+
+    private static String validarAlicuotaIgtf(String raw) {
+        try {
+            java.math.BigDecimal valor = new java.math.BigDecimal(raw.trim());
+            if (valor.signum() < 0 || valor.compareTo(new java.math.BigDecimal("100")) > 0 || valor.scale() > 2) {
+                throw validacion("La alícuota IGTF debe estar entre 0.00 y 100.00, con hasta dos decimales.");
+            }
+            return valor.setScale(2, java.math.RoundingMode.UNNECESSARY).toPlainString();
+        } catch (NumberFormatException | NullPointerException ex) {
+            throw validacion("La alícuota IGTF debe ser un porcentaje numérico válido.");
+        }
     }
 
     public static String normalizarModoAtencion(String raw, boolean estricto) {

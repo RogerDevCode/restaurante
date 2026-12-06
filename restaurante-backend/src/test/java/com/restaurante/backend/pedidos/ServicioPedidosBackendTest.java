@@ -3,8 +3,15 @@ package com.restaurante.backend.pedidos;
 import com.restaurante.shared.dto.ItemComandaDto;
 import com.restaurante.shared.dto.ResultadoComandaDto;
 import com.restaurante.shared.dto.SolicitudComandaDto;
+import com.restaurante.shared.dto.SolicitudAjustarComandaDto;
 import com.restaurante.shared.dto.PedidoDto;
 import com.restaurante.shared.dto.DetallePedidoDto;
+import com.restaurante.shared.dto.PagoCobroDto;
+import com.restaurante.shared.dto.FacturaFiscalDto;
+import com.restaurante.shared.dto.ResultadoCobroDto;
+import com.restaurante.shared.dto.ResultadoAnulacionFacturaDto;
+import com.restaurante.shared.dto.SolicitudCobroDto;
+import com.restaurante.shared.dto.SolicitudAnularFacturaDto;
 import com.restaurante.shared.error.CodigoErrorApi;
 import com.restaurante.shared.error.ExcepcionApi;
 import org.junit.jupiter.api.Test;
@@ -21,6 +28,96 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class ServicioPedidosBackendTest {
     private final SolicitudComandaDto solicitud = new SolicitudComandaDto(2, 4,
             List.of(new ItemComandaDto(9, 2, "sin cebolla")), 0);
+
+    @Test
+    void obtenerDocumentoDelegaLaConsultaSinExigirEstadoPendiente() {
+        AtomicReference<Integer> solicitado = new AtomicReference<>();
+        PedidoDto factura = new PedidoDto(41, 2, 4, "MESA", "FINALIZADO", 4,
+                BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ONE,
+                BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, "Caja", "2026-12-03", List.of());
+        RepositorioPedidosBackend repo = new RepositorioPedidosBackend() {
+            @Override public List<PedidoDto> listarPendientes(Integer idSala) { return List.of(); }
+            @Override public PedidoDto obtenerPendiente(int idPedido) { return null; }
+            @Override public PedidoDto obtenerDocumento(int idPedido) { solicitado.set(idPedido); return factura; }
+            @Override public ResultadoComandaDto registrarComanda(SolicitudComandaDto s, String k, String a, Integer m) { return null; }
+            @Override public boolean anularFuga(int id, int version, String motivo, String actor) { return false; }
+            @Override public ResultadoComandaDto ajustarComanda(int id, SolicitudAjustarComandaDto s, String k, String a, Integer m) { return null; }
+        };
+
+        assertThat(new ServicioPedidosBackend(repo).obtenerDocumento(41)).isSameAs(factura);
+        assertThat(solicitado.get()).isEqualTo(41);
+        assertThatThrownBy(() -> new ServicioPedidosBackend(repo).obtenerDocumento(0))
+                .isInstanceOf(ExcepcionApi.class)
+                .extracting(ex -> ((ExcepcionApi) ex).getCodigo()).isEqualTo(CodigoErrorApi.VALIDACION);
+    }
+
+    @Test
+    void anulaFacturaConVersionMotivoActorYUuid() {
+        UUID idempotencia=UUID.randomUUID();
+        AtomicReference<String> key=new AtomicReference<>();
+        var solicitudAnulacion=new SolicitudAnularFacturaDto(7,"Doble cobro");
+        var esperado=new ResultadoAnulacionFacturaDto(41,7,false,"NC-41","FAC-41","2026-12-03T12:00:00",
+                solicitudAnulacion.motivo(),new BigDecimal("400.00"));
+        RepositorioPedidosBackend repo=new RepositorioPedidosBackend() {
+            @Override public List<PedidoDto> listarPendientes(Integer idSala) { return List.of(); }
+            @Override public PedidoDto obtenerPendiente(int idPedido) { return null; }
+            @Override public ResultadoComandaDto registrarComanda(SolicitudComandaDto s,String k,String a,Integer m) { return null; }
+            @Override public boolean anularFuga(int id,int version,String motivo,String actor) { return false; }
+            @Override public ResultadoComandaDto ajustarComanda(int id,SolicitudAjustarComandaDto s,String k,String a,Integer m) { return null; }
+            @Override public ResultadoAnulacionFacturaDto anularFactura(int id,SolicitudAnularFacturaDto s,String k,String a) {
+                assertThat(id).isEqualTo(41); assertThat(s).isSameAs(solicitudAnulacion); key.set(k); assertThat(a).isEqualTo("Caja"); return esperado;
+            }
+        };
+        var resultado=new ServicioPedidosBackend(repo).anularFactura(41,solicitudAnulacion," "+idempotencia+" "," Caja ");
+        assertThat(resultado).isSameAs(esperado); assertThat(key.get()).isEqualTo(idempotencia.toString());
+    }
+
+    @Test
+    void cobraConUuidDurableYActorAutenticado() {
+        UUID idempotencia = UUID.randomUUID();
+        AtomicReference<String> key = new AtomicReference<>();
+        AtomicReference<String> actor = new AtomicReference<>();
+        var pago = new PagoCobroDto("EFECTIVO_USD", "USD", new BigDecimal("10.00"),
+                new BigDecimal("10.00"), BigDecimal.ZERO.setScale(2));
+        var solicitudCobro = new SolicitudCobroDto(3, "Cliente", "V-1", List.of(pago), null);
+        var factura = new FacturaFiscalDto("FAC-41", null, "2026-12-03T12:00:00", "Cliente", "V-1",
+                new BigDecimal("344.83"), new BigDecimal("55.17"), new BigDecimal("400.00"),
+                new BigDecimal("40.0000"), BigDecimal.ZERO.setScale(2), List.of(pago), List.of(
+                        new com.restaurante.shared.dto.DetalleFacturaFiscalDto("Producto", 1,
+                                new BigDecimal("400.00"), "VES", true, true, new BigDecimal("16.00"),
+                                new BigDecimal("344.83"), BigDecimal.ZERO.setScale(2), new BigDecimal("55.17"),
+                                new BigDecimal("400.00"))));
+        var esperado = new ResultadoCobroDto(41, 3, false, factura);
+        RepositorioPedidosBackend repo = new RepositorioPedidosBackend() {
+            @Override public List<PedidoDto> listarPendientes(Integer idSala) { return List.of(); }
+            @Override public PedidoDto obtenerPendiente(int idPedido) { return null; }
+            @Override public ResultadoComandaDto registrarComanda(SolicitudComandaDto s, String k, String a, Integer m) { return null; }
+            @Override public boolean anularFuga(int id, int version, String motivo, String quien) { return false; }
+            @Override public ResultadoComandaDto ajustarComanda(int id, SolicitudAjustarComandaDto s, String k, String a, Integer m) { return null; }
+            @Override public ResultadoCobroDto cobrar(int id, SolicitudCobroDto s, String k, String a) {
+                assertThat(id).isEqualTo(41); assertThat(s).isSameAs(solicitudCobro);
+                key.set(k); actor.set(a); return esperado;
+            }
+        };
+
+        var resultado = new ServicioPedidosBackend(repo).cobrar(41, solicitudCobro, " " + idempotencia + " ", " Caja ");
+
+        assertThat(resultado).isSameAs(esperado);
+        assertThat(key.get()).isEqualTo(idempotencia.toString());
+        assertThat(actor.get()).isEqualTo("Caja");
+    }
+
+    @Test
+    void rechazaClaveDeCobroNoUuidAntesDePersistir() {
+        var pago = new PagoCobroDto("EFECTIVO_USD", "USD", new BigDecimal("10.00"),
+                new BigDecimal("10.00"), BigDecimal.ZERO.setScale(2));
+        var solicitudCobro = new SolicitudCobroDto(3, "Cliente", "V-1", List.of(pago), null);
+        ServicioPedidosBackend servicio = new ServicioPedidosBackend(repositorio((s, k, a) -> null));
+
+        assertThatThrownBy(() -> servicio.cobrar(41, solicitudCobro, "no-uuid", "Caja"))
+                .isInstanceOf(ExcepcionApi.class)
+                .extracting(ex -> ((ExcepcionApi) ex).getCodigo()).isEqualTo(CodigoErrorApi.VALIDACION);
+    }
 
     @Test
     void validaClaveUuidYActorAntesDeLlamarAlRepositorio() {
@@ -69,6 +166,19 @@ class ServicioPedidosBackendTest {
     }
 
     @Test
+    void respetaLaPreferenciaDeNoImprimirComanda() {
+        AtomicInteger impresiones = new AtomicInteger();
+        ServicioPedidosBackend servicio = new ServicioPedidosBackend(
+                repositorio((s, k, a) -> new ResultadoComandaDto(3, 2, 4, 1, 7, 1, 1, false)),
+                (s, r, a) -> impresiones.incrementAndGet());
+
+        servicio.registrarComanda(new SolicitudComandaDto(2, 4, solicitud.items(), 0, false),
+                UUID.randomUUID().toString(), "Ana");
+
+        assertThat(impresiones).hasValue(0);
+    }
+
+    @Test
     void consultaVersionDeMesaODevuelveCeroSiEstaLibre() {
         PedidoDto pendiente = new PedidoDto(41, 2, 4, "MESA", "PENDIENTE", 7,
                 BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ONE,
@@ -77,12 +187,68 @@ class ServicioPedidosBackendTest {
             @Override public List<PedidoDto> listarPendientes(Integer idSala) { return List.of(pendiente); }
             @Override public PedidoDto obtenerPendiente(int idPedido) { return pendiente; }
             @Override public ResultadoComandaDto registrarComanda(SolicitudComandaDto s, String k, String a, Integer m) { return null; }
+            @Override public boolean anularFuga(int id, int version, String razon, String operador) { return false; }
+            @Override public ResultadoComandaDto ajustarComanda(int id, SolicitudAjustarComandaDto s, String k, String a, Integer m) { return null; }
         };
 
         ServicioPedidosBackend servicio = new ServicioPedidosBackend(repo);
 
         assertThat(servicio.versionMesa(2, 4)).isEqualTo(7);
         assertThat(servicio.versionMesa(2, 5)).isZero();
+    }
+
+    @Test
+    void fugaValidaVersionMotivoYDelegacionAuditada() {
+        AtomicReference<String> actor = new AtomicReference<>();
+        AtomicReference<String> motivo = new AtomicReference<>();
+        RepositorioPedidosBackend repo = new RepositorioPedidosBackend() {
+            @Override public List<PedidoDto> listarPendientes(Integer idSala) { return List.of(); }
+            @Override public PedidoDto obtenerPendiente(int idPedido) { return null; }
+            @Override public ResultadoComandaDto registrarComanda(SolicitudComandaDto s, String k, String a, Integer m) { return null; }
+            @Override public boolean anularFuga(int id, int version, String razon, String operador) {
+                actor.set(operador); motivo.set(razon); return true;
+            }
+            @Override public ResultadoComandaDto ajustarComanda(int id, SolicitudAjustarComandaDto s, String k, String a, Integer m) { return null; }
+        };
+        ServicioPedidosBackend servicio = new ServicioPedidosBackend(repo);
+
+        assertThat(servicio.anularFuga(41, 7, "  se retiró sin pagar  ", " Caja ")).isTrue();
+        assertThat(actor.get()).isEqualTo("Caja");
+        assertThat(motivo.get()).isEqualTo("se retiró sin pagar");
+        assertThatThrownBy(() -> servicio.anularFuga(41, 0, "motivo", "Caja"))
+                .isInstanceOf(ExcepcionApi.class);
+        assertThatThrownBy(() -> servicio.anularFuga(41, 7, " ", "Caja"))
+                .isInstanceOf(ExcepcionApi.class);
+    }
+
+    @Test
+    void ajusteValidaIdempotenciaYConservaSolicitudYActor() {
+        AtomicReference<SolicitudAjustarComandaDto> solicitudCapturada = new AtomicReference<>();
+        AtomicReference<String> keyCapturada = new AtomicReference<>();
+        AtomicReference<String> actorCapturado = new AtomicReference<>();
+        var solicitudAjuste = new SolicitudAjustarComandaDto(7, "Retiro parcial",
+                List.of(new ItemComandaDto(9, 1, "sin cebolla")), false);
+        var esperado = new ResultadoComandaDto(41, 2, 4, 1, 99, 3, 8, false);
+        RepositorioPedidosBackend repo = new RepositorioPedidosBackend() {
+            @Override public List<PedidoDto> listarPendientes(Integer idSala) { return List.of(); }
+            @Override public PedidoDto obtenerPendiente(int idPedido) { return null; }
+            @Override public ResultadoComandaDto registrarComanda(SolicitudComandaDto s, String k, String a, Integer m) { return null; }
+            @Override public boolean anularFuga(int id, int version, String razon, String operador) { return false; }
+            @Override public ResultadoComandaDto ajustarComanda(int id, SolicitudAjustarComandaDto s, String k, String a, Integer m) {
+                assertThat(id).isEqualTo(41);
+                solicitudCapturada.set(s); keyCapturada.set(k); actorCapturado.set(a);
+                return esperado;
+            }
+        };
+        ServicioPedidosBackend servicio = new ServicioPedidosBackend(repo);
+        UUID uuid = UUID.randomUUID();
+
+        assertThat(servicio.ajustarComanda(41, solicitudAjuste, " " + uuid + " ", " Caja ", null)).isSameAs(esperado);
+        assertThat(solicitudCapturada.get()).isSameAs(solicitudAjuste);
+        assertThat(keyCapturada.get()).isEqualTo(uuid.toString());
+        assertThat(actorCapturado.get()).isEqualTo("Caja");
+        assertThatThrownBy(() -> servicio.ajustarComanda(41, solicitudAjuste, "bad", "Caja", null))
+                .isInstanceOf(ExcepcionApi.class);
     }
 
     private static RepositorioPedidosBackend repositorio(RegistrarComanda registrar) {
@@ -92,6 +258,8 @@ class ServicioPedidosBackendTest {
             @Override public ResultadoComandaDto registrarComanda(SolicitudComandaDto s, String k, String a, Integer idMesonero) {
                 return registrar.registrar(s,k,a);
             }
+            @Override public boolean anularFuga(int id, int version, String razon, String operador) { return false; }
+            @Override public ResultadoComandaDto ajustarComanda(int id, SolicitudAjustarComandaDto s, String k, String a, Integer m) { return null; }
         };
     }
 

@@ -176,6 +176,8 @@ public final class Sistema extends javax.swing.JFrame {
     private String ultimoTextoIngresado = "";
     private boolean isUpdatingUI = false;
     private Servicio.CierreCajaServicio cierreCajaServicio;
+    private final com.restaurante.swing.cliente.GestorClaveIdempotencia clavesIdempotencia =
+            new com.restaurante.swing.cliente.GestorClaveIdempotencia();
     private javax.swing.JLabel lblTituloSalaMesas;
     private javax.swing.JLabel lblUltimaCargaMesas;
     private javax.swing.JButton btnActualizarMesas;
@@ -424,10 +426,10 @@ public final class Sistema extends javax.swing.JFrame {
         this.favoritoControlador = favoritoControlador;
         this.cierreCajaServicio = (pedidosControlador != null && pedidosControlador.getCierreServicio() != null)
                 ? pedidosControlador.getCierreServicio()
-                : new Servicio.CierreCajaServicio(
-                        new Modelo.CierreCajaDao(),
-                        () -> conf != null ? conf : obtenerEmpresaOffEdt(),
-                        new Servicio.GeneradorPdfCierre());
+                : (pedidosControlador != null && pedidosControlador.soportaCobroFiscalRemoto()) ? null
+                        : new Servicio.CierreCajaServicio(new Modelo.CierreCajaDao(),
+                                () -> conf != null ? conf : obtenerEmpresaOffEdt(),
+                                new Servicio.GeneradorPdfCierre());
         ImageIcon img = new ImageIcon(getClass().getResource("/Img/logo.png"));
         Image igmEscalada = img.getImage().getScaledInstance(labelLogo.getWidth(), labelLogo.getHeight(), Image.SCALE_SMOOTH);
         Icon icono = new ImageIcon(igmEscalada);
@@ -8972,6 +8974,37 @@ public final class Sistema extends javax.swing.JFrame {
         return cierreCajaServicio;
     }
 
+    private static Modelo.CierreCaja modeloCierreDesdeArqueo(com.restaurante.shared.dto.ArqueoCajaDto arqueo,
+            Modelo.CierreCaja.TipoCierre tipo, String usuario, java.math.BigDecimal declaradoBs,
+            java.math.BigDecimal declaradoUsd) {
+        Modelo.CierreCaja cierre = new Modelo.CierreCaja();
+        cierre.setTipo(tipo);
+        cierre.setFecha(arqueo.fechaJornada().toString());
+        cierre.setUsuarioEmisor(usuario);
+        cierre.setTasaCambioReferencia(arqueo.tasaCambio());
+        cierre.setTotalVentasUsd(arqueo.ventasUsd());
+        cierre.setTotalVentasBs(arqueo.ventasBs());
+        cierre.setSubtotalUsd(arqueo.ventasUsd());
+        cierre.setSubtotalBs(arqueo.ventasBs());
+        cierre.setIvaUsd(java.math.BigDecimal.ZERO.setScale(2));
+        cierre.setIvaBs(java.math.BigDecimal.ZERO.setScale(2));
+        cierre.setResumenEfectivo(arqueo.efectivoEsperadoBs(), arqueo.efectivoEsperadoUsd(), 0);
+        cierre.setEfectivoDeclaradoBs(declaradoBs);
+        cierre.setEfectivoDeclaradoUsd(declaradoUsd);
+        java.util.Map<String, java.math.BigDecimal[]> montos = new java.util.TreeMap<>();
+        java.util.Map<String, Integer> cantidades = new java.util.HashMap<>();
+        for (var pago : arqueo.pagos()) {
+            java.math.BigDecimal[] par = montos.computeIfAbsent(pago.metodo(), k -> new java.math.BigDecimal[]{
+                java.math.BigDecimal.ZERO.setScale(2), java.math.BigDecimal.ZERO.setScale(2)});
+            int moneda = pago.moneda().equals("USD") ? 0 : 1;
+            par[moneda] = par[moneda].add(pago.monto());
+            cantidades.merge(pago.metodo(), 1, Integer::sum);
+        }
+        cierre.setDesgloseMetodos(montos.entrySet().stream().map(e -> new Modelo.CierreCaja.ResumenMetodoPago(
+                e.getKey(), cantidades.getOrDefault(e.getKey(), 0), e.getValue()[0], e.getValue()[1])).toList());
+        return cierre;
+    }
+
     public void cargarResumenVentas() {
         java.time.LocalDate[] rango = rangoResumenActual();
         if (rango == null) return;
@@ -10211,6 +10244,41 @@ public final class Sistema extends javax.swing.JFrame {
             new javax.swing.SwingWorker<Servicio.CierreCajaServicio.ResultadoCierre, Void>() {
                 @Override
                 protected Servicio.CierreCajaServicio.ResultadoCierre doInBackground() throws Exception {
+                    if (pedidosControlador.soportaCobroFiscalRemoto()) {
+                        java.time.LocalDate jornada = java.time.LocalDate.parse(fFecha);
+                        java.math.BigDecimal declaradoBs = fEfBs != null ? fEfBs : java.math.BigDecimal.ZERO.setScale(2);
+                        java.math.BigDecimal declaradoUsd = fEfUsd != null ? fEfUsd : java.math.BigDecimal.ZERO.setScale(2);
+                        var solicitud = new com.restaurante.shared.dto.SolicitudCierreCajaDto(
+                                tipo == Modelo.CierreCaja.TipoCierre.TOTAL ? "TOTAL" : "PARCIAL",
+                                jornada, declaradoBs, declaradoUsd);
+                        com.restaurante.shared.dto.ArqueoCajaDto arqueo;
+                        if (esImpresionDirecta) {
+                            String huella = solicitud.toString();
+                            String espacio = "cierre:" + jornada;
+                            String clave = clavesIdempotencia.clavePara(espacio, huella);
+                            var cierre = pedidosControlador.cerrarCajaRemoto(clave, solicitud);
+                            clavesIdempotencia.olvidar(espacio, huella);
+                            arqueo = cierre.arqueo();
+                        } else {
+                            arqueo = pedidosControlador.consultarArqueoRemoto(jornada);
+                        }
+                        Modelo.Config configRemota = adaptadorConfigHttp != null
+                                ? adaptadorConfigHttp.cargarEmpresa() : obtenerEmpresaOffEdt();
+                        Modelo.CierreCaja modelo = modeloCierreDesdeArqueo(arqueo, tipo, usuarioEmisor,
+                                declaradoBs, declaradoUsd);
+                        java.nio.file.Path archivo = new Servicio.GeneradorPdfCierre().generar(modelo, configRemota);
+                        Servicio.ResultadoSalidaTicket salida;
+                        if (esImpresionDirecta) {
+                            boolean enviado = Servicio.ServicioImpresionTicket.procesarSalida(archivo);
+                            salida = enviado ? Servicio.ResultadoSalidaTicket.spooler("Spooler local")
+                                    : Servicio.ResultadoSalidaTicket.fallo("Cierre remoto", "El spooler local no aceptó el PDF.");
+                        } else {
+                            boolean abierto = Servicio.ServicioImpresionTicket.abrirVisor(archivo);
+                            salida = abierto ? Servicio.ResultadoSalidaTicket.visor("Visor local", "PDF abierto para revisión.")
+                                    : Servicio.ResultadoSalidaTicket.fallo("Cierre remoto", "El visor local no aceptó el PDF.");
+                        }
+                        return new Servicio.CierreCajaServicio.ResultadoCierre(archivo, salida);
+                    }
                     if (cierreCajaServicio == null) {
                         cierreCajaServicio = new Servicio.CierreCajaServicio(
                                 new Modelo.CierreCajaDao(),
@@ -10225,7 +10293,7 @@ public final class Sistema extends javax.swing.JFrame {
                             resultadoGenerado = cierreCajaServicio.previsualizarCierre(fFecha, tipo, usuarioEmisor, fEfBs, fEfUsd);
                         }
                     } finally {
-                        if (tipo == Modelo.CierreCaja.TipoCierre.TOTAL) {
+                        if (tipo == Modelo.CierreCaja.TipoCierre.TOTAL && !pedidosControlador.soportaCobroFiscalRemoto()) {
                             try {
                                 servicioRespaldo.crearRespaldoAutomaticoSiEsNecesario();
                             } catch (Exception ex) {

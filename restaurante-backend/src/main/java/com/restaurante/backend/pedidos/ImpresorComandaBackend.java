@@ -120,14 +120,21 @@ public final class ImpresorComandaBackend implements DespachadorImpresionComanda
     }
 
     static byte[] formato(SolicitudComandaDto solicitud, ResultadoComandaDto resultado, String actor) {
-        StringBuilder ticket = new StringBuilder("*** COMANDA ***\n")
+        boolean esAjuste = resultado.comanda() != null && "AJUSTE".equals(resultado.comanda().tipo());
+        StringBuilder ticket = new StringBuilder(esAjuste ? "*** AJUSTE DE COMANDA ***\n" : "*** COMANDA ***\n")
                 .append("Pedido: #").append(resultado.idPedido()).append("  Marcha: ")
                 .append(resultado.secuenciaMarcha()).append('\n')
-                .append("Sala: ").append(resultado.idSala()).append("  Mesa: ").append(resultado.numeroMesa()).append('\n')
+                .append(resultado.idSala() == 0 && resultado.numeroMesa() == 0
+                        ? "Pedido rápido" : "Sala: " + resultado.idSala() + "  Mesa: " + resultado.numeroMesa()).append('\n')
                 .append("Mesonero: ").append(textoImprimible(actor)).append("\n\n");
         if (resultado.comanda() != null) {
             for (MovimientoComandaDto movimiento : resultado.comanda().movimientos()) {
-                ticket.append(movimiento.cantidad()).append(" x ").append(textoImprimible(movimiento.nombre())).append('\n');
+                if (esAjuste) {
+                    ticket.append(movimiento.accion()).append(" [").append(movimiento.cantidad()).append("] ")
+                            .append(textoImprimible(movimiento.nombre())).append('\n');
+                } else {
+                    ticket.append(movimiento.cantidad()).append(" x ").append(textoImprimible(movimiento.nombre())).append('\n');
+                }
                 if (!movimiento.comentario().isBlank()) ticket.append("  NOTA: ").append(textoImprimible(movimiento.comentario())).append('\n');
             }
         } else {

@@ -365,28 +365,34 @@
         </ul>
       </div>
 
-      <div class="phase active" data-state="active">
+      <div class="phase done" data-state="done">
         <div class="phase-head">
           <span class="phase-title">Fase 5 · Pedidos, Comandas Incrementales e Impresión Dual</span>
-          <span class="badge active">En curso</span>
+          <span class="badge done">Completada</span>
         </div>
         <ul>
-          <li>En curso: contratos compartidos y API protegida para leer pedidos pendientes (<code>GET /api/v1/pedidos</code>, <code>GET /api/v1/pedidos/{id}</code>, <code>GET /api/v1/pedidos/version-mesa</code>) y registrar comandas (<code>POST /api/v1/comandas</code>). Cada escritura exige <code>versionEsperada</code> (0 para mesa libre) y <code>Idempotency-Key</code> UUID persistida con hash en la migración v19.</li>
-          <li>El backend calcula los importes con <code>CalculadoraMonetariaPedido</code>, confirma cuenta y marcha en una transacción, y despacha a cocina por TCP o CUPS configurable. Si falla la impresión, conserva el ticket en <code>tickets/cola_cocina_backend</code>; las repeticiones idempotentes no duplican impresiones. Swing imprime pre-cuentas localmente desde DTO.</li>
-          <li>La PWA puede reenviar comandas a la API separada si se configura <code>RESTAURANTE_BACKEND_URL</code> (o <code>restaurante.backend.url</code>); conserva autenticación HMAC y claves offline, y obtiene la versión de mesa antes de registrar. Los servidores legacy y backend deben usar puertos distintos.</li>
-          <li>Pendiente para cerrar fase: migrar Swing a un adaptador remoto para pedidos y pre-cuentas, publicar la compatibilidad HMAC de mesoneros en el despliegue separado y mover anulaciones de ítem/comanda y fuga de mesa al backend.</li>
+          <li>API protegida para consultar pendientes, detalles y versiones optimistas, registrar comandas e indicar tipo <code>MESA</code>/<code>RAPIDO</code>. Las claves UUID de idempotencia se guardan con hash en la base; cuenta, marcha y despacho se coordinan transaccionalmente.</li>
+          <li>Los ajustes y retiros de líneas usan <code>PUT /api/v1/pedidos/{id}/comanda</code>, control de versión, motivo, actor y auditoría; la fuga de una cuenta sin pagos usa <code>POST /api/v1/pedidos/{id}/anular-fuga</code>. La anulación rechaza cuentas pagadas para preservar el flujo fiscal de fase 6.</li>
+          <li>Swing usa el adaptador remoto para altas, cambios, consultas de cuenta y líneas DTO para pre-cuentas locales, estados y ocupación de mesas. Los errores de red conservan la clave de idempotencia para reintentar; los pedidos rápidos no ocupan mesas.</li>
+          <li>La PWA se conecta con <code>RESTAURANTE_BACKEND_URL</code> o <code>restaurante.backend.url</code>, conserva el token HMAC y la clave offline, consulta la versión actual y transforma establemente la clave en UUID para que el backend absorba reintentos. Legacy y backend usan puertos distintos. Si dos comandas compiten por la misma mesa, la colisión de unicidad del puente legacy se responde como conflicto HTTP 409. Los tickets de cocina soportan salida TCP/CUPS configurable y cola local ante fallos; Swing no duplica la impresión ya hecha por backend.</li>
+          <li>Evidencia 03/12/2026: <code>./mvnw -q -pl restaurante-backend,restaurante-swing -am test</code> → exit 0; <code>RepositorioPedidosJdbcIT</code> en MySQL 8.4 efímero → 3 tests, 0 fallos; <code>ServidorRestTabletsAdversarialTest</code> → 28 tests, 0 fallos (HMAC, contrato de puente con versión actual/clave estable en reintento, concurrencia y precuenta); <code>ant integration-test</code> → <code>BUILD SUCCESSFUL</code>; <code>cmp actualizar_bd.sql db/migrations/actualizar_bd.sql</code> y <code>git diff --check</code> → PASS.</li>
         </ul>
       </div>
 
-      <div class="phase" data-state="pending">
+      <div class="phase done" data-state="done">
         <div class="phase-head">
           <span class="phase-title">Fase 6 · Cobro Multimoneda, Facturación, Anulación Fiscal y Cierre Z</span>
-          <span class="badge pending">Pendiente</span>
+          <span class="badge done">Completada</span>
         </div>
         <ul>
-          <li>Transacciones ACID en backend para pagos mixtos (USD/VES, IGTF, Cashea), emisión de factura y contra-asientos formales.</li>
-          <li>Devolución de payload fiscal/ticket para que cada PC caja imprima su factura localmente (USB/sistema).</li>
-          <li>Endpoints de arqueo y Cierre Z inmutable (<code>/api/v1/caja/cierre-z</code>) + migración de <code>DialogoCobroPedido</code> y <code>DialogoAnulacionAsistida</code>.</li>
+          <li><strong>Estado (04/12/2026):</strong> 6/6 gates cerrados. La API protege cobro con <code>COBRAR_PEDIDOS</code>, anulación con <code>ANULAR_FACTURA_COBRADA</code>, cierres con <code>GESTIONAR_CIERRE_CAJA</code> y la consulta de documento con <code>CONSULTAR_HISTORIAL</code>. Cobro, anulación y Cierre Z usan HTTP en <code>SwingWorker</code>; la vista imprime localmente factura, nota de crédito y PDF de Cierre Z desde los payloads/snapshots remotos, sin caer al DAO.</li>
+          <li><strong>Esquema v20–v22:</strong> <code>pedido_liquidaciones</code> conserva idempotencia y snapshots de cobro/anulación; <code>cierres_caja</code> guarda clave, hash y snapshot del arqueo. La restricción de pagos admite IGTF USD cobrado, conservando registros históricos. Maven enfocado de Auth/Servicio/Shared pasa; <code>RepositorioPedidosJdbcIT</code> contra MySQL 8.4 efímero → 10 pruebas, 0 fallos (replay, conflicto, carreras, IGTF, reversión y Cierre Z con ventas, unicidad y rollback); prueba Ant de esquema v22 → <code>BUILD SUCCESSFUL</code>.</li>
+          <li><strong>F6.1 Contratos (CERRADO):</strong> DTOs para cobro mixto, pago, payload fiscal, anulación y arqueo/Z; versión optimista e idempotencia durable. Reglas monetarias, cortesía/CASHEA e IGTF configurable probadas.</li>
+          <li><strong>F6.2 Cobro ACID (CERRADO):</strong> API/backend bloquea pedido, valida estado/versión/saldo y persiste pagos, liquidación, IGTF, factura y ledger en una transacción. Replay idéntico devuelve el mismo comprobante; carga incompatible y cobro concurrente entran en conflicto, y el fallo de ledger revierte cambios.</li>
+          <li><strong>F6.3 Anulación fiscal (CERRADO):</strong> motivo y versión obligatorios, contra-asientos por pago, auditoría, ledger y payload de nota de crédito para impresión local; impedir doble reversión. Replay y permiso de rol validados.</li>
+          <li><strong>F6.4 Caja (CERRADO):</strong> arqueo por jornada con pagos agrupados, efectivo e IGTF; Cierre Z único e idempotente, con snapshot y evento de ledger en la misma transacción. IT verifica ventas reales, replay, conflicto por jornada y rollback si falla el ledger.</li>
+          <li><strong>F6.5 Swing (CERRADO):</strong> cliente HTTP/adaptador exponen cobro, anulación, arqueo y Cierre Z. DialogoCobroPedido consulta la alícuota IGTF, cobra en segundo plano e imprime la factura desde el resultado fiscal; DialogoAnulacionAsistida anula por API con versión optimista e imprime la nota de crédito; Sistema emite/consulta el cierre remoto y genera/imprime su PDF desde el snapshot sin DAO. La consulta de pedido/documento usa <code>GET /api/v1/pedidos/{id}/documento</code> (sin fallback silencioso a JDBC) y <code>GestorClaveIdempotencia</code> unifica la clave de reintento de cobro, anulación, cierre y adaptador.</li>
+          <li><strong>F6.6 Gates (CERRADO):</strong> TDD monetario/autorización; IT MySQL para rollback, idempotencia, carreras, IGTF/Cashea, contra-asientos y Z; suite Maven, integración Ant y E2E UI con backend separado. Evidencia 04/12/2026: Maven enfocado → 28 tests, 0 fallos; <code>./mvnw test</code> → 204 tests (shared 60, backend 95, swing 49), 0 fallos; <code>ant integration-test</code> → <code>BUILD SUCCESSFUL</code> (38 IT, 0 fallos, 1 omitido); <code>RepositorioPedidosJdbcIT</code> en Compose de integración efímero → 10 tests, 0 fallos; <code>./e2e_fase6_remota_virtual.sh</code> → <code>FASE6_REMOTA_E2E_OK</code> (login remoto, 2 facturas, anulación F8, Cierre Z y PDFs locales por UI en Xvfb <code>:99</code>); <code>EsquemaE2ETest</code> → <code>BUILD SUCCESSFUL</code>; migraciones byte-idénticas y <code>git diff --check</code> → PASS; <code>python3 db/e2e/generar_esquema.py --verificar</code> → <code>ESQUEMA_E2E_OK</code>. Nota: el IT de pedidos exige <code>docker-compose.integration.yml</code> (grants completos); el fixture E2E no otorga <code>TRIGGER</code>.</li>
         </ul>
       </div>
 

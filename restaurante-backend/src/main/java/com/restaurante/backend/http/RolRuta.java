@@ -24,6 +24,16 @@ public enum RolRuta implements RouteRole {
     REGISTRAR_PEDIDOS("REGISTRAR_PEDIDOS"),
     /** Requiere permiso {@code CONSULTAR_PEDIDOS_PENDIENTES} (o rol Administrador). */
     CONSULTAR_PEDIDOS("CONSULTAR_PEDIDOS_PENDIENTES"),
+    /** Requiere permiso {@code CANCELAR_CUENTA_PENDIENTE} (o rol Administrador). */
+    CANCELAR_CUENTA_PENDIENTE("CANCELAR_CUENTA_PENDIENTE"),
+    /** Requiere permiso {@code COBRAR_PEDIDOS} (o rol Administrador). */
+    COBRAR_PEDIDOS("COBRAR_PEDIDOS"),
+    /** Requiere permiso {@code ANULAR_FACTURA_COBRADA} (o rol Administrador). */
+    ANULAR_FACTURA_COBRADA("ANULAR_FACTURA_COBRADA"),
+    /** Requiere permiso {@code GESTIONAR_CIERRE_CAJA} (o rol Administrador). */
+    GESTIONAR_CIERRE_CAJA("GESTIONAR_CIERRE_CAJA"),
+    /** Requiere permiso {@code CONSULTAR_HISTORIAL} (o rol Administrador). */
+    CONSULTAR_HISTORIAL("CONSULTAR_HISTORIAL"),
     /** Permite sesión de usuario con permiso o sesión HMAC activa de mesonero en rutas de pedidos. */
     PEDIDOS_HIBRIDO(null);
 

@@ -3,6 +3,7 @@ package com.restaurante.swing.cliente;
 import Controlador.LoginControlador;
 import Modelo.LoginDao;
 import Modelo.Usuario;
+import Modelo.PedidosRepositorio;
 import Servicio.AutenticacionServicio;
 import Servicio.ConfiguracionAccesosServicio;
 import Servicio.PoliticaAcceso;
@@ -92,6 +93,12 @@ public final class EnsambladorLoginSwing implements AutoCloseable {
 
     public java.util.Optional<AdaptadorCatalogoHttp> adaptadorCatalogo() {
         return java.util.Optional.ofNullable(adaptadorCatalogo);
+    }
+
+    public PedidosRepositorio crearRepositorioPedidos(PedidosRepositorio repositorioLegado) {
+        Objects.requireNonNull(repositorioLegado, "repositorioLegado es obligatorio");
+        if (adaptadorHttp == null) return repositorioLegado;
+        return new AdaptadorPedidosHttp(clienteHttp, adaptadorHttp::tokenActual, repositorioLegado);
     }
 
     public LoginControlador controlador() {

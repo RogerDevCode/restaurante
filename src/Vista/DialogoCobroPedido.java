@@ -48,6 +48,9 @@ public class DialogoCobroPedido extends JDialog {
 
     private static final Logger LOGGER = Logger.getLogger(DialogoCobroPedido.class.getName());
 
+    private record ResultadoCobroSwing(com.restaurante.shared.dto.ResultadoCobroDto cobro,
+            Servicio.ResultadoSalidaTicket salidaTicket, String errorImpresion) { }
+
     private static final String CLIENTE_NOMBRE_DEFECTO = "Consumidor Final";
     private static final String CLIENTE_DOC_DEFECTO = "V-00000000";
 
@@ -106,6 +109,8 @@ public class DialogoCobroPedido extends JDialog {
     private final PlanPagosCobro plan;
     private Metodo metodoActivo = Metodo.EFECTIVO_USD;
     private boolean enProcesamiento = false;
+    private final com.restaurante.swing.cliente.GestorClaveIdempotencia clavesIdempotencia =
+            new com.restaurante.swing.cliente.GestorClaveIdempotencia();
 
     // ---------------------------------------------------------------- componentes
 
@@ -755,6 +760,11 @@ public class DialogoCobroPedido extends JDialog {
             cliNom = cliNom + " [Cortesía: " + plan.motivoCortesia() + "]";
         }
 
+        if (controlador.soportaCobroFiscalRemoto()) {
+            ejecutarCobroFiscalRemoto(lineas, cliNom, cliDoc);
+            return;
+        }
+
         setProcesando(true);
         new FinalizarPedidoSwingWorker(controlador, idPedido, cliNom, cliDoc, metodoFinal, pagos,
                 resultado -> {
@@ -790,6 +800,66 @@ public class DialogoCobroPedido extends JDialog {
                         JOptionPane.showMessageDialog(this, msg, "Fallo de Cobro", JOptionPane.ERROR_MESSAGE);
                     }
                 }).execute();
+    }
+
+    private void ejecutarCobroFiscalRemoto(List<Linea> lineas, String clienteNombre, String clienteDocumento) {
+        setProcesando(true);
+        new SwingWorker<ResultadoCobroSwing, Void>() {
+            @Override protected ResultadoCobroSwing doInBackground() {
+                var configuracion = controlador.consultarConfiguracionOperativaRemota();
+                BigDecimal alicuota = new BigDecimal(configuracion.valores().getOrDefault("fiscal_alicuota_igtf", "0"));
+                List<com.restaurante.shared.dto.PagoCobroDto> pagos = lineas.stream().map(linea -> {
+                    Metodo metodo = linea.metodo();
+                    BigDecimal igtf = metodo == Metodo.EFECTIVO_USD
+                            ? linea.aplicado().multiply(alicuota).divide(new BigDecimal("100"), 2, RoundingMode.HALF_UP)
+                            : BigDecimal.ZERO.setScale(2);
+                    BigDecimal recibido = linea.recibido().add(igtf).setScale(2, RoundingMode.UNNECESSARY);
+                    return new com.restaurante.shared.dto.PagoCobroDto(metodo.codigo(), metodo.moneda(),
+                            recibido, linea.aplicado(), linea.vuelto());
+                }).toList();
+                var solicitud = new com.restaurante.shared.dto.SolicitudCobroDto(pedido.getVersionPrecio(),
+                        clienteNombre, clienteDocumento, pagos, plan.motivoCortesia());
+                String huella = solicitud.toString();
+                String clave = clavesIdempotencia.clavePara("cobro:" + idPedido, huella);
+                var resultado = controlador.cobrarFiscalRemoto(idPedido, clave, solicitud);
+                clavesIdempotencia.olvidar("cobro:" + idPedido, huella);
+                try {
+                    Modelo.Config empresa = configEmpresa != null ? configEmpresa : new Modelo.Config();
+                    java.nio.file.Path pdf = Servicio.GeneradorPdfDocumentoFiscal.generarFactura(
+                            resultado.factura(), empresa, Servicio.GeneradorPdfPedido.resolverDirectorioFacturasPorDefecto());
+                    var salida = Servicio.ServicioImpresionTicket.procesarSalidaResultado(pdf,
+                            empresa.getModoSalidaTickets(), empresa.getImpresoraTickets());
+                    return new ResultadoCobroSwing(resultado, salida, null);
+                } catch (Exception ex) {
+                    LOGGER.log(Level.WARNING, "El cobro quedó registrado, pero no se pudo imprimir su factura local.", ex);
+                    return new ResultadoCobroSwing(resultado,
+                            Servicio.ResultadoSalidaTicket.fallo("Impresión fiscal local", ex.getMessage()), ex.getMessage());
+                }
+            }
+
+            @Override protected void done() {
+                try {
+                    var salida = get();
+                    setProcesando(false);
+                    liberarCentinela();
+                    if (callbackFinalizado != null) callbackFinalizado.accept(true);
+                    dispose();
+                    var factura = salida.cobro().factura();
+                    JOptionPane.showMessageDialog(getOwner(),
+                            "Factura " + factura.numeroFactura() + " registrada.\n"
+                                    + "Total fiscal: Bs " + factura.totalBs().toPlainString() + "\n"
+                                    + (salida.salidaTicket().esExito() ? "Comprobante enviado a salida local."
+                                            : "La venta quedó registrada; falló la impresión local: " + salida.errorImpresion()),
+                            "Cobro confirmado", JOptionPane.INFORMATION_MESSAGE);
+                } catch (Exception ex) {
+                    setProcesando(false);
+                    Throwable causa = ex instanceof java.util.concurrent.ExecutionException && ex.getCause() != null
+                            ? ex.getCause() : ex;
+                    JOptionPane.showMessageDialog(DialogoCobroPedido.this, causa.getMessage(),
+                            "Fallo de Cobro", JOptionPane.ERROR_MESSAGE);
+                }
+            }
+        }.execute();
     }
 
     private PagoPedido aPagoPedido(Linea l) {
