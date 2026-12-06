@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Plan de Consolidación Java ↔ MySQL — Restaurante 2026</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #162032;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --purple: #a78bfa;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    .container { max-width: 1180px; margin: 0 auto; padding: 28px 20px 60px; }
+    header {
+      background: linear-gradient(135deg, #0ea5e922, #6366f122);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px 28px;
+      margin-bottom: 24px;
+    }
+    header h1 { margin: 0 0 6px; font-size: 1.75rem; }
+    header p { margin: 0; color: var(--muted); }
+    .meta-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 600;
+      background: var(--surface); border: 1px solid var(--border); color: var(--text);
+    }
+    .pill.warn { border-color: #f59e0b66; color: #fcd34d; background: #f59e0b1a; }
+    .pill.ok { border-color: #22c55e66; color: #86efac; background: #22c55e1a; }
+    .pill.info { border-color: #38bdf866; color: #7dd3fc; background: #38bdf81a; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .kpi .label { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi .value { font-size: 1.6rem; font-weight: 700; margin: 4px 0; color: var(--accent); }
+    .kpi .sub { font-size: 0.83rem; color: var(--muted); }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px 24px;
+      margin-bottom: 20px;
+    }
+    .card h2 { margin: 0 0 14px; font-size: 1.25rem; color: #e2e8f0; }
+
+    .alert {
+      border-left: 4px solid var(--warn);
+      background: #f59e0b14;
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin-bottom: 18px;
+    }
+    .alert strong { color: #fcd34d; }
+
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .filter-btn {
+      cursor: pointer; border: 1px solid var(--border); background: var(--surface-2);
+      color: var(--text); padding: 6px 14px; border-radius: 8px; font-size: 0.85rem; font-weight: 600;
+    }
+    .filter-btn.active { background: var(--accent); color: #0f172a; border-color: var(--accent); }
+
+    .stage {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin-bottom: 12px;
+    }
+    .stage-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .stage-title { font-weight: 700; font-size: 1.03rem; }
+    .badge {
+      padding: 3px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; text-transform: uppercase;
+    }
+    .badge.p0 { background: #ef444426; color: #fca5a5; border: 1px solid #ef444466; }
+    .badge.p1 { background: #f59e0b26; color: #fcd34d; border: 1px solid #f59e0b66; }
+    .badge.p2 { background: #38bdf826; color: #7dd3fc; border: 1px solid #38bdf866; }
+    .stage ul { margin: 10px 0 0 18px; padding: 0; color: #cbd5e1; }
+    .stage li { margin-bottom: 6px; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; background: var(--surface-2); }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background: #0b1120; padding: 2px 6px; border-radius: 5px; font-size: 0.84em; color: #7dd3fc;
+    }
+    .check-list { list-style: none; padding: 0; margin: 0; }
+    .check-list li { padding: 8px 0; border-bottom: 1px dashed var(--border); display: flex; gap: 10px; align-items: flex-start; }
+    .check-list li:last-child { border-bottom: none; }
+    .check-list input[type="checkbox"] { margin-top: 4px; accent-color: var(--ok); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Plan de Consolidación Java ↔ MySQL</h1>
+      <p>Alineación definitiva entre la base de datos MySQL 8.4 (<code>restaurante</code>), los contratos <code>restaurante-shared</code>, el backend <code>restaurante-backend</code> y el cliente Swing.</p>
+      <div class="meta-row">
+        <span class="pill info">Fecha: 06/12/2026</span>
+        <span class="pill ok">Rama: feat/backend-api (955b526)</span>
+        <span class="pill ok">BD viva: v22 (migrada)</span>
+        <span class="pill ok">Consolidación: 5/5 Completadas</span>
+      </div>
+    </header>
+
+    <section class="kpi-grid">
+      <div class="kpi">
+        <div class="label">Tablas MySQL</div>
+        <div class="value">26</div>
+        <div class="sub">Inspeccionadas en <code>restaurante-db-1</code></div>
+      </div>
+      <div class="kpi">
+        <div class="label">Brecha de Esquema</div>
+        <div class="value">v22 OK</div>
+        <div class="sub">BD viva nivelada desde v18</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Etapas del Plan</div>
+        <div class="value">5</div>
+        <div class="sub">Prioridad P0 (crítica) a P2 (estructural)</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Invariante Monetaria</div>
+        <div class="value">2 dec.</div>
+        <div class="sub"><code>DECIMAL(*,2)</code> ↔ <code>BigDecimal HALF_UP</code></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>1. Diagnóstico de Brechas Reales Detectadas</h2>
+      <div class="alert">
+        <strong>Brecha crítica (P0):</strong> El contenedor vivo <code>restaurante-db-1</code> se encuentra en <code>schema_migrations.version = 18</code>, mientras que el backend actual requiere el esquema <strong>v22</strong> (idempotencia durable de comandas v19, replay de liquidaciones v20, anulación fiscal v21, replay Cierre Z e IGTF v22).
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Área</th>
+            <th>Estado en MySQL / Código</th>
+            <th>Riesgo si no se consolida</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Versión de esquema</td>
+            <td><code>restaurante-db-1</code> en v18; <code>BD.sql</code> y <code>MigradorEsquemaJdbc</code> en v22.</td>
+            <td>Fallos SQL (<code>Unknown column</code>) al ejecutar cobro, anulación o Cierre Z desde <code>RestauranteBackend.jar</code>.</td>
+          </tr>
+          <tr>
+            <td>Migrador al arrancar backend</td>
+            <td><code>MigradorEsquemaJdbc</code> vive en <code>src/infraestructura/</code> y no se invoca en <code>RestauranteBackendMain</code>.</td>
+            <td>Un despliegue solo-backend no migra automáticamente una BD antigua al iniciar.</td>
+          </tr>
+          <tr>
+            <td>Nombres de columnas SQL</td>
+            <td>Divergencias históricas ya vistas en <code>mesoneros.nombre_completo</code>, <code>pedido_pagos.monto_usd</code> y ausencia de <code>pedidos.moneda_factura</code>.</td>
+            <td>Errores en tiempo de ejecución cuando una consulta JDBC asume un nombre del DTO en lugar del DDL real.</td>
+          </tr>
+          <tr>
+            <td>Modelos duplicados</td>
+            <td>Coexisten <code>src/Modelo/*</code> mutables y <code>restaurante-shared/dto/*</code> inmutables con mapeos en <code>Sistema.java</code>.</td>
+            <td>Doble mantenimiento al añadir campos en facturas, clientes, reportes o catálogos.</td>
+          </tr>
+          <tr>
+            <td>Estado efímero y preferencias</td>
+            <td><code>preferencias_tabla</code> solo opera en JDBC local; estado KDS (<code>despachada</code>/<code>listo</code>) vive solo en RAM del backend.</td>
+            <td>Pérdida del estado visual KDS al reiniciar el backend y ausencia de sync de columnas en cliente remoto.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>2. Hoja de Ruta de Consolidación (5 Etapas)</h2>
+      <div class="filters">
+        <button class="filter-btn active" onclick="filtrar('all', this)">Todas</button>
+        <button class="filter-btn" onclick="filtrar('p0', this)">P0 · Crítico</button>
+        <button class="filter-btn" onclick="filtrar('p1', this)">P1 · Operativo</button>
+        <button class="filter-btn" onclick="filtrar('p2', this)">P2 · Estructural</button>
+      </div>
+
+      <div class="stage" data-prio="p0">
+        <div class="stage-head">
+          <span class="stage-title">Etapa C1 · Nivelación de Esquema BD Viva (v18 → v22)</span>
+          <span class="badge p0">Completada</span>
+        </div>
+        <ul>
+          <li>Respaldo previo generado en <code>/tmp/opencode/respaldo_pre_c1/restaurante_pre_c1.sql</code>.</li>
+          <li>Aplicado <code>actualizar_bd.sql</code> (<code>upgrade_restaurante_schema()</code>) sobre <code>restaurante-db-1</code> y registradas versiones v19–v22 en <code>schema_migrations</code>.</li>
+          <li>Verificadas columnas <code>cierres_caja.idempotency_key</code>, <code>pedido_liquidaciones.anulacion_idempotency_key</code>, <code>comandas_marchas.idempotency_key</code> y restricción IGTF <code>chk_pedido_pagos_montos</code>.</li>
+        </ul>
+      </div>
+
+      <div class="stage" data-prio="p0">
+        <div class="stage-head">
+          <span class="stage-title">Etapa C2 · Arranque Auto-Verificado en Backend y Gate de Esquema</span>
+          <span class="badge p0">Completada</span>
+        </div>
+        <ul>
+          <li><code>VerificadorSaludJdbc.verificarEsquemaCompatible(...)</code> invocado al arrancar <code>RestauranteBackendMain</code> (exige <code>schema_migrations >= 22</code> o columnas DDL v22).</li>
+          <li>Cubierto con prueba unitaria en <code>VerificadorSaludJdbcTest</code> y verificado en arranque real durante E2E.</li>
+        </ul>
+      </div>
+
+      <div class="stage" data-prio="p1">
+        <div class="stage-head">
+          <span class="stage-title">Etapa C3 · Cobertura JDBC Real de Todas las Consultas Java ↔ MySQL</span>
+          <span class="badge p1">Completada</span>
+        </div>
+        <ul>
+          <li><code>RepositorioOperacionJdbcIT</code> ampliado para cubrir clientes, facturas recientes, dashboard, resumen de ventas, libro SENIAT, anulados, auditoría, mesoneros, KDS y preferencias de tabla.</li>
+          <li>Corregida consulta <code>listarAuditoriaPedidos</code> (sin columna inexistente <code>detalle</code>). Suite IT sobre MySQL 8.4 efímero: <strong>12 tests, 0 fallos</strong> (<code>RepositorioOperacionJdbcIT</code> 1, <code>RepositorioPedidosJdbcIT</code> 10, <code>RepositorioCatalogoJdbcIT</code> 1).</li>
+        </ul>
+      </div>
+
+      <div class="stage" data-prio="p1">
+        <div class="stage-head">
+          <span class="stage-title">Etapa C4 · Persistencia de KDS y Preferencias de Tabla vía API</span>
+          <span class="badge p1">Completada</span>
+        </div>
+        <ul>
+          <li>Añadidos <code>PreferenciaTablaDto</code> y endpoints <code>GET/PUT /api/v1/preferencias-tabla/{clave}</code> (<code>RolRuta.AUTENTICADO</code>), conectados a <code>Sistema</code> y <code>PanelAtencionMesasSplit</code> mediante <code>PreferenciasTablaDao</code> remoto.</li>
+          <li>Estado KDS (<code>kds.pedidos_despachados</code>, <code>kds.items_listos</code>) persistido en <code>configuracion_sistema</code> desde <code>ServicioOperacionBackend</code> sin DDL adicional.</li>
+        </ul>
+      </div>
+
+      <div class="stage" data-prio="p2">
+        <div class="stage-head">
+          <span class="stage-title">Etapa C5 · Consolidación Estructural, Gates y Empaquetado</span>
+          <span class="badge p2">Completada</span>
+        </div>
+        <ul>
+          <li><code>./mvnw test</code> → <code>BUILD SUCCESS</code>; <code>ant -q compile jar</code> → <code>BUILD SUCCESSFUL</code> (<code>RestauranteCliente.jar</code> con <code>0</code> clases <code>com/mysql/</code>); <code>./e2e_fase6_remota_virtual.sh</code> → <code>FASE6_REMOTA_E2E_OK</code> sin advertencias.</li>
+          <li>Rama <code>feat/backend-api</code> consolidada e integrada con <code>main</code>.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>3. Checklist de Verificación para Cierre</h2>
+      <ul class="check-list">
+        <li><input type="checkbox" checked> <span><strong>BD viva en v22:</strong> <code>SELECT MAX(version) FROM schema_migrations</code> retorna <code>22</code> en <code>restaurante-db-1</code>.</span></li>
+        <li><input type="checkbox" checked> <span><strong>Migraciones idénticas:</strong> <code>cmp actualizar_bd.sql db/migrations/actualizar_bd.sql</code> sin diferencias y <code>generar_esquema.py --verificar</code> en OK.</span></li>
+        <li><input type="checkbox" checked> <span><strong>Cobertura IT completa:</strong> Todos los repositorios JDBC del backend ejecutando consultas reales contra MySQL 8.4 efímero sin errores SQL.</span></li>
+        <li><input type="checkbox" checked> <span><strong>Artefactos duales certificados:</strong> <code>RestauranteBackend.jar</code> + <code>RestauranteCliente.jar</code> (0 clases <code>com/mysql/</code> en cliente).</span></li>
+        <li><input type="checkbox" checked> <span><strong>E2E cliente-servidor:</strong> <code>./e2e_fase6_remota_virtual.sh</code> en <code>FASE6_REMOTA_E2E_OK</code> sin advertencias en logs.</span></li>
+      </ul>
+    </section>
+  </div>
+
+  <script>
+    function filtrar(prio, btn) {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('.stage').forEach(s => {
+        s.style.display = (prio === 'all' || s.dataset.prio === prio) ? 'block' : 'none';
+      });
+    }
+  </script>
+</body>
+</html>

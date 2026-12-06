@@ -7,6 +7,7 @@ import com.restaurante.shared.dto.FacturaClienteDto;
 import com.restaurante.shared.dto.ItemCocinaDto;
 import com.restaurante.shared.dto.ItemEstadisticaDto;
 import com.restaurante.shared.dto.MesoneroResumenDto;
+import com.restaurante.shared.dto.PreferenciaTablaDto;
 import com.restaurante.shared.dto.RegistroLibroVentaDto;
 import com.restaurante.shared.dto.ResumenMetodoPagoDto;
 import com.restaurante.shared.dto.ResumenVentasDto;
@@ -30,6 +31,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 
 /** Implementación JDBC en el backend para clientes, usuarios, roles, dashboard, libro de ventas, auditoría y KDS. */
 public final class RepositorioOperacionJdbc implements RepositorioOperacionBackend {
@@ -850,8 +852,8 @@ public final class RepositorioOperacionJdbc implements RepositorioOperacionBacke
     public List<AuditoriaPedidoDto> listarAuditoriaPedidos(Integer idPedido, int limite) {
         int tope = Math.max(1, Math.min(500, limite));
         String sql = idPedido != null && idPedido > 0
-                ? "SELECT id, id_pedido, accion, usuario, motivo, detalle, fecha_hora FROM auditoria_pedidos WHERE id_pedido = ? ORDER BY id DESC LIMIT ?"
-                : "SELECT id, id_pedido, accion, usuario, motivo, detalle, fecha_hora FROM auditoria_pedidos ORDER BY id DESC LIMIT ?";
+                ? "SELECT id, id_pedido, accion, usuario, motivo, fecha_hora FROM auditoria_pedidos WHERE id_pedido = ? ORDER BY id DESC LIMIT ?"
+                : "SELECT id, id_pedido, accion, usuario, motivo, fecha_hora FROM auditoria_pedidos ORDER BY id DESC LIMIT ?";
         List<AuditoriaPedidoDto> lista = new ArrayList<>();
         try (Connection con = dataSource.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
@@ -869,7 +871,7 @@ public final class RepositorioOperacionJdbc implements RepositorioOperacionBacke
                             rs.getString("accion"),
                             rs.getString("usuario"),
                             rs.getString("motivo"),
-                            rs.getString("detalle"),
+                            "",
                             rs.getString("fecha_hora")
                     ));
                 }
@@ -956,6 +958,76 @@ public final class RepositorioOperacionJdbc implements RepositorioOperacionBacke
             return filas;
         } catch (SQLException ex) {
             throw new IllegalStateException("Error consultando comandas de cocina.", ex);
+        }
+    }
+
+    @Override
+    public Optional<PreferenciaTablaDto> cargarPreferenciaTabla(int usuarioId, String tablaClave) {
+        String sql = "SELECT layout_json FROM preferencias_tabla WHERE usuario_id = ? AND tabla_clave = ?";
+        try (Connection con = dataSource.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, usuarioId);
+            ps.setString(2, tablaClave);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return Optional.of(new PreferenciaTablaDto(tablaClave, rs.getString("layout_json")));
+                }
+            }
+            return Optional.empty();
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Error cargando preferencia de tabla.", ex);
+        }
+    }
+
+    @Override
+    public void guardarPreferenciaTabla(int usuarioId, String tablaClave, String layoutJson) {
+        String sql = """
+                INSERT INTO preferencias_tabla (usuario_id, tabla_clave, layout_json)
+                VALUES (?, ?, ?)
+                ON DUPLICATE KEY UPDATE layout_json = VALUES(layout_json), actualizado_en = CURRENT_TIMESTAMP
+                """;
+        try (Connection con = dataSource.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, usuarioId);
+            ps.setString(2, tablaClave);
+            ps.setString(3, layoutJson);
+            ps.executeUpdate();
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Error guardando preferencia de tabla.", ex);
+        }
+    }
+
+    @Override
+    public Map<String, String> cargarClavesPrefijo(String prefijo) {
+        String sql = "SELECT clave, valor FROM configuracion_sistema WHERE clave LIKE ?";
+        Map<String, String> mapa = new LinkedHashMap<>();
+        try (Connection con = dataSource.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, prefijo + "%");
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    mapa.put(rs.getString("clave"), rs.getString("valor"));
+                }
+            }
+            return mapa;
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Error cargando claves de configuración.", ex);
+        }
+    }
+
+    @Override
+    public void guardarClaveSistema(String clave, String valor) {
+        String sql = """
+                INSERT INTO configuracion_sistema (clave, valor) VALUES (?, ?)
+                ON DUPLICATE KEY UPDATE valor = VALUES(valor)
+                """;
+        try (Connection con = dataSource.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, clave);
+            ps.setString(2, valor);
+            ps.executeUpdate();
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Error guardando clave de configuración.", ex);
         }
     }
 }

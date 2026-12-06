@@ -36,6 +36,7 @@ import com.restaurante.shared.dto.FacturaClienteDto;
 import com.restaurante.shared.dto.LibroVentasDto;
 import com.restaurante.shared.dto.MatrizPermisosRolDto;
 import com.restaurante.shared.dto.MesoneroResumenDto;
+import com.restaurante.shared.dto.PreferenciaTablaDto;
 import com.restaurante.shared.dto.ResumenVentasDto;
 import com.restaurante.shared.dto.SolicitudCambiarContrasenaDto;
 import com.restaurante.shared.dto.SolicitudCrearUsuarioDto;
@@ -70,6 +71,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Optional;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -516,6 +518,23 @@ public final class ClienteHttpBackend implements AutoCloseable {
             }
         }
         throw traducirErrorHttp(response.statusCode(), response.body());
+    }
+
+    public Optional<PreferenciaTablaDto> cargarPreferenciaTabla(String bearerToken, String clave) {
+        HttpResponse<String> response = ejecutar("GET", "api/v1/preferencias-tabla/" + codificar(clave),
+                null, validarBearer(bearerToken));
+        if (response.statusCode() == 404) {
+            return Optional.empty();
+        }
+        if (response.statusCode() == 200) {
+            return Optional.of(deserializar(response.body(), PreferenciaTablaDto.class));
+        }
+        throw traducirErrorHttp(response.statusCode(), response.body());
+    }
+
+    public PreferenciaTablaDto guardarPreferenciaTabla(String bearerToken, String clave, String layoutJson) {
+        return ejecutarJsonConBearer("PUT", "api/v1/preferencias-tabla/" + codificar(clave),
+                new PreferenciaTablaDto(clave, layoutJson), bearerToken, PreferenciaTablaDto.class);
     }
 
     @Override

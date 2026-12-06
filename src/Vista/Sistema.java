@@ -1724,13 +1724,11 @@ public final class Sistema extends javax.swing.JFrame {
     /** Persiste los anchos de las 12 tablas por usuario (claves semanticas estables). */
     private void registrarPersistenciaAnchos() {
         int uid = (usuarioActual != null) ? usuarioActual.getId() : 0;
-        if (uid <= 0 || adaptadorConfigHttp != null) {
+        if (uid <= 0) {
             return;
         }
-        final Modelo.PreferenciasTablaDao dao;
-        try {
-            dao = new Modelo.PreferenciasTablaDao();
-        } catch (RuntimeException ex) {
+        final Modelo.PreferenciasTablaDao dao = crearPreferenciasTablaActivo();
+        if (dao == null) {
             return;
         }
         registrarAnchos(dao, uid, tableSala, "salas_crud");
@@ -8605,15 +8603,10 @@ public final class Sistema extends javax.swing.JFrame {
 
         pnlTabRendimiento.add(tabLeftDashboard, java.awt.BorderLayout.CENTER);
 
-        // Registro de persistencia para tablas de Dashboard (solo modo local sin API remota)
+        // Registro de persistencia para tablas de Dashboard
         int uid = (usuarioActual != null) ? usuarioActual.getId() : 0;
-        if (adaptadorConfigHttp == null && uid > 0) {
-            Modelo.PreferenciasTablaDao daoDash = null;
-            try {
-                daoDash = new Modelo.PreferenciasTablaDao();
-            } catch (RuntimeException ex) {
-                daoDash = null;
-            }
+        if (uid > 0) {
+            Modelo.PreferenciasTablaDao daoDash = crearPreferenciasTablaActivo();
             if (daoDash != null) {
                 registrarAnchos(daoDash, uid, tableTopPlatos, "dash_top");
                 registrarAnchos(daoDash, uid, tableMesonerosDashboard, "dash_mesoneros");
@@ -15201,6 +15194,22 @@ public final class Sistema extends javax.swing.JFrame {
                 ? error.getMessage()
                 : "No se pudo cargar el pedido. El detalle quedó registrado.";
         JOptionPane.showMessageDialog(this, mensaje, "Error al cargar pedido", JOptionPane.ERROR_MESSAGE);
+    }
+
+    public Modelo.PreferenciasTablaDao crearPreferenciasTablaActivo() {
+        if (adaptadorOperacionHttp != null) {
+            return new Modelo.PreferenciasTablaDao(
+                    adaptadorOperacionHttp::cargarPreferenciaTabla,
+                    adaptadorOperacionHttp::guardarPreferenciaTabla);
+        }
+        if (adaptadorConfigHttp != null) {
+            return null;
+        }
+        try {
+            return new Modelo.PreferenciasTablaDao();
+        } catch (RuntimeException ex) {
+            return null;
+        }
     }
 
     public List<Mesonero> listarMesonerosActivos() {

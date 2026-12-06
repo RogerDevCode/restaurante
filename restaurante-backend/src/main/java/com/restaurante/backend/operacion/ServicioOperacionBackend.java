@@ -10,6 +10,7 @@ import com.restaurante.shared.dto.ItemCocinaDto;
 import com.restaurante.shared.dto.LibroVentasDto;
 import com.restaurante.shared.dto.MatrizPermisosRolDto;
 import com.restaurante.shared.dto.MesoneroResumenDto;
+import com.restaurante.shared.dto.PreferenciaTablaDto;
 import com.restaurante.shared.dto.RegistroLibroVentaDto;
 import com.restaurante.shared.dto.ResumenFiscalVentasDto;
 import com.restaurante.shared.dto.ResumenVentasDto;
@@ -33,11 +34,17 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.stream.Collectors;
 
 /** Servicio de negocio en el backend para clientes, usuarios/roles, dashboard, libro SENIAT, auditoría y KDS. */
 public final class ServicioOperacionBackend {
+
+    private static final String CLAVE_KDS_DESPACHADOS = "kds.pedidos_despachados";
+    private static final String CLAVE_KDS_ITEMS_LISTOS = "kds.items_listos";
 
     private final RepositorioOperacionBackend repositorio;
     private final CodificadorContrasenaPbkdf2 codificador;
@@ -45,6 +52,7 @@ public final class ServicioOperacionBackend {
     private final Set<Integer> kdsPedidosDespachados = ConcurrentHashMap.newKeySet();
     private final Set<Integer> kdsItemsListos = ConcurrentHashMap.newKeySet();
     private final Map<Integer, Integer> kdsConteoItems = new ConcurrentHashMap<>();
+    private final AtomicBoolean kdsHidratado = new AtomicBoolean(false);
 
     public ServicioOperacionBackend(
             RepositorioOperacionBackend repositorio,
@@ -285,6 +293,7 @@ public final class ServicioOperacionBackend {
         if (!habilitada) {
             return new EstadoCocinaDto(true, false, clock.millis(), 0, List.of());
         }
+        asegurarKdsHidratado();
         List<RepositorioOperacionBackend.ComandaCocinaRow> filas = repositorio.listarComandasPendientesCocina();
         List<ComandaCocinaDto> comandas = new ArrayList<>();
         int activas = 0;
@@ -324,6 +333,7 @@ public final class ServicioOperacionBackend {
         if (solicitud == null) {
             throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "Payload vacío.");
         }
+        asegurarKdsHidratado();
         String accion = solicitud.accion();
         if (accion.isBlank()) {
             accion = (solicitud.idDetalle() > 0 && solicitud.idPedido() <= 0) ? "ITEM" : "COMANDA";
@@ -333,14 +343,17 @@ public final class ServicioOperacionBackend {
                 if (!kdsItemsListos.remove(solicitud.idDetalle())) {
                     kdsItemsListos.add(solicitud.idDetalle());
                 }
+                repositorio.guardarClaveSistema(CLAVE_KDS_ITEMS_LISTOS, serializarIds(kdsItemsListos));
             }
         } else if ("REABRIR".equals(accion)) {
             if (solicitud.idPedido() > 0) {
                 kdsPedidosDespachados.remove(solicitud.idPedido());
+                repositorio.guardarClaveSistema(CLAVE_KDS_DESPACHADOS, serializarIds(kdsPedidosDespachados));
             }
         } else {
             if (solicitud.idPedido() > 0) {
                 kdsPedidosDespachados.add(solicitud.idPedido());
+                repositorio.guardarClaveSistema(CLAVE_KDS_DESPACHADOS, serializarIds(kdsPedidosDespachados));
             }
         }
         Map<String, Object> res = new LinkedHashMap<>();
@@ -349,5 +362,54 @@ public final class ServicioOperacionBackend {
         res.put("id_pedido", solicitud.idPedido());
         res.put("id_detalle", solicitud.idDetalle());
         return res;
+    }
+
+    public Optional<PreferenciaTablaDto> cargarPreferenciaTabla(int usuarioId, String tablaClave) {
+        if (usuarioId <= 0 || tablaClave == null || tablaClave.isBlank() || tablaClave.trim().length() > 64) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "Usuario o clave de tabla inválida.");
+        }
+        return repositorio.cargarPreferenciaTabla(usuarioId, tablaClave.trim());
+    }
+
+    public PreferenciaTablaDto guardarPreferenciaTabla(int usuarioId, String tablaClave, String layoutJson) {
+        if (usuarioId <= 0 || tablaClave == null || tablaClave.isBlank() || tablaClave.trim().length() > 64) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "Usuario o clave de tabla inválida.");
+        }
+        if (layoutJson == null || layoutJson.isBlank() || layoutJson.length() > 2000) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "Layout JSON de tabla inválido.");
+        }
+        String claveLimpia = tablaClave.trim();
+        String jsonLimpio = layoutJson.trim();
+        repositorio.guardarPreferenciaTabla(usuarioId, claveLimpia, jsonLimpio);
+        return new PreferenciaTablaDto(claveLimpia, jsonLimpio);
+    }
+
+    private void asegurarKdsHidratado() {
+        if (kdsHidratado.compareAndSet(false, true)) {
+            Map<String, String> claves = repositorio.cargarClavesPrefijo("kds.");
+            if (claves != null) {
+                cargarIds(claves.get(CLAVE_KDS_DESPACHADOS), kdsPedidosDespachados);
+                cargarIds(claves.get(CLAVE_KDS_ITEMS_LISTOS), kdsItemsListos);
+            }
+        }
+    }
+
+    private static void cargarIds(String raw, Set<Integer> destino) {
+        if (raw == null || raw.isBlank()) {
+            return;
+        }
+        for (String parte : raw.split(",")) {
+            try {
+                int id = Integer.parseInt(parte.trim());
+                if (id > 0) {
+                    destino.add(id);
+                }
+            } catch (NumberFormatException ignored) {
+            }
+        }
+    }
+
+    private static String serializarIds(Set<Integer> ids) {
+        return ids.stream().sorted().map(String::valueOf).collect(Collectors.joining(","));
     }
 }

@@ -79,6 +79,20 @@ class VerificadorSaludJdbcTest {
     }
 
     @Test
+    void rechazaEsquemaDesactualizadoCuandoVersionEsMenorAV22() throws Exception {
+        when(dataSource.getConnection()).thenReturn(connection);
+        when(connection.prepareStatement("SELECT COALESCE(MAX(version), 0) FROM schema_migrations WHERE estado = 'APLICADA'"))
+                .thenReturn(statement);
+        when(statement.executeQuery()).thenReturn(resultSet);
+        when(resultSet.next()).thenReturn(true);
+        when(resultSet.getInt(1)).thenReturn(18);
+
+        assertThatThrownBy(() -> VerificadorSaludJdbc.verificarEsquemaCompatible(dataSource))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("versión 18");
+    }
+
+    @Test
     void rechazaArgumentosInvalidosYPropagaErroresNoJdbc() throws Exception {
         assertThatThrownBy(() -> new VerificadorSaludJdbc(null, 2)).isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> new VerificadorSaludJdbc(dataSource, 0)).isInstanceOf(IllegalArgumentException.class);

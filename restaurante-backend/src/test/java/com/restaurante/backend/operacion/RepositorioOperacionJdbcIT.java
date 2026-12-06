@@ -60,15 +60,35 @@ class RepositorioOperacionJdbcIT {
 
         DashboardGerencialDto dash = servicio.obtenerDashboardGerencial();
         assertThat(dash).isNotNull();
+        assertThat(servicio.obtenerResumenVentas(LocalDate.now(), LocalDate.now(), "admin")).isNotNull();
         assertThat(servicio.buscarClientes("")).isNotNull();
+        assertThat(servicio.listarFacturasCliente("V-00000000")).isNotNull();
         assertThat(servicio.listarFacturasRecientesDelDia()).isNotNull();
 
         LocalDate hoy = LocalDate.now();
         var libro = servicio.consultarLibroVentas(hoy.getYear(), hoy.getMonthValue(), "MES_COMPLETO");
         assertThat(libro.resumen()).isNotNull();
 
+        assertThat(servicio.consultarTicketsAnulados(hoy.minusDays(1), hoy, null, null, null, null)).isNotNull();
         assertThat(servicio.listarUsuariosInvolucradosAnulados()).isNotNull();
+        assertThat(servicio.listarAuditoriaPedidos(null, 20)).isNotNull();
         assertThat(servicio.listarMesonerosActivos()).isNotNull();
         assertThat(servicio.obtenerEstadoCocina(true).ok()).isTrue();
+
+        // Persistencia KDS entre reinicios del servicio
+        servicio.despacharCocina(new com.restaurante.shared.dto.SolicitudDespachoCocinaDto("ITEM", 0, 777));
+        ServicioOperacionBackend servicioReiniciado = new ServicioOperacionBackend(
+                repo, new CodificadorContrasenaPbkdf2(), Clock.systemUTC());
+        assertThat(servicioReiniciado.obtenerEstadoCocina(true).ok()).isTrue();
+        assertThat(repo.cargarClavesPrefijo("kds.")).containsKey("kds.items_listos");
+
+        // Persistencia de preferencias de tabla por usuario
+        var guardadaPref = servicio.guardarPreferenciaTabla(1, "dash_clientes", "{\"v\":1,\"w\":[0.5,0.5]}");
+        assertThat(guardadaPref.tablaClave()).isEqualTo("dash_clientes");
+        assertThat(servicio.cargarPreferenciaTabla(1, "dash_clientes"))
+                .isPresent()
+                .get()
+                .extracting(com.restaurante.shared.dto.PreferenciaTablaDto::layoutJson)
+                .isEqualTo("{\"v\":1,\"w\":[0.5,0.5]}");
     }
 }

@@ -763,14 +763,17 @@ public class PanelAtencionMesasSplit extends JPanel {
     /** Persiste los anchos del catálogo y carrito por usuario (claves split_*). */
     private void registrarPersistenciaAnchos() {
         try {
-            if (sistema != null && sistema.esModoRemoto()) {
-                return;
-            }
+            boolean modoRemoto = sistema != null && sistema.esModoRemoto();
             int uid = (sistema != null) ? sistema.getIdUsuarioActual() : 0;
             if (uid <= 0) {
                 return;
             }
-            Modelo.PreferenciasTablaDao dao = new Modelo.PreferenciasTablaDao();
+            Modelo.PreferenciasTablaDao dao = (sistema != null)
+                    ? sistema.crearPreferenciasTablaActivo()
+                    : new Modelo.PreferenciasTablaDao();
+            if (dao == null || (modoRemoto && sistema.crearPreferenciasTablaActivo() == null)) {
+                return;
+            }
             new GestorAnchosTabla(tblCatalogoPlatos, "split_catalogo", uid, dao);
             new GestorAnchosTabla(tblCarrito, "split_carrito", uid, dao);
         } catch (RuntimeException ex) {

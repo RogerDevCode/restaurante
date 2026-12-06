@@ -7,6 +7,7 @@ import com.restaurante.shared.dto.FacturaClienteDto;
 import com.restaurante.shared.dto.LibroVentasDto;
 import com.restaurante.shared.dto.MatrizPermisosRolDto;
 import com.restaurante.shared.dto.MesoneroResumenDto;
+import com.restaurante.shared.dto.PreferenciaTablaDto;
 import com.restaurante.shared.dto.ResumenVentasDto;
 import com.restaurante.shared.dto.SolicitudCambiarContrasenaDto;
 import com.restaurante.shared.dto.SolicitudCrearUsuarioDto;
@@ -16,6 +17,7 @@ import com.restaurante.shared.dto.UsuarioResumenDto;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 
 /** Adaptador Swing hacia los endpoints remotos de clientes, usuarios, roles, dashboard y reportes. */
 public final class AdaptadorOperacionHttp {
@@ -96,6 +98,16 @@ public final class AdaptadorOperacionHttp {
 
     public List<MesoneroResumenDto> listarMesonerosActivos() {
         return clienteHttp.listarMesonerosActivos();
+    }
+
+    public Optional<String> cargarPreferenciaTabla(String clave) {
+        return clienteHttp.cargarPreferenciaTabla(tokenActivo(), clave)
+                .map(PreferenciaTablaDto::layoutJson)
+                .filter(s -> !s.isBlank());
+    }
+
+    public void guardarPreferenciaTabla(String clave, String layoutJson) {
+        clienteHttp.guardarPreferenciaTabla(tokenActivo(), clave, layoutJson);
     }
 
     private String tokenActivo() {

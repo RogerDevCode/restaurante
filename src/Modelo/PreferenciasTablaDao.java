@@ -8,6 +8,8 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.BiConsumer;
+import java.util.function.Function;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -20,9 +22,18 @@ public class PreferenciasTablaDao {
 
     private static final Logger LOGGER = Logger.getLogger(PreferenciasTablaDao.class.getName());
     private final ProveedorConexionJdbc conexiones;
+    private final Function<String, Optional<String>> lectorRemoto;
+    private final BiConsumer<String, String> escritorRemoto;
 
     public PreferenciasTablaDao() {
         this(new ProveedorConexionJdbc());
+    }
+
+    public PreferenciasTablaDao(Function<String, Optional<String>> lectorRemoto,
+            BiConsumer<String, String> escritorRemoto) {
+        this.conexiones = null;
+        this.lectorRemoto = lectorRemoto;
+        this.escritorRemoto = escritorRemoto;
     }
 
     public PreferenciasTablaDao(ProveedorConexionJdbc conexiones) {
@@ -30,6 +41,8 @@ public class PreferenciasTablaDao {
             throw ErrorAplicacionException.validacion("El proveedor de conexiones es obligatorio.");
         }
         this.conexiones = conexiones;
+        this.lectorRemoto = null;
+        this.escritorRemoto = null;
         if (!com.restaurante.swing.cliente.EnsambladorLoginSwing.hayApiConfiguradaEnEntorno()) {
             try {
                 infraestructura.MigradorEsquemaJdbc.migrarSiEsNecesario(conexiones);
@@ -43,6 +56,14 @@ public class PreferenciasTablaDao {
     public Optional<double[]> cargar(int usuarioId, String tablaClave) {
         if (tablaClave == null || tablaClave.isBlank()) {
             return Optional.empty();
+        }
+        if (lectorRemoto != null) {
+            try {
+                return lectorRemoto.apply(tablaClave.trim()).flatMap(PreferenciasTablaDao::deJson);
+            } catch (Exception ex) {
+                LOGGER.log(Level.FINE, "Sin preferencias remotas para " + tablaClave + ": " + ex.getMessage());
+                return Optional.empty();
+            }
         }
         String sql = "SELECT layout_json FROM preferencias_tabla WHERE usuario_id = ? AND tabla_clave = ?";
         try (Connection con = conexiones.getConnection();
@@ -64,6 +85,10 @@ public class PreferenciasTablaDao {
     public void guardar(int usuarioId, String tablaClave, double[] pesos) {
         if (tablaClave == null || tablaClave.isBlank() || pesos == null || pesos.length == 0) {
             throw ErrorAplicacionException.validacion("Clave y pesos son obligatorios para guardar preferencias.");
+        }
+        if (escritorRemoto != null) {
+            escritorRemoto.accept(tablaClave.trim(), aJson(pesos));
+            return;
         }
         String sql = "INSERT INTO preferencias_tabla (usuario_id, tabla_clave, layout_json)"
                 + " VALUES (?, ?, ?)"

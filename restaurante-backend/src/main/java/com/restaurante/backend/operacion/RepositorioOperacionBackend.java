@@ -6,6 +6,7 @@ import com.restaurante.shared.dto.DashboardGerencialDto;
 import com.restaurante.shared.dto.FacturaClienteDto;
 import com.restaurante.shared.dto.ItemCocinaDto;
 import com.restaurante.shared.dto.MesoneroResumenDto;
+import com.restaurante.shared.dto.PreferenciaTablaDto;
 import com.restaurante.shared.dto.RegistroLibroVentaDto;
 import com.restaurante.shared.dto.ResumenVentasDto;
 import com.restaurante.shared.dto.TicketAnuladoReporteDto;
@@ -14,6 +15,8 @@ import com.restaurante.shared.dto.UsuarioResumenDto;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 
 /** Contrato de persistencia para operación, clientes, usuarios, dashboard, reportes y KDS. */
 public interface RepositorioOperacionBackend {
@@ -58,6 +61,14 @@ public interface RepositorioOperacionBackend {
     List<MesoneroResumenDto> listarMesonerosActivos();
 
     List<ComandaCocinaRow> listarComandasPendientesCocina();
+
+    Optional<PreferenciaTablaDto> cargarPreferenciaTabla(int usuarioId, String tablaClave);
+
+    void guardarPreferenciaTabla(int usuarioId, String tablaClave, String layoutJson);
+
+    Map<String, String> cargarClavesPrefijo(String prefijo);
+
+    void guardarClaveSistema(String clave, String valor);
 
     record ComandaCocinaRow(
             int idPedido,

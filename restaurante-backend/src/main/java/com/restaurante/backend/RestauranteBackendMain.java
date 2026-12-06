@@ -43,6 +43,9 @@ public final class RestauranteBackendMain {
         ProveedorDataSourceHikari dataSource = cfg.tieneConfiguracionBaseDatos()
                 ? new ProveedorDataSourceHikari(cfg)
                 : null;
+        if (dataSource != null) {
+            VerificadorSaludJdbc.verificarEsquemaCompatible(dataSource.dataSource());
+        }
 
         Javalin app = construirApp(cfg, dataSource, Clock.systemUTC());
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {

@@ -2,6 +2,7 @@ package com.restaurante.backend.http;
 
 import com.restaurante.backend.operacion.ServicioOperacionBackend;
 import com.restaurante.shared.dto.MatrizPermisosRolDto;
+import com.restaurante.shared.dto.PreferenciaTablaDto;
 import com.restaurante.shared.dto.SolicitudCambiarContrasenaDto;
 import com.restaurante.shared.dto.SolicitudCrearUsuarioDto;
 import com.restaurante.shared.dto.SolicitudDespachoCocinaDto;
@@ -62,6 +63,10 @@ public final class ControladorOperacionHttp {
         routes.get("/api/v1/telemetria/resumen", this::obtenerTelemetriaResumen, RolRuta.CONSULTAR_HISTORIAL);
         routes.get("/api/v1/cocina/comandas", this::obtenerComandasCocina, RolRuta.PEDIDOS_HIBRIDO);
         routes.post("/api/v1/cocina/despachar", this::despacharCocina, RolRuta.PEDIDOS_HIBRIDO);
+
+        // Preferencias de tablas por usuario autenticado
+        routes.get("/api/v1/preferencias-tabla/{clave}", this::obtenerPreferenciaTabla, RolRuta.AUTENTICADO);
+        routes.put("/api/v1/preferencias-tabla/{clave}", this::guardarPreferenciaTabla, RolRuta.AUTENTICADO);
     }
 
     private void buscarClientes(Context ctx) {
@@ -188,6 +193,26 @@ public final class ControladorOperacionHttp {
     private void despacharCocina(Context ctx) {
         SolicitudDespachoCocinaDto sol = ctx.bodyAsClass(SolicitudDespachoCocinaDto.class);
         ctx.json(servicio.despacharCocina(sol));
+    }
+
+    private void obtenerPreferenciaTabla(Context ctx) {
+        UsuarioSesionDto sesion = ManejadorAccesoHttp.sesionActual(ctx);
+        int uid = sesion != null ? sesion.id() : 0;
+        String clave = ctx.pathParam("clave");
+        var opt = servicio.cargarPreferenciaTabla(uid, clave);
+        if (opt.isEmpty()) {
+            ctx.status(404).json(Map.of("ok", false));
+            return;
+        }
+        ctx.json(opt.get());
+    }
+
+    private void guardarPreferenciaTabla(Context ctx) {
+        UsuarioSesionDto sesion = ManejadorAccesoHttp.sesionActual(ctx);
+        int uid = sesion != null ? sesion.id() : 0;
+        String clave = ctx.pathParam("clave");
+        PreferenciaTablaDto body = ctx.bodyAsClass(PreferenciaTablaDto.class);
+        ctx.json(servicio.guardarPreferenciaTabla(uid, clave, body != null ? body.layoutJson() : ""));
     }
 
     private static int parsearIdPositivo(String raw, String entidad) {

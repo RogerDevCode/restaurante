@@ -71,6 +71,8 @@ class ControladorOperacionHttpTest {
                 new MesoneroResumenDto(1, "V-55", "Carlos", true)));
         when(servicioOperacion.obtenerEstadoCocina(true)).thenReturn(
                 new EstadoCocinaDto(true, true, 123L, 0, List.of()));
+        when(servicioOperacion.cargarPreferenciaTabla(1, "dash_clientes")).thenReturn(
+                Optional.of(new com.restaurante.shared.dto.PreferenciaTablaDto("dash_clientes", "{\"v\":1,\"w\":[0.5,0.5]}")));
 
         Javalin app = new AplicacionBackend(servicioSalud, servicioAuth, null, null, null, null, servicioOperacion, clock)
                 .crearApp();
@@ -100,6 +102,8 @@ class ControladorOperacionHttpTest {
             assertThat(client.get("/gerencia").code()).isEqualTo(200);
             assertThat(client.get("/service-worker.js").code()).isEqualTo(200);
             assertThat(client.get("/manifest.json").code()).isEqualTo(200);
+            assertThat(client.get("/api/v1/preferencias-tabla/dash_clientes",
+                    req -> req.header("Authorization", "Bearer tok-admin")).code()).isEqualTo(200);
         });
     }
 }
