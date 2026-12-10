@@ -2304,6 +2304,29 @@ $timer.Interval = 250
 $timer.Add_Tick({
     $timer.Stop()
     $script:Installing = $true
+    if (-not $Produccion -and -not $Headless -and -not $BorrarTodo) {
+        $msgDb = "Seleccione el tipo de base de datos a instalar:" + [Environment]::NewLine + [Environment]::NewLine +
+                 "• SÍ = Base de datos DEMO (con datos y ventas de prueba, usuario admin/admin)" + [Environment]::NewLine +
+                 "• NO = Base de datos EN BLANCO (Producción, sin ventas de prueba; configurará su clave Admin)"
+        $ansDb = [System.Windows.Forms.MessageBox]::Show(
+            $form,
+            $msgDb,
+            "Restaurante 2026 - Tipo de Base de Datos",
+            [System.Windows.Forms.MessageBoxButtons]::YesNoCancel,
+            [System.Windows.Forms.MessageBoxIcon]::Question
+        )
+        if ($ansDb -eq [System.Windows.Forms.DialogResult]::Cancel) {
+            $script:Installing = $false
+            $form.Close()
+            return
+        }
+        if ($ansDb -eq [System.Windows.Forms.DialogResult]::No) {
+            $Produccion = $true
+            Write-DiagLog -Message "Usuario seleccionó: Base de datos EN BLANCO (Producción)." -Level "INFO"
+        } else {
+            Write-DiagLog -Message "Usuario seleccionó: Base de datos DEMO." -Level "INFO"
+        }
+    }
     try {
         Invoke-SmartHybridInstall
         $script:LblStep.ForeColor = [System.Drawing.Color]::FromArgb(74, 222, 128)
@@ -2314,7 +2337,7 @@ $timer.Add_Tick({
             $script:BtnAction.Enabled = $false
             Update-UiEvents
             Start-RestauranteSystem
-            $script:BtnAction.Text = "Sistema Iniciado (admin / admin)"
+            $script:BtnAction.Text = if ($Produccion) { "Sistema Iniciado (Producción)" } else { "Sistema Iniciado (admin / admin)" }
             $script:BtnAction.Enabled = $true
         } else {
             $script:BtnAction.Text = "Iniciar Restaurante 2026 Ahora"
