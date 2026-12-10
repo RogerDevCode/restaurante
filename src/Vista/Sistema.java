@@ -948,13 +948,7 @@ public final class Sistema extends javax.swing.JFrame {
             }
         });
 
-        jTabbedPane1.addChangeListener(e -> {
-            if (jTabbedPane1.getSelectedIndex() == 5) {
-                if (politicaAcceso.permite(PoliticaAcceso.Accion.CONSULTAR_HISTORIAL)) {
-                    ListarPedidos();
-                }
-            }
-        });
+        // El refresco del tab Historial (índice 5) se unifica en el ChangeListener principal vía refrescarVistaVisible.
 
         // Configuración de RIF venezolano
         jLabel27.setText("RIF");
@@ -1174,7 +1168,8 @@ public final class Sistema extends javax.swing.JFrame {
         jTabbedPane1.addChangeListener(e -> {
             int idx = jTabbedPane1.getSelectedIndex();
             if (idx == -1) return;
-            refrescarVistaVisible(jTabbedPane1.getTitleAt(idx));
+            String title = jTabbedPane1.getTitleAt(idx);
+            javax.swing.SwingUtilities.invokeLater(() -> refrescarVistaVisible(idx, title));
         });
         configurarObservadoresVistas();
         aplicarMedidaEstandarBotones(getContentPane(), new java.util.HashSet<>());
@@ -2492,6 +2487,16 @@ public final class Sistema extends javax.swing.JFrame {
 
     /** Refresca desde la BD la vista que acaba de hacerse visible (pestaña activa). */
     private void refrescarVistaVisible(String title) {
+        refrescarVistaVisible(jTabbedPane1 != null ? jTabbedPane1.getSelectedIndex() : -1, title);
+    }
+
+    private void refrescarVistaVisible(int idx, String title) {
+        if (idx == 5) {
+            if (politicaAcceso.permite(PoliticaAcceso.Accion.CONSULTAR_HISTORIAL)) {
+                ListarPedidos();
+            }
+            return;
+        }
         if (title == null) return;
         switch (title) {
             case "Mesas" -> {
@@ -3278,8 +3283,13 @@ public final class Sistema extends javax.swing.JFrame {
         btnDashboard.setFocusable(false);
         btnDashboard.addActionListener(e -> {
             int idx = jTabbedPane1.indexOfTab("Dashboard");
-            if(idx != -1) jTabbedPane1.setSelectedIndex(idx);
-            cargarDashboardYClientes();
+            if (idx != -1) {
+                if (jTabbedPane1.getSelectedIndex() == idx) {
+                    javax.swing.SwingUtilities.invokeLater(() -> refrescarVistaVisible(idx, "Dashboard"));
+                } else {
+                    jTabbedPane1.setSelectedIndex(idx);
+                }
+            }
         });
 
         btnInventario = new javax.swing.JButton("Inventario");
@@ -4737,8 +4747,11 @@ public final class Sistema extends javax.swing.JFrame {
     private void btnSalaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnSalaActionPerformed
         if (!autorizar(PoliticaAcceso.Accion.CONSULTAR_SALAS)) return;
         LimpiarTableMenu();
-        ListarSalas();
-        jTabbedPane1.setSelectedIndex(1);
+        if (jTabbedPane1.getSelectedIndex() == 1) {
+            javax.swing.SwingUtilities.invokeLater(() -> refrescarVistaVisible(1, jTabbedPane1.getTitleAt(1)));
+        } else {
+            jTabbedPane1.setSelectedIndex(1);
+        }
     }//GEN-LAST:event_btnSalaActionPerformed
 
     private void btnConfigActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnConfigActionPerformed
@@ -4759,14 +4772,20 @@ public final class Sistema extends javax.swing.JFrame {
 
     private void btnVentasActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnVentasActionPerformed
         if (!autorizar(PoliticaAcceso.Accion.CONSULTAR_HISTORIAL)) return;
-        ListarPedidos();
-        jTabbedPane1.setSelectedIndex(5);
+        if (jTabbedPane1.getSelectedIndex() == 5) {
+            javax.swing.SwingUtilities.invokeLater(() -> refrescarVistaVisible(5, jTabbedPane1.getTitleAt(5)));
+        } else {
+            jTabbedPane1.setSelectedIndex(5);
+        }
     }//GEN-LAST:event_btnVentasActionPerformed
 
     private void btnUsuariosActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnUsuariosActionPerformed
         if (!autorizar(PoliticaAcceso.Accion.GESTIONAR_USUARIOS)) return;
-        ListarUsuarios();
-        jTabbedPane1.setSelectedIndex(7);
+        if (jTabbedPane1.getSelectedIndex() == 7) {
+            javax.swing.SwingUtilities.invokeLater(() -> refrescarVistaVisible(7, jTabbedPane1.getTitleAt(7)));
+        } else {
+            jTabbedPane1.setSelectedIndex(7);
+        }
     }//GEN-LAST:event_btnUsuariosActionPerformed
 
     private void btnActualizarConfigActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnActualizarConfigActionPerformed
@@ -6492,8 +6511,11 @@ public final class Sistema extends javax.swing.JFrame {
 
     private void btnPlatosActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnPlatosActionPerformed
         if (!autorizar(PoliticaAcceso.Accion.GESTIONAR_PLATOS)) return;
-        ListarPlatos(TablePlatos, "");
-        jTabbedPane1.setSelectedIndex(8);
+        if (jTabbedPane1.getSelectedIndex() == 8) {
+            javax.swing.SwingUtilities.invokeLater(() -> refrescarVistaVisible(8, jTabbedPane1.getTitleAt(8)));
+        } else {
+            jTabbedPane1.setSelectedIndex(8);
+        }
     }//GEN-LAST:event_btnPlatosActionPerformed
 
     private void txtPrecioPlatoKeyTyped(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtPrecioPlatoKeyTyped
