@@ -12,7 +12,8 @@ param(
     [switch]$NoElevate,
     [switch]$Produccion,
     [Alias("Uninstall", "Desinstalar")][switch]$BorrarTodo,
-    [Alias("Force")][switch]$Forzar
+    [Alias("Force")][switch]$Forzar,
+    [Alias("SinInternet")][switch]$OfflineOnly
 )
 
 $ErrorActionPreference = "Stop"
@@ -55,6 +56,7 @@ if (-not $isAdmin -and -not $NoElevate) {
     if ($Produccion) { $argList += "-Produccion" }
     if ($BorrarTodo) { $argList += "-BorrarTodo" }
     if ($Forzar) { $argList += "-Forzar" }
+    if ($OfflineOnly) { $argList += "-OfflineOnly" }
     try {
         if ($callerDesktopB64) { $env:REST2026_CALLER_DESKTOP_B64 = $callerDesktopB64 }
         if ($callerProgramsB64) { $env:REST2026_CALLER_PROGRAMS_B64 = $callerProgramsB64 }
@@ -703,6 +705,9 @@ function Verify-ArtifactIntegrity([string]$filePath, [string]$label) {
 }
 
 function Download-FileWithProgress([string[]]$urls, [string]$destPath, [string]$label, [int]$basePct, [int]$spanPct) {
+    if ($OfflineOnly) {
+        throw "Modo 100% OFFLINE VZLA activo (descargas por Internet deshabilitadas). No se encontró '$label' en runtime\cache\."
+    }
     $tmpPath = "$destPath.part"
     $lastErr = $null
     foreach ($url in $urls) {
@@ -2175,9 +2180,9 @@ $lblTitle.Size = New-Object System.Drawing.Size(490, 32)
 $form.Controls.Add($lblTitle)
 
 $lblBadge = New-Object System.Windows.Forms.Label
-$lblBadge.Text = if ($hasOfflineBundle) { "MODO OFFLINE" } else { "HÍBRIDO AUTO" }
+$lblBadge.Text = if ($OfflineOnly) { "OFFLINE VZLA" } elseif ($hasOfflineBundle) { "MODO OFFLINE" } else { "HÍBRIDO AUTO" }
 $lblBadge.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold)
-$lblBadge.BackColor = if ($hasOfflineBundle) { [System.Drawing.Color]::FromArgb(22, 163, 74) } else { [System.Drawing.Color]::FromArgb(2, 132, 199) }
+$lblBadge.BackColor = if ($OfflineOnly -or $hasOfflineBundle) { [System.Drawing.Color]::FromArgb(22, 163, 74) } else { [System.Drawing.Color]::FromArgb(2, 132, 199) }
 $lblBadge.ForeColor = [System.Drawing.Color]::White
 $lblBadge.TextAlign = "MiddleCenter"
 $lblBadge.Location = New-Object System.Drawing.Point(535, 22)
