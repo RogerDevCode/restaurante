@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tutorial: Conectar Teléfono o Tablet al Servidor · Restaurante 2026</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --border: #e2e8f0;
+      --text: #1e293b;
+      --muted: #64748b;
+      --primary: #006666;
+      --primary-light: #e6f4f1;
+      --accent: #0284c7;
+      --warn-bg: #fffbeb;
+      --warn-border: #f59e0b;
+      --ok-bg: #ecfdf5;
+      --ok-border: #10b981;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      background: #f1f5f9;
+      color: var(--text);
+      line-height: 1.55;
+    }
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #006666 100%);
+      color: #fff;
+      padding: 36px 20px 28px;
+      text-align: center;
+    }
+    header h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.5rem, 3vw, 2.1rem);
+      font-weight: 700;
+    }
+    header p {
+      margin: 0 auto;
+      max-width: 720px;
+      color: #cbd5e1;
+      font-size: 1rem;
+    }
+    .badges {
+      margin-top: 14px;
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .badge {
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.25);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+    main {
+      max-width: 980px;
+      margin: -18px auto 48px;
+      padding: 0 16px;
+      display: grid;
+      gap: 20px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 24px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+    }
+    h2 {
+      margin: 0 0 12px;
+      color: var(--primary);
+      font-size: 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    h3 {
+      margin: 14px 0 8px;
+      font-size: 1.05rem;
+      color: #0f172a;
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.92rem;
+      transition: all 0.15s ease;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .scenario { display: none; }
+    .scenario.active { display: block; }
+    ol.steps {
+      margin: 10px 0 0;
+      padding-left: 20px;
+    }
+    ol.steps li {
+      margin-bottom: 10px;
+      padding-left: 4px;
+    }
+    .diagram {
+      background: var(--surface-soft);
+      border: 1px dashed #cbd5e1;
+      border-radius: 10px;
+      padding: 14px;
+      text-align: center;
+      font-weight: 600;
+      color: #334155;
+      margin: 12px 0;
+      font-size: 0.95rem;
+    }
+    .url-gen {
+      display: grid;
+      grid-template-columns: 1fr 140px;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 600px) {
+      .url-gen { grid-template-columns: 1fr; }
+    }
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    input[type="text"] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-family: Consolas, monospace;
+      font-size: 1rem;
+    }
+    .url-list {
+      display: grid;
+      gap: 10px;
+    }
+    .url-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      flex-wrap: wrap;
+    }
+    .url-row code {
+      font-family: Consolas, monospace;
+      font-size: 0.98rem;
+      color: var(--primary);
+      font-weight: 700;
+    }
+    .copy-btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    .copy-btn:hover { opacity: 0.92; }
+    .alert {
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-top: 12px;
+      font-size: 0.93rem;
+    }
+    .alert-ok { background: var(--ok-bg); border-left: 4px solid var(--ok-border); }
+    .alert-warn { background: var(--warn-bg); border-left: 4px solid var(--warn-border); }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+      font-size: 0.93rem;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      text-align: left;
+    }
+    th {
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+    code.inline {
+      background: #e2e8f0;
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-family: Consolas, monospace;
+      font-size: 0.9em;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Conectar Teléfono o Tablet a la Laptop / Servidor</h1>
+    <p>Guía rápida para usar la Comandera Móvil, Cocina (KDS) y Gerencia desde cualquier teléfono o tablet por Wi-Fi o Hotspot.</p>
+    <div class="badges">
+      <span class="badge">Restaurante 2026</span>
+      <span class="badge">Puerto TCP 8080</span>
+      <span class="badge">Sin instalar apps en el teléfono</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1. Selector de escenario -->
+    <section class="card">
+      <h2>1. Elija cómo están conectados sus equipos</h2>
+      <div class="tabs">
+        <button class="tab-btn active" onclick="showScenario('router', this)">A) Misma Red Wi-Fi (Router)</button>
+        <button class="tab-btn" onclick="showScenario('laptop-hotspot', this)">B) Sin Wi-Fi: Laptop comparte Hotspot</button>
+        <button class="tab-btn" onclick="showScenario('phone-hotspot', this)">C) Sin Wi-Fi: Teléfono comparte Hotspot</button>
+      </div>
+
+      <div id="router" class="scenario active">
+        <div class="diagram">📱 Teléfono / Tablet &nbsp;⬅️ Wi-Fi ➡️&nbsp; 📡 Router del Local &nbsp;⬅️ Wi-Fi / Cable ➡️&nbsp; 💻 Laptop Servidor</div>
+        <ol class="steps">
+          <li>Conecte la laptop y el teléfono a la <strong>misma red Wi-Fi</strong> del restaurante.</li>
+          <li>Inicie el sistema en la laptop (<code class="inline">iniciar_backend.bat</code> o abra Restaurante 2026).</li>
+          <li>En la laptop, entre a <strong>Acerca de</strong> para ver la dirección IP exacta.</li>
+          <li>Abra Chrome o Safari en el teléfono y escriba esa dirección.</li>
+        </ol>
+      </div>
+
+      <div id="laptop-hotspot" class="scenario">
+        <div class="diagram">💻 Laptop (Zona con cobertura inalámbrica ON) &nbsp;⬅️ Wi-Fi directo ➡️&nbsp; 📱 Teléfono / Tablet</div>
+        <ol class="steps">
+          <li>En Windows 10/11, abra <strong>Configuración → Red e Internet → Zona con cobertura inalámbrica móvil</strong>.</li>
+          <li>Active el interruptor de <strong>Zona con cobertura inalámbrica móvil</strong>.</li>
+          <li>Anote el nombre de red y la contraseña que muestra Windows.</li>
+          <li>Conecte el teléfono o la tablet a esa red Wi-Fi creada por la laptop.</li>
+          <li>Inicie el sistema en la laptop, revise la dirección en <strong>Acerca de</strong> y ábrala en el navegador del teléfono.</li>
+        </ol>
+        <div class="alert alert-ok"><strong>Ventaja:</strong> funciona sin Internet y sin router adicional.</div>
+      </div>
+
+      <div id="phone-hotspot" class="scenario">
+        <div class="diagram">📱 Teléfono (Zona Wi-Fi / Compartir Internet ON) &nbsp;⬅️ Wi-Fi directo ➡️&nbsp; 💻 Laptop Servidor</div>
+        <ol class="steps">
+          <li>En el teléfono, abra <strong>Ajustes → Zona Wi-Fi / Compartir Internet</strong> y actívelo.</li>
+          <li>En la laptop Windows, abra el menú Wi-Fi y conéctese a la red del teléfono.</li>
+          <li>Inicie (o reinicie) el sistema en la laptop para que tome la nueva IP.</li>
+          <li>En la laptop, abra <strong>Acerca de</strong> (o ejecute <code class="inline">ipconfig</code>) para ver la IP asignada por el teléfono.</li>
+          <li>Abra el navegador en el teléfono (o en otro teléfono conectado a ese mismo Hotspot) y escriba la dirección.</li>
+        </ol>
+        <div class="alert alert-warn"><strong>Importante:</strong> si la laptop cambia de red Wi-Fi, su IP cambia. Revise siempre la IP actual en <strong>Acerca de</strong>.</div>
+      </div>
+    </section>
+
+    <!-- 2. Generador interactivo de URLs -->
+    <section class="card">
+      <h2>2. Direcciones de acceso para el teléfono</h2>
+      <p style="margin-top:0;color:var(--muted);">Escriba la IP de su laptop (la ve en la pestaña <strong>Acerca de</strong> del sistema o ejecutando <code class="inline">ipconfig</code> en CMD):</p>
+      <div class="url-gen">
+        <div>
+          <label for="ipInput">IP de la Laptop / Servidor</label>
+          <input id="ipInput" type="text" value="192.168.1.50" oninput="updateUrls()" />
+        </div>
+        <div>
+          <label for="portInput">Puerto API</label>
+          <input id="portInput" type="text" value="8080" oninput="updateUrls()" />
+        </div>
+      </div>
+      <div class="url-list">
+        <div class="url-row">
+          <div><strong>Comandera (Mesoneros):</strong><br><code id="urlComanda">http://192.168.1.50:8080/</code></div>
+          <button class="copy-btn" onclick="copyUrl('urlComanda', this)">Copiar</button>
+        </div>
+        <div class="url-row">
+          <div><strong>Pantalla de Cocina (KDS):</strong><br><code id="urlCocina">http://192.168.1.50:8080/cocina</code></div>
+          <button class="copy-btn" onclick="copyUrl('urlCocina', this)">Copiar</button>
+        </div>
+        <div class="url-row">
+          <div><strong>Gerencia Móvil:</strong><br><code id="urlGerencia">http://192.168.1.50:8080/gerencia</code></div>
+          <button class="copy-btn" onclick="copyUrl('urlGerencia', this)">Copiar</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Cómo ver la IP en Windows -->
+    <section class="card">
+      <h2>3. Cómo saber la IP de la laptop en 5 segundos</h2>
+      <ol class="steps">
+        <li><strong>Opción más fácil:</strong> abra Restaurante 2026 → clic en <strong>Acerca de</strong> → tarjeta <em>Conexión desde Teléfono o Tablet (Wi-Fi)</em> → botón <strong>Copiar URL Móvil</strong>.</li>
+        <li><strong>Opción por CMD:</strong> presione <code class="inline">Win + R</code>, escriba <code class="inline">cmd</code>, presione Enter y ejecute <code class="inline">ipconfig</code>. Busque la línea <strong>Dirección IPv4</strong> bajo <em>Adaptador de LAN inalámbrica Wi-Fi</em> (ejemplo: <code class="inline">192.168.1.50</code> o <code class="inline">192.168.137.1</code> si usa Hotspot de Windows).</li>
+      </ol>
+    </section>
+
+    <!-- 4. Solución de problemas -->
+    <section class="card">
+      <h2>4. Si el teléfono no abre la página, revise esta tabla</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Síntoma</th>
+            <th>Causa común</th>
+            <th>Solución directa</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>El navegador dice <em>No se puede acceder a este sitio</em></td>
+            <td>El Firewall de Windows bloquea el puerto 8080</td>
+            <td>Ejecute <code class="inline">instalacion_completa_un_clic.bat</code> como Administrador o permita el puerto TCP <strong>8080</strong> de entrada en Windows Defender Firewall.</td>
+          </tr>
+          <tr>
+            <td>Conectado al Wi-Fi, pero no responde la IP</td>
+            <td>La red Wi-Fi está marcada como <em>Pública</em> o el teléfono usa VPN / Datos móviles</td>
+            <td>Desactive VPN y datos móviles durante la prueba; en Windows cambie el perfil de red a <strong>Red Privada</strong>.</td>
+          </tr>
+          <tr>
+            <td>El sistema muestra <code class="inline">http://172.x.x.x:8080/</code></td>
+            <td>Hay un adaptador virtual (Docker/VM/VPN) antes del Wi-Fi</td>
+            <td>Use la <strong>Dirección IPv4</strong> del adaptador <em>Wi-Fi</em> que aparece en <code class="inline">ipconfig</code>.</td>
+          </tr>
+          <tr>
+            <td>Funcionaba ayer y hoy no abre</td>
+            <td>El router asignó otra IP a la laptop</td>
+            <td>Verifique la nueva IP en <strong>Acerca de</strong> o en <code class="inline">ipconfig</code> y actualice el marcador en el teléfono.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <script>
+    function showScenario(id, btn) {
+      document.querySelectorAll('.scenario').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      btn.classList.add('active');
+    }
+    function updateUrls() {
+      const ip = (document.getElementById('ipInput').value || '192.168.1.50').trim();
+      const port = (document.getElementById('portInput').value || '8080').trim();
+      const base = `http://${ip}:${port}`;
+      document.getElementById('urlComanda').textContent = base + '/';
+      document.getElementById('urlCocina').textContent = base + '/cocina';
+      document.getElementById('urlGerencia').textContent = base + '/gerencia';
+    }
+    function copyUrl(elId, btn) {
+      const txt = document.getElementById(elId).textContent;
+      navigator.clipboard?.writeText(txt).then(() => {
+        const prev = btn.textContent;
+        btn.textContent = '¡Copiado!';
+        setTimeout(() => btn.textContent = prev, 1400);
+      });
+    }
+  </script>
+</body>
+</html>
