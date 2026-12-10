@@ -270,9 +270,13 @@ CREATE TABLE `platos` (
   `activo` tinyint(1) NOT NULL DEFAULT 1,
   `desactivado_en` datetime DEFAULT NULL,
   `aplica_iva` tinyint(1) NOT NULL DEFAULT 1,
+  `controla_stock` tinyint(1) NOT NULL DEFAULT 0,
+  `stock_actual` int(11) NOT NULL DEFAULT 0,
+  `stock_minimo` int(11) NOT NULL DEFAULT 0,
   `nombre_clave` varchar(200) GENERATED ALWAYS AS (lower(trim(`nombre`))) STORED,
   PRIMARY KEY (`id`),
   KEY `idx_platos_nombre_clave` (`nombre_clave`),
+  KEY `idx_platos_controla_stock` (`controla_stock`,`activo`),
   CONSTRAINT chk_platos_precio_clasificado CHECK (precio_clasificado = 0 OR (moneda_base IS NOT NULL AND moneda_base IN ('USD','VES') AND ((moneda_base='USD' AND precio_usd>0) OR (moneda_base='VES' AND precio_ves>0)) AND precio_incluye_iva IS NOT NULL AND precio_incluye_iva IN (0,1))),
   CONSTRAINT chk_platos_precio_iva_coherente CHECK (aplica_iva = 1 OR precio_incluye_iva IS NULL OR precio_incluye_iva = 0)
 ) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8 COLLATE=utf8_spanish_ci;
@@ -950,6 +954,32 @@ CREATE TABLE `ledger_fiscal` (
   PRIMARY KEY (`secuencia`),
   KEY `idx_ledger_referencia` (`tipo_evento`,`referencia_id`),
   KEY `idx_ledger_creado` (`creado_en`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_spanish_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `inventario_movimientos`
+--
+
+DROP TABLE IF EXISTS `inventario_movimientos`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `inventario_movimientos` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `id_plato` int(11) NOT NULL,
+  `tipo` varchar(30) COLLATE utf8_spanish_ci NOT NULL,
+  `cantidad_delta` int(11) NOT NULL,
+  `stock_anterior` int(11) NOT NULL,
+  `stock_nuevo` int(11) NOT NULL,
+  `referencia_pedido_id` int(11) DEFAULT NULL,
+  `motivo` varchar(255) COLLATE utf8_spanish_ci DEFAULT NULL,
+  `usuario` varchar(100) COLLATE utf8_spanish_ci NOT NULL,
+  `creado_en` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `idx_inv_mov_plato_fecha` (`id_plato`,`creado_en`),
+  KEY `idx_inv_mov_pedido` (`referencia_pedido_id`),
+  CONSTRAINT `chk_inv_mov_tipo` CHECK (`tipo` IN ('ENTRADA','SALIDA_COMANDA','REVERSION_ANULACION','AJUSTE')),
+  CONSTRAINT `fk_inv_mov_plato` FOREIGN KEY (`id_plato`) REFERENCES `platos` (`id`) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_spanish_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 

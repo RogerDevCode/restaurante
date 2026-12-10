@@ -2,8 +2,11 @@ package com.restaurante.swing.cliente;
 
 import com.restaurante.shared.dto.ClienteResumenDto;
 import com.restaurante.shared.dto.DashboardGerencialDto;
+import com.restaurante.shared.dto.ItemInventarioDto;
 import com.restaurante.shared.dto.LibroVentasDto;
+import com.restaurante.shared.dto.MovimientoInventarioDto;
 import com.restaurante.shared.dto.ResumenFiscalVentasDto;
+import com.restaurante.shared.dto.SolicitudMovimientoInventarioDto;
 import com.restaurante.shared.dto.UsuarioResumenDto;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -63,5 +66,21 @@ class AdaptadorOperacionHttpTest {
         AdaptadorOperacionHttp adaptador = new AdaptadorOperacionHttp(clienteHttp, authHttp);
         assertThatThrownBy(() -> adaptador.listarUsuarios())
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void delegaInventarioYMovimientosConTokenActivo() {
+        when(authHttp.tokenActual()).thenReturn("bearer-inv");
+        when(clienteHttp.listarInventario("bearer-inv")).thenReturn(List.of(
+                new ItemInventarioDto(8, "Malta", "Bebidas", 12, 5, false, false)));
+        var sol = new SolicitudMovimientoInventarioDto(8, "ENTRADA", 6, "Caja");
+        var mov = new MovimientoInventarioDto(9L, 8, "Malta", "ENTRADA", 6, 12, 18, null, "Caja", "admin", "2026-12-09 12:00:00");
+        when(clienteHttp.registrarMovimientoInventario("bearer-inv", sol)).thenReturn(mov);
+        when(clienteHttp.listarMovimientosInventario("bearer-inv", 8, 50)).thenReturn(List.of(mov));
+
+        AdaptadorOperacionHttp adaptador = new AdaptadorOperacionHttp(clienteHttp, authHttp);
+        assertThat(adaptador.listarInventario()).hasSize(1);
+        assertThat(adaptador.registrarMovimientoInventario(sol).stockNuevo()).isEqualTo(18);
+        assertThat(adaptador.listarMovimientosInventario(8, 50)).hasSize(1);
     }
 }

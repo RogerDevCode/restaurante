@@ -33,14 +33,17 @@ import com.restaurante.shared.dto.AuditoriaPedidoDto;
 import com.restaurante.shared.dto.ClienteResumenDto;
 import com.restaurante.shared.dto.DashboardGerencialDto;
 import com.restaurante.shared.dto.FacturaClienteDto;
+import com.restaurante.shared.dto.ItemInventarioDto;
 import com.restaurante.shared.dto.LibroVentasDto;
 import com.restaurante.shared.dto.MatrizPermisosRolDto;
 import com.restaurante.shared.dto.MesoneroResumenDto;
+import com.restaurante.shared.dto.MovimientoInventarioDto;
 import com.restaurante.shared.dto.PreferenciaTablaDto;
 import com.restaurante.shared.dto.ResumenVentasDto;
 import com.restaurante.shared.dto.SolicitudCambiarContrasenaDto;
 import com.restaurante.shared.dto.SolicitudCrearUsuarioDto;
 import com.restaurante.shared.dto.SolicitudEstadoUsuarioDto;
+import com.restaurante.shared.dto.SolicitudMovimientoInventarioDto;
 import com.restaurante.shared.dto.TicketAnuladoReporteDto;
 import com.restaurante.shared.dto.UsuarioResumenDto;
 import com.restaurante.shared.dto.UsuarioSesionDto;
@@ -535,6 +538,25 @@ public final class ClienteHttpBackend implements AutoCloseable {
     public PreferenciaTablaDto guardarPreferenciaTabla(String bearerToken, String clave, String layoutJson) {
         return ejecutarJsonConBearer("PUT", "api/v1/preferencias-tabla/" + codificar(clave),
                 new PreferenciaTablaDto(clave, layoutJson), bearerToken, PreferenciaTablaDto.class);
+    }
+
+    public List<ItemInventarioDto> listarInventario(String bearerToken) {
+        return ejecutarListaConBearer("GET", "api/v1/inventario", null, bearerToken, ItemInventarioDto.class);
+    }
+
+    public List<MovimientoInventarioDto> listarMovimientosInventario(
+            String bearerToken, Integer idPlato, int limite) {
+        StringBuilder ruta = new StringBuilder("api/v1/inventario/movimientos?limite=").append(Math.max(1, limite));
+        if (idPlato != null && idPlato > 0) {
+            ruta.append("&idPlato=").append(idPlato);
+        }
+        return ejecutarListaConBearer("GET", ruta.toString(), null, bearerToken, MovimientoInventarioDto.class);
+    }
+
+    public MovimientoInventarioDto registrarMovimientoInventario(
+            String bearerToken, SolicitudMovimientoInventarioDto solicitud) {
+        return ejecutarJsonConBearer("POST", "api/v1/inventario/movimientos",
+                solicitud, bearerToken, MovimientoInventarioDto.class);
     }
 
     @Override

@@ -32,7 +32,7 @@ class RepositorioOperacionJdbcIT {
     }
 
     @Test
-    void gestionaUsuariosPermisosDashboardLibroVentasYAuditoriaEnMysqlReal() {
+    void gestionaUsuariosPermisosDashboardLibroVentasYAuditoriaEnMysqlReal() throws Exception {
         MysqlDataSource ds = dataSourceIntegracion();
         RepositorioOperacionJdbc repo = new RepositorioOperacionJdbc(ds);
         ServicioOperacionBackend servicio = new ServicioOperacionBackend(
@@ -90,5 +90,40 @@ class RepositorioOperacionJdbcIT {
                 .get()
                 .extracting(com.restaurante.shared.dto.PreferenciaTablaDto::layoutJson)
                 .isEqualTo("{\"v\":1,\"w\":[0.5,0.5]}");
+
+        // Inventario básico: entrada, ajuste y alertas de mínimo/negativo
+        int idProdInv;
+        try (var con = ds.getConnection();
+             var ps = con.prepareStatement("""
+                     INSERT INTO platos (nombre, precio, fecha, aplica_iva, moneda_base, precio_usd, precio_ves,
+                                         precio_clasificado, precio_incluye_iva, activo, controla_stock, stock_actual, stock_minimo)
+                     VALUES (?, 2.00, CURRENT_DATE(), 1, 'USD', 2.00, 90.00, 1, 0, 1, 1, 5, 3)
+                     """, java.sql.Statement.RETURN_GENERATED_KEYS)) {
+            ps.setString(1, "Bebida IT " + UUID.randomUUID().toString().substring(0, 6));
+            ps.executeUpdate();
+            try (var keys = ps.getGeneratedKeys()) {
+                keys.next();
+                idProdInv = keys.getInt(1);
+            }
+        }
+        assertThat(servicio.listarInventario())
+                .anyMatch(i -> i.idPlato() == idProdInv && i.stockActual() == 5 && !i.bajoMinimo() && !i.negativo());
+
+        var movEntrada = servicio.registrarMovimientoInventario(
+                new com.restaurante.shared.dto.SolicitudMovimientoInventarioDto(idProdInv, "ENTRADA", 10, "Reposición IT"),
+                "admin-it");
+        assertThat(movEntrada.stockAnterior()).isEqualTo(5);
+        assertThat(movEntrada.stockNuevo()).isEqualTo(15);
+
+        var movAjuste = servicio.registrarMovimientoInventario(
+                new com.restaurante.shared.dto.SolicitudMovimientoInventarioDto(idProdInv, "AJUSTE", -18, "Merma física IT"),
+                "admin-it");
+        assertThat(movAjuste.stockNuevo()).isEqualTo(-3);
+
+        assertThat(servicio.listarInventario())
+                .anyMatch(i -> i.idPlato() == idProdInv && i.stockActual() == -3 && i.bajoMinimo() && i.negativo());
+        assertThat(servicio.listarMovimientosInventario(idProdInv, 10))
+                .extracting(com.restaurante.shared.dto.MovimientoInventarioDto::tipo)
+                .containsExactly("AJUSTE", "ENTRADA");
     }
 }

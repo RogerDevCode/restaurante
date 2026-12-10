@@ -5,6 +5,7 @@ import Modelo.ConfigClaves;
 import Servicio.ConfiguracionServicio;
 import Servicio.ServicioComandaCocina;
 import Servicio.ServicioImpresionTicket;
+import com.restaurante.shared.config.LectorArchivoEnv;
 
 import java.io.*;
 import java.net.InetSocketAddress;
@@ -53,10 +54,7 @@ public final class SpoolerCocinaTcp {
      * variables de entorno o system properties.
      */
     public static String obtenerIpCocinaConfigurada() {
-        String ip = System.getProperty("IMPRESORA_COCINA_IP");
-        if (ip == null || ip.isBlank()) {
-            ip = System.getenv("IMPRESORA_COCINA_IP");
-        }
+        String ip = LectorArchivoEnv.resolverValor("IMPRESORA_COCINA_IP", null);
         if (ip == null || ip.isBlank()) {
             try {
                 ConfiguracionServicio cfg = new ConfiguracionServicio();
@@ -69,10 +67,7 @@ public final class SpoolerCocinaTcp {
 
     public static int obtenerPuertoCocinaConfigurado() {
         int puerto = 9100;
-        String pStr = System.getProperty("IMPRESORA_COCINA_PUERTO");
-        if (pStr == null || pStr.isBlank()) {
-            pStr = System.getenv("IMPRESORA_COCINA_PUERTO");
-        }
+        String pStr = LectorArchivoEnv.resolverValor("IMPRESORA_COCINA_PUERTO", null);
         if (pStr == null || pStr.isBlank()) {
             try {
                 ConfiguracionServicio cfg = new ConfiguracionServicio();

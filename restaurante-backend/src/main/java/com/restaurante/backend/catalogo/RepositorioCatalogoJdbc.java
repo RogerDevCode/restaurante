@@ -55,6 +55,7 @@ public final class RepositorioCatalogoJdbc implements RepositorioCatalogoBackend
             SELECT p.id, p.nombre, p.precio, p.fecha, p.aplica_iva,
                    p.moneda_base, p.precio_usd, p.precio_ves, p.precio_clasificado,
                    p.precio_incluye_iva, p.activo, p.desactivado_en,
+                   p.controla_stock, p.stock_actual, p.stock_minimo,
                    COALESCE(pc.id_categoria, 0) AS id_categoria,
                    c.nombre AS categoria_nombre, c.color AS categoria_color,
                    CASE WHEN pf.nombre_clave IS NULL THEN 0 ELSE 1 END AS favorito,
@@ -611,8 +612,9 @@ public final class RepositorioCatalogoJdbc implements RepositorioCatalogoBackend
             String sql = """
                     INSERT INTO platos (
                         nombre, precio, fecha, aplica_iva, moneda_base,
-                        precio_usd, precio_ves, precio_clasificado, precio_incluye_iva
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)
+                        precio_usd, precio_ves, precio_clasificado, precio_incluye_iva,
+                        controla_stock, stock_actual, stock_minimo
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?)
                     """;
             try (PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
                 ps.setString(1, solicitud.nombre());
@@ -623,6 +625,9 @@ public final class RepositorioCatalogoJdbc implements RepositorioCatalogoBackend
                 ps.setBigDecimal(6, precios.precioUsd());
                 ps.setBigDecimal(7, precios.precioVes());
                 ps.setInt(8, Boolean.TRUE.equals(solicitud.precioIncluyeIva()) ? 1 : 0);
+                ps.setInt(9, solicitud.controlaStock() ? 1 : 0);
+                ps.setInt(10, solicitud.controlaStock() ? solicitud.stockActual() : 0);
+                ps.setInt(11, solicitud.controlaStock() ? solicitud.stockMinimo() : 0);
                 ps.executeUpdate();
                 try (ResultSet keys = ps.getGeneratedKeys()) {
                     if (!keys.next()) {
@@ -1268,7 +1273,10 @@ public final class RepositorioCatalogoJdbc implements RepositorioCatalogoBackend
         String sql = """
                 UPDATE platos
                 SET nombre = ?, precio = ?, fecha = ?, aplica_iva = ?, moneda_base = ?,
-                    precio_usd = ?, precio_ves = ?, precio_clasificado = 1, precio_incluye_iva = ?
+                    precio_usd = ?, precio_ves = ?, precio_clasificado = 1, precio_incluye_iva = ?,
+                    stock_actual = CASE WHEN ? = 0 THEN 0 WHEN controla_stock = 0 THEN ? ELSE stock_actual END,
+                    stock_minimo = ?,
+                    controla_stock = ?
                 WHERE id = ?
                 """;
         try (PreparedStatement ps = con.prepareStatement(sql)) {
@@ -1280,7 +1288,12 @@ public final class RepositorioCatalogoJdbc implements RepositorioCatalogoBackend
             ps.setBigDecimal(6, precios.precioUsd());
             ps.setBigDecimal(7, precios.precioVes());
             ps.setInt(8, Boolean.TRUE.equals(sol.precioIncluyeIva()) ? 1 : 0);
-            ps.setInt(9, id);
+            int controla = sol.controlaStock() ? 1 : 0;
+            ps.setInt(9, controla);
+            ps.setInt(10, sol.controlaStock() ? sol.stockActual() : 0);
+            ps.setInt(11, sol.controlaStock() ? sol.stockMinimo() : 0);
+            ps.setInt(12, controla);
+            ps.setInt(13, id);
             if (ps.executeUpdate() != 1) {
                 throw new ExcepcionApi(CodigoErrorApi.NO_ENCONTRADO, "Plato no encontrado: #" + id);
             }
@@ -1542,7 +1555,10 @@ public final class RepositorioCatalogoJdbc implements RepositorioCatalogoBackend
                 rs.getString("categoria_nombre"),
                 rs.getString("categoria_color"),
                 rs.getInt("favorito") != 0,
-                rs.getBigDecimal("rango_total")
+                rs.getBigDecimal("rango_total"),
+                rs.getInt("controla_stock") != 0,
+                rs.getInt("stock_actual"),
+                rs.getInt("stock_minimo")
         );
     }
 

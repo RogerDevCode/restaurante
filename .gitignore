@@ -47,6 +47,7 @@ propuesta/
 *.p12
 *.key
 *.hmac
+*privada*.der
 
 # Checksums de artefactos de release
 *.zip.sha256

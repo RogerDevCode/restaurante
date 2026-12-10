@@ -412,4 +412,99 @@ class RepositorioPedidosJdbcIT {
         } catch (ExcepcionApi conflicto) { return 0; }
         catch (Exception ex) { throw new RuntimeException(ex); }
     }
+
+    @Test
+    void comandaDescuentaStockPermiteNegativoYLasTresAnulacionesReviertenEnMysql() throws Exception {
+        MysqlDataSource ds = dataSourceIntegracion();
+        RepositorioPedidosJdbc repo = new RepositorioPedidosJdbc(ds);
+        int idBebida;
+        int idCocina;
+        try (Connection con = ds.getConnection()) {
+            try (PreparedStatement ps = con.prepareStatement("""
+                    INSERT INTO platos (nombre, precio, fecha, aplica_iva, moneda_base, precio_usd, precio_ves,
+                                        precio_clasificado, precio_incluye_iva, activo, controla_stock, stock_actual, stock_minimo)
+                    VALUES (?, 3.00, CURRENT_DATE(), 1, 'USD', 3.00, 134.40, 1, 0, 1, 1, 4, 2)
+                    """, Statement.RETURN_GENERATED_KEYS)) {
+                ps.setString(1, "Cigarro IT " + UUID.randomUUID().toString().substring(0, 6));
+                ps.executeUpdate();
+                try (ResultSet rs = ps.getGeneratedKeys()) {
+                    rs.next();
+                    idBebida = rs.getInt(1);
+                }
+            }
+            try (PreparedStatement ps = con.prepareStatement("""
+                    INSERT INTO platos (nombre, precio, fecha, aplica_iva, moneda_base, precio_usd, precio_ves,
+                                        precio_clasificado, precio_incluye_iva, activo, controla_stock, stock_actual, stock_minimo)
+                    VALUES (?, 10.00, CURRENT_DATE(), 1, 'USD', 10.00, 448.00, 1, 0, 1, 0, 0, 0)
+                    """, Statement.RETURN_GENERATED_KEYS)) {
+                ps.setString(1, "Asado IT " + UUID.randomUUID().toString().substring(0, 6));
+                ps.executeUpdate();
+                try (ResultSet rs = ps.getGeneratedKeys()) {
+                    rs.next();
+                    idCocina = rs.getInt(1);
+                }
+            }
+        }
+
+        // 1. Comanda descuenta 6 de producto inventariable (4 -> -2 negativo permitido) e ignora plato de cocina
+        var comanda1 = repo.registrarComanda(
+                new SolicitudComandaDto(0, 0, List.of(
+                        new ItemComandaDto(idBebida, 6, ""),
+                        new ItemComandaDto(idCocina, 2, "término medio")
+                ), 0, false, "RAPIDO"),
+                UUID.randomUUID().toString(), "mesonero-it", null);
+        assertThat(leerStockActual(ds, idBebida)).isEqualTo(-2);
+        assertThat(leerStockActual(ds, idCocina)).isZero();
+        assertThat(contarMovimientosInventario(ds, idCocina)).isZero();
+
+        // 2. Anulación ①: ajustarComanda reduciendo bebida de 6 -> 2 restaura +4 (-2 -> +2)
+        var pend1 = repo.obtenerPendiente(comanda1.idPedido());
+        repo.ajustarComanda(comanda1.idPedido(),
+                new SolicitudAjustarComandaDto(pend1.version(), "Cliente redujo cantidad",
+                        List.of(new ItemComandaDto(idBebida, 2, ""), new ItemComandaDto(idCocina, 2, "")), false),
+                UUID.randomUUID().toString(), "mesonero-it", null);
+        assertThat(leerStockActual(ds, idBebida)).isEqualTo(2);
+
+        // 3. Anulación ②: anularFuga restaura las 2 unidades restantes (+2 -> +4)
+        var pendAntesFuga = repo.obtenerPendiente(comanda1.idPedido());
+        repo.anularFuga(comanda1.idPedido(), pendAntesFuga.version(), "Cliente se retiró", "supervisor-it");
+        assertThat(leerStockActual(ds, idBebida)).isEqualTo(4);
+
+        // 4. Anulación ③: factura cobrada y anulada restaura sus 3 unidades (4 -> 1 -> 4)
+        var comanda2 = repo.registrarComanda(
+                new SolicitudComandaDto(0, 0, List.of(new ItemComandaDto(idBebida, 3, "")), 0, false, "RAPIDO"),
+                UUID.randomUUID().toString(), "caja-it", null);
+        assertThat(leerStockActual(ds, idBebida)).isEqualTo(1);
+        var pend2 = repo.obtenerPendiente(comanda2.idPedido());
+        BigDecimal monto = pend2.totalBs().setScale(2);
+        repo.cobrar(comanda2.idPedido(), new SolicitudCobroDto(pend2.version(), "Cliente Inv", "V-55555555",
+                        List.of(new PagoCobroDto("EFECTIVO_BS", "VES", monto, monto, BigDecimal.ZERO.setScale(2))), null),
+                UUID.randomUUID().toString(), "caja-it");
+        repo.anularFactura(comanda2.idPedido(), new SolicitudAnularFacturaDto(pend2.version(), "Error en factura"),
+                UUID.randomUUID().toString(), "supervisor-it");
+        assertThat(leerStockActual(ds, idBebida)).isEqualTo(4);
+        assertThat(contarMovimientosInventario(ds, idBebida)).isEqualTo(5);
+    }
+
+    private static int leerStockActual(MysqlDataSource ds, int idPlato) throws Exception {
+        try (Connection con = ds.getConnection();
+             PreparedStatement ps = con.prepareStatement("SELECT stock_actual FROM platos WHERE id = ?")) {
+            ps.setInt(1, idPlato);
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return rs.getInt(1);
+            }
+        }
+    }
+
+    private static int contarMovimientosInventario(MysqlDataSource ds, int idPlato) throws Exception {
+        try (Connection con = ds.getConnection();
+             PreparedStatement ps = con.prepareStatement("SELECT COUNT(*) FROM inventario_movimientos WHERE id_plato = ?")) {
+            ps.setInt(1, idPlato);
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return rs.getInt(1);
+            }
+        }
+    }
 }

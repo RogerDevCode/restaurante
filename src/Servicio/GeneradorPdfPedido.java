@@ -18,6 +18,7 @@ import com.itextpdf.text.pdf.BaseFont;
 import com.itextpdf.text.pdf.PdfPCell;
 import com.itextpdf.text.pdf.PdfPTable;
 import com.itextpdf.text.pdf.PdfWriter;
+import com.restaurante.shared.config.LectorArchivoEnv;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.math.BigDecimal;
@@ -81,10 +82,7 @@ public final class GeneradorPdfPedido {
     }
 
     public static FormatoPapel resolverFormatoPorDefecto() {
-        String formatoStr = System.getProperty("PDF_FORMATO");
-        if (formatoStr == null || formatoStr.isBlank()) {
-            formatoStr = System.getenv("PDF_FORMATO");
-        }
+        String formatoStr = LectorArchivoEnv.resolverValor("PDF_FORMATO", null);
         if (formatoStr != null && "A4".equalsIgnoreCase(formatoStr.trim())) {
             return FormatoPapel.PAGINA_A4;
         }
@@ -92,14 +90,7 @@ public final class GeneradorPdfPedido {
     }
 
     public static Path resolverDirectorioFacturasPorDefecto() {
-        String override = System.getProperty("PDF_FACTURAS_DIR");
-        if (override == null || override.trim().isEmpty()) {
-            override = System.getenv("PDF_FACTURAS_DIR");
-        }
-        if (override != null && !override.trim().isEmpty()) {
-            return Path.of(override.trim());
-        }
-        return Path.of(System.getProperty("user.home", "."), "Restaurante", "facturas");
+        return LectorArchivoEnv.resolverDirectorioFacturasPorDefecto();
     }
 
     public Path getDirectorioSalida() {

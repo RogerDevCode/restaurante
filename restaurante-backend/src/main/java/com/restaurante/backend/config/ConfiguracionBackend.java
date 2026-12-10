@@ -1,9 +1,8 @@
 package com.restaurante.backend.config;
 
 import com.restaurante.backend.auth.ServicioTokensSesion;
+import com.restaurante.shared.config.LectorArchivoEnv;
 
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.ZoneId;
@@ -80,7 +79,9 @@ public record ConfiguracionBackend(
                 props.put(String.valueOf(k), String.valueOf(v));
             }
         });
-        return desdeArchivoEnvYEntorno(Path.of(".env"), System.getenv(), props);
+        String envOverride = System.getProperty("restaurante.env");
+        Path archivoEnv = (envOverride != null && !envOverride.isBlank()) ? Path.of(envOverride.trim()) : Path.of(".env");
+        return desdeArchivoEnvYEntorno(archivoEnv, System.getenv(), props);
     }
 
     static ConfiguracionBackend desdeArchivoEnvYEntorno(
@@ -195,29 +196,7 @@ public record ConfiguracionBackend(
     private record UrlJdbcParsed(String host, Integer port, String dbName) { }
 
     private static Map<String, String> leerArchivoEnv(Path archivoEnv) {
-        var valores = new LinkedHashMap<String, String>();
-        try {
-            List<String> lineas = Files.readAllLines(archivoEnv, StandardCharsets.UTF_8);
-            for (String linea : lineas) {
-                String recortada = linea.trim();
-                if (recortada.isEmpty() || recortada.startsWith("#")) {
-                    continue;
-                }
-                int eq = recortada.indexOf('=');
-                if (eq <= 0) {
-                    continue;
-                }
-                String clave = recortada.substring(0, eq).trim();
-                String valor = recortada.substring(eq + 1).trim();
-                if (valor.length() >= 2 && ((valor.startsWith("\"") && valor.endsWith("\""))
-                        || (valor.startsWith("'") && valor.endsWith("'")))) {
-                    valor = valor.substring(1, valor.length() - 1);
-                }
-                valores.put(clave, valor);
-            }
-        } catch (IOException ignored) {
-        }
-        return valores;
+        return LectorArchivoEnv.leer(archivoEnv);
     }
 
     public boolean tieneConfiguracionBaseDatos() {

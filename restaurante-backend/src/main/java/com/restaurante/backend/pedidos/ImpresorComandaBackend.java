@@ -1,5 +1,6 @@
 package com.restaurante.backend.pedidos;
 
+import com.restaurante.shared.config.LectorArchivoEnv;
 import com.restaurante.shared.dto.ItemComandaDto;
 import com.restaurante.shared.dto.MovimientoComandaDto;
 import com.restaurante.shared.dto.ResultadoComandaDto;
@@ -147,9 +148,7 @@ public final class ImpresorComandaBackend implements DespachadorImpresionComanda
     }
 
     private static String valor(String clave, String respaldo) {
-        String valor = System.getProperty(clave);
-        if (valor == null || valor.isBlank()) valor = System.getenv(clave);
-        return valor == null || valor.isBlank() ? respaldo : valor.trim();
+        return LectorArchivoEnv.resolverValor(clave, respaldo);
     }
 
     private static String textoImprimible(String valor) {

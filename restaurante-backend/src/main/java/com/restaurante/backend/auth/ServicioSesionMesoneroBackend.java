@@ -2,20 +2,27 @@ package com.restaurante.backend.auth;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.restaurante.shared.error.CodigoErrorApi;
+import com.restaurante.shared.error.ExcepcionApi;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Clock;
+import java.time.Duration;
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
-/** Valida sesiones HMAC emitidas por GestorTokensApi, respetando expiración y baja del mesonero. */
+/** Emite y valida sesiones HMAC de mesoneros para la comandera PWA, respetando expiración y baja. */
 public final class ServicioSesionMesoneroBackend {
     private static final String ALGORITMO = "HmacSHA256";
+    private static final long DURACION_TOKEN_MS = Duration.ofHours(12).toMillis();
+
     private final RepositorioSesionMesoneroBackend repositorio;
     private final ObjectMapper mapper;
     private final Clock clock;
@@ -24,6 +31,35 @@ public final class ServicioSesionMesoneroBackend {
         this.repositorio = Objects.requireNonNull(repositorio, "repositorio es obligatorio");
         this.mapper = Objects.requireNonNull(mapper, "mapper es obligatorio");
         this.clock = Objects.requireNonNull(clock, "clock es obligatorio");
+    }
+
+    public TokenMesoneroEmitido autenticarPorCodigo(String codigo) {
+        if (codigo == null || codigo.isBlank() || codigo.trim().length() > 40) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "Debe ingresar el código o cédula del mesonero.");
+        }
+        RepositorioSesionMesoneroBackend.MesoneroActivoRow mesonero = repositorio
+                .buscarMesoneroActivoPorCodigo(codigo.trim())
+                .orElseThrow(() -> new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO,
+                        "Código o cédula de mesonero inválido o inactivo."));
+        String claveHex = repositorio.asegurarClaveActualHex()
+                .filter(k -> k.length() == 64)
+                .orElseThrow(() -> new ExcepcionApi(CodigoErrorApi.ERROR_INTERNO,
+                        "No se pudo inicializar el secreto de sesión PWA."));
+        try {
+            byte[] clave = HexFormat.of().parseHex(claveHex);
+            long expira = clock.millis() + DURACION_TOKEN_MS;
+            Map<String, Object> payload = new LinkedHashMap<>();
+            payload.put("sub", mesonero.id());
+            payload.put("nombre", mesonero.nombre());
+            payload.put("rol", "MESONERO");
+            payload.put("exp", expira);
+            byte[] jsonBytes = mapper.writeValueAsBytes(payload);
+            String b64 = Base64.getUrlEncoder().withoutPadding().encodeToString(jsonBytes);
+            String firmaHex = HexFormat.of().formatHex(firmar(b64, clave));
+            return new TokenMesoneroEmitido(mesonero.id(), mesonero.nombre(), b64 + "." + firmaHex, expira);
+        } catch (Exception ex) {
+            throw new ExcepcionApi(CodigoErrorApi.ERROR_INTERNO, "Error generando token de mesonero.");
+        }
     }
 
     public Optional<SesionMesonero> validar(String token) {
@@ -60,4 +96,6 @@ public final class ServicioSesionMesoneroBackend {
     }
 
     public record SesionMesonero(int idMesonero, String nombre) { }
+
+    public record TokenMesoneroEmitido(int idMesonero, String nombre, String token, long expiraEnMs) { }
 }

@@ -29,15 +29,15 @@ public final class ControladorCatalogoHttp {
     }
 
     public void registrar(JavalinDefaultRoutingApi routes) {
-        routes.get("/api/v1/salas", this::listarSalas, RolRuta.CONSULTAR_SALAS);
-        routes.get("/api/v1/salas/{id}/mesas", this::listarMesasDeSala, RolRuta.CONSULTAR_SALAS);
+        routes.get("/api/v1/salas", this::listarSalas, RolRuta.PEDIDOS_HIBRIDO, RolRuta.CONSULTAR_SALAS);
+        routes.get("/api/v1/salas/{id}/mesas", this::listarMesasDeSala, RolRuta.PEDIDOS_HIBRIDO, RolRuta.CONSULTAR_SALAS);
         routes.post("/api/v1/salas", this::registrarSala, RolRuta.GESTIONAR_SALAS);
         routes.put("/api/v1/salas/{id}", this::modificarSala, RolRuta.GESTIONAR_SALAS);
         routes.delete("/api/v1/salas/{id}", this::eliminarSala, RolRuta.GESTIONAR_SALAS);
 
-        routes.get("/api/v1/mesas", this::listarMesas, RolRuta.CONSULTAR_SALAS);
+        routes.get("/api/v1/mesas", this::listarMesas, RolRuta.PEDIDOS_HIBRIDO, RolRuta.CONSULTAR_SALAS);
 
-        routes.get("/api/v1/categorias", this::listarCategorias, RolRuta.CONSULTAR_PLATOS);
+        routes.get("/api/v1/categorias", this::listarCategorias, RolRuta.PEDIDOS_HIBRIDO, RolRuta.CONSULTAR_PLATOS);
         routes.get("/api/v1/categorias/general", this::obtenerGeneral, RolRuta.CONSULTAR_PLATOS);
         routes.get("/api/v1/categorias/por-nombre", this::buscarCategoriaPorNombre, RolRuta.CONSULTAR_PLATOS);
         routes.get("/api/v1/categorias/{id}", this::buscarCategoria, RolRuta.CONSULTAR_PLATOS);
@@ -48,7 +48,7 @@ public final class ControladorCatalogoHttp {
         routes.post("/api/v1/categorias/{id}/desactivar-reasignar",
                 this::desactivarCategoriaConReasignacion, RolRuta.GESTIONAR_PLATOS);
 
-        routes.get("/api/v1/platos", this::listarPlatos, RolRuta.CONSULTAR_PLATOS);
+        routes.get("/api/v1/platos", this::listarPlatos, RolRuta.PEDIDOS_HIBRIDO, RolRuta.CONSULTAR_PLATOS);
         routes.get("/api/v1/platos/inactivos", this::listarPlatosInactivos, RolRuta.GESTIONAR_PLATOS);
         routes.get("/api/v1/platos/activo", this::buscarPlatoActivoPorNombre, RolRuta.CONSULTAR_PLATOS);
         routes.put("/api/v1/platos/categoria", this::asignarCategoriaPlato, RolRuta.GESTIONAR_PLATOS);
@@ -89,6 +89,9 @@ public final class ControladorCatalogoHttp {
 
     private void listarMesas(Context ctx) {
         String rawSala = ctx.queryParam("idSala");
+        if (rawSala == null || rawSala.isBlank()) {
+            rawSala = ctx.queryParam("id_sala");
+        }
         Integer idSala = (rawSala != null && !rawSala.isBlank()) ? parsearIdPositivo(rawSala, "idSala") : null;
         ctx.status(200).json(requerirServicio().listarMesas(idSala));
     }

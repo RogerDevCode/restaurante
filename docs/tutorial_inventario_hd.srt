@@ -1,0 +1,27 @@
+1
+00:00:00,000 --> 00:00:18,792
+Tutorial completo de Inventario Básico: separación cocina vs. productos, CRUD, comandas, alertas y anulaciones.
+
+2
+00:00:19,442 --> 00:00:37,754
+Paso 1 (CRUD): En platos de cocina deja desmarcada 'Controlar stock' para no llevar inventario.
+
+3
+00:00:38,404 --> 00:01:05,284
+Paso 2 (CRUD): Marca 'Controlar stock', define Stock inicial y Mínimo. Al editar precios, el stock se protege.
+
+4
+00:01:05,934 --> 00:01:25,998
+Paso 3: Descuento al enviar Comanda. Si baja a 0 o negativo, alerta visualmente sin bloquear la venta.
+
+5
+00:01:26,648 --> 00:01:49,856
+Paso 4: Panel Existencias con semáforo Rojo (< 0), Ámbar (<= mínimo) y Verde (disponible), más filtro 'Solo alertas'.
+
+6
+00:01:50,506 --> 00:02:13,114
+Paso 5 (Update): '+ Entrada' suma reposiciones; 'Ajuste / Merma' corrige mermas con motivo obligatorio.
+
+7
+00:02:13,764 --> 00:02:37,980
+Paso 6: Auditoría en 'Movimientos' con SALIDA_COMANDA, ENTRADA, AJUSTE y REVERSION_ANULACION automática.

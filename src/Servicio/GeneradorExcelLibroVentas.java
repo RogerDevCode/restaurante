@@ -5,6 +5,7 @@ import Modelo.ErrorAplicacionException;
 import Modelo.FiltroLibroVentas;
 import Modelo.RegistroLibroVenta;
 import Modelo.ResumenFiscalVentas;
+import com.restaurante.shared.config.LectorArchivoEnv;
 
 import java.io.BufferedWriter;
 import java.io.IOException;
@@ -38,14 +39,7 @@ public final class GeneradorExcelLibroVentas {
     }
 
     private static Path resolverDirectorioPorDefecto() {
-        String override = System.getProperty("PDF_FACTURAS_DIR");
-        if (override == null || override.trim().isEmpty()) {
-            override = System.getenv("PDF_FACTURAS_DIR");
-        }
-        if (override != null && !override.trim().isEmpty()) {
-            return Path.of(override.trim());
-        }
-        return Path.of(System.getProperty("user.home", "."), "Restaurante", "facturas");
+        return LectorArchivoEnv.resolverDirectorioFacturasPorDefecto();
     }
 
     public Path generar(List<RegistroLibroVenta> registros, ResumenFiscalVentas resumen, FiltroLibroVentas filtro, Config config) {

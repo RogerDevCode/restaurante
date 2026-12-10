@@ -4,6 +4,7 @@ import Modelo.Config;
 import Modelo.ErrorAplicacionException;
 import Modelo.FiltroReporteAnulados;
 import Modelo.TicketAnuladoReporte;
+import com.restaurante.shared.config.LectorArchivoEnv;
 
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -34,14 +35,7 @@ public final class GeneradorHtmlReporteAnulados {
     }
 
     private static Path resolverDirectorioPorDefecto() {
-        String override = System.getProperty("PDF_FACTURAS_DIR");
-        if (override == null || override.trim().isEmpty()) {
-            override = System.getenv("PDF_FACTURAS_DIR");
-        }
-        if (override != null && !override.trim().isEmpty()) {
-            return Path.of(override.trim());
-        }
-        return Path.of(System.getProperty("user.home", "."), "Restaurante", "facturas");
+        return LectorArchivoEnv.resolverDirectorioFacturasPorDefecto();
     }
 
     public Path generar(List<TicketAnuladoReporte> tickets, FiltroReporteAnulados filtro, Config config, String usuarioEmisor) {

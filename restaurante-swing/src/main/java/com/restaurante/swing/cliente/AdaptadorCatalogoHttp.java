@@ -429,7 +429,10 @@ public final class AdaptadorCatalogoHttp {
                 plato.getFecha(),
                 plato.isAplicaIva(),
                 plato.getPrecioIncluyeIva(),
-                idempotencyKey
+                idempotencyKey,
+                plato.isControlaStock(),
+                plato.getStockActual(),
+                plato.getStockMinimo()
         );
     }
 
@@ -466,6 +469,9 @@ public final class AdaptadorCatalogoHttp {
         destino.setCategoriaColor(dto.categoriaColor());
         destino.setFavorito(dto.favorito());
         destino.setRankingTotal(dto.rankingTotal());
+        destino.setControlaStock(dto.controlaStock());
+        destino.setStockActual(dto.stockActual());
+        destino.setStockMinimo(dto.stockMinimo());
     }
 
     private static ErrorAplicacionException traducirExcepcion(ExcepcionApi ex) {

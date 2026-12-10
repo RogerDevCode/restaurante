@@ -35,8 +35,10 @@ param(
 )
 
 # Configurar codificación UTF-8 en consola
-[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-$OutputEncoding = [System.Text.Encoding]::UTF8
+try {
+    [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+    $OutputEncoding = [System.Text.Encoding]::UTF8
+} catch {}
 
 # Determinar directorio raíz del proyecto
 $ProjectRoot = $PSScriptRoot
@@ -52,6 +54,8 @@ Set-Location -LiteralPath $ProjectRoot
 $OutputDir = Join-Path $ProjectRoot "Restaurante_Ejecutable"
 $ZipFile   = Join-Path $ProjectRoot "Restaurante_Ejecutable.zip"
 $DistJar   = Join-Path $ProjectRoot "dist\Restaurante.jar"
+$DistBackendJar = Join-Path $ProjectRoot "dist\RestauranteBackend.jar"
+$DistClienteJar = Join-Path $ProjectRoot "dist\RestauranteCliente.jar"
 $LibDir    = Join-Path $ProjectRoot "librerias"
 
 Write-Host ""
@@ -164,25 +168,15 @@ if (-not $SkipCompile -and $antExe) {
 }
 
 # -----------------------------------------------------------------------------
-# 3. REGENERAR CARPETA EJECUTABLE PRESERVANDO CONFIGURACIÓN LOCAL
+# 3. ACTUALIZAR CARPETA EJECUTABLE PRESERVANDO DATOS Y CONFIGURACIÓN LOCAL
 # -----------------------------------------------------------------------------
-Write-Host "`n[3/6] Limpiando carpetas y artefactos previos..." -ForegroundColor Cyan
-
-$envLocalAnterior = $null
-$envLocalPath = Join-Path $OutputDir ".env"
-if (Test-Path -LiteralPath $envLocalPath -PathType Leaf) {
-    $envLocalAnterior = [System.IO.File]::ReadAllBytes($envLocalPath)
-}
-if (Test-Path -LiteralPath $OutputDir) {
-    Write-Host "  -> Eliminando carpeta anterior '$OutputDir'..." -ForegroundColor Yellow
-    Remove-Item -LiteralPath $OutputDir -Recurse -Force -ErrorAction Stop
-    Start-Sleep -Milliseconds 200
-}
+Write-Host "`n[3/6] Preparando actualizacion no destructiva de '$OutputDir'..." -ForegroundColor Cyan
+Write-Host "  [INFO] Se preservan runtime/, respaldos/, licencia.lic, .env, logs/, pdf/ y facturas/." -ForegroundColor Gray
 
 # -----------------------------------------------------------------------------
-# 4. CREAR ESTRUCTURA LIMPIA Y COPIAR ARCHIVOS
+# 4. CREAR ESTRUCTURA Y COPIAR SOLO ARTEFACTOS GESTIONADOS
 # -----------------------------------------------------------------------------
-Write-Host "`n[4/6] Regenerando estructura de Restaurante_Ejecutable..." -ForegroundColor Cyan
+Write-Host "`n[4/6] Actualizando artefactos gestionados de Restaurante_Ejecutable..." -ForegroundColor Cyan
 
 $carpetasRequeridas = @(
     $OutputDir,
@@ -197,15 +191,25 @@ foreach ($carpeta in $carpetasRequeridas) {
         New-Item -ItemType Directory -LiteralPath $carpeta -Force | Out-Null
     }
 }
-if ($null -ne $envLocalAnterior) {
-    [System.IO.File]::WriteAllBytes((Join-Path $OutputDir ".env"), $envLocalAnterior)
-    $envLocalAnterior = $null
-}
-Write-Host "  [OK] Subdirectorios lib/, logs/, pdf/, facturas/ creados." -ForegroundColor Green
+$libOutputDir = Join-Path $OutputDir "lib"
+Get-ChildItem -LiteralPath $libOutputDir -Filter "*.jar" -File -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
+Write-Host "  [OK] Subdirectorios lib/, logs/, pdf/, facturas/ verificados." -ForegroundColor Green
 
-# 4.1 Copiar JAR principal
-Write-Host "  -> Copiando Restaurante.jar..." -ForegroundColor Gray
+# 4.1 Copiar JARs principales (compatible + dual cliente-servidor)
+Write-Host "  -> Copiando Restaurante.jar, RestauranteBackend.jar y RestauranteCliente.jar..." -ForegroundColor Gray
 Copy-Item -LiteralPath $DistJar -Destination (Join-Path $OutputDir "Restaurante.jar") -Force
+if (Test-Path -LiteralPath $DistBackendJar) {
+    Copy-Item -LiteralPath $DistBackendJar -Destination (Join-Path $OutputDir "RestauranteBackend.jar") -Force
+} else {
+    Write-Host "  [ERROR] No se encontro '$DistBackendJar'." -ForegroundColor Red
+    exit 1
+}
+if (Test-Path -LiteralPath $DistClienteJar) {
+    Copy-Item -LiteralPath $DistClienteJar -Destination (Join-Path $OutputDir "RestauranteCliente.jar") -Force
+} else {
+    Write-Host "  [ERROR] No se encontro '$DistClienteJar'." -ForegroundColor Red
+    exit 1
+}
 
 # 4.2 Copiar librerías de tiempo de ejecución obligatorias
 Write-Host "  -> Copiando dependencias en lib/..." -ForegroundColor Gray
@@ -236,9 +240,13 @@ foreach ($lib in $libreriasRuntime) {
     }
 }
 
-# 4.3 Copiar solo el esquema de instalación nueva. Las actualizaciones usan el migrador JDBC versionado.
-Write-Host "  -> Copiando esquema de instalación nueva..." -ForegroundColor Gray
+# 4.3 Copiar esquema de instalación nueva y migraciones oficiales.
+Write-Host "  -> Copiando BD.sql y actualizar_bd.sql..." -ForegroundColor Gray
 Copy-Item -LiteralPath (Join-Path $ProjectRoot "BD.sql") -Destination (Join-Path $OutputDir "BD.sql") -Force
+$sqlActualizar = Join-Path $ProjectRoot "actualizar_bd.sql"
+if (Test-Path -LiteralPath $sqlActualizar) {
+    Copy-Item -LiteralPath $sqlActualizar -Destination (Join-Path $OutputDir "actualizar_bd.sql") -Force
+}
 $sqlLimpiar = Join-Path $ProjectRoot "limpiar_para_comenzar_hoy.sql"
 if (Test-Path -LiteralPath $sqlLimpiar) {
     Copy-Item -LiteralPath $sqlLimpiar -Destination (Join-Path $OutputDir "limpiar_para_comenzar_hoy.sql") -Force
@@ -249,15 +257,24 @@ Write-Host "  -> Copiando scripts de inicio e instaladores..." -ForegroundColor 
 $scripts = @(
     "iniciar_restaurante.bat",
     "iniciar_restaurante.sh",
+    "iniciar_backend.bat",
+    "iniciar_backend.sh",
+    "iniciar_cliente.bat",
+    "iniciar_cliente.sh",
     "iniciar_restaurante_silencioso.vbs",
     "instalar_acceso_directo.bat",
     "instalar_acceso_directo.ps1",
     "instalacion_completa_un_clic.bat",
+    "instalador_inteligente_1clic.ps1",
     "icono_restaurante.ico",
     "icono_restaurante.png",
+    "capip_publica.der",
+    "licencia_demo.lic",
     "actualizar_bd.bat",
     "limpiar_para_comenzar_hoy.bat",
     "limpiar_para_comenzar_hoy.sh",
+    "demo_7dias_windows.bat",
+    "demo_7dias_windows.ps1",
     "eliminar_ventas_y_tickets.bat",
     "eliminar_ventas_y_tickets.sh",
     "eliminar_ventas_y_tickets.sql",
@@ -299,6 +316,11 @@ $envExampleDestino = Join-Path $OutputDir ".env.example"
 if (Test-Path -LiteralPath $envExampleOrigen) {
     Copy-Item -LiteralPath $envExampleOrigen -Destination $envExampleDestino -Force
 }
+$licDemoDst = Join-Path $OutputDir "licencia_demo.lic"
+$licActivaDst = Join-Path $OutputDir "licencia.lic"
+if ((Test-Path -LiteralPath $licDemoDst -PathType Leaf) -and -not (Test-Path -LiteralPath $licActivaDst -PathType Leaf)) {
+    Copy-Item -LiteralPath $licDemoDst -Destination $licActivaDst -Force
+}
 
 # -----------------------------------------------------------------------------
 # 5. VALIDACIÓN DE INTEGRIDAD FÍSICA (100% FUNCIONAL)
@@ -329,8 +351,17 @@ if ($errores -eq 0) {
     Write-Host "  [OK] Todas las dependencias en lib/ estan completas." -ForegroundColor Green
 }
 
-# Verificar BD.sql y scripts
-$archivosCriticos = @("BD.sql", "actualizar_bd.sql", "iniciar_restaurante.bat", ".env.example")
+# Verificar BD.sql, scripts y JARs duales
+$archivosCriticos = @(
+    "RestauranteBackend.jar",
+    "RestauranteCliente.jar",
+    "iniciar_backend.bat",
+    "iniciar_cliente.bat",
+    "BD.sql",
+    "actualizar_bd.sql",
+    "iniciar_restaurante.bat",
+    ".env.example"
+)
 foreach ($ac in $archivosCriticos) {
     $rutaAc = Join-Path $OutputDir $ac
     if (-not (Test-Path -LiteralPath $rutaAc)) {
@@ -347,7 +378,7 @@ if ($errores -gt 0) {
 }
 
 # -----------------------------------------------------------------------------
-# 6. GENERAR ARCHIVO ZIP DE PRODUCCIÓN
+# 6. GENERAR ARCHIVO ZIP DE PRODUCCIÓN (DESDE STAGING LIMPIO)
 # -----------------------------------------------------------------------------
 Write-Host "`n[6/6] Generando archivo comprimido ZIP..." -ForegroundColor Cyan
 
@@ -356,17 +387,69 @@ try {
     $zipStage = Join-Path $zipStageRoot "Restaurante_Ejecutable"
     $zipTemporal = "$ZipFile.tmp.zip"
     New-Item -ItemType Directory -Path $zipStage -Force | Out-Null
-    Copy-Item -Path (Join-Path $OutputDir "*") -Destination $zipStage -Recurse -Force
-    Get-ChildItem -LiteralPath $zipStage -Force -Recurse -File -ErrorAction SilentlyContinue |
-        Where-Object { $_.Name -eq ".env" -or ($_.Name.StartsWith(".env.") -and $_.Name -ne ".env.example") } |
-        Remove-Item -Force
+    foreach ($sub in @("lib", "logs", "pdf", "facturas")) {
+        New-Item -ItemType Directory -Path (Join-Path $zipStage $sub) -Force | Out-Null
+    }
+    foreach ($jarName in @("Restaurante.jar", "RestauranteBackend.jar", "RestauranteCliente.jar")) {
+        Copy-Item -LiteralPath (Join-Path $OutputDir $jarName) -Destination (Join-Path $zipStage $jarName) -Force
+    }
+    Copy-Item -Path (Join-Path (Join-Path $OutputDir "lib") "*.jar") -Destination (Join-Path $zipStage "lib") -Force
+    foreach ($sqlName in @("BD.sql", "actualizar_bd.sql", "limpiar_para_comenzar_hoy.sql")) {
+        $sqlSrc = Join-Path $OutputDir $sqlName
+        if (Test-Path -LiteralPath $sqlSrc -PathType Leaf) {
+            Copy-Item -LiteralPath $sqlSrc -Destination (Join-Path $zipStage $sqlName) -Force
+        }
+    }
+    foreach ($s in $scripts) {
+        $sSrc = Join-Path $OutputDir $s
+        if (Test-Path -LiteralPath $sSrc -PathType Leaf) {
+            Copy-Item -LiteralPath $sSrc -Destination (Join-Path $zipStage $s) -Force
+        }
+    }
+    foreach ($doc in $docs) {
+        $dSrc = Join-Path $OutputDir $doc
+        if (Test-Path -LiteralPath $dSrc -PathType Leaf) {
+            Copy-Item -LiteralPath $dSrc -Destination (Join-Path $zipStage $doc) -Force
+        }
+    }
+    if (Test-Path -LiteralPath $envExampleDestino -PathType Leaf) {
+        Copy-Item -LiteralPath $envExampleDestino -Destination (Join-Path $zipStage ".env.example") -Force
+    }
+    if (Test-Path -LiteralPath (Join-Path $OutputDir "licencia_demo.lic") -PathType Leaf) {
+        Copy-Item -LiteralPath (Join-Path $OutputDir "licencia_demo.lic") -Destination (Join-Path $zipStage "licencia.lic") -Force
+    }
+
+    # Incluir runtime/cache/* si fue preparado para instalacion 100% offline (nunca runtime/mysql-data)
+    $cacheOrigen = Join-Path $OutputDir "runtime\cache"
+    if (Test-Path -LiteralPath $cacheOrigen -PathType Container) {
+        $cacheItems = Get-ChildItem -LiteralPath $cacheOrigen -File -ErrorAction SilentlyContinue
+        if ($cacheItems) {
+            $cacheStage = Join-Path $zipStage "runtime\cache"
+            New-Item -ItemType Directory -Path $cacheStage -Force | Out-Null
+            Copy-Item -Path (Join-Path $cacheOrigen "*") -Destination $cacheStage -Recurse -Force
+            Write-Host "  [OK] Caché offline runtime/cache/ incluido en el paquete ZIP." -ForegroundColor Green
+        }
+    }
+
+    # Generar manifiesto SHA-256 en formato estándar '<hash>  <archivo>' compatible con sha256sum -c
+    $shaLines = New-Object System.Collections.Generic.List[string]
+    Get-ChildItem -LiteralPath $zipStage -Recurse -File | Sort-Object FullName | ForEach-Object {
+        $rel = $_.FullName.Substring($zipStage.Length + 1).Replace("\", "/")
+        $hash = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+        $shaLines.Add("$hash  $rel")
+    }
+    [System.IO.File]::WriteAllLines((Join-Path $zipStage "ARTEFACTOS.sha256"), $shaLines.ToArray(), [System.Text.UTF8Encoding]::new($false))
+    [System.IO.File]::WriteAllLines((Join-Path $OutputDir "ARTEFACTOS.sha256"), $shaLines.ToArray(), [System.Text.UTF8Encoding]::new($false))
+
     if (Test-Path -LiteralPath $zipTemporal) { Remove-Item -LiteralPath $zipTemporal -Force }
     Compress-Archive -Path $zipStage -DestinationPath $zipTemporal -Force
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $zipLectura = [System.IO.Compression.ZipFile]::OpenRead($zipTemporal)
     try {
         $archivosProhibidos = @($zipLectura.Entries | Where-Object {
-            $_.FullName -match '(^|/)\.env($|\.)' -and $_.FullName -notmatch '/\.env\.example$' -or
+            ($_.FullName -match '(^|/)\.env($|\.)' -and $_.FullName -notmatch '/\.env\.example$') -or
+            $_.FullName -match 'runtime/mysql-data/' -or
+            $_.FullName -match '(?i)privada' -or
             $_.FullName -match '\.(key|pem|p12|jks|sql\.gz|log)$'
         })
     } finally {
@@ -406,13 +489,12 @@ Write-Host "         PROCESO COMPLETADO EXITOSAMENTE - SISTEMA 100% FUNCIONAL   
 Write-Host "================================================================================" -ForegroundColor Green
 Write-Host "  Carpeta Ejecutable : $OutputDir" -ForegroundColor White
 Write-Host "  Archivos totales   : $conteoArchivos archivos ($tamTotalMb MB)" -ForegroundColor White
-Write-Host "  Archivo Comprimido : $ZipFile ($tamZipMb MB)" -ForegroundColor White
+Write-Host "  Archivo Comprimido : $ZipFile ($tamTotalMb MB -> ZIP $tamZipMb MB)" -ForegroundColor White
 Write-Host "--------------------------------------------------------------------------------" -ForegroundColor Gray
-Write-Host "  Instrucciones para su socio / cliente en Windows 11:" -ForegroundColor Yellow
-Write-Host "   1. Puede copiar o compartir 'Restaurante_Ejecutable.zip'." -ForegroundColor Gray
-Write-Host "   2. Extraer en cualquier carpeta (ej: C:\Restaurante)." -ForegroundColor Gray
-Write-Host "   3. Si es primera vez: ejecutar 'instalar_mysql_y_bd.bat'." -ForegroundColor Gray
-Write-Host "   4. Si es actualizacion: ejecutar 'actualizar_bd.bat'." -ForegroundColor Gray
-Write-Host "   5. Para iniciar el programa: doble clic en 'iniciar_restaurante.bat'." -ForegroundColor Gray
+Write-Host "  Instrucciones para su socio / cliente en Windows 10/11:" -ForegroundColor Yellow
+Write-Host "   1. Copiar y descomprimir 'Restaurante_Ejecutable.zip' (ej: C:\Restaurante)." -ForegroundColor Gray
+Write-Host "   2. Instalacion 1-Clic: doble clic en 'instalacion_completa_un_clic.bat'." -ForegroundColor Gray
+Write-Host "   3. Arranque diario: 'iniciar_backend.bat' y 'iniciar_cliente.bat'." -ForegroundColor Gray
+Write-Host "   4. Actualizaciones de BD: 'actualizar_bd.bat'." -ForegroundColor Gray
 Write-Host "================================================================================" -ForegroundColor Green
 Write-Host ""

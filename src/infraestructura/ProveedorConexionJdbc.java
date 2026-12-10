@@ -1,5 +1,7 @@
 package infraestructura;
 
+import com.restaurante.shared.config.LectorArchivoEnv;
+
 import java.io.IOException;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.InvocationTargetException;
@@ -562,21 +564,9 @@ public class ProveedorConexionJdbc {
     private Properties cargarConfiguracionLocal() throws SQLException {
         Properties localConfig = new Properties();
         try {
-            String configuredEnvFile = System.getProperty("restaurante.env");
-            Path envFile = Paths.get(configuredEnvFile == null ? ".env" : configuredEnvFile);
-            if (configuredEnvFile == null && !Files.isRegularFile(envFile)) {
-                envFile = Paths.get("..", ".env");
-            }
-            if (Files.isRegularFile(envFile)) {
-                try (java.io.Reader reader = Files.newBufferedReader(envFile, StandardCharsets.UTF_8)) {
-                    Properties rawProps = new Properties();
-                    rawProps.load(reader);
-                    for (String key : rawProps.stringPropertyNames()) {
-                        String cleanKey = key.replace("\uFEFF", "").trim();
-                        localConfig.setProperty(cleanKey, rawProps.getProperty(key));
-                    }
-                }
-            }
+            Path envFile = LectorArchivoEnv.ubicarArchivoEnvPredeterminado();
+            java.util.Map<String, String> valores = LectorArchivoEnv.leerEstricto(envFile);
+            valores.forEach(localConfig::setProperty);
         } catch (IOException | IllegalArgumentException | SecurityException error) {
             throw new SQLException("No se pudo leer o interpretar el archivo de configuración local", error);
         }

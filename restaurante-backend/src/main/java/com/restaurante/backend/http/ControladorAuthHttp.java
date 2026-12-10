@@ -1,6 +1,7 @@
 package com.restaurante.backend.http;
 
 import com.restaurante.backend.auth.ServicioAutenticacion;
+import com.restaurante.backend.auth.ServicioSesionMesoneroBackend;
 import com.restaurante.shared.dto.RespuestaLoginDto;
 import com.restaurante.shared.dto.SolicitudLoginDto;
 import com.restaurante.shared.dto.UsuarioSesionDto;
@@ -10,6 +11,8 @@ import io.javalin.http.Context;
 import io.javalin.router.JavalinDefaultRoutingApi;
 
 import java.time.Clock;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -22,16 +25,24 @@ public final class ControladorAuthHttp {
     private static final int MAX_IPS_SEGUIDAS = 2048;
 
     private final ServicioAutenticacion servicioAutenticacion;
+    private final ServicioSesionMesoneroBackend servicioSesionMesonero;
     private final int maxIntentosPorMinuto;
     private final Clock clock;
     private final ConcurrentHashMap<String, VentanaIp> intentosPorIp = new ConcurrentHashMap<>();
 
     public ControladorAuthHttp(ServicioAutenticacion servicioAutenticacion, Clock clock) {
-        this(servicioAutenticacion, MAX_INTENTOS_POR_MINUTO_DEFAULT, clock);
+        this(servicioAutenticacion, null, MAX_INTENTOS_POR_MINUTO_DEFAULT, clock);
     }
 
     ControladorAuthHttp(ServicioAutenticacion servicioAutenticacion, int maxIntentosPorMinuto, Clock clock) {
+        this(servicioAutenticacion, null, maxIntentosPorMinuto, clock);
+    }
+
+    ControladorAuthHttp(ServicioAutenticacion servicioAutenticacion,
+            ServicioSesionMesoneroBackend servicioSesionMesonero,
+            int maxIntentosPorMinuto, Clock clock) {
         this.servicioAutenticacion = servicioAutenticacion;
+        this.servicioSesionMesonero = servicioSesionMesonero;
         if (maxIntentosPorMinuto <= 0) {
             throw new IllegalArgumentException("maxIntentosPorMinuto debe ser positivo");
         }
@@ -41,8 +52,33 @@ public final class ControladorAuthHttp {
 
     public void registrar(JavalinDefaultRoutingApi routes) {
         routes.post("/api/v1/auth/login", this::login, RolRuta.PUBLICO);
+        routes.post("/api/v1/auth/mesonero-pin", this::loginMesoneroPin, RolRuta.PUBLICO);
         routes.get("/api/v1/auth/me", this::me, RolRuta.AUTENTICADO);
         routes.post("/api/v1/auth/logout", this::logout, RolRuta.SOLO_BEARER);
+    }
+
+    private record SolicitudPinMesonero(String codigo) { }
+
+    private void loginMesoneroPin(Context ctx) {
+        if (servicioSesionMesonero == null) {
+            throw new ExcepcionApi(CodigoErrorApi.SERVICIO_NO_DISPONIBLE,
+                    "Servicio de sesión PWA de mesoneros no disponible");
+        }
+        verificarRateLimitIp(ctx.ip());
+        String body = ctx.body();
+        if (body.isBlank() || "null".equals(body.trim())) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "El código de mesonero es obligatorio");
+        }
+        SolicitudPinMesonero sol = ctx.bodyAsClass(SolicitudPinMesonero.class);
+        ServicioSesionMesoneroBackend.TokenMesoneroEmitido emitido =
+                servicioSesionMesonero.autenticarPorCodigo(sol != null ? sol.codigo() : null);
+        Map<String, Object> resp = new LinkedHashMap<>();
+        resp.put("ok", true);
+        resp.put("id_mesonero", emitido.idMesonero());
+        resp.put("nombre", emitido.nombre());
+        resp.put("token", emitido.token());
+        resp.put("rol", "MESONERO");
+        ctx.status(200).json(resp);
     }
 
     private void login(Context ctx) {

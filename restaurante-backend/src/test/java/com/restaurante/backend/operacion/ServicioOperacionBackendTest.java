@@ -1,11 +1,14 @@
 package com.restaurante.backend.operacion;
 
+import com.restaurante.shared.dto.ItemInventarioDto;
 import com.restaurante.shared.dto.LibroVentasDto;
 import com.restaurante.shared.dto.MatrizPermisosRolDto;
+import com.restaurante.shared.dto.MovimientoInventarioDto;
 import com.restaurante.shared.dto.RegistroLibroVentaDto;
 import com.restaurante.shared.dto.SolicitudCambiarContrasenaDto;
 import com.restaurante.shared.dto.SolicitudCrearUsuarioDto;
 import com.restaurante.shared.dto.SolicitudDespachoCocinaDto;
+import com.restaurante.shared.dto.SolicitudMovimientoInventarioDto;
 import com.restaurante.shared.dto.UsuarioResumenDto;
 import com.restaurante.shared.error.CodigoErrorApi;
 import com.restaurante.shared.error.ExcepcionApi;
@@ -152,5 +155,25 @@ class ServicioOperacionBackendTest {
         assertThat(estadoDespachado.totalActivas()).isZero();
         assertThat(estadoDespachado.comandas().get(0).despachada()).isTrue();
         assertThat(estadoDespachado.comandas().get(0).items().get(0).listo()).isTrue();
+    }
+
+    @Test
+    void delegaYValidaConsultasYMovimientosDeInventario() {
+        ServicioOperacionBackend servicio = new ServicioOperacionBackend(repositorio, codificador, clock);
+        when(repositorio.listarInventario()).thenReturn(List.of(
+                new ItemInventarioDto(5, "Coca Cola", "Bebidas", 3, 6, true, false)));
+        var sol = new SolicitudMovimientoInventarioDto(5, "ENTRADA", 10, "Compra");
+        var mov = new MovimientoInventarioDto(1L, 5, "Coca Cola", "ENTRADA", 10, 3, 13, null, "Compra", "admin", "2026-12-09 12:00:00");
+        when(repositorio.registrarMovimientoInventario(sol, "admin")).thenReturn(mov);
+        when(repositorio.listarMovimientosInventario(5, 100)).thenReturn(List.of(mov));
+
+        assertThat(servicio.listarInventario()).hasSize(1);
+        assertThat(servicio.registrarMovimientoInventario(sol, "admin").stockNuevo()).isEqualTo(13);
+        assertThat(servicio.listarMovimientosInventario(5, 0)).hasSize(1);
+
+        assertThatThrownBy(() -> servicio.registrarMovimientoInventario(null, "admin"))
+                .isInstanceOf(ExcepcionApi.class);
+        assertThatThrownBy(() -> servicio.listarMovimientosInventario(0, 50))
+                .isInstanceOf(ExcepcionApi.class);
     }
 }

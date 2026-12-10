@@ -7,6 +7,7 @@ import Modelo.RegistroLibroVenta;
 import Modelo.ResumenFiscalVentas;
 import com.itextpdf.text.*;
 import com.itextpdf.text.pdf.*;
+import com.restaurante.shared.config.LectorArchivoEnv;
 
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -64,14 +65,7 @@ public final class GeneradorPdfLibroVentas {
     }
 
     private static Path resolverDirectorioPorDefecto() {
-        String override = System.getProperty("PDF_FACTURAS_DIR");
-        if (override == null || override.trim().isEmpty()) {
-            override = System.getenv("PDF_FACTURAS_DIR");
-        }
-        if (override != null && !override.trim().isEmpty()) {
-            return Path.of(override.trim());
-        }
-        return Path.of(System.getProperty("user.home", "."), "Restaurante", "facturas");
+        return LectorArchivoEnv.resolverDirectorioFacturasPorDefecto();
     }
 
     public Path generar(List<RegistroLibroVenta> registros, ResumenFiscalVentas resumen, FiltroLibroVentas filtro, Config config, String usuarioEmisor) {

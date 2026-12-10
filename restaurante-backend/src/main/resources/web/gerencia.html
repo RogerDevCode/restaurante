@@ -116,18 +116,50 @@
   </div>
 
   <script>
+    let pidiendoCredenciales = false;
+
+    async function loginGerencia(usuario, clave) {
+      const res = await fetch('/api/v1/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identificador: usuario, clave: clave, caja: 'PANEL-GERENCIA' })
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      if (data && data.token) {
+        localStorage.setItem('gerencia_bearer_token', data.token);
+        return data.token;
+      }
+      return null;
+    }
+
     async function cargarTelemetria() {
-      const token = localStorage.getItem('tunel_admin_token') || '';
+      let token = localStorage.getItem('gerencia_bearer_token') || '';
       try {
         const headers = {};
-        if (token) headers['X-Admin-Token'] = token;
+        if (token) headers['Authorization'] = 'Bearer ' + token;
 
         const res = await fetch('/api/v1/telemetria/resumen', { headers });
-        if (res.status === 401) {
-          const nuevoToken = prompt('Ingrese el Token de Acceso Gerencial:');
-          if (nuevoToken) {
-            localStorage.setItem('tunel_admin_token', nuevoToken.trim());
-            cargarTelemetria();
+        if (res.status === 401 || res.status === 403) {
+          if (pidiendoCredenciales) return;
+          pidiendoCredenciales = true;
+          try {
+            localStorage.removeItem('gerencia_bearer_token');
+            const usr = prompt('Panel Gerencial — Usuario Administrador o Cajero (Demo: admin):', 'admin');
+            if (usr && usr.trim()) {
+              const pwd = prompt('Contraseña para ' + usr.trim() + ' (Demo: admin):', '');
+              if (pwd !== null) {
+                const nuevo = await loginGerencia(usr.trim(), pwd);
+                if (nuevo) {
+                  pidiendoCredenciales = false;
+                  cargarTelemetria();
+                  return;
+                }
+                alert('Credenciales inválidas o sin permiso de historial.');
+              }
+            }
+          } finally {
+            pidiendoCredenciales = false;
           }
           return;
         }
@@ -168,18 +200,19 @@
 
         // Desglose de pagos
         const divPagos = document.getElementById('listaPagos');
-        if (data.ventas.pagos_metodos.length === 0) {
+        const listaMetodos = Array.isArray(data.ventas.pagos_metodos) ? data.ventas.pagos_metodos : [];
+        if (listaMetodos.length === 0) {
           divPagos.innerHTML = '<div style="color:var(--muted); font-size:0.85rem; text-align:center; padding:8px;">Sin cobros registrados aún hoy.</div>';
         } else {
-          divPagos.innerHTML = data.ventas.pagos_metodos.map(p => `
+          divPagos.innerHTML = listaMetodos.map(p => `
             <div class="row-item">
               <div>
-                <div style="font-weight:600;">${p.metodo}</div>
-                <div style="font-size:0.75rem; color:var(--muted);">${p.cantidad} transacciones</div>
+                <div style="font-weight:600;">${p.metodo ?? p.etiqueta ?? 'PAGO'}</div>
+                ${p.cantidad !== undefined ? `<div style="font-size:0.75rem; color:var(--muted);">${p.cantidad} transacciones</div>` : ''}
               </div>
               <div style="text-align:right;">
-                <div style="font-weight:700; color:var(--emerald);">$${Number(p.total_usd).toFixed(2)}</div>
-                <div style="font-size:0.75rem; color:var(--sky);">Bs. ${Number(p.total_bs).toFixed(2)}</div>
+                <div style="font-weight:700; color:var(--emerald);">$${Number(p.total_usd ?? p.valor ?? 0).toFixed(2)}</div>
+                ${p.total_bs !== undefined ? `<div style="font-size:0.75rem; color:var(--sky);">Bs. ${Number(p.total_bs).toFixed(2)}</div>` : ''}
               </div>
             </div>
           `).join('');
@@ -187,16 +220,17 @@
 
         // Top Platos
         const divPlatos = document.getElementById('listaPlatos');
-        if (data.operaciones.top_platos.length === 0) {
+        const listaTop = Array.isArray(data.operaciones.top_platos) ? data.operaciones.top_platos : [];
+        if (listaTop.length === 0) {
           divPlatos.innerHTML = '<div style="color:var(--muted); font-size:0.85rem; text-align:center; padding:8px;">Sin platos facturados aún hoy.</div>';
         } else {
-          divPlatos.innerHTML = data.operaciones.top_platos.map((pl, idx) => `
+          divPlatos.innerHTML = listaTop.map((pl, idx) => `
             <div class="row-item">
               <div>
                 <span style="font-weight:700; color:var(--sky); margin-right:6px;">#${idx+1}</span>
-                <span>${pl.nombre}</span>
+                <span>${pl.nombre ?? pl.etiqueta ?? 'Plato'}</span>
               </div>
-              <div style="font-weight:700;">${pl.cantidad} un.</div>
+              <div style="font-weight:700;">${pl.cantidad ?? pl.valor ?? 0} un.</div>
             </div>
           `).join('');
         }

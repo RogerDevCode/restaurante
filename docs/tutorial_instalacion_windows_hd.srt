@@ -1,0 +1,31 @@
+1
+00:00:00,000 --> 00:00:14,592
+Guía actualizada 1-Clic en Windows 10/11: opciones en PowerShell, Java 21, MySQL 8.4, demo y desinstalación.
+
+2
+00:00:15,242 --> 00:00:36,362
+Extrae el ZIP en C:\Restaurante y ejecuta instalacion_completa_un_clic.bat como Administrador (o desde PowerShell).
+
+3
+00:00:37,012 --> 00:00:57,004
+Opciones disponibles: estándar (demo), --produccion, --headless, --no-auto-launch, --forzar y --borrar-todo.
+
+4
+00:00:57,654 --> 00:01:18,534
+[1/6 - 2/6] Verificación de Java 21 LTS: detecta el existente o instala un runtime privado en runtime\jre21 (offline u online).
+
+5
+00:01:19,184 --> 00:01:42,416
+[3/6] Motor MySQL 8.4 dedicado (RestauranteMySQL): se instala offline/online sin chocar con otros MySQL.
+
+6
+00:01:43,066 --> 00:02:04,162
+[4/6 - 5/6] Importación de BD.sql, migraciones v23 y siembra demo (--seed-demo) con usuarios y 7 días de ventas.
+
+7
+00:02:04,812 --> 00:02:22,068
+[6/6] Firewall Wi-Fi, accesos directos y arranque automático: el sistema queda 100% operativo.
+
+8
+00:02:22,718 --> 00:02:50,918
+Limpieza total con --borrar-todo (conserva el proyecto) y paso a producción con limpiar_para_comenzar_hoy.bat.

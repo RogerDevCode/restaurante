@@ -1,5 +1,7 @@
 package Servicio;
 
+import com.restaurante.shared.config.LectorArchivoEnv;
+
 import java.awt.Desktop;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -61,22 +63,9 @@ public final class ServicioImpresionTicket {
     private static Properties cargarConfiguracionEnv() {
         Properties props = new Properties();
         try {
-            String configuredEnvFile = System.getProperty("restaurante.env");
-            Path envFile = Paths.get(configuredEnvFile == null ? ".env" : configuredEnvFile);
-            if (configuredEnvFile == null && !Files.isRegularFile(envFile)) {
-                envFile = Paths.get("..", ".env");
-            }
-            if (Files.isRegularFile(envFile)) {
-                try (java.io.Reader reader = Files.newBufferedReader(envFile, StandardCharsets.UTF_8)) {
-                    Properties rawProps = new Properties();
-                    rawProps.load(reader);
-                    for (String key : rawProps.stringPropertyNames()) {
-                        String cleanKey = key.replace("\uFEFF", "").trim();
-                        props.setProperty(cleanKey, rawProps.getProperty(key));
-                    }
-                }
-            }
-        } catch (Exception ignored) { LOGGER.log(Level.FINE, "Error silenciado: " + ignored.getMessage(), ignored); 
+            LectorArchivoEnv.leerPredeterminado().forEach(props::setProperty);
+        } catch (Exception ignored) {
+            LOGGER.log(Level.FINE, "Error silenciado: " + ignored.getMessage(), ignored);
         }
         return props;
     }

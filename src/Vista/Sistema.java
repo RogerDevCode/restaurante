@@ -220,6 +220,7 @@ public final class Sistema extends javax.swing.JFrame {
     private final Modelo.ClienteDao clienteDao = new Modelo.ClienteDao();
     private javax.swing.JPanel panelDashboard;
     private javax.swing.JButton btnDashboard;
+    private javax.swing.JButton btnInventario;
     private javax.swing.JButton btnAcercaDe;
     private javax.swing.JPanel panelAcercaDe;
     private javax.swing.JButton btnPedidoRapido;
@@ -308,6 +309,10 @@ public final class Sistema extends javax.swing.JFrame {
     private javax.swing.JComboBox<Modelo.Categoria> cbCategoriaPlato;
     private javax.swing.JCheckBox chkFavoritoPlato;
     private javax.swing.JCheckBox chkFavoritoFicha;
+    private javax.swing.JCheckBox chkControlaStock;
+    private javax.swing.JTextField txtStockActualPlato;
+    private javax.swing.JTextField txtStockMinimoPlato;
+    private boolean platoEditandoYaControlabaStock;
     private javax.swing.JButton btnAsignarCategoria;
     private final Servicio.ConfiguracionAccesosServicio configuracionAccesos =
             new Servicio.ConfiguracionAccesosServicio();
@@ -1345,6 +1350,7 @@ public final class Sistema extends javax.swing.JFrame {
 
         if (btnSala != null) btnSala.setEnabled(politicaAcceso.permite(PoliticaAcceso.Accion.CONSULTAR_SALAS));
         if (btnPlatos != null) btnPlatos.setEnabled(politicaAcceso.permite(PoliticaAcceso.Accion.CONSULTAR_PLATOS));
+        if (btnInventario != null) btnInventario.setEnabled(politicaAcceso.permite(PoliticaAcceso.Accion.CONSULTAR_PLATOS));
         if (btnVentas != null) btnVentas.setEnabled(politicaAcceso.permite(PoliticaAcceso.Accion.CONSULTAR_HISTORIAL));
         if (btnUsuarios != null) btnUsuarios.setEnabled(politicaAcceso.permite(PoliticaAcceso.Accion.GESTIONAR_USUARIOS));
         if (btnConfig != null) btnConfig.setEnabled(politicaAcceso.permite(PoliticaAcceso.Accion.EDITAR_CONFIGURACION)
@@ -1372,6 +1378,10 @@ public final class Sistema extends javax.swing.JFrame {
         if (txtNombrePlato != null) txtNombrePlato.setEnabled(gestionarPlatos);
         if (txtPrecioPlato != null) txtPrecioPlato.setEnabled(gestionarPlatos);
         if (chkFavoritoFicha != null) chkFavoritoFicha.setEnabled(gestionarPlatos);
+        if (chkControlaStock != null) chkControlaStock.setEnabled(gestionarPlatos);
+        boolean invActivo = gestionarPlatos && chkControlaStock != null && chkControlaStock.isSelected();
+        if (txtStockMinimoPlato != null) txtStockMinimoPlato.setEnabled(invActivo);
+        if (txtStockActualPlato != null) txtStockActualPlato.setEnabled(invActivo && !platoEditandoYaControlabaStock);
 
         boolean gestionarUsuarios = politicaAcceso.permite(PoliticaAcceso.Accion.GESTIONAR_USUARIOS);
         for (javax.swing.JButton boton : new javax.swing.JButton[]{btnIniciar, btnLimpiarUsuario, btnEstadoUsuario, btnEliminarUsuario}) {
@@ -3272,6 +3282,17 @@ public final class Sistema extends javax.swing.JFrame {
             cargarDashboardYClientes();
         });
 
+        btnInventario = new javax.swing.JButton("Inventario");
+        btnInventario.setBackground(new java.awt.Color(0, 0, 0));
+        btnInventario.setForeground(new java.awt.Color(255, 255, 255));
+        btnInventario.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
+        btnInventario.setIcon(iconoBarra("/Img/producto.png"));
+        btnInventario.setToolTipText("Existencias, alertas, entradas y ajustes de productos inventariables");
+        btnInventario.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        btnInventario.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnInventario.setFocusable(false);
+        btnInventario.addActionListener(e -> abrirDialogoInventario());
+
         btnAcercaDe = new javax.swing.JButton("Acerca de");
         btnAcercaDe.setBackground(new java.awt.Color(0, 0, 0));
         btnAcercaDe.setForeground(new java.awt.Color(255, 255, 255));
@@ -3308,6 +3329,7 @@ public final class Sistema extends javax.swing.JFrame {
             .addComponent(btnPlatos, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
             .addComponent(btnCategorias, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
             .addComponent(btnDashboard, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+            .addComponent(btnInventario, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
             .addComponent(btnAcercaDe, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
             .addGroup(jPanel1Layout.createSequentialGroup()
                 .addComponent(labelLogo, javax.swing.GroupLayout.PREFERRED_SIZE, 130, javax.swing.GroupLayout.PREFERRED_SIZE)
@@ -3341,6 +3363,8 @@ public final class Sistema extends javax.swing.JFrame {
                 .addComponent(btnUsuarios, javax.swing.GroupLayout.PREFERRED_SIZE, 45, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addGap(12, 12, 12)
                 .addComponent(btnDashboard, javax.swing.GroupLayout.PREFERRED_SIZE, 45, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(12, 12, 12)
+                .addComponent(btnInventario, javax.swing.GroupLayout.PREFERRED_SIZE, 45, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addGap(12, 12, 12)
                 .addComponent(btnAcercaDe, javax.swing.GroupLayout.PREFERRED_SIZE, 45, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
@@ -6543,6 +6567,7 @@ public final class Sistema extends javax.swing.JFrame {
             boolean aplicaIva = chkAplicaIvaPlato == null || chkAplicaIvaPlato.isSelected();
             candidato.setAplicaIva(aplicaIva);
             candidato.setPrecioIncluyeIva(aplicaIva && chkPrecioIncluyeIvaPlato != null && chkPrecioIncluyeIvaPlato.isSelected());
+            aplicarCamposInventarioEnPlato(candidato);
             BigDecimal tasa = getTasaActual();
             FichaCategoriaSnapshot fichaCat = capturarFichaCategoriaEnEdt();
 
@@ -6597,6 +6622,7 @@ public final class Sistema extends javax.swing.JFrame {
             boolean aplicaIva = chkAplicaIvaPlato == null || chkAplicaIvaPlato.isSelected();
             candidato.setAplicaIva(aplicaIva);
             candidato.setPrecioIncluyeIva(aplicaIva && chkPrecioIncluyeIvaPlato != null && chkPrecioIncluyeIvaPlato.isSelected());
+            aplicarCamposInventarioEnPlato(candidato);
             BigDecimal tasa = getTasaActual();
             String usuarioActor = getNombreUsuarioActual();
             FichaCategoriaSnapshot fichaCat = capturarFichaCategoriaEnEdt();
@@ -6791,6 +6817,7 @@ public final class Sistema extends javax.swing.JFrame {
                 if (chkFavoritoFicha != null) {
                     chkFavoritoFicha.setSelected(platoSel.isFavorito());
                 }
+                sincronizarCamposInventarioEnFormulario(platoSel);
                 actualizarPrecioReferenciaPlato();
             } else {
                 txtPrecioPlato.setText(Tables.valorModelo(TablePlatos, filaVista, 2).toString().replaceAll("[^0-9.]", "").trim());
@@ -6809,6 +6836,7 @@ public final class Sistema extends javax.swing.JFrame {
                 if (chkFavoritoFicha != null) {
                     chkFavoritoFicha.setSelected(false);
                 }
+                sincronizarCamposInventarioEnFormulario(null);
                 actualizarPrecioReferenciaPlato();
             }
         } catch (Exception ignored) {
@@ -11955,6 +11983,7 @@ public final class Sistema extends javax.swing.JFrame {
         if (chkFavoritoFicha != null) {
             chkFavoritoFicha.setSelected(false);
         }
+        sincronizarCamposInventarioEnFormulario(null);
         if (TablePlatos != null) {
             TablePlatos.clearSelection();
         }
@@ -12588,22 +12617,94 @@ public final class Sistema extends javax.swing.JFrame {
 
             jPanel11.add(pnlDesgloseFiscalPlato, new org.netbeans.lib.awtextra.AbsoluteConstraints(12, 253, 312, 86));
 
+            chkControlaStock = new javax.swing.JCheckBox("Controlar stock", false);
+            chkControlaStock.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 11));
+            chkControlaStock.setBackground(new java.awt.Color(204, 204, 204));
+            chkControlaStock.setOpaque(false);
+            chkControlaStock.setFocusable(false);
+            chkControlaStock.setToolTipText("Marcar solo para bebidas, cigarros o productos inventariables (no platos de cocina)");
+            jPanel11.add(chkControlaStock, new org.netbeans.lib.awtextra.AbsoluteConstraints(12, 345, 130, 25));
+
+            javax.swing.JLabel lblStockActual = new javax.swing.JLabel("Stock:");
+            lblStockActual.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 11));
+            jPanel11.add(lblStockActual, new org.netbeans.lib.awtextra.AbsoluteConstraints(144, 345, 42, 25));
+
+            txtStockActualPlato = new javax.swing.JTextField("0");
+            txtStockActualPlato.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 12));
+            txtStockActualPlato.setHorizontalAlignment(javax.swing.JTextField.RIGHT);
+            txtStockActualPlato.setEnabled(false);
+            jPanel11.add(txtStockActualPlato, new org.netbeans.lib.awtextra.AbsoluteConstraints(186, 345, 52, 26));
+
+            javax.swing.JLabel lblStockMin = new javax.swing.JLabel("Mín:");
+            lblStockMin.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 11));
+            jPanel11.add(lblStockMin, new org.netbeans.lib.awtextra.AbsoluteConstraints(243, 345, 32, 25));
+
+            txtStockMinimoPlato = new javax.swing.JTextField("0");
+            txtStockMinimoPlato.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 12));
+            txtStockMinimoPlato.setHorizontalAlignment(javax.swing.JTextField.RIGHT);
+            txtStockMinimoPlato.setEnabled(false);
+            txtStockMinimoPlato.setToolTipText("Alerta amarilla cuando el stock baje o iguale este mínimo");
+            jPanel11.add(txtStockMinimoPlato, new org.netbeans.lib.awtextra.AbsoluteConstraints(276, 345, 48, 26));
+
+            chkControlaStock.addActionListener(e -> {
+                boolean activo = chkControlaStock.isSelected() && chkControlaStock.isEnabled();
+                if (txtStockMinimoPlato != null) {
+                    txtStockMinimoPlato.setEnabled(activo);
+                }
+                if (txtStockActualPlato != null) {
+                    txtStockActualPlato.setEnabled(activo && !platoEditandoYaControlabaStock);
+                }
+            });
+
             // Reubicar botones de acción ordenadamente
             if (btnGuardarPlato != null) {
                 jPanel11.remove(btnGuardarPlato);
-                jPanel11.add(btnGuardarPlato, new org.netbeans.lib.awtextra.AbsoluteConstraints(12, 349, 150, 42));
+                jPanel11.add(btnGuardarPlato, new org.netbeans.lib.awtextra.AbsoluteConstraints(12, 381, 150, 42));
             }
             if (btnNuevoPlato != null) {
                 jPanel11.remove(btnNuevoPlato);
-                jPanel11.add(btnNuevoPlato, new org.netbeans.lib.awtextra.AbsoluteConstraints(174, 349, 150, 42));
+                jPanel11.add(btnNuevoPlato, new org.netbeans.lib.awtextra.AbsoluteConstraints(174, 381, 150, 42));
             }
             if (btnEliminarPlato != null) {
                 jPanel11.remove(btnEliminarPlato);
-                jPanel11.add(btnEliminarPlato, new org.netbeans.lib.awtextra.AbsoluteConstraints(12, 399, 150, 36));
+                jPanel11.add(btnEliminarPlato, new org.netbeans.lib.awtextra.AbsoluteConstraints(12, 431, 150, 36));
             }
             if (btnReactivarPlato != null) {
                 jPanel11.remove(btnReactivarPlato);
-                jPanel11.add(btnReactivarPlato, new org.netbeans.lib.awtextra.AbsoluteConstraints(174, 399, 150, 36));
+                jPanel11.add(btnReactivarPlato, new org.netbeans.lib.awtextra.AbsoluteConstraints(174, 431, 150, 36));
+            }
+            if (tblTemPlatos != null && tblTemPlatos.getColumnModel().getColumnCount() > 1) {
+                tblTemPlatos.getColumnModel().getColumn(1).setCellRenderer(new javax.swing.table.DefaultTableCellRenderer() {
+                    @Override
+                    public java.awt.Component getTableCellRendererComponent(
+                            javax.swing.JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
+                        java.awt.Component comp = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+                        setToolTipText(null);
+                        if (!isSelected) {
+                            comp.setBackground(table.getBackground());
+                            comp.setForeground(table.getForeground());
+                            Object idVal = Tables.valorModelo(table, row, 0);
+                            if (idVal != null) {
+                                try {
+                                    Platos p = platosPorId.get(Integer.parseInt(idVal.toString()));
+                                    if (p != null && p.isControlaStock()) {
+                                        if (p.getStockActual() <= 0) {
+                                            comp.setBackground(new java.awt.Color(254, 226, 226));
+                                            comp.setForeground(new java.awt.Color(153, 27, 27));
+                                            setToolTipText("Stock agotado / negativo (" + p.getStockActual() + ")");
+                                        } else if (p.getStockActual() <= p.getStockMinimo()) {
+                                            comp.setBackground(new java.awt.Color(254, 243, 199));
+                                            comp.setForeground(new java.awt.Color(146, 64, 14));
+                                            setToolTipText("Stock bajo (" + p.getStockActual() + " / mín " + p.getStockMinimo() + ")");
+                                        }
+                                    }
+                                } catch (NumberFormatException ignored) {
+                                }
+                            }
+                        }
+                        return comp;
+                    }
+                });
             }
             if (btnEditarPlato != null) {
                 btnEditarPlato.setVisible(false);
@@ -13793,6 +13894,94 @@ public final class Sistema extends javax.swing.JFrame {
 
     public javax.swing.JButton getBtnDashboard() {
         return btnDashboard;
+    }
+
+    public javax.swing.JButton getBtnInventario() {
+        return btnInventario;
+    }
+
+    private void abrirDialogoInventario() {
+        boolean puedeGestionar = politicaAcceso.permite(PoliticaAcceso.Accion.GESTIONAR_PLATOS);
+        DialogoInventario dlg = new DialogoInventario(
+                this,
+                adaptadorOperacionHttp,
+                getNombreUsuarioActual(),
+                puedeGestionar,
+                () -> {
+                    ListarPlatos(TablePlatos, txtBuscarAdminPlatos != null ? txtBuscarAdminPlatos.getText().trim() : "");
+                    ListarPlatos(tblTemPlatos, txtBuscarPlato != null ? txtBuscarPlato.getText().trim() : "");
+                    RefrescoVistas.notificar(RefrescoVistas.PLATOS);
+                });
+        dlg.setVisible(true);
+    }
+
+    private void sincronizarCamposInventarioEnFormulario(Platos platoSel) {
+        boolean gestionarPlatos = politicaAcceso == null
+                || politicaAcceso.permite(PoliticaAcceso.Accion.GESTIONAR_PLATOS);
+        if (platoSel == null) {
+            platoEditandoYaControlabaStock = false;
+            if (chkControlaStock != null) {
+                chkControlaStock.setSelected(false);
+            }
+            if (txtStockActualPlato != null) {
+                txtStockActualPlato.setText("0");
+                txtStockActualPlato.setEnabled(false);
+                txtStockActualPlato.setToolTipText("Stock inicial para productos inventariables");
+            }
+            if (txtStockMinimoPlato != null) {
+                txtStockMinimoPlato.setText("0");
+                txtStockMinimoPlato.setEnabled(false);
+            }
+            return;
+        }
+        platoEditandoYaControlabaStock = platoSel.isControlaStock();
+        if (chkControlaStock != null) {
+            chkControlaStock.setSelected(platoSel.isControlaStock());
+        }
+        if (txtStockActualPlato != null) {
+            txtStockActualPlato.setText(platoSel.isControlaStock() ? String.valueOf(platoSel.getStockActual()) : "0");
+            txtStockActualPlato.setEnabled(gestionarPlatos && platoSel.isControlaStock() && !platoEditandoYaControlabaStock);
+            txtStockActualPlato.setToolTipText(platoEditandoYaControlabaStock
+                    ? "Usa el módulo Inventario (+ Entrada / Ajuste) para modificar existencias"
+                    : "Stock inicial al activar control de inventario");
+        }
+        if (txtStockMinimoPlato != null) {
+            txtStockMinimoPlato.setText(platoSel.isControlaStock() ? String.valueOf(platoSel.getStockMinimo()) : "0");
+            txtStockMinimoPlato.setEnabled(gestionarPlatos && platoSel.isControlaStock());
+        }
+    }
+
+    private void aplicarCamposInventarioEnPlato(Platos candidato) {
+        if (chkControlaStock == null || !chkControlaStock.isSelected()) {
+            candidato.setControlaStock(false);
+            candidato.setStockActual(0);
+            candidato.setStockMinimo(0);
+            return;
+        }
+        int stockActual = parsearEnteroInventario(txtStockActualPlato, "Stock actual", true);
+        int stockMinimo = parsearEnteroInventario(txtStockMinimoPlato, "Stock mínimo", false);
+        candidato.setControlaStock(true);
+        candidato.setStockActual(stockActual);
+        candidato.setStockMinimo(stockMinimo);
+    }
+
+    private int parsearEnteroInventario(javax.swing.JTextField campo, String etiqueta, boolean permiteNegativo) {
+        String raw = campo != null ? campo.getText().trim() : "0";
+        if (raw.isEmpty()) {
+            raw = "0";
+        }
+        int valor;
+        try {
+            valor = Integer.parseInt(raw);
+        } catch (NumberFormatException ex) {
+            mostrarAlertaCampo(campo, etiqueta + " debe ser un número entero.");
+            throw ErrorAplicacionException.validacion(etiqueta + " debe ser un número entero.");
+        }
+        if (!permiteNegativo && valor < 0) {
+            mostrarAlertaCampo(campo, etiqueta + " no puede ser negativo.");
+            throw ErrorAplicacionException.validacion(etiqueta + " no puede ser negativo.");
+        }
+        return valor;
     }
 
     public javax.swing.JButton getBtnAcercaDe() {

@@ -295,7 +295,7 @@
     async function confirmarPin() {
       if (!pinActual) return;
       try {
-        const res = await fetch('/api/v1/auth/login', {
+        const res = await fetch('/api/v1/auth/mesonero-pin', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ codigo: pinActual.trim() })
@@ -309,8 +309,10 @@
           localStorage.setItem('auth_token', json.token);
           document.getElementById('txtMesonero').textContent = json.nombre;
           cerrarModal('modalPin');
+          await cargarSalas();
+          await cargarPlatos();
         } else {
-          alert('Error: ' + (json.error || 'Código incorrecto'));
+          alert('Error: ' + (json.mensaje || json.error || 'Código incorrecto (en Demo use 1 al 6)'));
           limpiarPin();
         }
       } catch (e) {
@@ -350,14 +352,27 @@
 
     async function renderMesas() {
       const grid = document.getElementById('mesasGrid');
-      let mesasOcupadas = [];
+      let listaMesas = [];
       try {
-        const res = await authFetch('/api/v1/mesas?id_sala=' + state.salaActual.id);
-        mesasOcupadas = await res.json();
+        const res = await authFetch('/api/v1/mesas?idSala=' + state.salaActual.id);
+        if (res.ok) listaMesas = await res.json();
       } catch (e) {}
 
       const mapaOcupadas = new Map();
-      mesasOcupadas.forEach(m => mapaOcupadas.set(m.num_mesa, m));
+      (Array.isArray(listaMesas) ? listaMesas : []).forEach(m => {
+        const num = m.numMesa ?? m.num_mesa;
+        const estaOcupada = (m.ocupada !== undefined) ? Boolean(m.ocupada) : true;
+        if (num && estaOcupada) {
+          mapaOcupadas.set(num, {
+            num_mesa: num,
+            idPedidoPendiente: m.idPedidoPendiente ?? m.id_pedido ?? null,
+            mesonero: m.mesoneroNombre ?? m.mesonero ?? 'Mesa',
+            minutos_activa: m.minutos_activa ?? 0,
+            total: m.total ?? null,
+            precuenta: Boolean(m.precuenta)
+          });
+        }
+      });
 
       grid.innerHTML = '';
       for (let i = 1; i <= state.salaActual.mesas; i++) {
@@ -372,8 +387,8 @@
 
         btn.innerHTML = `
           <div class="mesa-num">#${i}</div>
-          <div class="mesa-sub">${oc ? (esPrecuenta ? '🧾 Pre-cuenta' : (oc.minutos_activa || 0) + ' min · ' + (oc.mesonero || 'Mesa')) : 'Libre'}</div>
-          ${oc ? '<div class="mesa-monto">$' + (oc.total ? oc.total.toFixed(2) : '0.00') + '</div>' : ''}
+          <div class="mesa-sub">${oc ? (esPrecuenta ? '🧾 Pre-cuenta' : (oc.mesonero || 'Ocupada')) : 'Libre'}</div>
+          ${oc && oc.total !== null ? '<div class="mesa-monto">$' + Number(oc.total).toFixed(2) + '</div>' : ''}
         `;
         grid.appendChild(btn);
       }
@@ -398,37 +413,47 @@
       document.getElementById('modalMesaOcupada').classList.add('open');
 
       try {
-        const res = await authFetch(`/api/v1/mesas/detalle?id_sala=${state.salaActual.id}&num_mesa=${num}`);
-        const data = await res.json();
-        state.mesaOcupadaDetalle = data;
-
-        if (data.ok && data.ocupada) {
-          let html = `
-            <div style="background:#0f172a; border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:12px;">
-              <div style="display:flex; justify-content:space-between; font-weight:bold; font-size:0.95rem;">
-                <span>Mesonero: ${data.mesonero}</span>
-                <span style="color:#f59e0b;">⏱️ ${data.minutos_activa} min</span>
-              </div>
-              <div style="font-size:0.85rem; color:#38bdf8; margin-top:4px; font-weight:800;">
-                Total: $${data.total_usd.toFixed(2)} · Bs. ${data.total_ves.toFixed(2)}
-              </div>
-            </div>
-            <div style="font-weight:700; font-size:0.85rem; margin-bottom:6px;">Ítems Servidos:</div>
-          `;
-          if (data.items && data.items.length > 0) {
-            html += data.items.map(it => `
-              <div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid #1f2937; font-size:0.85rem;">
-                <span>${it.cantidad}x ${it.nombre} ${it.comentario ? '<small style=\"color:#94a3b8\">(' + it.comentario + ')</small>' : ''}</span>
-                <span style="font-weight:bold;">$${(it.precio_usd * it.cantidad).toFixed(2)}</span>
-              </div>
-            `).join('');
-          } else {
-            html += '<div style="color:var(--muted); font-size:0.8rem;">Sin platos acumulados.</div>';
-          }
-          body.innerHTML = html;
-        } else {
+        if (!oc || !oc.idPedidoPendiente) {
           body.innerHTML = '<div style="text-align:center; padding:16px; color:#34d399;">Mesa liberada recientemente.</div>';
+          return;
         }
+        const res = await authFetch(`/api/v1/pedidos/${oc.idPedidoPendiente}`);
+        if (!res.ok) {
+          body.innerHTML = '<div style="text-align:center; padding:16px; color:#34d399;">Mesa liberada recientemente.</div>';
+          return;
+        }
+        const ped = await res.json();
+        state.mesaOcupadaDetalle = ped;
+        const lineas = ped.lineas || ped.items || [];
+        const totalUsd = Number(ped.total ?? ped.total_usd ?? 0);
+        const totalVes = Number(ped.totalBs ?? ped.total_ves ?? 0);
+        const mesNombre = ped.mesoneroNombre || ped.usuario || oc.mesonero || 'Sala';
+
+        let html = `
+          <div style="background:#0f172a; border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:12px;">
+            <div style="display:flex; justify-content:space-between; font-weight:bold; font-size:0.95rem;">
+              <span>Mesonero: ${mesNombre}</span>
+              <span style="color:#f59e0b;">Pedido #${ped.id}</span>
+            </div>
+            <div style="font-size:0.85rem; color:#38bdf8; margin-top:4px; font-weight:800;">
+              Total: $${totalUsd.toFixed(2)} · Bs. ${totalVes.toFixed(2)}
+            </div>
+          </div>
+          <div style="font-weight:700; font-size:0.85rem; margin-bottom:6px;">Ítems Acumulados:</div>
+        `;
+        if (lineas.length > 0) {
+          html += lineas.map(it => {
+            const pUnit = Number(it.precio ?? it.precio_usd ?? 0);
+            return `
+            <div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid #1f2937; font-size:0.85rem;">
+              <span>${it.cantidad}x ${it.nombre} ${it.comentario ? '<small style="color:#94a3b8">(' + it.comentario + ')</small>' : ''}</span>
+              <span style="font-weight:bold;">$${(pUnit * Number(it.cantidad || 1)).toFixed(2)}</span>
+            </div>`;
+          }).join('');
+        } else {
+          html += '<div style="color:var(--muted); font-size:0.8rem;">Sin platos acumulados.</div>';
+        }
+        body.innerHTML = html;
       } catch (e) {
         body.innerHTML = '<div style="color:#f87171; text-align:center; padding:16px;">Error consultando detalle de cuenta.</div>';
       }
@@ -440,32 +465,22 @@
     }
 
     async function pedirPrecuentaMesaActual() {
-      if (!state.mesaSeleccionada) return;
-      if (!confirm(`¿Emitir e imprimir pre-cuenta de la Mesa #${state.mesaSeleccionada}?`)) return;
-
-      try {
-        const res = await authFetch('/api/v1/mesas/precuenta', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ id_sala: state.salaActual.id, num_mesa: state.mesaSeleccionada })
-        });
-        const json = await res.json();
-        if (res.ok && json.ok) {
-          alert('🧾 Pre-cuenta impresa exitosamente en la impresora de sala.');
-          cerrarModal('modalMesaOcupada');
-        } else {
-          alert('Aviso: ' + (json.error || 'No se pudo generar pre-cuenta'));
-        }
-      } catch (e) {
-        alert('Fallo de red al solicitar pre-cuenta');
-      }
+      alert('La pre-cuenta y cobro fiscal se emiten desde la estación de Caja Cliente.');
+      cerrarModal('modalMesaOcupada');
     }
 
     // ---------------- CATÁLOGO Y PLATOS ----------------
     async function cargarPlatos() {
       try {
         const res = await authFetch('/api/v1/platos');
-        state.platos = await res.json();
+        if (!res.ok) return;
+        const raw = await res.json();
+        state.platos = (Array.isArray(raw) ? raw : []).map(p => ({
+          ...p,
+          precio_usd: Number(p.precioUsd ?? p.precio_usd ?? p.precio ?? 0),
+          precio_ves: Number(p.precioVes ?? p.precio_ves ?? 0),
+          categoria: p.categoriaNombre ?? p.categoria ?? 'General'
+        }));
         state.platosFiltrados = [...state.platos];
         document.getElementById('lblConteoPlatos').textContent = state.platos.length + ' platos';
         construirChipsCategorias();
@@ -608,6 +623,17 @@
       document.getElementById(id).classList.remove('open');
     }
 
+    function generarUuidV4() {
+      if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+        return window.crypto.randomUUID();
+      }
+      return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+        const r = Math.random() * 16 | 0;
+        const v = c === 'x' ? r : (r & 0x3 | 0x8);
+        return v.toString(16);
+      });
+    }
+
     // ---------------- ENVÍO Y RESILIENCIA OFFLINE ----------------
     async function enviarComanda() {
       if (!state.mesaSeleccionada || state.carrito.length === 0) return;
@@ -615,19 +641,29 @@
       btn.disabled = true;
       btn.textContent = 'Enviando...';
 
+      let versionEsperada = null;
+      try {
+        const vRes = await authFetch(`/api/v1/pedidos/version-mesa?idSala=${state.salaActual.id}&numeroMesa=${state.mesaSeleccionada}`);
+        if (vRes.ok) {
+          const vJson = await vRes.json();
+          if (typeof vJson.version === 'number') versionEsperada = vJson.version;
+        }
+      } catch (e) {}
+
       const payload = {
-        id_sala: state.salaActual.id,
-        num_mesa: state.mesaSeleccionada,
-        id_mesonero: state.idMesonero,
-        mesonero_nombre: state.nombreMesonero,
+        idSala: state.salaActual.id,
+        numeroMesa: state.mesaSeleccionada,
+        versionEsperada: versionEsperada,
+        imprimirComanda: true,
+        tipoPedido: 'MESA',
         items: state.carrito.map(it => ({
-          id_plato: it.id,
+          idPlato: it.id,
           cantidad: it.cantidad,
-          notas: it.notas || ''
+          comentario: it.notas || ''
         }))
       };
 
-      const idempKey = 'comanda_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9);
+      const idempKey = generarUuidV4();
 
       if (!navigator.onLine) {
         guardarEnColaOffline(payload, idempKey);
@@ -646,11 +682,12 @@
         });
 
         const json = await res.json();
-        if (res.ok && json.ok) {
-          alert('🚀 ¡Comanda #' + json.id_pedido + ' enviada a cocina exitosamente!');
+        const idPed = json.pedido ? json.pedido.id : (json.id_pedido || '');
+        if (res.ok) {
+          alert('🚀 ¡Comanda #' + idPed + ' enviada a cocina exitosamente!');
           finalizarEnvioLocal();
         } else {
-          alert('Aviso del servidor: ' + (json.error || 'No se pudo enviar comanda'));
+          alert('Aviso del servidor: ' + (json.mensaje || json.error || 'No se pudo enviar comanda'));
         }
       } catch (e) {
         guardarEnColaOffline(payload, idempKey);
@@ -695,7 +732,7 @@
             body: JSON.stringify(item.payload)
           });
           const json = await res.json();
-          if (!res.ok || !json.ok) {
+          if (!res.ok) {
             restante.push(item);
           }
         } catch (e) {

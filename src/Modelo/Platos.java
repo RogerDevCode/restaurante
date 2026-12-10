@@ -23,6 +23,9 @@ public class Platos {
     private String categoriaColor;
     private boolean favorito;
     private BigDecimal rankingTotal;
+    private boolean controlaStock;
+    private int stockActual;
+    private int stockMinimo;
 
     public Platos() {
     }
@@ -177,5 +180,29 @@ public class Platos {
 
     public void setRankingTotal(BigDecimal rankingTotal) {
         this.rankingTotal = rankingTotal;
+    }
+
+    public boolean isControlaStock() {
+        return controlaStock;
+    }
+
+    public void setControlaStock(boolean controlaStock) {
+        this.controlaStock = controlaStock;
+    }
+
+    public int getStockActual() {
+        return stockActual;
+    }
+
+    public void setStockActual(int stockActual) {
+        this.stockActual = stockActual;
+    }
+
+    public int getStockMinimo() {
+        return stockMinimo;
+    }
+
+    public void setStockMinimo(int stockMinimo) {
+        this.stockMinimo = Math.max(0, stockMinimo);
     }
 }

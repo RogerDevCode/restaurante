@@ -45,6 +45,7 @@ import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.text.Normalizer;
 import java.util.Map;
+import java.util.TreeMap;
 import java.time.LocalDateTime;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -288,6 +289,7 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
                 try(PreparedStatement ps=con.prepareStatement("INSERT INTO auditoria_pedidos(id_pedido,accion,motivo,usuario,fecha_hora) VALUES(?,'ANULACION',?,?,CURRENT_TIMESTAMP)")) {
                     ps.setInt(1,idPedido);ps.setString(2,solicitud.motivo());ps.setString(3,actor);ps.executeUpdate();
                 }
+                restaurarStockPedido(con,idPedido,"Anulación factura #"+idPedido+": "+solicitud.motivo(),actor);
                 String fecha=LocalDateTime.now().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME);
                 ResultadoAnulacionFacturaDto resultado=new ResultadoAnulacionFacturaDto(idPedido,version,false,"NC-"+idPedido,
                         numeroFactura,fecha,solicitud.motivo(),revertido.setScale(2,java.math.RoundingMode.HALF_UP));
@@ -511,6 +513,7 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
                         "INSERT INTO auditoria_pedidos(id_pedido,accion,motivo,usuario,fecha_hora) VALUES(?,'ANULACION',?,?,CURRENT_TIMESTAMP)")) {
                     ps.setInt(1, idPedido); ps.setString(2, motivo); ps.setString(3, actor); ps.executeUpdate();
                 }
+                restaurarStockPedido(con, idPedido, "Anulación fuga #" + idPedido + ": " + motivo, actor);
                 con.commit();
                 return true;
             } catch (SQLException | RuntimeException ex) {
@@ -568,6 +571,7 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
                     ps.executeUpdate();
                 }
                 insertarDetalles(con, idPedido, destino);
+                aplicarAjusteInventario(con, idPedido, actuales, destino, solicitud.motivo(), actor);
                 actualizarTotales(con, idPedido, actor, idMesonero, tasa, iva, destino);
                 long idMarcha = insertarMarchaConMovimientos(con, idPedido, actor,
                         solicitud.imprimirComanda() ? cambios : List.of(), hash, claveIdempotencia, "AJUSTE");
@@ -787,6 +791,7 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
                         : idPedido;
                 if (idPedido == null) existentes = new ArrayList<>();
                 insertarDetalles(con, pedido, nuevas);
+                aplicarDeltasLineas(con, nuevas, -1, "SALIDA_COMANDA", pedido, "Comanda #" + pedido, actor);
                 List<Linea> todas = new ArrayList<>(existentes);
                 todas.addAll(nuevas);
                 actualizarTotales(con, pedido, actor, idMesonero, tasa, iva, todas);
@@ -1245,6 +1250,131 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
             return HexFormat.of().formatHex(digest);
         } catch (NoSuchAlgorithmException ex) {
             throw new IllegalStateException("SHA-256 no disponible", ex);
+        }
+    }
+
+    private void aplicarDeltasLineas(
+            Connection con,
+            List<Linea> lineas,
+            int signo,
+            String tipo,
+            int idPedido,
+            String motivo,
+            String actor) throws SQLException {
+        Map<Integer, Integer> deltas = new TreeMap<>();
+        for (Linea linea : lineas) {
+            if (linea.idPlato() > 0 && linea.cantidad() > 0) {
+                deltas.merge(linea.idPlato(), signo * linea.cantidad(), Integer::sum);
+            }
+        }
+        for (Map.Entry<Integer, Integer> entry : deltas.entrySet()) {
+            aplicarDeltaInventario(con, entry.getKey(), entry.getValue(), tipo, idPedido, motivo, actor);
+        }
+    }
+
+    private void aplicarAjusteInventario(
+            Connection con,
+            int idPedido,
+            List<Linea> actuales,
+            List<Linea> destino,
+            String motivoAjuste,
+            String actor) throws SQLException {
+        Map<Integer, Integer> deltas = new TreeMap<>();
+        for (Linea linea : actuales) {
+            if (linea.idPlato() > 0 && linea.cantidad() > 0) {
+                deltas.merge(linea.idPlato(), linea.cantidad(), Integer::sum);
+            }
+        }
+        for (Linea linea : destino) {
+            if (linea.idPlato() > 0 && linea.cantidad() > 0) {
+                deltas.merge(linea.idPlato(), -linea.cantidad(), Integer::sum);
+            }
+        }
+        String motivo = "Ajuste comanda #" + idPedido + (motivoAjuste == null || motivoAjuste.isBlank() ? "" : ": " + motivoAjuste.trim());
+        for (Map.Entry<Integer, Integer> entry : deltas.entrySet()) {
+            int delta = entry.getValue();
+            if (delta != 0) {
+                String tipo = delta < 0 ? "SALIDA_COMANDA" : "REVERSION_ANULACION";
+                aplicarDeltaInventario(con, entry.getKey(), delta, tipo, idPedido, motivo, actor);
+            }
+        }
+    }
+
+    private void restaurarStockPedido(Connection con, int idPedido, String motivo, String actor) throws SQLException {
+        Map<Integer, Integer> cantidades = new TreeMap<>();
+        try (PreparedStatement ps = con.prepareStatement(
+                "SELECT id_plato, cantidad FROM detalle_pedidos WHERE id_pedido = ? AND id_plato IS NOT NULL AND id_plato > 0")) {
+            ps.setInt(1, idPedido);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    int idPlato = rs.getInt("id_plato");
+                    int cantidad = rs.getInt("cantidad");
+                    if (idPlato > 0 && cantidad > 0) {
+                        cantidades.merge(idPlato, cantidad, Integer::sum);
+                    }
+                }
+            }
+        }
+        for (Map.Entry<Integer, Integer> entry : cantidades.entrySet()) {
+            aplicarDeltaInventario(con, entry.getKey(), entry.getValue(), "REVERSION_ANULACION", idPedido, motivo, actor);
+        }
+    }
+
+    private void aplicarDeltaInventario(
+            Connection con,
+            int idPlato,
+            int delta,
+            String tipo,
+            Integer idPedido,
+            String motivo,
+            String actor) throws SQLException {
+        if (idPlato <= 0 || delta == 0) {
+            return;
+        }
+        int stockAnterior;
+        try (PreparedStatement ps = con.prepareStatement(
+                "SELECT controla_stock, stock_actual FROM platos WHERE id = ? FOR UPDATE")) {
+            ps.setInt(1, idPlato);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next() || rs.getInt("controla_stock") == 0) {
+                    return;
+                }
+                stockAnterior = rs.getInt("stock_actual");
+            }
+        }
+        int stockNuevo = stockAnterior + delta;
+        try (PreparedStatement ps = con.prepareStatement(
+                "UPDATE platos SET stock_actual = ? WHERE id = ?")) {
+            ps.setInt(1, stockNuevo);
+            ps.setInt(2, idPlato);
+            ps.executeUpdate();
+        }
+        String motivoSeguro = motivo == null ? "" : motivo.trim();
+        if (motivoSeguro.length() > 255) {
+            motivoSeguro = motivoSeguro.substring(0, 255);
+        }
+        String actorSeguro = actor == null || actor.isBlank() ? "sistema" : actor.trim();
+        if (actorSeguro.length() > 100) {
+            actorSeguro = actorSeguro.substring(0, 100);
+        }
+        try (PreparedStatement ps = con.prepareStatement("""
+                INSERT INTO inventario_movimientos
+                    (id_plato, tipo, cantidad_delta, stock_anterior, stock_nuevo, referencia_pedido_id, motivo, usuario)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """)) {
+            ps.setInt(1, idPlato);
+            ps.setString(2, tipo);
+            ps.setInt(3, delta);
+            ps.setInt(4, stockAnterior);
+            ps.setInt(5, stockNuevo);
+            if (idPedido == null || idPedido <= 0) {
+                ps.setNull(6, Types.INTEGER);
+            } else {
+                ps.setInt(6, idPedido);
+            }
+            ps.setString(7, motivoSeguro);
+            ps.setString(8, actorSeguro);
+            ps.executeUpdate();
         }
     }
 }

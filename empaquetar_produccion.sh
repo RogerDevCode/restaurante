@@ -64,18 +64,26 @@ trap cleanup EXIT
 mkdir -p "$STAGING/Restaurante_Ejecutable/lib"
 
 cp -f "dist/Restaurante.jar" "$STAGING/Restaurante_Ejecutable/Restaurante.jar"
+cp -f "dist/RestauranteBackend.jar" "$STAGING/Restaurante_Ejecutable/RestauranteBackend.jar"
+cp -f "dist/RestauranteCliente.jar" "$STAGING/Restaurante_Ejecutable/RestauranteCliente.jar"
 for library in AbsoluteLayout.jar itextpdf-5.5.13.4.jar mysql-connector-j-8.0.31.jar pdfbox-2.0.31.jar fontbox-2.0.31.jar commons-logging-1.2.jar; do
-    if [ -f "Restaurante_Ejecutable/lib/$library" ]; then
+    if [ -f "librerias/$library" ]; then
+        cp -f "librerias/$library" "$STAGING/Restaurante_Ejecutable/lib/"
+    elif [ -f "Restaurante_Ejecutable/lib/$library" ]; then
         cp -f "Restaurante_Ejecutable/lib/$library" "$STAGING/Restaurante_Ejecutable/lib/"
     fi
 done
 FILES=(
     "BD.sql" "actualizar_bd.sql"
     "limpiar_para_comenzar_hoy.sql" "limpiar_para_comenzar_hoy.bat" "limpiar_para_comenzar_hoy.sh"
+    "demo_7dias_windows.bat" "demo_7dias_windows.ps1"
     "iniciar_restaurante.bat" "iniciar_restaurante.sh" "actualizar_bd.bat"
+    "iniciar_backend.bat" "iniciar_backend.sh"
+    "iniciar_cliente.bat" "iniciar_cliente.sh"
     "instalar_mysql_y_bd.bat" "instalar_mysql_y_bd.ps1" "configurar_mysql.ps1"
-    "instalar_acceso_directo.bat" "instalar_acceso_directo.ps1" "instalacion_completa_un_clic.bat"
+    "instalar_acceso_directo.bat" "instalar_acceso_directo.ps1" "instalacion_completa_un_clic.bat" "instalador_inteligente_1clic.ps1"
     "iniciar_restaurante_silencioso.vbs" "icono_restaurante.ico" "icono_restaurante.png"
+    "capip_publica.der" "licencia_demo.lic"
     "crear_acceso_directo.bat" "listar_impresoras.bat" "LEEME_INSTRUCCIONES.txt"
     "RESUMEN_CAMBIOS_Y_USO.txt"
 )
@@ -86,6 +94,10 @@ for file in "${FILES[@]}"; do
         cp -f "Restaurante_Ejecutable/$file" "$STAGING/Restaurante_Ejecutable/$file"
     fi
 done
+chmod +x "$STAGING/Restaurante_Ejecutable/"*.sh 2>/dev/null || true
+for ext in bat cmd ps1 vbs; do
+    find "$STAGING/Restaurante_Ejecutable" -maxdepth 1 -name "*.$ext" -type f -exec sed -i 's/\r$//; s/$/\r/' {} +
+done
 if [ -f ".env.example" ]; then
     cp -f ".env.example" "$STAGING/Restaurante_Ejecutable/.env.example"
 elif [ -f "Restaurante_Ejecutable/.env.example" ]; then
@@ -94,16 +106,25 @@ else
     echo "[ERROR] Falta .env.example en el paquete." >&2
     exit 1
 fi
-for required in BD.sql actualizar_bd.sql Restaurante.jar .env.example; do
+if [ -f "$STAGING/Restaurante_Ejecutable/licencia_demo.lic" ]; then
+    cp -f "$STAGING/Restaurante_Ejecutable/licencia_demo.lic" "$STAGING/Restaurante_Ejecutable/licencia.lic"
+fi
+for required in BD.sql actualizar_bd.sql Restaurante.jar RestauranteBackend.jar RestauranteCliente.jar iniciar_backend.sh iniciar_backend.bat iniciar_cliente.sh iniciar_cliente.bat .env.example capip_publica.der licencia_demo.lic licencia.lic; do
     [ -f "$STAGING/Restaurante_Ejecutable/$required" ] || {
         echo "[ERROR] Falta archivo requerido en el paquete: $required" >&2
         exit 1
     }
 done
 
+if [ -d "Restaurante_Ejecutable/runtime/cache" ] && [ -n "$(ls -A "Restaurante_Ejecutable/runtime/cache" 2>/dev/null)" ]; then
+    mkdir -p "$STAGING/Restaurante_Ejecutable/runtime/cache"
+    cp -rf "Restaurante_Ejecutable/runtime/cache/." "$STAGING/Restaurante_Ejecutable/runtime/cache/"
+    echo "  -> Caché offline runtime/cache/ incluido en staging."
+fi
+
 echo "[3/3] Comprimiendo staging limpio..."
 (cd "$STAGING" && zip -qr "$TEMP_ZIP" "Restaurante_Ejecutable")
-if unzip -Z1 "$TEMP_ZIP" | rg -n '(^|/)\.env($|\.)|\.(key|pem|p12|jks)$|\.sql\.gz$|\.log$' | rg -v '/\.env\.example$'; then
+if unzip -Z1 "$TEMP_ZIP" | rg -n '(^|/)\.env($|\.)|runtime/mysql-data/|privada|\.(key|pem|p12|jks)$|\.sql\.gz$|\.log$' | rg -v '/\.env\.example$'; then
     echo "[ERROR] El ZIP contiene un archivo prohibido; se cancela la publicación." >&2
     exit 1
 fi

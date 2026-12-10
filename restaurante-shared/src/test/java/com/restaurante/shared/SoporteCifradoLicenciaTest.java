@@ -155,4 +155,27 @@ class SoporteCifradoLicenciaTest {
             }
         }
     }
+
+    @Test
+    void clavePublicaCapipEstaDisponibleEnClasspathCompartidoYLicenciaDemoEsValida() throws Exception {
+        byte[] derBytes;
+        try (var stream = SoporteCifradoLicencia.class.getResourceAsStream("/infraestructura/capip_publica.der")) {
+            assertThat(stream).isNotNull();
+            derBytes = stream.readAllBytes();
+            assertThat(derBytes).isNotEmpty();
+        }
+        Path licDemo = Path.of("licencia_demo.lic");
+        if (!Files.isRegularFile(licDemo)) {
+            licDemo = Path.of("..", "licencia_demo.lic");
+        }
+        assertThat(Files.isRegularFile(licDemo)).isTrue();
+        var pubKey = java.security.KeyFactory.getInstance("EC")
+                .generatePublic(new java.security.spec.X509EncodedKeySpec(derBytes));
+        SoporteCifradoLicencia soporte = SoporteCifradoLicencia.desdeLicenciaYClavePublica(licDemo, pubKey);
+        assertThat(soporte.isActiva()).isTrue();
+        assertThat(soporte.getRif()).isEqualTo("J-12345678-0");
+        String cifrado = soporte.cifrarDato("Restaurante la Delicia");
+        assertThat(cifrado).startsWith(SoporteCifradoLicencia.PREFIJO_ENC);
+        assertThat(soporte.descifrarDato(cifrado)).isEqualTo("Restaurante la Delicia");
+    }
 }

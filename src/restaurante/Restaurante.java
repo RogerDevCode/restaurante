@@ -126,6 +126,57 @@ public class Restaurante {
         if (ejecutarComandoMantenimiento(args)) {
             return;
         }
+        if (args != null && args.length == 1 && "--migrate-db".equalsIgnoreCase(args[0])) {
+            infraestructura.ConfiguracionLogs.configurar();
+            try {
+                new Servicio.ServicioRespaldoBaseDatos().recuperarOperacionInterrumpida();
+                infraestructura.MigradorEsquemaJdbc.migrarSiEsNecesario(new infraestructura.ProveedorConexionJdbc());
+                new Servicio.ConfiguracionAccesosServicio().asegurarMatrizPredeterminada();
+            } catch (Exception ex) {
+                Throwable raiz = ex;
+                while (raiz.getCause() != null && raiz.getCause() != raiz) {
+                    raiz = raiz.getCause();
+                }
+                String detalle = raiz.getMessage() != null && !raiz.getMessage().isBlank()
+                        ? raiz.getMessage() : ex.getMessage();
+                System.err.println("MIGRACION_FALLIDA: " + detalle);
+                System.exit(1);
+                return;
+            }
+            System.out.println("Migración de base de datos validada correctamente.");
+            return;
+        }
+        if (args != null && args.length >= 1 && "--seed-demo".equalsIgnoreCase(args[0])) {
+            infraestructura.ConfiguracionLogs.configurar();
+            boolean resetClaves = false;
+            for (int i = 1; i < args.length; i++) {
+                if ("--reset-claves".equalsIgnoreCase(args[i]) || "--forzar".equalsIgnoreCase(args[i])) {
+                    resetClaves = true;
+                }
+            }
+            try {
+                infraestructura.ProveedorConexionJdbc proveedor = new infraestructura.ProveedorConexionJdbc();
+                infraestructura.MigradorEsquemaJdbc.migrarSiEsNecesario(proveedor);
+                Servicio.ServicioSembradorDemo.ResultadoSiembraDemo res =
+                        new Servicio.ServicioSembradorDemo(proveedor).sembrar(resetClaves);
+                System.out.println("SEED_DEMO_OK usuarios=" + res.usuariosAsegurados()
+                        + " mesoneros=" + res.mesonerosActivos()
+                        + " clientes=" + res.clientesActivos()
+                        + " pedidos=" + res.pedidosSembrados()
+                        + " cierres=" + res.cierresSembrados());
+            } catch (Exception ex) {
+                Throwable raiz = ex;
+                while (raiz.getCause() != null && raiz.getCause() != raiz) {
+                    raiz = raiz.getCause();
+                }
+                String detalle = raiz.getMessage() != null && !raiz.getMessage().isBlank()
+                        ? raiz.getMessage() : ex.getMessage();
+                System.err.println("SEED_DEMO_FALLIDO: " + detalle);
+                System.exit(1);
+                return;
+            }
+            return;
+        }
         if (!verificarInstanciaUnica()) {
             javax.swing.JOptionPane.showMessageDialog(null, "El sistema ya se encuentra en ejecución.\nPor favor revisa la barra de tareas o las aplicaciones abiertas.", "Instancia en Ejecución", javax.swing.JOptionPane.WARNING_MESSAGE);
             System.exit(0);
@@ -167,23 +218,28 @@ public class Restaurante {
         }
         ManejadorErroresSwing.instalar();
         infraestructura.ConfiguracionLogs.configurar();
-        if (args != null && args.length == 1 && "--migrate-db".equalsIgnoreCase(args[0])) {
+        if (args != null && args.length == 1 && "--bootstrap".equalsIgnoreCase(args[0])) {
             try {
-                new Servicio.ServicioRespaldoBaseDatos().recuperarOperacionInterrumpida();
-                infraestructura.MigradorEsquemaJdbc.migrarSiEsNecesario(new infraestructura.ProveedorConexionJdbc());
-                new Servicio.ConfiguracionAccesosServicio().asegurarMatrizPredeterminada();
-            } catch (Exception ex) {
-                Throwable raiz = ex;
-                while (raiz.getCause() != null && raiz.getCause() != raiz) {
-                    raiz = raiz.getCause();
+                Servicio.ServicioBootstrapInicial servicioBootstrap = new Servicio.ServicioBootstrapInicial(new infraestructura.ProveedorConexionJdbc());
+                if (!servicioBootstrap.esBootstrapCompletado()) {
+                    if (java.awt.GraphicsEnvironment.isHeadless()) {
+                        System.err.println("BOOTSTRAP_REQUERIDO: No se puede mostrar el asistente inicial en entorno headless.");
+                        System.exit(2);
+                        return;
+                    }
+                    boolean completado = Vista.FrmBootstrapInicial.mostrarDialogo(null, servicioBootstrap);
+                    if (!completado) {
+                        System.exit(2);
+                        return;
+                    }
                 }
-                String detalle = raiz.getMessage() != null && !raiz.getMessage().isBlank()
-                        ? raiz.getMessage() : ex.getMessage();
-                System.err.println("MIGRACION_FALLIDA: " + detalle);
+            } catch (Exception ex) {
+                System.err.println("BOOTSTRAP_FALLIDO: " + ex.getMessage());
                 System.exit(1);
                 return;
             }
-            System.out.println("Migración de base de datos validada correctamente.");
+            System.out.println("Bootstrap inicial verificado correctamente.");
+            System.exit(0);
             return;
         }
         boolean modoApiRemoto = com.restaurante.swing.cliente.EnsambladorLoginSwing.hayApiConfiguradaEnEntorno();

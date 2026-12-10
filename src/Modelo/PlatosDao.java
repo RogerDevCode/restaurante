@@ -40,8 +40,8 @@ public class PlatosDao implements PlatosRepositorio {
     public boolean registrar(Platos pla) {
         validarPlato(pla);
         String sql = """
-            INSERT INTO platos (nombre, precio, fecha, aplica_iva, moneda_base, precio_usd, precio_ves, precio_clasificado, precio_incluye_iva)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO platos (nombre, precio, fecha, aplica_iva, moneda_base, precio_usd, precio_ves, precio_clasificado, precio_incluye_iva, controla_stock, stock_actual, stock_minimo)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """;
         try (Connection conexion = conexiones.getConnection();
                 PreparedStatement sentencia = conexion.prepareStatement(sql)) {
@@ -58,6 +58,9 @@ public class PlatosDao implements PlatosRepositorio {
             } else {
                 sentencia.setNull(9, java.sql.Types.TINYINT);
             }
+            sentencia.setInt(10, pla.isControlaStock() ? 1 : 0);
+            sentencia.setInt(11, pla.isControlaStock() ? pla.getStockActual() : 0);
+            sentencia.setInt(12, pla.isControlaStock() ? pla.getStockMinimo() : 0);
             return ErrorAplicacionException.resultadoUnaFila(
                     sentencia.executeUpdate(), "registrar plato");
         } catch (SQLException ex) {
@@ -117,6 +120,7 @@ public class PlatosDao implements PlatosRepositorio {
             ? """
               SELECT p.id, p.nombre, p.precio, p.fecha, p.aplica_iva,
                      p.moneda_base, p.precio_usd, p.precio_ves, p.precio_clasificado, p.precio_incluye_iva,
+                     p.controla_stock, p.stock_actual, p.stock_minimo,
                      pc.id_categoria, c.nombre AS categoria_nombre, c.color AS categoria_color,
                      CASE WHEN pf.nombre_clave IS NULL THEN 0 ELSE 1 END AS favorito,
                      r.total AS rango_total
@@ -141,6 +145,7 @@ public class PlatosDao implements PlatosRepositorio {
             : """
               SELECT p.id, p.nombre, p.precio, p.fecha, p.aplica_iva,
                      p.moneda_base, p.precio_usd, p.precio_ves, p.precio_clasificado, p.precio_incluye_iva,
+                     p.controla_stock, p.stock_actual, p.stock_minimo,
                      pc.id_categoria, c.nombre AS categoria_nombre, c.color AS categoria_color,
                      CASE WHEN pf.nombre_clave IS NULL THEN 0 ELSE 1 END AS favorito,
                      r.total AS rango_total
@@ -198,6 +203,7 @@ public class PlatosDao implements PlatosRepositorio {
             ? """
               SELECT p.id, p.nombre, p.precio, p.fecha, p.aplica_iva,
                      p.moneda_base, p.precio_usd, p.precio_ves, p.precio_clasificado, p.precio_incluye_iva,
+                     p.controla_stock, p.stock_actual, p.stock_minimo,
                      pc.id_categoria, c.nombre AS categoria_nombre, c.color AS categoria_color,
                      CASE WHEN pf.nombre_clave IS NULL THEN 0 ELSE 1 END AS favorito,
                      r.total AS rango_total
@@ -222,6 +228,7 @@ public class PlatosDao implements PlatosRepositorio {
             : """
               SELECT p.id, p.nombre, p.precio, p.fecha, p.aplica_iva,
                      p.moneda_base, p.precio_usd, p.precio_ves, p.precio_clasificado, p.precio_incluye_iva,
+                     p.controla_stock, p.stock_actual, p.stock_minimo,
                      pc.id_categoria, c.nombre AS categoria_nombre, c.color AS categoria_color,
                      CASE WHEN pf.nombre_clave IS NULL THEN 0 ELSE 1 END AS favorito,
                      r.total AS rango_total
@@ -305,6 +312,13 @@ public class PlatosDao implements PlatosRepositorio {
         plato.setCategoriaColor(resultados.getString("categoria_color"));
         plato.setFavorito(resultados.getInt("favorito") != 0);
         plato.setRankingTotal(resultados.getBigDecimal("rango_total"));
+        try {
+            plato.setControlaStock(resultados.getInt("controla_stock") != 0);
+            plato.setStockActual(resultados.getInt("stock_actual"));
+            plato.setStockMinimo(resultados.getInt("stock_minimo"));
+        } catch (SQLException ignored) {
+            // Esquema anterior sin inventario
+        }
         return plato;
     }
 
@@ -565,7 +579,10 @@ public class PlatosDao implements PlatosRepositorio {
         validarPlato(pla);
         String sql = """
             UPDATE platos
-            SET nombre = ?, precio = ?, aplica_iva = ?, moneda_base = ?, precio_usd = ?, precio_ves = ?, precio_clasificado = ?, precio_incluye_iva = ?
+            SET nombre = ?, precio = ?, aplica_iva = ?, moneda_base = ?, precio_usd = ?, precio_ves = ?, precio_clasificado = ?, precio_incluye_iva = ?,
+                stock_actual = CASE WHEN ? = 0 THEN 0 WHEN controla_stock = 0 THEN ? ELSE stock_actual END,
+                stock_minimo = ?,
+                controla_stock = ?
             WHERE id = ?
             """;
         try {
@@ -583,7 +600,12 @@ public class PlatosDao implements PlatosRepositorio {
                         } else {
                             sentencia.setNull(8, java.sql.Types.TINYINT);
                         }
-                        sentencia.setInt(9, plato.getId());
+                        int controla = plato.isControlaStock() ? 1 : 0;
+                        sentencia.setInt(9, controla);
+                        sentencia.setInt(10, plato.isControlaStock() ? plato.getStockActual() : 0);
+                        sentencia.setInt(11, plato.isControlaStock() ? plato.getStockMinimo() : 0);
+                        sentencia.setInt(12, controla);
+                        sentencia.setInt(13, plato.getId());
                     }),
                     "modificar plato " + pla.getId());
         } catch (SQLException ex) {

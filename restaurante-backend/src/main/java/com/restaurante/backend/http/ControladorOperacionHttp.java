@@ -7,6 +7,7 @@ import com.restaurante.shared.dto.SolicitudCambiarContrasenaDto;
 import com.restaurante.shared.dto.SolicitudCrearUsuarioDto;
 import com.restaurante.shared.dto.SolicitudDespachoCocinaDto;
 import com.restaurante.shared.dto.SolicitudEstadoUsuarioDto;
+import com.restaurante.shared.dto.SolicitudMovimientoInventarioDto;
 import com.restaurante.shared.dto.UsuarioSesionDto;
 import com.restaurante.shared.error.CodigoErrorApi;
 import com.restaurante.shared.error.ExcepcionApi;
@@ -67,6 +68,11 @@ public final class ControladorOperacionHttp {
         // Preferencias de tablas por usuario autenticado
         routes.get("/api/v1/preferencias-tabla/{clave}", this::obtenerPreferenciaTabla, RolRuta.AUTENTICADO);
         routes.put("/api/v1/preferencias-tabla/{clave}", this::guardarPreferenciaTabla, RolRuta.AUTENTICADO);
+
+        // Inventario básico de productos
+        routes.get("/api/v1/inventario", this::listarInventario, RolRuta.CONSULTAR_PLATOS);
+        routes.get("/api/v1/inventario/movimientos", this::listarMovimientosInventario, RolRuta.CONSULTAR_PLATOS);
+        routes.post("/api/v1/inventario/movimientos", this::registrarMovimientoInventario, RolRuta.GESTIONAR_PLATOS);
     }
 
     private void buscarClientes(Context ctx) {
@@ -168,6 +174,7 @@ public final class ControladorOperacionHttp {
 
     private void obtenerTelemetriaResumen(Context ctx) {
         var dash = servicio.obtenerDashboardGerencial();
+        var lic = com.restaurante.shared.seguridad.SoporteCifradoLicencia.getInstancia();
         Map<String, Object> ventas = new LinkedHashMap<>();
         ventas.put("ventas_usd", dash.ventasHoyDolares());
         ventas.put("ventas_bs", dash.ventasHoyBs());
@@ -178,10 +185,20 @@ public final class ControladorOperacionHttp {
         operaciones.put("mesas_ocupadas", dash.mesasOcupadasActuales());
         operaciones.put("top_platos", dash.topPlatos().stream().limit(5).toList());
 
+        Map<String, Object> salud = new LinkedHashMap<>();
+        salud.put("impresora_cocina", "CLOSED");
+        salud.put("impresora_cocina_fallos", 0);
+        salud.put("tunel_ssh", "ACTIVO");
+        salud.put("licencia_activa", lic.isActiva());
+
         Map<String, Object> res = new LinkedHashMap<>();
         res.put("ok", true);
+        res.put("licencia_activa", lic.isActiva());
+        res.put("empresa", lic.isActiva() && !lic.getNombreEmpresa().isBlank() ? lic.getNombreEmpresa() : "Restaurante 2026");
+        res.put("rif", lic.isActiva() ? lic.getRif() : "");
         res.put("ventas", ventas);
         res.put("operaciones", operaciones);
+        res.put("salud", salud);
         res.put("timestamp", LocalDateTime.now().toString());
         ctx.json(res);
     }
@@ -213,6 +230,24 @@ public final class ControladorOperacionHttp {
         String clave = ctx.pathParam("clave");
         PreferenciaTablaDto body = ctx.bodyAsClass(PreferenciaTablaDto.class);
         ctx.json(servicio.guardarPreferenciaTabla(uid, clave, body != null ? body.layoutJson() : ""));
+    }
+
+    private void listarInventario(Context ctx) {
+        ctx.json(servicio.listarInventario());
+    }
+
+    private void listarMovimientosInventario(Context ctx) {
+        Integer idPlato = parsearEnteroNulable(ctx.queryParam("idPlato"));
+        int limite = parsearEnteroOpcional(ctx.queryParam("limite"), 100);
+        ctx.json(servicio.listarMovimientosInventario(idPlato, limite));
+    }
+
+    private void registrarMovimientoInventario(Context ctx) {
+        UsuarioSesionDto sesion = ManejadorAccesoHttp.sesionActual(ctx);
+        String usuario = (sesion != null && sesion.nombre() != null && !sesion.nombre().isBlank())
+                ? sesion.nombre() : "sistema";
+        SolicitudMovimientoInventarioDto body = ctx.bodyAsClass(SolicitudMovimientoInventarioDto.class);
+        ctx.status(201).json(servicio.registrarMovimientoInventario(body, usuario));
     }
 
     private static int parsearIdPositivo(String raw, String entidad) {

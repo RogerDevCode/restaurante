@@ -1131,6 +1131,53 @@ BEGIN
     ) THEN
         ALTER TABLE pedido_pagos ADD COLUMN igtf_monto_bs DECIMAL(18,2) NOT NULL DEFAULT 0.00 COMMENT 'Monto percibido por IGTF en Bs a tasa del pedido';
     END IF;
+
+    -- 55. Inventario basico de productos inventariables (v23)
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = DATABASE() AND table_name = 'platos' AND column_name = 'controla_stock'
+    ) THEN
+        ALTER TABLE platos ADD COLUMN controla_stock TINYINT(1) NOT NULL DEFAULT 0 COMMENT '1 = producto inventariable (bebidas/cigarros), 0 = plato de cocina';
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = DATABASE() AND table_name = 'platos' AND column_name = 'stock_actual'
+    ) THEN
+        ALTER TABLE platos ADD COLUMN stock_actual INT(11) NOT NULL DEFAULT 0 COMMENT 'Existencia entera actual';
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = DATABASE() AND table_name = 'platos' AND column_name = 'stock_minimo'
+    ) THEN
+        ALTER TABLE platos ADD COLUMN stock_minimo INT(11) NOT NULL DEFAULT 0 COMMENT 'Umbral minimo de alerta de reposicion';
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.statistics
+        WHERE table_schema = DATABASE() AND table_name = 'platos' AND index_name = 'idx_platos_controla_stock'
+    ) THEN
+        ALTER TABLE platos ADD INDEX idx_platos_controla_stock (controla_stock, activo);
+    END IF;
+
+    CREATE TABLE IF NOT EXISTS inventario_movimientos (
+        id BIGINT(20) NOT NULL AUTO_INCREMENT,
+        id_plato INT(11) NOT NULL,
+        tipo VARCHAR(30) COLLATE utf8_spanish_ci NOT NULL,
+        cantidad_delta INT(11) NOT NULL,
+        stock_anterior INT(11) NOT NULL,
+        stock_nuevo INT(11) NOT NULL,
+        referencia_pedido_id INT(11) DEFAULT NULL,
+        motivo VARCHAR(255) COLLATE utf8_spanish_ci DEFAULT NULL,
+        usuario VARCHAR(100) COLLATE utf8_spanish_ci NOT NULL,
+        creado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (id),
+        KEY idx_inv_mov_plato_fecha (id_plato, creado_en),
+        KEY idx_inv_mov_pedido (referencia_pedido_id),
+        CONSTRAINT chk_inv_mov_tipo CHECK (tipo IN ('ENTRADA','SALIDA_COMANDA','REVERSION_ANULACION','AJUSTE')),
+        CONSTRAINT fk_inv_mov_plato FOREIGN KEY (id_plato) REFERENCES platos (id) ON DELETE RESTRICT
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_spanish_ci;
 END$$
 DELIMITER ;
 

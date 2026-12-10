@@ -15,7 +15,7 @@ import java.util.function.BooleanSupplier;
 public final class VerificadorSaludJdbc implements BooleanSupplier {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(VerificadorSaludJdbc.class);
-    public static final int VERSION_ESQUEMA_MINIMA = 22;
+    public static final int VERSION_ESQUEMA_MINIMA = 23;
 
     private final DataSource dataSource;
     private final int timeoutSegundos;
@@ -28,7 +28,7 @@ public final class VerificadorSaludJdbc implements BooleanSupplier {
         this.timeoutSegundos = timeoutSegundos;
     }
 
-    /** Verifica al arranque que la BD tenga al menos esquema v22 (por schema_migrations o columnas DDL v22). */
+    /** Verifica al arranque que la BD tenga al menos esquema v23 (por schema_migrations o columnas DDL v23). */
     public static void verificarEsquemaCompatible(DataSource dataSource) {
         if (dataSource == null) {
             return;
@@ -42,13 +42,13 @@ public final class VerificadorSaludJdbc implements BooleanSupplier {
                 throw new IllegalStateException(
                         "Esquema de base de datos desactualizado: versión " + version
                                 + ", requerida >= " + VERSION_ESQUEMA_MINIMA
-                                + ". Ejecute --migrate-db o actualizar_bd.sql.");
+                                + ". Ejecute actualizar_bd.bat o --migrate-db.");
             }
-            if (!existenColumnasV22(con)) {
+            if (!existenColumnasV23(con)) {
                 throw new IllegalStateException(
                         "Esquema de base de datos sin columnas v" + VERSION_ESQUEMA_MINIMA
-                                + " (cierres_caja.idempotency_key / pedido_liquidaciones.anulacion_idempotency_key). "
-                                + "Ejecute --migrate-db o actualizar_bd.sql.");
+                                + " (platos.controla_stock / inventario_movimientos). "
+                                + "Ejecute actualizar_bd.bat o --migrate-db.");
             }
         } catch (SQLException ex) {
             LOGGER.warn("No se pudo verificar versión de esquema al arrancar (modo degradado): {}", ex.getMessage());
@@ -65,16 +65,22 @@ public final class VerificadorSaludJdbc implements BooleanSupplier {
         }
     }
 
-    private static boolean existenColumnasV22(Connection con) throws SQLException {
+    private static boolean existenColumnasV23(Connection con) throws SQLException {
         String sql = """
-                SELECT COUNT(*) FROM information_schema.columns
-                WHERE table_schema = DATABASE()
-                  AND ((table_name = 'cierres_caja' AND column_name = 'idempotency_key')
-                    OR (table_name = 'pedido_liquidaciones' AND column_name = 'anulacion_idempotency_key'))
+                SELECT (
+                    SELECT COUNT(*) FROM information_schema.columns
+                    WHERE table_schema = DATABASE()
+                      AND ((table_name = 'cierres_caja' AND column_name = 'idempotency_key')
+                        OR (table_name = 'pedido_liquidaciones' AND column_name = 'anulacion_idempotency_key')
+                        OR (table_name = 'platos' AND column_name IN ('controla_stock', 'stock_actual', 'stock_minimo')))
+                ) + (
+                    SELECT COUNT(*) FROM information_schema.tables
+                    WHERE table_schema = DATABASE() AND table_name = 'inventario_movimientos'
+                )
                 """;
         try (PreparedStatement ps = con.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
-            return rs.next() && rs.getInt(1) >= 2;
+            return rs.next() && rs.getInt(1) >= 6;
         }
     }
 

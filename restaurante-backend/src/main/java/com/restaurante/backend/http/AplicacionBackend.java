@@ -144,7 +144,8 @@ public final class AplicacionBackend {
         boolean usarVirtualThreads = true;
         ManejadorErroresHttp manejadorErrores = new ManejadorErroresHttp(clock);
         ManejadorAccesoHttp manejadorAcceso = new ManejadorAccesoHttp(servicioAutenticacion, servicioSesionMesonero);
-        ControladorAuthHttp controladorAuth = new ControladorAuthHttp(servicioAutenticacion, maxIntentosLoginPorMinuto, clock);
+        ControladorAuthHttp controladorAuth = new ControladorAuthHttp(
+                servicioAutenticacion, servicioSesionMesonero, maxIntentosLoginPorMinuto, clock);
         ControladorConfiguracionHttp controladorConfiguracion = new ControladorConfiguracionHttp(servicioConfiguracion);
         ControladorCatalogoHttp controladorCatalogo = new ControladorCatalogoHttp(servicioCatalogo);
         ControladorPedidosHttp controladorPedidos = new ControladorPedidosHttp(servicioPedidos);

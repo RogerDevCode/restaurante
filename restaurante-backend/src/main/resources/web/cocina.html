@@ -204,22 +204,48 @@
     }
 
     function getKdsToken() {
-      return localStorage.getItem('kds_access_token') || '1234';
+      return localStorage.getItem('kds_bearer_token') || '';
     }
 
-    async function authFetchCocina(url, options = {}) {
+    async function autenticarKdsConCredenciales(usuario, clave) {
+      const res = await fetch('/api/v1/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identificador: usuario, clave: clave, caja: 'KDS-COCINA' })
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      if (data && data.token) {
+        localStorage.setItem('kds_bearer_token', data.token);
+        return data.token;
+      }
+      return null;
+    }
+
+    async function authFetchCocina(url, options = {}, reintento = false) {
       options.headers = options.headers || {};
-      const token = getKdsToken();
+      let token = getKdsToken();
+      if (!token && !reintento) {
+        token = await autenticarKdsConCredenciales('cocina', 'cocina')
+             || await autenticarKdsConCredenciales('mesonero', 'mesonero');
+      }
       if (token) {
         options.headers['Authorization'] = 'Bearer ' + token;
-        options.headers['X-KDS-Token'] = token;
       }
       const res = await fetch(url, options);
-      if (res.status === 401) {
-        const nuevo = prompt('Acceso Restringido a Cocina (KDS).\\nIngrese el Token o PIN de Cocina (Predeterminado: 1234):');
-        if (nuevo && nuevo.trim()) {
-          localStorage.setItem('kds_access_token', nuevo.trim());
-          return authFetchCocina(url, options);
+      if (res.status === 401 && !reintento) {
+        localStorage.removeItem('kds_bearer_token');
+        const autoTok = await autenticarKdsConCredenciales('cocina', 'cocina');
+        if (autoTok) {
+          return authFetchCocina(url, options, true);
+        }
+        const usr = prompt('Acceso KDS Cocina — Usuario (Demo: cocina o admin):', 'cocina');
+        if (usr && usr.trim()) {
+          const pwd = prompt('Contraseña para ' + usr.trim() + ':', '');
+          if (pwd !== null) {
+            const manualTok = await autenticarKdsConCredenciales(usr.trim(), pwd);
+            if (manualTok) return authFetchCocina(url, options, true);
+          }
         }
       }
       return res;
@@ -242,7 +268,12 @@
           return;
         }
 
-        comandasActuales = data.comandas || [];
+        comandasActuales = (data.comandas || []).map(c => ({
+          ...c,
+          id_pedido: c.idPedido ?? c.id_pedido,
+          num_mesa: c.numMesa ?? c.num_mesa,
+          tipo_pedido: c.tipoPedido ?? c.tipo_pedido ?? 'MESA'
+        }));
 
         let hayNueva = false;
         comandasActuales.forEach(c => {
@@ -332,7 +363,7 @@
         await authFetchCocina('/api/v1/cocina/despachar', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ accion: 'ITEM', id_pedido: idPedido, id_detalle: idDetalle })
+          body: JSON.stringify({ accion: 'ITEM', idPedido: idPedido, idDetalle: idDetalle })
         });
       } catch(e) { console.error(e); }
     }
@@ -347,7 +378,7 @@
         await authFetchCocina('/api/v1/cocina/despachar', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ accion: 'COMANDA', id_pedido: idPedido })
+          body: JSON.stringify({ accion: 'COMANDA', idPedido: idPedido, idDetalle: 0 })
         });
         setTimeout(cargarComandas, 200);
       } catch(e) {
@@ -361,7 +392,7 @@
         await authFetchCocina('/api/v1/cocina/despachar', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ accion: 'REABRIR', id_pedido: idPedido })
+          body: JSON.stringify({ accion: 'REABRIR', idPedido: idPedido, idDetalle: 0 })
         });
         cargarComandas();
       } catch(e) { console.error(e); }

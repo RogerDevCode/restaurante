@@ -17,12 +17,15 @@
 
 [CmdletBinding()]
 param(
-    [switch]$SkipCompile
+    [switch]$SkipCompile,
+    [switch]$NoElevate
 )
 
 # Configurar salida UTF-8
-[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-$OutputEncoding = [System.Text.Encoding]::UTF8
+try {
+    [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+    $OutputEncoding = [System.Text.Encoding]::UTF8
+} catch {}
 
 # Determinar carpeta actual del script
 $ScriptDir = $PSScriptRoot
@@ -217,30 +220,36 @@ Write-Host ""
 Write-Host "[3/6] Verificando e inicializando / actualizando base de datos MySQL..." -ForegroundColor Cyan
 
 $mysqlCmd = $null
-$rutasComunesMysql = @(
-    "C:\Program Files\MySQL\MySQL Server 8.4\bin\mysql.exe",
-    "C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe",
-    "C:\Program Files\MariaDB 11.4\bin\mysql.exe",
-    "C:\Program Files\MariaDB 10.11\bin\mysql.exe",
-    "C:\xampp\mysql\bin\mysql.exe",
-    "C:\laragon\bin\mysql\mysql*\bin\mysql.exe"
-)
-
-if (Get-Command mysql.exe -ErrorAction SilentlyContinue) {
-    $mysqlCmd = (Get-Command mysql.exe).Source
+$privMysql = Join-Path $appEjecutableDir "runtime\mysql\bin\mysql.exe"
+if (Test-Path -LiteralPath $privMysql) {
+    $mysqlCmd = $privMysql
 } else {
+    $rutasComunesMysql = @(
+        "${env:ProgramFiles}\MySQL\MySQL Server 8.4\bin\mysql.exe",
+        "${env:ProgramFiles}\MySQL\MySQL Server 8.0\bin\mysql.exe",
+        "${env:ProgramFiles}\MySQL\MySQL Server *\bin\mysql.exe",
+        "${env:ProgramFiles(x86)}\MySQL\MySQL Server *\bin\mysql.exe",
+        "C:\laragon\bin\mysql\mysql*\bin\mysql.exe",
+        "C:\xampp\mysql\bin\mysql.exe",
+        "${env:ProgramFiles}\MariaDB 11.4\bin\mysql.exe",
+        "${env:ProgramFiles}\MariaDB 10.11\bin\mysql.exe"
+    )
+
     foreach ($r in $rutasComunesMysql) {
-        $encontrados = Resolve-Path $r -ErrorAction SilentlyContinue
+        $encontrados = Resolve-Path $r -ErrorAction SilentlyContinue | Sort-Object Path -Descending
         if ($encontrados) {
             $mysqlCmd = $encontrados[0].Path
             break
         }
     }
+    if (-not $mysqlCmd -and (Get-Command mysql.exe -ErrorAction SilentlyContinue)) {
+        $mysqlCmd = (Get-Command mysql.exe).Source
+    }
 }
 
 # Si no está instalado, intentar instalar mediante winget
 if (-not $mysqlCmd) {
-    $serviciosExistentes = Get-Service -Name "MySQL*", "MariaDB*" -ErrorAction SilentlyContinue
+    $serviciosExistentes = Get-Service -Name "RestauranteMySQL", "MySQL*", "MariaDB*" -ErrorAction SilentlyContinue
     if ($serviciosExistentes) {
         Write-Host "  [INFO] Se detectó un servicio MySQL/MariaDB. La migración usa JDBC y no requiere mysql.exe." -ForegroundColor Gray
     } else {
@@ -249,10 +258,10 @@ if (-not $mysqlCmd) {
     if (-not $serviciosExistentes -and (Get-Command winget.exe -ErrorAction SilentlyContinue)) {
         Write-Host "  -> Instalando Oracle MySQL Server mediante winget..." -ForegroundColor Cyan
         try {
-            Start-Process -FilePath "winget.exe" -ArgumentList "install --id Oracle.MySQL -e --silent --accept-source-agreements --accept-package-agreements" -NoNewWindow -Wait | Out-Null
+            Start-Process -FilePath "winget.exe" -ArgumentList "install --id Oracle.MySQL -e --silent --accept-source-agreements --accept-source-agreements" -NoNewWindow -Wait | Out-Null
             Start-Sleep -Seconds 5
             foreach ($r in $rutasComunesMysql) {
-                $encontrados = Resolve-Path $r -ErrorAction SilentlyContinue
+                $encontrados = Resolve-Path $r -ErrorAction SilentlyContinue | Sort-Object Path -Descending
                 if ($encontrados) { $mysqlCmd = $encontrados[0].Path; break }
             }
         } catch {
@@ -261,13 +270,51 @@ if (-not $mysqlCmd) {
     }
 }
 
+# Si MySQL tiene binarios instalados (ej. via winget) pero aún no tiene servicio ni instancia inicializada, configurarla automáticamente
+$servicios = Get-Service -Name "RestauranteMySQL","MySQL*","MariaDB*" -ErrorAction SilentlyContinue
+if (-not $servicios -and $mysqlCmd) {
+    $mysqlBinDir = Split-Path -Parent $mysqlCmd
+    $mysqldCmd = Join-Path $mysqlBinDir "mysqld.exe"
+    if (Test-Path -LiteralPath $mysqldCmd) {
+        $mysqlBaseDir = Split-Path -Parent $mysqlBinDir
+        $mysqlDataDir = Join-Path $mysqlBaseDir "data"
+        $mysqlSysDir = Join-Path $mysqlDataDir "mysql"
+        $logsInitDir = Join-Path $appEjecutableDir "logs"
+        New-Item -ItemType Directory -LiteralPath $logsInitDir -Force | Out-Null
+        $myIniInit = Join-Path $mysqlBaseDir "my.ini"
+        $myIniInitLines = @(
+            "[mysqld]",
+            "port=3306",
+            "bind-address=127.0.0.1",
+            "basedir=$($mysqlBaseDir.Replace('\', '/'))",
+            "datadir=$($mysqlDataDir.Replace('\', '/'))",
+            "log-error=$((Join-Path $logsInitDir 'mysqld-error.log').Replace('\', '/'))",
+            "character-set-server=utf8mb4",
+            "collation-server=utf8mb4_unicode_ci"
+        )
+        [System.IO.File]::WriteAllLines($myIniInit, $myIniInitLines, [System.Text.UTF8Encoding]::new($false))
+        Write-Host "  -> Inicializando instancia local de MySQL y registrando servicio MySQL80..." -ForegroundColor Cyan
+        if (-not (Test-Path -LiteralPath $mysqlSysDir)) {
+            if (Test-Path -LiteralPath $mysqlDataDir) {
+                Get-ChildItem -LiteralPath $mysqlDataDir -Force -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+            }
+            New-Item -ItemType Directory -LiteralPath $mysqlDataDir -Force | Out-Null
+            & $mysqldCmd "--defaults-file=$myIniInit" "--initialize-insecure" "--basedir=$mysqlBaseDir" "--datadir=$mysqlDataDir"
+            if ($LASTEXITCODE -ne 0) {
+                throw "Falló la inicialización de MySQL (--initialize-insecure, código $LASTEXITCODE)."
+            }
+        }
+        & $mysqldCmd "--install" "MySQL80" "--defaults-file=$myIniInit" | Out-Null
+        $servicios = Get-Service -Name "RestauranteMySQL","MySQL*","MariaDB*" -ErrorAction SilentlyContinue
+    }
+}
+
 # Asegurar que el servicio de Windows de MySQL esté corriendo
-$servicios = Get-Service -Name "MySQL*","MariaDB*" -ErrorAction SilentlyContinue
 foreach ($srv in $servicios) {
     if ($srv.Status -ne "Running") {
         Write-Host "  -> Iniciando servicio de Windows '$($srv.Name)'..." -ForegroundColor Gray
         Start-Service $srv.Name -ErrorAction Stop
-        Start-Sleep -Seconds 2
+        Start-Sleep -Seconds 3
     }
 }
 
@@ -278,7 +325,8 @@ if (-not (Test-Path -LiteralPath $envFile)) {
     if (Test-Path -LiteralPath $envExample) {
         Copy-Item -LiteralPath $envExample -Destination $envFile
     } else {
-        throw "Falta .env y no existe .env.example; no se intentará migrar con credenciales supuestas."
+        $envBase = "MYSQL_HOST=127.0.0.1`r`nMYSQL_PORT=3306`r`nMYSQL_DATABASE=restaurante`r`nMYSQL_USER=restaurante_app`r`nMYSQL_PASSWORD=CAMBIAR_POR_CLAVE_LOCAL_APP`r`n"
+        [System.IO.File]::WriteAllText($envFile, $envBase, [System.Text.UTF8Encoding]::new($false))
     }
 }
 
@@ -304,22 +352,35 @@ function Invoke-MigracionJDBC {
     }
 }
 
-$modoBd = Read-Host "Base de datos: (N)ueva instalación o (A)ctualizar una instalación existente"
-if ($modoBd.Trim().ToUpperInvariant() -eq "N") {
-    $instaladorNuevo = Join-Path $appEjecutableDir "instalar_mysql_y_bd.bat"
-    if (-not (Test-Path -LiteralPath $instaladorNuevo)) {
-        $instaladorNuevo = Join-Path $ScriptDir "instalar_mysql_y_bd.bat"
+function Invoke-ConfiguradorMysqlPs1 {
+    $ps1Nuevo = Join-Path $appEjecutableDir "instalar_mysql_y_bd.ps1"
+    if (-not (Test-Path -LiteralPath $ps1Nuevo)) {
+        $ps1Nuevo = Join-Path $ScriptDir "instalar_mysql_y_bd.ps1"
     }
-    if (-not (Test-Path -LiteralPath $instaladorNuevo)) {
-        throw "No se encontró instalar_mysql_y_bd.bat para instalar una base nueva."
+    if (-not (Test-Path -LiteralPath $ps1Nuevo)) {
+        throw "No se encontró instalar_mysql_y_bd.ps1 para configurar MySQL."
     }
-    & $instaladorNuevo
+    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $ps1Nuevo
     if ($LASTEXITCODE -ne 0) {
-        throw "La instalación nueva de la base terminó con código $LASTEXITCODE."
+        throw "La configuración de MySQL terminó con código $LASTEXITCODE."
     }
+}
+
+$modoBd = Read-Host "Base de datos: (N)ueva instalación o (A)ctualizar una instalación existente [N]"
+if ([string]::IsNullOrWhiteSpace($modoBd)) { $modoBd = "N" }
+$envTextoActual = [System.IO.File]::ReadAllText($envFile, [System.Text.Encoding]::UTF8).TrimStart([char]0xFEFF)
+$credencialesSinConfigurar = ($envTextoActual -match '(?m)^\s*(MYSQL_PASSWORD|DB_PASSWORD)\s*=\s*(CAMBIAR_POR_|\s*$)')
+
+if ($modoBd.Trim().ToUpperInvariant() -eq "N") {
+    Invoke-ConfiguradorMysqlPs1
     Invoke-MigracionJDBC
 } elseif ($modoBd.Trim().ToUpperInvariant() -eq "A") {
-    Invoke-MigracionJDBC
+    if ($credencialesSinConfigurar) {
+        Write-Host "  [INFO] .env aún no tiene credenciales configuradas; sincronizando usuario de aplicación en MySQL..." -ForegroundColor Yellow
+        Invoke-ConfiguradorMysqlPs1
+    } else {
+        Invoke-MigracionJDBC
+    }
     Write-Host "  [OK] Migración versionada aplicada y validada." -ForegroundColor Green
 } else {
     throw "Selección inválida. Escriba N para una instalación nueva o A para actualizar."
@@ -371,44 +432,105 @@ if (-not (Test-Path -LiteralPath $envFile)) {
     } else {
         $pwdGenerada = New-RandomDatabasePassword
         $hmacGenerada = New-RandomDatabasePassword
-        $envContenido = @"
-MYSQL_HOST=127.0.0.1
-MYSQL_PORT=3306
-MYSQL_DATABASE=restaurante
-MYSQL_USER=restaurante_app
-MYSQL_PASSWORD=$pwdGenerada
-BACKUP_HMAC_KEY=$hmacGenerada
-"@
-        Set-Content -Path $envFile -Value $envContenido -Encoding UTF8
+        $envContenido = "MYSQL_HOST=127.0.0.1`r`nMYSQL_PORT=3306`r`nMYSQL_DATABASE=restaurante`r`nMYSQL_USER=restaurante_app`r`nMYSQL_PASSWORD=$pwdGenerada`r`nBACKUP_HMAC_KEY=$hmacGenerada`r`n"
+        [System.IO.File]::WriteAllText($envFile, $envContenido, [System.Text.UTF8Encoding]::new($false))
         Write-Host "  [+] Archivo .env generado con configuracion local segura." -ForegroundColor Green
     }
 }
-$envContenido = [System.IO.File]::ReadAllText($envFile, [System.Text.Encoding]::UTF8)
-$pwdGenerada = New-RandomDatabasePassword
-if ($envContenido -match '(?m)^\s*MYSQL_PASSWORD\s*=\s*(CAMBIAR_POR_CLAVE_LOCAL_APP|admin)?\s*$') {
-    $envContenido = [regex]::Replace($envContenido, '(?m)^\s*MYSQL_PASSWORD\s*=.*$', "MYSQL_PASSWORD=$pwdGenerada")
+function Set-EnvKeyDirecto([string]$texto, [string]$clave, [string]$valor) {
+    $pat = '(?m)^\s*' + [regex]::Escape($clave) + '\s*=[^\r\n]*'
+    if ([regex]::IsMatch($texto, $pat)) {
+        $ev = [System.Text.RegularExpressions.MatchEvaluator]{ param($m) "$clave=$valor" }
+        return [regex]::Replace($texto, $pat, $ev)
+    }
+    return $texto.TrimEnd("`r", "`n") + "`r`n$clave=$valor`r`n"
 }
-if ($envContenido -match '(?m)^\s*BACKUP_HMAC_KEY\s*=\s*(CAMBIAR_POR_CLAVE_HEX_64|.*)?\s*$') {
-    $hmacActual = [regex]::Match($envContenido, '(?m)^\s*BACKUP_HMAC_KEY\s*=\s*(.*?)\s*$').Groups[1].Value
+
+$envContenido = [System.IO.File]::ReadAllText($envFile, [System.Text.Encoding]::UTF8).TrimStart([char]0xFEFF)
+$pwdGenerada = New-RandomDatabasePassword
+$hmacGenerada = New-RandomDatabasePassword
+$authSecretGenerado = New-RandomDatabasePassword
+if ($envContenido -match '(?m)^\s*MYSQL_PASSWORD\s*=\s*(CAMBIAR_POR_CLAVE_LOCAL_APP)?\s*$') {
+    $envContenido = Set-EnvKeyDirecto $envContenido "MYSQL_PASSWORD" $pwdGenerada
+    if ($envContenido -match '(?m)^\s*DB_PASSWORD\s*=') {
+        $envContenido = Set-EnvKeyDirecto $envContenido "DB_PASSWORD" $pwdGenerada
+    }
+}
+$hmacMatch = [regex]::Match($envContenido, '(?m)^\s*BACKUP_HMAC_KEY\s*=\s*([^\r\n]*)')
+if ($hmacMatch.Success) {
+    $hmacActual = $hmacMatch.Groups[1].Value.Trim()
     if ($hmacActual -notmatch '^[0-9a-fA-F]{64}$') {
-        $envContenido = [regex]::Replace($envContenido, '(?m)^\s*BACKUP_HMAC_KEY\s*=.*$', "BACKUP_HMAC_KEY=$pwdGenerada")
+        $evHmac = [System.Text.RegularExpressions.MatchEvaluator]{ param($m) "BACKUP_HMAC_KEY=$hmacGenerada" }
+        $envContenido = [regex]::Replace($envContenido, '(?m)^\s*BACKUP_HMAC_KEY\s*=[^\r\n]*', $evHmac)
     }
 } else {
-    $envContenido = $envContenido.TrimEnd("`r", "`n") + "`r`nBACKUP_HMAC_KEY=$pwdGenerada`r`n"
+    $envContenido = $envContenido.TrimEnd("`r", "`n") + "`r`nBACKUP_HMAC_KEY=$hmacGenerada`r`n"
 }
+
+if ($envContenido -notmatch '(?m)^\s*API_HOST\s*=') {
+    $envContenido = $envContenido.TrimEnd("`r", "`n") + "`r`nAPI_HOST=0.0.0.0`r`n"
+}
+if ($envContenido -notmatch '(?m)^\s*API_PORT\s*=') {
+    $envContenido = $envContenido.TrimEnd("`r", "`n") + "`r`nAPI_PORT=8080`r`n"
+}
+$apiPortMatch = [regex]::Match($envContenido, '(?m)^\s*API_PORT\s*=\s*(\d+)\s*$')
+$apiPort = if ($apiPortMatch.Success) { $apiPortMatch.Groups[1].Value } else { "8080" }
+
+$authMatch = [regex]::Match($envContenido, '(?m)^\s*AUTH_TOKEN_SECRET\s*=\s*([^\r\n]*)')
+if ($authMatch.Success) {
+    $authActual = $authMatch.Groups[1].Value.Trim()
+    if ($authActual.Length -lt 32 -or $authActual -match 'CAMBIAR_POR_') {
+        $envContenido = Set-EnvKeyDirecto $envContenido "AUTH_TOKEN_SECRET" $authSecretGenerado
+    }
+} else {
+    $envContenido = $envContenido.TrimEnd("`r", "`n") + "`r`nAUTH_TOKEN_SECRET=$authSecretGenerado`r`n"
+}
+
+if ($envContenido -match '(?m)^\s*RESTAURANTE_API_URL\s*=\s*\S+') {
+    # Mantener URL configurada
+} else {
+    $envContenido = Set-EnvKeyDirecto $envContenido "RESTAURANTE_API_URL" "http://127.0.0.1:$apiPort"
+}
+
 [System.IO.File]::WriteAllText($envFile, $envContenido, [System.Text.UTF8Encoding]::new($false))
 Protect-EnvFileAcl $envFile
-Write-Host "  [OK] Estructura de carpetas y archivo .env preparados." -ForegroundColor Green
+Write-Host "  [OK] Estructura de carpetas y archivo .env (dual cliente-servidor) preparados." -ForegroundColor Green
+
+if ($isAdmin) {
+    try {
+        & netsh advfirewall firewall delete rule name="Restaurante 2026 API" > $null 2>&1
+        & netsh advfirewall firewall add rule name="Restaurante 2026 API" dir=in action=allow protocol=TCP localport=$apiPort profile=private,public remoteip=localsubnet > $null 2>&1
+        if ($LASTEXITCODE -eq 0) {
+            Write-Host "  [OK] Firewall de Windows abierto en puerto TCP $apiPort (red local Wi-Fi/LAN)." -ForegroundColor Green
+        } else {
+            Write-Host "  [AVISO] No se pudo registrar la regla de Firewall para TCP $apiPort." -ForegroundColor Yellow
+        }
+    } catch {
+        Write-Host "  [AVISO] No se pudo configurar el Firewall automaticamente: $_" -ForegroundColor Yellow
+    }
+} else {
+    Write-Host "  [AVISO] Sin privilegios de Administrador: permite acceso local al puerto TCP $apiPort si Windows Firewall lo solicita." -ForegroundColor Yellow
+}
 
 # -----------------------------------------------------------------------------
 # 5. CREACION DE ACCESOS DIRECTOS (ESCRITORIO Y MENU INICIO)
 # -----------------------------------------------------------------------------
 Write-Host ""
-Write-Host "[5/6] Creando acceso directo con icono en el Escritorio de Windows 11..." -ForegroundColor Cyan
+Write-Host "[5/6] Creando accesos directos (Servidor Backend y Caja Cliente) en Windows..." -ForegroundColor Cyan
 
 $iconPath = Join-Path $appEjecutableDir "icono_restaurante.ico"
 if (-not (Test-Path -LiteralPath $iconPath)) {
     $iconPath = Join-Path $ScriptDir "icono_restaurante.ico"
+}
+
+$backendBatPath = Join-Path $appEjecutableDir "iniciar_backend.bat"
+if (-not (Test-Path -LiteralPath $backendBatPath)) {
+    $backendBatPath = Join-Path $ScriptDir "iniciar_backend.bat"
+}
+
+$clienteBatPath = Join-Path $appEjecutableDir "iniciar_cliente.bat"
+if (-not (Test-Path -LiteralPath $clienteBatPath)) {
+    $clienteBatPath = Join-Path $ScriptDir "iniciar_cliente.bat"
 }
 
 $vbsPath = Join-Path $appEjecutableDir "iniciar_restaurante_silencioso.vbs"
@@ -416,47 +538,97 @@ if (-not (Test-Path -LiteralPath $vbsPath)) {
     $vbsPath = Join-Path $ScriptDir "iniciar_restaurante_silencioso.vbs"
 }
 
+function New-AppShortcut(
+    $wshObj,
+    [string]$shortcutPath,
+    [string]$targetPath,
+    [string]$arguments,
+    [string]$workingDir,
+    [string]$iconFile,
+    [string]$description
+) {
+    $sc = $wshObj.CreateShortcut($shortcutPath)
+    $sc.TargetPath = $targetPath
+    $sc.Arguments = $arguments
+    $sc.WorkingDirectory = $workingDir
+    if ($iconFile -and (Test-Path -LiteralPath $iconFile)) {
+        $sc.IconLocation = "$iconFile,0"
+    }
+    $sc.Description = $description
+    $sc.Save()
+}
+
 try {
     $wsh = New-Object -ComObject WScript.Shell
-    
-    # 5.1 Acceso directo en el Escritorio
     $desktopFolder = [Environment]::GetFolderPath([Environment+SpecialFolder]::Desktop)
-    $shortcutDesktopPath = Join-Path $desktopFolder "Restaurante 2026.lnk"
-    
-    $shortcut = $wsh.CreateShortcut($shortcutDesktopPath)
-    $shortcut.TargetPath = "wscript.exe"
-    $shortcut.Arguments = "`"$vbsPath`""
-    $shortcut.WorkingDirectory = $appEjecutableDir
-    if (Test-Path -LiteralPath $iconPath) {
-        $shortcut.IconLocation = "$iconPath,0"
-    }
-    $shortcut.Description = "Sistema de Gestión de Restaurante 2026"
-    $shortcut.Save()
-    Write-Host "  [OK] Acceso directo creado en el Escritorio:" -ForegroundColor Green
-    Write-Host "       $shortcutDesktopPath" -ForegroundColor Gray
-
-    # 5.2 Acceso directo en el Menú Inicio
     $startMenuFolder = [Environment]::GetFolderPath([Environment+SpecialFolder]::Programs)
-    $shortcutStartPath = Join-Path $startMenuFolder "Restaurante 2026.lnk"
-    
-    $shortcutSM = $wsh.CreateShortcut($shortcutStartPath)
-    $shortcutSM.TargetPath = "wscript.exe"
-    $shortcutSM.Arguments = "`"$vbsPath`""
-    $shortcutSM.WorkingDirectory = $appEjecutableDir
-    if (Test-Path -LiteralPath $iconPath) {
-        $shortcutSM.IconLocation = "$iconPath,0"
+    if (-not [string]::IsNullOrWhiteSpace($env:REST2026_CALLER_DESKTOP_B64)) {
+        try {
+            $decodedDesktop = [System.Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($env:REST2026_CALLER_DESKTOP_B64))
+            if (Test-Path -LiteralPath $decodedDesktop -PathType Container) { $desktopFolder = $decodedDesktop }
+        } catch {}
     }
-    $shortcutSM.Description = "Sistema de Gestión de Restaurante 2026"
-    $shortcutSM.Save()
-    Write-Host "  [OK] Acceso directo registrado en el Menú Inicio:" -ForegroundColor Green
-    Write-Host "       $shortcutStartPath" -ForegroundColor Gray
+    if (-not [string]::IsNullOrWhiteSpace($env:REST2026_CALLER_PROGRAMS_B64)) {
+        try {
+            $decodedPrograms = [System.Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($env:REST2026_CALLER_PROGRAMS_B64))
+            if (Test-Path -LiteralPath $decodedPrograms -PathType Container) { $startMenuFolder = $decodedPrograms }
+        } catch {}
+    }
 
+    if (Test-Path -LiteralPath $backendBatPath) {
+        $deskBackend = Join-Path $desktopFolder "Restaurante 2026 - 1. Servidor Backend.lnk"
+        $smBackend = Join-Path $startMenuFolder "Restaurante 2026 - 1. Servidor Backend.lnk"
+        New-AppShortcut $wsh $deskBackend $backendBatPath "" $appEjecutableDir $iconPath "Servidor Backend REST, PWA Tablets y KDS Cocina (Puerto $apiPort)"
+        New-AppShortcut $wsh $smBackend $backendBatPath "" $appEjecutableDir $iconPath "Servidor Backend REST, PWA Tablets y KDS Cocina (Puerto $apiPort)"
+        Write-Host "  [OK] Acceso directo Servidor Backend creado." -ForegroundColor Green
+    }
+
+    if (Test-Path -LiteralPath $clienteBatPath) {
+        $deskCliente = Join-Path $desktopFolder "Restaurante 2026 - 2. Caja Cliente.lnk"
+        $smCliente = Join-Path $startMenuFolder "Restaurante 2026 - 2. Caja Cliente.lnk"
+        New-AppShortcut $wsh $deskCliente $clienteBatPath "" $appEjecutableDir $iconPath "Caja Swing Cliente HTTP - Restaurante 2026"
+        New-AppShortcut $wsh $smCliente $clienteBatPath "" $appEjecutableDir $iconPath "Caja Swing Cliente HTTP - Restaurante 2026"
+
+        $deskLegacy = Join-Path $desktopFolder "Restaurante 2026.lnk"
+        $smLegacy = Join-Path $startMenuFolder "Restaurante 2026.lnk"
+        New-AppShortcut $wsh $deskLegacy $clienteBatPath "" $appEjecutableDir $iconPath "Sistema de Gestion de Restaurante 2026 (Cliente Caja)"
+        New-AppShortcut $wsh $smLegacy $clienteBatPath "" $appEjecutableDir $iconPath "Sistema de Gestion de Restaurante 2026 (Cliente Caja)"
+        Write-Host "  [OK] Acceso directo Caja Cliente creado en Escritorio y Menu Inicio." -ForegroundColor Green
+    } elseif (Test-Path -LiteralPath $vbsPath) {
+        $deskLegacy = Join-Path $desktopFolder "Restaurante 2026.lnk"
+        $smLegacy = Join-Path $startMenuFolder "Restaurante 2026.lnk"
+        New-AppShortcut $wsh $deskLegacy "wscript.exe" "`"$vbsPath`"" $appEjecutableDir $iconPath "Sistema de Gestion de Restaurante 2026"
+        New-AppShortcut $wsh $smLegacy "wscript.exe" "`"$vbsPath`"" $appEjecutableDir $iconPath "Sistema de Gestion de Restaurante 2026"
+    }
 } catch {
     Write-Host "  [ERROR] No se pudo crear el acceso directo: $_" -ForegroundColor Red
 }
 
+function Get-LocalLanIp {
+    try {
+        $ips = Get-NetIPAddress -AddressFamily IPv4 -ErrorAction Stop |
+            Where-Object {
+                $_.IPAddress -notmatch '^(127\.|169\.254\.)' -and
+                $_.AddressState -eq 'Preferred'
+            } |
+            Sort-Object { if ($_.InterfaceAlias -match 'Wi-?Fi|WLAN|Wireless') { 0 } else { 1 } }, InterfaceMetric
+        if ($ips) { return $ips[0].IPAddress }
+    } catch {}
+    try {
+        $hostEntry = [System.Net.Dns]::GetHostEntry([System.Net.Dns]::GetHostName())
+        foreach ($addr in $hostEntry.AddressList) {
+            if ($addr.AddressFamily -eq [System.Net.Sockets.AddressFamily]::InterNetwork -and -not [System.Net.IPAddress]::IsLoopback($addr)) {
+                return $addr.ToString()
+            }
+        }
+    } catch {}
+    return "IP-DEL-PC"
+}
+
+$ipLocal = Get-LocalLanIp
+
 # -----------------------------------------------------------------------------
-# 6. RESUMEN Y LANZAMIENTO TRANSPARENTE
+# 6. RESUMEN Y LANZAMIENTO
 # -----------------------------------------------------------------------------
 Write-Host ""
 Write-Host "================================================================================" -ForegroundColor Green
@@ -464,20 +636,69 @@ Write-Host "       ¡PROCESO COMPLETADO AL 100% EN UN SOLO CLIC CON EXITO!      
 Write-Host "================================================================================" -ForegroundColor Green
 Write-Host "  ✓ Entorno y ejecutable preparados." -ForegroundColor White
 Write-Host "  ✓ Java 21 LTS verificado y configurado." -ForegroundColor White
-Write-Host "  ✓ Base de datos MySQL actualizada (migraciones, RIF, tickets, índices)." -ForegroundColor White
-Write-Host "  ✓ Acceso directo con icono creado en el Escritorio y Menú Inicio." -ForegroundColor White
-Write-Host "  ✓ Ejecución transparente sin ventana negra de consola." -ForegroundColor White
+Write-Host "  ✓ Base de datos MySQL lista y .env dual configurado (puerto $apiPort)." -ForegroundColor White
+Write-Host "  ✓ Accesos directos creados: '1. Servidor Backend' y '2. Caja Cliente'." -ForegroundColor White
+Write-Host "--------------------------------------------------------------------------------" -ForegroundColor Gray
+Write-Host "  URLs para Tablets y Telefonos Moviles (abrir en Chrome / Safari):" -ForegroundColor Cyan
+Write-Host "    * Comandera Mesoneros : http://${ipLocal}:${apiPort}/" -ForegroundColor White
+Write-Host "    * Cocina KDS          : http://${ipLocal}:${apiPort}/cocina" -ForegroundColor White
+Write-Host "    * Panel Gerencia      : http://${ipLocal}:${apiPort}/gerencia" -ForegroundColor White
+Write-Host "  [RECORDATORIO WIFI] El PC servidor y las tablets/telefonos DEBEN compartir" -ForegroundColor Yellow
+Write-Host "                      la MISMA red Wi-Fi para poder conectarse." -ForegroundColor Yellow
 Write-Host "================================================================================" -ForegroundColor Green
 Write-Host ""
 
-$respuesta = Read-Host "¿Deseas abrir el Sistema de Restaurante ahora mismo? (S/N) [S]"
+$javaParaBootstrap = if ($javaExeActual) { $javaExeActual } elseif ($javaHomeDetectado) {
+    Join-Path $javaHomeDetectado "bin\java.exe"
+} else { "java.exe" }
+
+if ($modoBd.Trim().ToUpperInvariant() -eq "N") {
+    $respBoot = Read-Host "¿Ejecutar ahora el asistente inicial (crear clave del Administrador)? (S/N) [S]"
+    if ([string]::IsNullOrWhiteSpace($respBoot) -or $respBoot.Trim().ToUpper() -eq "S") {
+        Write-Host "  -> Abriendo asistente inicial. Crea la clave Admin para continuar con Servidor + Caja..." -ForegroundColor Cyan
+        $jarBoot = Join-Path $appEjecutableDir "Restaurante.jar"
+        $libBoot = Join-Path $appEjecutableDir "lib\*"
+        $psiBoot = New-Object System.Diagnostics.ProcessStartInfo
+        $psiBoot.FileName = $javaParaBootstrap
+        $psiBoot.Arguments = "-cp `"$jarBoot;$libBoot`" restaurante.Restaurante --bootstrap"
+        $psiBoot.WorkingDirectory = $appEjecutableDir
+        $psiBoot.UseShellExecute = $false
+        $psiBoot.EnvironmentVariables.Remove("RESTAURANTE_API_URL") | Out-Null
+        $pBoot = [System.Diagnostics.Process]::Start($psiBoot)
+        $pBoot.WaitForExit()
+    }
+}
+
+$respuesta = Read-Host "¿Deseas iniciar Servidor Backend y Caja Cliente ahora mismo? (S/N) [S]"
 if ([string]::IsNullOrWhiteSpace($respuesta) -or $respuesta.Trim().ToUpper() -eq "S") {
     Write-Host ""
-    Write-Host "Abriendo Sistema de Restaurante 2026..." -ForegroundColor Green
+    Write-Host "Iniciando Servidor Backend y Caja Cliente..." -ForegroundColor Green
     try {
-        Start-Process "wscript.exe" -ArgumentList "`"$vbsPath`"" -WorkingDirectory $appEjecutableDir
+        if (Test-Path -LiteralPath $backendBatPath) {
+            Start-Process "cmd.exe" -ArgumentList ('/k ""' + $backendBatPath + '""') -WorkingDirectory $appEjecutableDir
+            $esperaOk = $false
+            for ($w = 0; $w -lt 40; $w++) {
+                $cli = New-Object System.Net.Sockets.TcpClient
+                try {
+                    $ar = $cli.BeginConnect("127.0.0.1", [int]$apiPort, $null, $null)
+                    if ($ar.AsyncWaitHandle.WaitOne(400, $false) -and $cli.Connected) {
+                        $esperaOk = $true
+                        break
+                    }
+                } catch {} finally { $cli.Close() }
+                Start-Sleep -Milliseconds 500
+            }
+            if (-not $esperaOk) {
+                Write-Host "  [AVISO] El Backend sigue iniciando; el Cliente reintentara la conexion automaticamente." -ForegroundColor Yellow
+            }
+        }
+        if (Test-Path -LiteralPath $clienteBatPath) {
+            Start-Process "cmd.exe" -ArgumentList ('/c ""' + $clienteBatPath + '""') -WorkingDirectory $appEjecutableDir
+        } elseif (Test-Path -LiteralPath $vbsPath) {
+            Start-Process "wscript.exe" -ArgumentList "`"$vbsPath`"" -WorkingDirectory $appEjecutableDir
+        }
         Start-Sleep -Seconds 2
     } catch {
-        Write-Host "Para iniciar, haz doble clic en el acceso directo de tu Escritorio." -ForegroundColor Yellow
+        Write-Host "Para iniciar, abre '1. Servidor Backend' y luego '2. Caja Cliente' desde el Escritorio." -ForegroundColor Yellow
     }
 }

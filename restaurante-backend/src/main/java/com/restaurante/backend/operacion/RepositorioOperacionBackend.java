@@ -5,10 +5,13 @@ import com.restaurante.shared.dto.ClienteResumenDto;
 import com.restaurante.shared.dto.DashboardGerencialDto;
 import com.restaurante.shared.dto.FacturaClienteDto;
 import com.restaurante.shared.dto.ItemCocinaDto;
+import com.restaurante.shared.dto.ItemInventarioDto;
 import com.restaurante.shared.dto.MesoneroResumenDto;
+import com.restaurante.shared.dto.MovimientoInventarioDto;
 import com.restaurante.shared.dto.PreferenciaTablaDto;
 import com.restaurante.shared.dto.RegistroLibroVentaDto;
 import com.restaurante.shared.dto.ResumenVentasDto;
+import com.restaurante.shared.dto.SolicitudMovimientoInventarioDto;
 import com.restaurante.shared.dto.TicketAnuladoReporteDto;
 import com.restaurante.shared.dto.UsuarioResumenDto;
 
@@ -69,6 +72,12 @@ public interface RepositorioOperacionBackend {
     Map<String, String> cargarClavesPrefijo(String prefijo);
 
     void guardarClaveSistema(String clave, String valor);
+
+    List<ItemInventarioDto> listarInventario();
+
+    MovimientoInventarioDto registrarMovimientoInventario(SolicitudMovimientoInventarioDto solicitud, String usuario);
+
+    List<MovimientoInventarioDto> listarMovimientosInventario(Integer idPlato, int limite);
 
     record ComandaCocinaRow(
             int idPedido,

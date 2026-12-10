@@ -1,18 +1,24 @@
 package com.restaurante.backend.operacion;
 
+import com.restaurante.backend.persistencia.ErroresJdbcBackend;
 import com.restaurante.shared.dto.AuditoriaPedidoDto;
 import com.restaurante.shared.dto.ClienteResumenDto;
 import com.restaurante.shared.dto.DashboardGerencialDto;
 import com.restaurante.shared.dto.FacturaClienteDto;
 import com.restaurante.shared.dto.ItemCocinaDto;
 import com.restaurante.shared.dto.ItemEstadisticaDto;
+import com.restaurante.shared.dto.ItemInventarioDto;
 import com.restaurante.shared.dto.MesoneroResumenDto;
+import com.restaurante.shared.dto.MovimientoInventarioDto;
 import com.restaurante.shared.dto.PreferenciaTablaDto;
 import com.restaurante.shared.dto.RegistroLibroVentaDto;
 import com.restaurante.shared.dto.ResumenMetodoPagoDto;
 import com.restaurante.shared.dto.ResumenVentasDto;
+import com.restaurante.shared.dto.SolicitudMovimientoInventarioDto;
 import com.restaurante.shared.dto.TicketAnuladoReporteDto;
 import com.restaurante.shared.dto.UsuarioResumenDto;
+import com.restaurante.shared.error.CodigoErrorApi;
+import com.restaurante.shared.error.ExcepcionApi;
 import com.restaurante.shared.seguridad.CatalogoRolesPermisos;
 
 import javax.sql.DataSource;
@@ -25,7 +31,9 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Timestamp;
+import java.sql.Types;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -1028,6 +1036,198 @@ public final class RepositorioOperacionJdbc implements RepositorioOperacionBacke
             ps.executeUpdate();
         } catch (SQLException ex) {
             throw new IllegalStateException("Error guardando clave de configuración.", ex);
+        }
+    }
+
+    @Override
+    public List<ItemInventarioDto> listarInventario() {
+        String sql = """
+                SELECT p.id, p.nombre, COALESCE(c.nombre, 'Sin categoría') AS categoria_nombre,
+                       p.stock_actual, p.stock_minimo
+                FROM platos p
+                LEFT JOIN plato_categoria pc ON pc.nombre_clave = p.nombre_clave
+                LEFT JOIN categorias c ON c.id = pc.id_categoria
+                WHERE p.activo = 1 AND p.controla_stock = 1
+                ORDER BY (p.stock_actual <= p.stock_minimo) DESC, p.stock_actual ASC, p.nombre ASC
+                """;
+        List<ItemInventarioDto> salida = new ArrayList<>();
+        try (Connection con = dataSource.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                int stockActual = rs.getInt("stock_actual");
+                int stockMinimo = rs.getInt("stock_minimo");
+                salida.add(new ItemInventarioDto(
+                        rs.getInt("id"),
+                        rs.getString("nombre"),
+                        rs.getString("categoria_nombre"),
+                        stockActual,
+                        stockMinimo,
+                        stockActual <= stockMinimo,
+                        stockActual < 0
+                ));
+            }
+            return salida;
+        } catch (SQLException ex) {
+            throw ErroresJdbcBackend.traducirErrorSql("Error listando inventario de productos.", ex);
+        }
+    }
+
+    @Override
+    public MovimientoInventarioDto registrarMovimientoInventario(
+            SolicitudMovimientoInventarioDto solicitud, String usuario) {
+        String actor = (usuario == null || usuario.isBlank()) ? "sistema" : usuario.trim();
+        if (actor.length() > 100) {
+            actor = actor.substring(0, 100);
+        }
+        String motivo = solicitud.motivo() == null ? "" : solicitud.motivo().trim();
+        if (motivo.length() > 255) {
+            motivo = motivo.substring(0, 255);
+        }
+        try (Connection con = dataSource.getConnection()) {
+            con.setAutoCommit(false);
+            try {
+                String nombrePlato;
+                int stockAnterior;
+                try (PreparedStatement ps = con.prepareStatement(
+                        "SELECT nombre, controla_stock, stock_actual FROM platos WHERE id = ? FOR UPDATE")) {
+                    ps.setInt(1, solicitud.idPlato());
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (!rs.next()) {
+                            throw new ExcepcionApi(CodigoErrorApi.NO_ENCONTRADO, "Producto no encontrado: #" + solicitud.idPlato());
+                        }
+                        if (rs.getInt("controla_stock") == 0) {
+                            throw new ExcepcionApi(CodigoErrorApi.VALIDACION,
+                                    "El plato \"" + rs.getString("nombre") + "\" no tiene control de inventario activo.");
+                        }
+                        nombrePlato = rs.getString("nombre");
+                        stockAnterior = rs.getInt("stock_actual");
+                    }
+                }
+                int stockNuevo = stockAnterior + solicitud.cantidad();
+                try (PreparedStatement ps = con.prepareStatement("UPDATE platos SET stock_actual = ? WHERE id = ?")) {
+                    ps.setInt(1, stockNuevo);
+                    ps.setInt(2, solicitud.idPlato());
+                    ps.executeUpdate();
+                }
+                long idMovimiento;
+                try (PreparedStatement ps = con.prepareStatement("""
+                        INSERT INTO inventario_movimientos
+                            (id_plato, tipo, cantidad_delta, stock_anterior, stock_nuevo, referencia_pedido_id, motivo, usuario)
+                        VALUES (?, ?, ?, ?, ?, NULL, ?, ?)
+                        """, Statement.RETURN_GENERATED_KEYS)) {
+                    ps.setInt(1, solicitud.idPlato());
+                    ps.setString(2, solicitud.tipo());
+                    ps.setInt(3, solicitud.cantidad());
+                    ps.setInt(4, stockAnterior);
+                    ps.setInt(5, stockNuevo);
+                    ps.setString(6, motivo);
+                    ps.setString(7, actor);
+                    ps.executeUpdate();
+                    try (ResultSet rsKeys = ps.getGeneratedKeys()) {
+                        if (!rsKeys.next()) {
+                            throw new SQLException("No se generó ID para el movimiento de inventario.");
+                        }
+                        idMovimiento = rsKeys.getLong(1);
+                    }
+                }
+                String creadoEn = "";
+                try (PreparedStatement ps = con.prepareStatement("SELECT creado_en FROM inventario_movimientos WHERE id = ?")) {
+                    ps.setLong(1, idMovimiento);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (rs.next()) {
+                            Timestamp ts = rs.getTimestamp("creado_en");
+                            if (ts != null) {
+                                creadoEn = ts.toLocalDateTime().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+                            }
+                        }
+                    }
+                }
+                con.commit();
+                return new MovimientoInventarioDto(
+                        idMovimiento,
+                        solicitud.idPlato(),
+                        nombrePlato,
+                        solicitud.tipo(),
+                        solicitud.cantidad(),
+                        stockAnterior,
+                        stockNuevo,
+                        null,
+                        motivo,
+                        actor,
+                        creadoEn
+                );
+            } catch (SQLException | RuntimeException ex) {
+                try {
+                    con.rollback();
+                } catch (SQLException rollback) {
+                    ex.addSuppressed(rollback);
+                }
+                if (ex instanceof ExcepcionApi api) {
+                    throw api;
+                }
+                if (ex instanceof SQLException sqlEx) {
+                    throw ErroresJdbcBackend.traducirErrorSql("Error registrando movimiento de inventario.", sqlEx);
+                }
+                throw ex;
+            } finally {
+                try {
+                    con.setAutoCommit(true);
+                } catch (SQLException ignored) {
+                }
+            }
+        } catch (SQLException ex) {
+            throw ErroresJdbcBackend.traducirErrorSql("Error conectando para registrar movimiento de inventario.", ex);
+        }
+    }
+
+    @Override
+    public List<MovimientoInventarioDto> listarMovimientosInventario(Integer idPlato, int limite) {
+        int maxFilas = Math.max(1, Math.min(limite, 500));
+        String sql = """
+                SELECT m.id, m.id_plato, p.nombre AS nombre_plato, m.tipo,
+                       m.cantidad_delta, m.stock_anterior, m.stock_nuevo,
+                       m.referencia_pedido_id, m.motivo, m.usuario, m.creado_en
+                FROM inventario_movimientos m
+                JOIN platos p ON p.id = m.id_plato
+                WHERE (? IS NULL OR m.id_plato = ?)
+                ORDER BY m.id DESC
+                LIMIT ?
+                """;
+        List<MovimientoInventarioDto> salida = new ArrayList<>();
+        try (Connection con = dataSource.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            if (idPlato == null || idPlato <= 0) {
+                ps.setNull(1, Types.INTEGER);
+                ps.setNull(2, Types.INTEGER);
+            } else {
+                ps.setInt(1, idPlato);
+                ps.setInt(2, idPlato);
+            }
+            ps.setInt(3, maxFilas);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    Timestamp ts = rs.getTimestamp("creado_en");
+                    int refPedidoRaw = rs.getInt("referencia_pedido_id");
+                    Integer refPedido = rs.wasNull() ? null : refPedidoRaw;
+                    salida.add(new MovimientoInventarioDto(
+                            rs.getLong("id"),
+                            rs.getInt("id_plato"),
+                            rs.getString("nombre_plato"),
+                            rs.getString("tipo"),
+                            rs.getInt("cantidad_delta"),
+                            rs.getInt("stock_anterior"),
+                            rs.getInt("stock_nuevo"),
+                            refPedido,
+                            rs.getString("motivo"),
+                            rs.getString("usuario"),
+                            ts == null ? "" : ts.toLocalDateTime().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))
+                    ));
+                }
+            }
+            return salida;
+        } catch (SQLException ex) {
+            throw ErroresJdbcBackend.traducirErrorSql("Error consultando historial de inventario.", ex);
         }
     }
 }
