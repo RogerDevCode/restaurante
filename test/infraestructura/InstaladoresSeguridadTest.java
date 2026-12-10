@@ -113,6 +113,8 @@ public class InstaladoresSeguridadTest {
             byte[] bytes = Files.readAllBytes(Path.of(script));
             assertTrue(script + " debe tener BOM UTF-8",
                     bytes.length >= 3 && bytes[0] == (byte) 0xEF && bytes[1] == (byte) 0xBB && bytes[2] == (byte) 0xBF);
+            assertFalse(script + " no debe tener doble BOM UTF-8",
+                    bytes.length >= 6 && bytes[3] == (byte) 0xEF && bytes[4] == (byte) 0xBB && bytes[5] == (byte) 0xBF);
             for (int i = 0; i < bytes.length; i++) {
                 if (bytes[i] == '\n') {
                     assertTrue(script + " debe usar CRLF", i > 0 && bytes[i - 1] == '\r');

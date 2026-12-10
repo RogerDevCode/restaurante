@@ -1,4 +1,4 @@
-﻿﻿<#
+﻿<#
 .SYNOPSIS
     Siembra entorno Demo completo (usuarios, mesoneros, clientes y 7 dias cerrados de ventas) en MySQL.
 .DESCRIPTION
