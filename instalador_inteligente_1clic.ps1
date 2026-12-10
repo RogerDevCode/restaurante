@@ -15,7 +15,9 @@ param(
     [Alias("Force")][switch]$Forzar,
     [Alias("SinInternet")][switch]$OfflineOnly,
     [switch]$ClientOnly,
-    [string]$ServerUrl = ""
+    [string]$ServerUrl = "",
+    [switch]$SkipJava,
+    [switch]$SkipMysql
 )
 
 $ErrorActionPreference = "Stop"
@@ -61,6 +63,8 @@ if (-not $isAdmin -and -not $NoElevate) {
     if ($OfflineOnly) { $argList += "-OfflineOnly" }
     if ($ClientOnly) { $argList += "-ClientOnly" }
     if ($ServerUrl) { $argList += @("-ServerUrl", "`"$ServerUrl`"") }
+    if ($SkipJava) { $argList += "-SkipJava" }
+    if ($SkipMysql) { $argList += "-SkipMysql" }
     try {
         if ($callerDesktopB64) { $env:REST2026_CALLER_DESKTOP_B64 = $callerDesktopB64 }
         if ($callerProgramsB64) { $env:REST2026_CALLER_PROGRAMS_B64 = $callerProgramsB64 }
@@ -491,46 +495,57 @@ function Invoke-ForensicCrashDump($errRecord) {
         }
     } catch {}
 
-    # 5) Copiar reporte consolidado al Escritorio del usuario (incluyendo OneDrive si aplica) para acceso inmediato
-    try {
-        $desktopTargets = New-Object System.Collections.Generic.List[string]
-        $desktopDir = Get-CallerSpecialFolder ([Environment+SpecialFolder]::Desktop) $env:REST2026_CALLER_DESKTOP_B64
-        if ($desktopDir) { $desktopTargets.Add($desktopDir) }
-        foreach ($odCand in @(
-            (Join-Path $env:USERPROFILE "OneDrive\Desktop"),
-            (Join-Path $env:USERPROFILE "OneDrive\Escritorio"),
-            ($(if ($env:OneDrive) { Join-Path $env:OneDrive "Desktop" } else { $null })),
-            ($(if ($env:OneDrive) { Join-Path $env:OneDrive "Escritorio" } else { $null })),
-            ($(if ($env:OneDriveCommercial) { Join-Path $env:OneDriveCommercial "Desktop" } else { $null }))
-        )) {
-            if ($odCand) { $desktopTargets.Add($odCand) }
+    # 5) Copiar reporte consolidado al Escritorio/Desktop del usuario (solo en modo instalador)
+    if (-not $BorrarTodo) {
+        try {
+            $desktopTargets = New-Object System.Collections.Generic.List[string]
+            $desktopDir = Get-CallerSpecialFolder ([Environment+SpecialFolder]::Desktop) $env:REST2026_CALLER_DESKTOP_B64
+            if ($desktopDir) { $desktopTargets.Add($desktopDir) }
+            foreach ($odCand in @(
+                ([Environment]::GetFolderPath([Environment+SpecialFolder]::Desktop)),
+                (Join-Path $env:USERPROFILE "Desktop"),
+                (Join-Path $env:USERPROFILE "Escritorio"),
+                (Join-Path $env:USERPROFILE "OneDrive\Desktop"),
+                (Join-Path $env:USERPROFILE "OneDrive\Escritorio"),
+                ($(if ($env:OneDrive) { Join-Path $env:OneDrive "Desktop" } else { $null })),
+                ($(if ($env:OneDrive) { Join-Path $env:OneDrive "Escritorio" } else { $null })),
+                ($(if ($env:OneDriveCommercial) { Join-Path $env:OneDriveCommercial "Desktop" } else { $null }))
+            )) {
+                if ($odCand) { $desktopTargets.Add($odCand) }
+            }
+            $seenDesk = New-Object System.Collections.Generic.HashSet[string]([System.StringComparer]::OrdinalIgnoreCase)
+            $warnErrTxt = if ($LogFileWarnErr -and (Test-Path -LiteralPath $LogFileWarnErr -PathType Leaf)) {
+                [System.IO.File]::ReadAllText($LogFileWarnErr, [System.Text.Encoding]::UTF8)
+            } else { "(Sin advertencias o errores previos registrados)" }
+            $fullLogTxt = if ($LogFileFull -and (Test-Path -LiteralPath $LogFileFull -PathType Leaf)) {
+                [System.IO.File]::ReadAllText($LogFileFull, [System.Text.Encoding]::UTF8)
+            } else { "(Bitácora completa aún vacía)" }
+            $combined = @(
+                "================================================================================",
+                "  REPORTE CONSOLIDADO DE FALLO — RESTAURANTE 2026",
+                "  Generado : $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')",
+                "  Resumen  : $($script:ErrorCount) error(es), $($script:WarningCount) advertencia(s)",
+                "  Fase que falló: $prevPhase",
+                "  Log completo original: $LogFileFull",
+                "================================================================================",
+                "",
+                "==================== 1. RESUMEN DE ERRORES Y ADVERTENCIAS ======================",
+                $warnErrTxt,
+                "",
+                "==================== 2. BITÁCORA COMPLETA PASO A PASO ==========================",
+                $fullLogTxt
+            ) -join "`r`n"
+            foreach ($dTarget in $desktopTargets) {
+                if (-not $dTarget -or -not (Test-Path -LiteralPath $dTarget)) { continue }
+                $normD = [System.IO.Path]::GetFullPath($dTarget).TrimEnd('\', '/')
+                if (-not $seenDesk.Add($normD)) { continue }
+                $deskReport = Join-Path $normD "Restaurante2026_DIAGNOSTICO_FALLO.log"
+                [System.IO.File]::WriteAllText($deskReport, $combined, [System.Text.UTF8Encoding]::new($true))
+                Write-DiagLog -Message "Copia del diagnóstico guardada en el Escritorio: $deskReport" -Level "INFO"
+            }
+        } catch {
+            Write-DiagLog -Message "No se pudo copiar el reporte al Escritorio: $($_.Exception.Message)" -Level "WARN" -NoUi
         }
-        $seenDesk = New-Object System.Collections.Generic.HashSet[string]([System.StringComparer]::OrdinalIgnoreCase)
-        $combined = @(
-            "================================================================================",
-            "  REPORTE CONSOLIDADO DE FALLO — RESTAURANTE 2026",
-            "  Generado : $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')",
-            "  Resumen  : $($script:ErrorCount) error(es), $($script:WarningCount) advertencia(s)",
-            "  Fase que falló: $prevPhase",
-            "  Log completo original: $LogFileFull",
-            "================================================================================",
-            "",
-            "==================== 1. RESUMEN DE ERRORES Y ADVERTENCIAS ======================",
-            ([System.IO.File]::ReadAllText($LogFileWarnErr, [System.Text.Encoding]::UTF8)),
-            "",
-            "==================== 2. BITÁCORA COMPLETA PASO A PASO ==========================",
-            ([System.IO.File]::ReadAllText($LogFileFull, [System.Text.Encoding]::UTF8))
-        ) -join "`r`n"
-        foreach ($dTarget in $desktopTargets) {
-            if (-not $dTarget -or -not (Test-Path -LiteralPath $dTarget)) { continue }
-            $normD = [System.IO.Path]::GetFullPath($dTarget).TrimEnd('\', '/')
-            if (-not $seenDesk.Add($normD)) { continue }
-            $deskReport = Join-Path $normD "Restaurante2026_DIAGNOSTICO_FALLO.log"
-            [System.IO.File]::WriteAllText($deskReport, $combined, [System.Text.UTF8Encoding]::new($true))
-            Write-DiagLog -Message "Copia del diagnóstico guardada en el Escritorio: $deskReport" -Level "INFO"
-        }
-    } catch {
-        Write-DiagLog -Message "No se pudo copiar el reporte al Escritorio: $($_.Exception.Message)" -Level "WARN" -NoUi
     }
     $script:CurrentPhase = $prevPhase
 }
@@ -1158,8 +1173,8 @@ function Invoke-PreflightChecks {
             $driveInfo = [System.IO.DriveInfo]::new($rootDrive)
             $freeBytes = $driveInfo.AvailableFreeSpace
             $freeGb = [math]::Round($freeBytes / 1GB, 2)
-            $needMysql = (-not $ClientOnly) -and (-not (Test-Path -LiteralPath (Join-Path $RuntimeDir "mysql\bin\mysqld.exe")))
-            $needJava = -not (Test-Path -LiteralPath (Join-Path $RuntimeDir "jre21\bin\java.exe"))
+            $needMysql = (-not $ClientOnly) -and (-not $SkipMysql) -and (-not (Test-Path -LiteralPath (Join-Path $RuntimeDir "mysql\bin\mysqld.exe")))
+            $needJava = (-not $SkipJava) -and (-not (Test-Path -LiteralPath (Join-Path $RuntimeDir "jre21\bin\java.exe")))
             $minBytes = if ($needMysql -or $needJava) { 1610612736 } else { 419430400 } # 1.5 GB o 400 MB
             if ($freeBytes -lt $minBytes) {
                 $minGb = [math]::Round($minBytes / 1GB, 2)
@@ -1175,12 +1190,14 @@ function Invoke-PreflightChecks {
     # 2) Pre-flight estricto para modo Offline (-OfflineOnly / VZLA)
     if ($OfflineOnly) {
         $missingCache = New-Object System.Collections.Generic.List[string]
-        $hasJavaReady = (Test-Path -LiteralPath (Join-Path $RuntimeDir "jre21\bin\java.exe")) -or
-                        [bool](Find-OfflineArtifact @("jdk21*.zip", "OpenJDK21U-jdk*windows*.zip", "jre21*.zip", "OpenJDK21U-jre*windows*.zip"))
-        if (-not $hasJavaReady) {
-            $missingCache.Add("jdk21-win-x64.zip")
+        if (-not $SkipJava) {
+            $hasJavaReady = (Test-Path -LiteralPath (Join-Path $RuntimeDir "jre21\bin\java.exe")) -or
+                            [bool](Find-OfflineArtifact @("jdk21*.zip", "OpenJDK21U-jdk*windows*.zip", "jre21*.zip", "OpenJDK21U-jre*windows*.zip"))
+            if (-not $hasJavaReady) {
+                $missingCache.Add("jdk21-win-x64.zip")
+            }
         }
-        if (-not $ClientOnly) {
+        if (-not $ClientOnly -and -not $SkipMysql) {
             $hasVcReady = (Test-Path -LiteralPath (Join-Path $env:SystemRoot "System32\vcruntime140_1.dll")) -or
                           [bool](Find-OfflineArtifact @("vc_redist.x64.exe", "VC_redist.x64.exe"))
             if (-not $hasVcReady) {
@@ -1330,6 +1347,9 @@ function Invoke-SmartHybridInstall {
     Set-InstallProgress 14 "[2/6] Verificando Java 21 LTS..." "Buscando runtime privado o Java 21 instalado"
     $javaHome = Find-Java21 $RuntimeDir
     if (-not $javaHome) {
+        if ($SkipJava) {
+            throw "No se encontró Java 21 instalado en el equipo y se seleccionó NO instalar Java. Instale Java 21 manualmente o marque 'Instalar Java 21'."
+        }
         $jreZip = Find-OfflineArtifact @("jdk21*.zip", "OpenJDK21U-jdk*windows*.zip", "jre21*.zip", "OpenJDK21U-jre*windows*.zip")
         if ($jreZip) {
             Set-InstallProgress 20 "[2/6] Instalando Java 21 LTS (Modo Offline)..." "Extrayendo $(Split-Path -Leaf $jreZip)"
@@ -1513,6 +1533,9 @@ function Invoke-SmartHybridInstall {
 
     # 3C) Desplegar instancia dedicada RestauranteMySQL
     if (-not $dbReadyMode) {
+        if ($SkipMysql) {
+            throw "No se pudo conectar a un servidor MySQL existente en el equipo y se seleccionó NO instalar MySQL. Verifique que el servicio MySQL esté iniciado y sus credenciales (o marque 'Instalar MySQL 8.4')."
+        }
         if (-not $isAdmin) {
             throw "Se requieren permisos de Administrador para registrar el servicio RestauranteMySQL. Ejecute instalacion_completa_un_clic.bat aceptando 'Sí' en la ventana de permisos de Windows."
         }
@@ -2406,7 +2429,7 @@ $form.Add_FormClosing({
 function Show-InstallOptionsDialog($ownerForm) {
     $dlg = New-Object System.Windows.Forms.Form
     $dlg.Text = "Restaurante 2026 - Opciones de Instalación"
-    $dlg.Size = New-Object System.Drawing.Size(500, 345)
+    $dlg.Size = New-Object System.Drawing.Size(500, 435)
     $dlg.StartPosition = "CenterParent"
     $dlg.FormBorderStyle = "FixedDialog"
     $dlg.MaximizeBox = $false
@@ -2487,10 +2510,37 @@ function Show-InstallOptionsDialog($ownerForm) {
     $rbBlank.Size = New-Object System.Drawing.Size(420, 22)
     $grpDb.Controls.Add($rbBlank)
 
+    $grpMotors = New-Object System.Windows.Forms.GroupBox
+    $grpMotors.Text = "3. Motores (Java y MySQL)"
+    $grpMotors.ForeColor = [System.Drawing.Color]::FromArgb(56, 189, 248)
+    $grpMotors.Font = New-Object System.Drawing.Font("Segoe UI", 9.5, [System.Drawing.FontStyle]::Bold)
+    $grpMotors.Location = New-Object System.Drawing.Point(20, 258)
+    $grpMotors.Size = New-Object System.Drawing.Size(444, 78)
+    $dlg.Controls.Add($grpMotors)
+
+    $chkJava = New-Object System.Windows.Forms.CheckBox
+    $chkJava.Text = "Instalar Java 21 LTS (si no existe en el equipo)"
+    $chkJava.ForeColor = [System.Drawing.Color]::White
+    $chkJava.Font = New-Object System.Drawing.Font("Segoe UI", 9.5)
+    $chkJava.Location = New-Object System.Drawing.Point(14, 24)
+    $chkJava.Size = New-Object System.Drawing.Size(420, 22)
+    $chkJava.Checked = (-not $SkipJava)
+    $grpMotors.Controls.Add($chkJava)
+
+    $chkMysql = New-Object System.Windows.Forms.CheckBox
+    $chkMysql.Text = "Instalar MySQL 8.4 LTS (si no hay uno compatible)"
+    $chkMysql.ForeColor = [System.Drawing.Color]::White
+    $chkMysql.Font = New-Object System.Drawing.Font("Segoe UI", 9.5)
+    $chkMysql.Location = New-Object System.Drawing.Point(14, 48)
+    $chkMysql.Size = New-Object System.Drawing.Size(420, 22)
+    $chkMysql.Checked = (-not $SkipMysql)
+    $grpMotors.Controls.Add($chkMysql)
+
     $rbClient.Add_CheckedChanged({
         $isCl = $rbClient.Checked
         $txtIp.Enabled = $isCl
         $grpDb.Enabled = (-not $isCl)
+        $chkMysql.Enabled = (-not $isCl)
     })
 
     $btnOk = New-Object System.Windows.Forms.Button
@@ -2499,7 +2549,7 @@ function Show-InstallOptionsDialog($ownerForm) {
     $btnOk.BackColor = [System.Drawing.Color]::FromArgb(22, 163, 74)
     $btnOk.ForeColor = [System.Drawing.Color]::White
     $btnOk.FlatStyle = "Flat"
-    $btnOk.Location = New-Object System.Drawing.Point(244, 264)
+    $btnOk.Location = New-Object System.Drawing.Point(244, 348)
     $btnOk.Size = New-Object System.Drawing.Size(120, 32)
     $btnOk.Add_Click({
         if ($rbClient.Checked -and [string]::IsNullOrWhiteSpace($txtIp.Text)) {
@@ -2517,7 +2567,7 @@ function Show-InstallOptionsDialog($ownerForm) {
     $btnCancel.BackColor = [System.Drawing.Color]::FromArgb(51, 65, 85)
     $btnCancel.ForeColor = [System.Drawing.Color]::White
     $btnCancel.FlatStyle = "Flat"
-    $btnCancel.Location = New-Object System.Drawing.Point(374, 264)
+    $btnCancel.Location = New-Object System.Drawing.Point(374, 348)
     $btnCancel.Size = New-Object System.Drawing.Size(90, 32)
     $btnCancel.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
     $dlg.Controls.Add($btnCancel)
@@ -2535,6 +2585,8 @@ function Show-InstallOptionsDialog($ownerForm) {
         ClientOnly = $rbClient.Checked
         ServerUrl  = $rawSrv
         Produccion = $rbBlank.Checked
+        SkipJava   = (-not $chkJava.Checked)
+        SkipMysql  = (-not $chkMysql.Checked)
     }
 }
 
@@ -2549,6 +2601,14 @@ $timer.Add_Tick({
             $script:Installing = $false
             $form.Close()
             return
+        }
+        if ($opts.SkipJava) {
+            $SkipJava = $true
+            Write-DiagLog -Message "Usuario seleccionó: NO instalar Java (usar Java 21 existente)." -Level "INFO"
+        }
+        if ($opts.SkipMysql) {
+            $SkipMysql = $true
+            Write-DiagLog -Message "Usuario seleccionó: NO instalar MySQL (usar MySQL existente)." -Level "INFO"
         }
         if ($opts.ClientOnly) {
             $ClientOnly = $true
