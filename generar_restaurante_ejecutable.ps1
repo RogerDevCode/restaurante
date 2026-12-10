@@ -262,8 +262,6 @@ $scripts = @(
     "iniciar_cliente.bat",
     "iniciar_cliente.sh",
     "iniciar_restaurante_silencioso.vbs",
-    "instalar_acceso_directo.bat",
-    "instalar_acceso_directo.ps1",
     "instalacion_completa_un_clic.bat",
     "instalador_inteligente_1clic.ps1",
     "icono_restaurante.ico",
@@ -279,10 +277,7 @@ $scripts = @(
     "eliminar_ventas_y_tickets.sh",
     "eliminar_ventas_y_tickets.sql",
     "limpiar_sql_ventas.py",
-    "instalar_mysql_y_bd.bat",
-    "instalar_mysql_y_bd.ps1",
     "configurar_mysql.ps1",
-    "crear_acceso_directo.bat",
     "listar_impresoras.bat"
 )
 

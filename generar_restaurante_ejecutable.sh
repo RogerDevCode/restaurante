@@ -36,11 +36,11 @@ FILES=(
     "iniciar_restaurante.bat" "iniciar_restaurante.sh" "actualizar_bd.bat"
     "iniciar_backend.bat" "iniciar_backend.sh"
     "iniciar_cliente.bat" "iniciar_cliente.sh"
-    "instalar_mysql_y_bd.bat" "instalar_mysql_y_bd.ps1" "configurar_mysql.ps1"
-    "instalar_acceso_directo.bat" "instalar_acceso_directo.ps1" "instalacion_completa_un_clic.bat" "instalacion_completa_un_clic_vzla.bat" "instalador_inteligente_1clic.ps1"
+    "configurar_mysql.ps1"
+    "instalacion_completa_un_clic.bat" "instalador_inteligente_1clic.ps1"
     "iniciar_restaurante_silencioso.vbs" "icono_restaurante.ico" "icono_restaurante.png"
     "capip_publica.der" "licencia_demo.lic"
-    "crear_acceso_directo.bat" "listar_impresoras.bat" "LEEME_INSTRUCCIONES.txt"
+    "listar_impresoras.bat" "LEEME_INSTRUCCIONES.txt"
     "RESUMEN_CAMBIOS_Y_USO.txt"
 )
 

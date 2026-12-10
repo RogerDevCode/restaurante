@@ -141,12 +141,11 @@ popd >nul 2>&1
 exit /b 0
 
 :fallback_consola
-echo [WARN] No se encontro instalador_inteligente_1clic.ps1; usando instalar_acceso_directo.ps1 >> "%BOOT_LOG%"
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0instalar_acceso_directo.ps1" %FALLBACK_NO_ELEVATE%
-set "PS_EXIT=%errorlevel%"
-if not "%PS_EXIT%"=="0" goto :fallo_ps1
+echo [ERROR] No se encontro instalador_inteligente_1clic.ps1 junto al instalador. >> "%BOOT_LOG%"
+echo [ERROR] No se encontro instalador_inteligente_1clic.ps1. Descomprima el ZIP completo y vuelva a intentar.
+pause
 popd >nul 2>&1
-exit /b 0
+exit /b 1
 
 :fallo_ps1
 echo [ERROR] El instalador devolvio codigo de error %PS_EXIT%. Revise logs\instalador_diagnostico_completo.log y logs\instalador_errores_y_warnings.log >> "%BOOT_LOG%"
