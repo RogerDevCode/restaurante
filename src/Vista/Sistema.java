@@ -8977,7 +8977,7 @@ public final class Sistema extends javax.swing.JFrame {
         cardMovil.setBorder(javax.swing.BorderFactory.createCompoundBorder(
                 javax.swing.BorderFactory.createLineBorder(new java.awt.Color(218, 224, 233), 1, true),
                 javax.swing.BorderFactory.createEmptyBorder(16, 20, 16, 20)));
-        cardMovil.setMaximumSize(new java.awt.Dimension(950, 270));
+        cardMovil.setMaximumSize(new java.awt.Dimension(950, 295));
         cardMovil.setAlignmentX(java.awt.Component.CENTER_ALIGNMENT);
 
         javax.swing.JLabel lblMovilTitulo = new javax.swing.JLabel("Conexión desde Teléfono o Tablet (Wi-Fi)");
@@ -8987,6 +8987,7 @@ public final class Sistema extends javax.swing.JFrame {
 
         String guiaSteHtml = "<html><body style='font-family:Segoe UI; font-size:11px; color:#282828;'>"
                 + "<b>1.</b> Conecte la laptop y el teléfono a la <b>misma red Wi-Fi</b>.<br>"
+                + "&nbsp;&nbsp;<span style='color:#646e78;'>Si no hay Wi-Fi: active <b>Zona Wi-Fi (Hotspot)</b> en la laptop o en el teléfono y conecte el otro equipo.</span><br>"
                 + "<b>2.</b> Inicie el servidor del sistema en la laptop.<br>"
                 + "<b>3.</b> Abra el navegador web en el teléfono o la tablet.<br>"
                 + "<b>4.</b> Escriba una de estas direcciones:<br>"
