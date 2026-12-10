@@ -8,6 +8,15 @@ DIR_ACTUAL="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$DIR_ACTUAL"
 
 ARCHIVO_ZIP="${ARCHIVO_ZIP:-../Restaurante_2026_Produccion.zip}"
+INCLUIR_CACHE_OFFLINE="${INCLUIR_CACHE_OFFLINE:-SI}"
+for arg in "$@"; do
+    case "$arg" in
+        --ligero)
+            INCLUIR_CACHE_OFFLINE="NO"
+            ARCHIVO_ZIP="${ARCHIVO_ZIP_LIGERO:-../Restaurante_2026_Produccion_Ligero.zip}"
+            ;;
+    esac
+done
 case "$ARCHIVO_ZIP" in
     /*) ;;
     *) ARCHIVO_ZIP="$DIR_ACTUAL/$ARCHIVO_ZIP" ;;
@@ -116,10 +125,13 @@ for required in BD.sql actualizar_bd.sql Restaurante.jar RestauranteBackend.jar 
     }
 done
 
-if [ -d "Restaurante_Ejecutable/runtime/cache" ] && [ -n "$(ls -A "Restaurante_Ejecutable/runtime/cache" 2>/dev/null)" ]; then
+if [ "$INCLUIR_CACHE_OFFLINE" = "SI" ] && [ -d "Restaurante_Ejecutable/runtime/cache" ] && [ -n "$(ls -A "Restaurante_Ejecutable/runtime/cache" 2>/dev/null)" ]; then
     mkdir -p "$STAGING/Restaurante_Ejecutable/runtime/cache"
     cp -rf "Restaurante_Ejecutable/runtime/cache/." "$STAGING/Restaurante_Ejecutable/runtime/cache/"
     echo "  -> Caché offline runtime/cache/ incluido en staging."
+else
+    mkdir -p "$STAGING/Restaurante_Ejecutable/runtime/cache"
+    echo "  -> Modo ligero: runtime/cache/ vacío (instaladores Java/MySQL se copian aparte)."
 fi
 
 echo "[3/3] Comprimiendo staging limpio..."
