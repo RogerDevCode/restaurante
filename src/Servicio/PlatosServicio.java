@@ -188,6 +188,9 @@ public final class PlatosServicio {
         normalizado.setFavorito(plato.isFavorito());
         normalizado.setRankingTotal(plato.getRankingTotal());
         normalizado.setMonedaBase(moneda);
+        normalizado.setControlaStock(plato.isControlaStock());
+        normalizado.setStockActual(plato.isControlaStock() ? plato.getStockActual() : 0);
+        normalizado.setStockMinimo(plato.isControlaStock() ? Math.max(0, plato.getStockMinimo()) : 0);
 
         if (!normalizado.isAplicaIva()) {
             normalizado.setPrecioIncluyeIva(Boolean.FALSE);
