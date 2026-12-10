@@ -19,8 +19,8 @@ echo "==========================================================================
 
 download_if_missing() {
     local name="$1"
-    local url="$2"
-    local dest="$CACHE_DIR/$3"
+    local dest="$CACHE_DIR/$2"
+    shift 2
     if [ -f "$dest" ] && [ "$(stat -c%s "$dest")" -gt 5000000 ]; then
         echo "[OK] Ya existe $name: $dest ($(du -h "$dest" | cut -f1))"
         if [ ! -f "$dest.sha256" ]; then
@@ -28,27 +28,43 @@ download_if_missing() {
         fi
         return 0
     fi
-    echo "-> Descargando $name..."
-    curl -fL --retry 3 --progress-bar "$url" -o "$dest.part"
-    mv -f "$dest.part" "$dest"
-    sha256sum "$dest" | awk '{print $1}' > "$dest.sha256"
-    echo "[OK] Guardado: $dest ($(du -h "$dest" | cut -f1))"
+    for url in "$@"; do
+        echo "-> Descargando $name desde $url..."
+        rm -f "$dest.part"
+        if curl -fL --retry 3 --progress-bar "$url" -o "$dest.part"; then
+            mv -f "$dest.part" "$dest"
+            sha256sum "$dest" | awk '{print $1}' > "$dest.sha256"
+            echo "[OK] Guardado: $dest ($(du -h "$dest" | cut -f1))"
+            return 0
+        fi
+        echo "[WARN] Fallo espejo: $url" >&2
+    done
+    echo "[ERROR] No se pudo descargar $name desde ningun espejo." >&2
+    return 1
 }
 
 download_if_missing \
-    "Eclipse Adoptium JDK 21 LTS (Windows x64)" \
+    "Java 21 LTS (Windows x64)" \
+    "jdk21-win-x64.zip" \
     "https://api.adoptium.net/v3/binary/latest/21/ga/windows/x64/jdk/hotspot/normal/eclipse?project=jdk" \
-    "jdk21-win-x64.zip"
+    "https://corretto.aws/downloads/latest/amazon-corretto-21-x64-windows-jdk.zip" \
+    "https://aka.ms/download-jdk/microsoft-jdk-21-windows-x64.zip" \
+    "https://api.adoptium.net/v3/binary/latest/21/ga/windows/x64/jre/hotspot/normal/eclipse?project=jdk"
 
 download_if_missing \
     "Microsoft Visual C++ Redistributable x64" \
-    "https://aka.ms/vs/17/release/vc_redist.x64.exe" \
-    "vc_redist.x64.exe"
+    "vc_redist.x64.exe" \
+    "https://aka.ms/vs/17/release/vc_redist.x64.exe"
 
 download_if_missing \
-    "Oracle MySQL Server 8.4.3 LTS Portable (Windows x64)" \
-    "https://downloads.mysql.com/archives/get/p/23/file/mysql-8.4.3-winx64.zip" \
-    "mysql-8.4.3-winx64.zip"
+    "Oracle MySQL Server 8.4/8.0 LTS Portable (Windows x64)" \
+    "mysql-8.4.4-winx64.zip" \
+    "https://cdn.mysql.com/archives/mysql-8.4/mysql-8.4.4-winx64.zip" \
+    "https://cdn.mysql.com/archives/mysql-8.4/mysql-8.4.3-winx64.zip" \
+    "https://cdn.mysql.com/archives/mysql-8.4/mysql-8.4.2-winx64.zip" \
+    "https://cdn.mysql.com/archives/mysql-8.4/mysql-8.4.0-winx64.zip" \
+    "https://cdn.mysql.com/archives/mysql-8.0/mysql-8.0.40-winx64.zip" \
+    "https://cdn.mysql.com/archives/mysql-8.0/mysql-8.0.39-winx64.zip"
 
 echo ""
 echo "================================================================================"

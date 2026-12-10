@@ -599,12 +599,20 @@ function Invoke-LoggedProcess {
 # ==============================================================================
 # UTILIDADES DE DESCARGA HTTPS, ZIP, JAVA Y MYSQL
 # ==============================================================================
-$URL_JRE21 = "https://api.adoptium.net/v3/binary/latest/21/ga/windows/x64/jdk/hotspot/normal/eclipse?project=jdk"
+$URLS_JRE21 = @(
+    "https://api.adoptium.net/v3/binary/latest/21/ga/windows/x64/jdk/hotspot/normal/eclipse?project=jdk",
+    "https://corretto.aws/downloads/latest/amazon-corretto-21-x64-windows-jdk.zip",
+    "https://aka.ms/download-jdk/microsoft-jdk-21-windows-x64.zip",
+    "https://api.adoptium.net/v3/binary/latest/21/ga/windows/x64/jre/hotspot/normal/eclipse?project=jdk"
+)
 $URL_VCREDIST = "https://aka.ms/vs/17/release/vc_redist.x64.exe"
 $URLS_MYSQL = @(
-    "https://downloads.mysql.com/archives/get/p/23/file/mysql-8.4.3-winx64.zip",
+    "https://cdn.mysql.com/archives/mysql-8.4/mysql-8.4.4-winx64.zip",
     "https://cdn.mysql.com/archives/mysql-8.4/mysql-8.4.3-winx64.zip",
-    "https://downloads.mysql.com/archives/get/p/23/file/mysql-8.0.40-winx64.zip"
+    "https://cdn.mysql.com/archives/mysql-8.4/mysql-8.4.2-winx64.zip",
+    "https://cdn.mysql.com/archives/mysql-8.4/mysql-8.4.0-winx64.zip",
+    "https://cdn.mysql.com/archives/mysql-8.0/mysql-8.0.40-winx64.zip",
+    "https://cdn.mysql.com/archives/mysql-8.0/mysql-8.0.39-winx64.zip"
 )
 
 function Find-OfflineArtifact([string[]]$patterns) {
@@ -710,8 +718,8 @@ function Download-FileWithProgress([string[]]$urls, [string]$destPath, [string]$
             $req.UserAgent = "Restaurante2026-SmartInstaller/2.0"
             $req.AllowAutoRedirect = $true
             $req.MaximumAutomaticRedirections = 10
-            $req.Timeout = 35000
-            $req.ReadWriteTimeout = 90000
+            $req.Timeout = 45000
+            $req.ReadWriteTimeout = 120000
             $resp = $req.GetResponse()
             try {
                 $totalBytes = $resp.ContentLength
@@ -769,8 +777,60 @@ function Download-FileWithProgress([string[]]$urls, [string]$destPath, [string]$
             return $destPath
         } catch {
             $lastErr = $_
+            Write-DiagLog -Message ("Fallo descargando [$label] con HttpWebRequest desde '$url': " + (Format-ExceptionDetail $_)) -Level "WARN"
+
+            # Fallback con curl.exe nativo de Windows (soporta TLS moderno, HTTP/2, reintentos y resume -C -)
+            $curlExe = Join-Path $env:SystemRoot "System32\curl.exe"
+            if (-not (Test-Path -LiteralPath $curlExe)) {
+                $curlCmd = Get-Command "curl.exe" -ErrorAction SilentlyContinue
+                if ($curlCmd) { $curlExe = $curlCmd.Source } else { $curlExe = $null }
+            }
+            if ($curlExe) {
+                try {
+                    Write-DiagLog -Message "Intentando descarga de respaldo con curl.exe para [$label] desde: $url" -Level "INFO"
+                    if (-not $Headless -and $script:Form) {
+                        $script:LblDetail.Text = "Descargando $label (modo resiliente curl)..."
+                        Update-UiEvents
+                    }
+                    $curlArgs = "--fail --location --retry 3 --retry-delay 2 --connect-timeout 25 -C - -A `"Restaurante2026-SmartInstaller/2.0`" -o `"$tmpPath`" `"$url`""
+                    $psiCurl = New-Object System.Diagnostics.ProcessStartInfo
+                    $psiCurl.FileName = $curlExe
+                    $psiCurl.Arguments = $curlArgs
+                    $psiCurl.UseShellExecute = $false
+                    $psiCurl.CreateNoWindow = $true
+                    $psiCurl.RedirectStandardError = $true
+                    $pCurl = [System.Diagnostics.Process]::Start($psiCurl)
+                    $uiCurlSw = [System.Diagnostics.Stopwatch]::StartNew()
+                    while (-not $pCurl.WaitForExit(150)) {
+                        if ($uiCurlSw.ElapsedMilliseconds -ge 250) {
+                            $uiCurlSw.Restart()
+                            if ((Test-Path -LiteralPath $tmpPath) -and (-not $Headless) -and $script:Form) {
+                                $curMb = [math]::Round(((Get-Item -LiteralPath $tmpPath -ErrorAction SilentlyContinue).Length) / 1MB, 1)
+                                $script:LblDetail.Text = "Descargando $label : $curMb MB..."
+                                Update-UiEvents
+                            } else {
+                                Update-UiEvents
+                            }
+                        }
+                    }
+                    $curlErr = $pCurl.StandardError.ReadToEnd()
+                    if ($pCurl.ExitCode -eq 0 -and (Test-Path -LiteralPath $tmpPath)) {
+                        $finalLen = (Get-Item -LiteralPath $tmpPath).Length
+                        if ($finalLen -ge 1048576) {
+                            Move-Item -LiteralPath $tmpPath -Destination $destPath -Force
+                            Verify-ArtifactIntegrity $destPath $label
+                            $mbps = [math]::Round(($finalLen / 1MB) / [math]::Max(0.1, $swDl.Elapsed.TotalSeconds), 2)
+                            Write-DiagLog -Message "[OK] Descarga verificada (curl.exe) de [$label]: $([math]::Round($finalLen / 1MB, 2)) MB en $([math]::Round($swDl.Elapsed.TotalSeconds, 1)) s (${mbps} MB/s) -> $destPath" -Level "OK"
+                            return $destPath
+                        }
+                    }
+                    Write-DiagLog -Message "curl.exe falló para '$url' (ExitCode=$($pCurl.ExitCode)): $($curlErr.Trim())" -Level "WARN"
+                } catch {
+                    Write-DiagLog -Message ("Error ejecutando curl.exe para '$url': " + $_.Exception.Message) -Level "WARN"
+                }
+            }
+
             if (Test-Path -LiteralPath $tmpPath) { Remove-Item -LiteralPath $tmpPath -Force -ErrorAction SilentlyContinue }
-            Write-DiagLog -Message ("Fallo descargando [$label] desde '$url': " + (Format-ExceptionDetail $_)) -Level "WARN"
         }
     }
     throw "No se pudo descargar $label desde ningún espejo oficial. Verifique acceso a Internet/Firewall o ejecute preparar_runtime_offline.sh para instalar sin red. Último error: $($lastErr.Exception.Message)"
@@ -1197,7 +1257,7 @@ function Invoke-SmartHybridInstall {
             Set-InstallProgress 20 "[2/6] Instalando Java 21 LTS (Modo Offline)..." "Extrayendo $(Split-Path -Leaf $jreZip)"
         } else {
             Set-InstallProgress 16 "[2/6] Descargando Java 21 LTS portable (Eclipse Adoptium)..." "Conectando por HTTPS directo..."
-            $jreZip = Download-FileWithProgress @($URL_JRE21) (Join-Path $CacheDir "jdk21-win-x64.zip") "Java 21 LTS" 16 14
+            $jreZip = Download-FileWithProgress $URLS_JRE21 (Join-Path $CacheDir "jdk21-win-x64.zip") "Java 21 LTS" 16 14
             Set-InstallProgress 31 "[2/6] Extrayendo Java 21 LTS privado..." "Instalando en runtime\jre21 (sin alterar otros Java)"
         }
         $targetJre = Join-Path $RuntimeDir "jre21"
