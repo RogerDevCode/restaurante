@@ -1166,6 +1166,62 @@ function Get-LocalLanIp {
 # ==============================================================================
 # MOTOR PRINCIPAL DE AUTO-INSTALACIÓN (CON TRAZABILIDAD TOTAL)
 # ==============================================================================
+function Show-RootPasswordPrompt($ownerForm, [int]$port) {
+    $dlg = New-Object System.Windows.Forms.Form
+    $dlg.Text = "Restaurante 2026 - Clave root de MySQL"
+    $dlg.Size = New-Object System.Drawing.Size(440, 200)
+    $dlg.StartPosition = "CenterParent"
+    $dlg.FormBorderStyle = "FixedDialog"
+    $dlg.MaximizeBox = $false
+    $dlg.MinimizeBox = $false
+    $dlg.BackColor = [System.Drawing.Color]::FromArgb(15, 23, 42)
+    $dlg.ForeColor = [System.Drawing.Color]::White
+
+    $lbl = New-Object System.Windows.Forms.Label
+    $lbl.Text = "Se detectó MySQL en el puerto $port, pero falló la autenticación automática de 'root'.`r`nIngrese la contraseña de 'root' para continuar:"
+    $lbl.Font = New-Object System.Drawing.Font("Segoe UI", 9.5)
+    $lbl.Location = New-Object System.Drawing.Point(18, 16)
+    $lbl.Size = New-Object System.Drawing.Size(395, 44)
+    $dlg.Controls.Add($lbl)
+
+    $txtPw = New-Object System.Windows.Forms.TextBox
+    $txtPw.UseSystemPasswordChar = $true
+    $txtPw.Font = New-Object System.Drawing.Font("Consolas", 10.5)
+    $txtPw.Location = New-Object System.Drawing.Point(18, 70)
+    $txtPw.Size = New-Object System.Drawing.Size(388, 26)
+    $dlg.Controls.Add($txtPw)
+
+    $btnOk = New-Object System.Windows.Forms.Button
+    $btnOk.Text = "Conectar"
+    $btnOk.Font = New-Object System.Drawing.Font("Segoe UI", 9.5, [System.Drawing.FontStyle]::Bold)
+    $btnOk.BackColor = [System.Drawing.Color]::FromArgb(22, 163, 74)
+    $btnOk.ForeColor = [System.Drawing.Color]::White
+    $btnOk.FlatStyle = "Flat"
+    $btnOk.Location = New-Object System.Drawing.Point(206, 114)
+    $btnOk.Size = New-Object System.Drawing.Size(95, 30)
+    $btnOk.DialogResult = [System.Windows.Forms.DialogResult]::OK
+    $dlg.Controls.Add($btnOk)
+
+    $btnCancel = New-Object System.Windows.Forms.Button
+    $btnCancel.Text = "Omitir"
+    $btnCancel.Font = New-Object System.Drawing.Font("Segoe UI", 9.5)
+    $btnCancel.BackColor = [System.Drawing.Color]::FromArgb(51, 65, 85)
+    $btnCancel.ForeColor = [System.Drawing.Color]::White
+    $btnCancel.FlatStyle = "Flat"
+    $btnCancel.Location = New-Object System.Drawing.Point(311, 114)
+    $btnCancel.Size = New-Object System.Drawing.Size(95, 30)
+    $btnCancel.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
+    $dlg.Controls.Add($btnCancel)
+
+    $dlg.AcceptButton = $btnOk
+    $dlg.CancelButton = $btnCancel
+    $dlg.Add_Shown({ $txtPw.Focus() })
+    if ($dlg.ShowDialog($ownerForm) -ne [System.Windows.Forms.DialogResult]::OK) {
+        return $null
+    }
+    return $txtPw.Text
+}
+
 function Invoke-PreflightChecks {
     $script:CurrentPhase = "PREFLIGHT_CHECK"
     Set-InstallProgress 2 "[0/6] Verificando espacio en disco y requisitos previos..." "Validando unidad destino y caché offline"
@@ -1555,6 +1611,32 @@ function Invoke-SmartHybridInstall {
                 }
                 Write-DiagLog -Message "El servicio SQL en puerto $pTest tiene contraseña root privada de otro sistema; no se tocará y se aislará RestauranteMySQL en otro puerto." -Level "WARN"
             }
+
+            if (-not $dbReadyMode -and -not $Headless) {
+                :manualRootLoop foreach ($pTest in $portsToProbe) {
+                    if (-not (Test-TcpPortListening $pTest "127.0.0.1")) { continue }
+                    for ($intento = 1; $intento -le 3; $intento++) {
+                        $manualPw = Show-RootPasswordPrompt $script:Form $pTest
+                        if ($null -eq $manualPw) { break }
+                        $manualOk = $false
+                        foreach ($hTest in @("127.0.0.1", "localhost")) {
+                            $tryCnf = New-MySqlCnf "root" $manualPw $hTest $pTest
+                            $res = Invoke-MySqlCli $mysqlExe $tryCnf @("-N", "-B", "-e", "SELECT 1") -QuietProbe
+                            if ($res.Code -eq 0) {
+                                $rootCnf = $tryCnf
+                                $activePort = $pTest
+                                $dbReadyMode = "ROOT_READY"
+                                $manualOk = $true
+                                Write-DiagLog -Message "[OK] Acceso administrativo MySQL verificado manualmente en ${hTest}:${activePort}." -Level "OK"
+                                break
+                            }
+                            Remove-Item -LiteralPath $tryCnf -Force -ErrorAction SilentlyContinue
+                        }
+                        if ($manualOk) { break manualRootLoop }
+                        [System.Windows.Forms.MessageBox]::Show($script:Form, "Contraseña incorrecta para 'root' en puerto $pTest (intento $intento de 3).", "Error de autenticación MySQL", "OK", "Warning") | Out-Null
+                    }
+                }
+            }
         } else {
             Write-DiagLog -Message "No hay servicios Windows MySQL/MariaDB en ejecución; se omiten puertos dev/Docker y se desplegará RestauranteMySQL dedicado." -Level "INFO" -NoUi
         }
@@ -1781,13 +1863,6 @@ FLUSH PRIVILEGES;
         if ($rootCnf) { Remove-Item -LiteralPath $rootCnf -Force -ErrorAction SilentlyContinue }
     }
 
-    if (Test-Path -LiteralPath $envFile) {
-        $rawLines = [System.IO.File]::ReadAllLines($envFile, [System.Text.Encoding]::UTF8)
-        if ($rawLines.Length -gt 0) { $rawLines[0] = $rawLines[0].TrimStart([char]0xFEFF) }
-        [string[]]$cleanLines = @($rawLines | Where-Object { $_ -notmatch '^\s*MYSQL_ROOT_PASSWORD\s*=' })
-        [System.IO.File]::WriteAllLines($envFile, $cleanLines, [System.Text.UTF8Encoding]::new($false))
-    }
-
     Set-EnvKeyValue $envFile "MYSQL_HOST" $cfgHost
     Set-EnvKeyValue $envFile "MYSQL_PORT" "$activePort"
     Set-EnvKeyValue $envFile "MYSQL_DATABASE" "restaurante"
@@ -1951,6 +2026,23 @@ FLUSH PRIVILEGES;
     }
     } else {
         Set-InstallProgress 93 "[5/6] Modo Solo Caja Cliente..." "Omitiendo migraciones locales (usa BD del servidor)"
+    }
+
+    # Limpiar MYSQL_ROOT_PASSWORD del .env únicamente después de que PASO 5 finalizó con éxito
+    if (Test-Path -LiteralPath $envFile) {
+        try {
+            $rawLines = [System.IO.File]::ReadAllLines($envFile, [System.Text.Encoding]::UTF8)
+            if ($rawLines.Length -gt 0) { $rawLines[0] = $rawLines[0].TrimStart([char]0xFEFF) }
+            $hadRootPw = @($rawLines | Where-Object { $_ -match '^\s*MYSQL_ROOT_PASSWORD\s*=' }).Count -gt 0
+            if ($hadRootPw) {
+                [string[]]$cleanLines = @($rawLines | Where-Object { $_ -notmatch '^\s*MYSQL_ROOT_PASSWORD\s*=' })
+                [System.IO.File]::WriteAllLines($envFile, $cleanLines, [System.Text.UTF8Encoding]::new($false))
+                Protect-EnvFileAcl $envFile
+                Write-DiagLog -Message "[OK] MYSQL_ROOT_PASSWORD removida del .env tras completar Paso 5." -Level "OK" -NoUi
+            }
+        } catch {
+            Write-DiagLog -Message "No se pudo limpiar MYSQL_ROOT_PASSWORD del .env: $($_.Exception.Message)" -Level "WARN" -NoUi
+        }
     }
 
     # --------------------------------------------------------------------------
