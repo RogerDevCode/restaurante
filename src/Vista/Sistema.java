@@ -8964,6 +8964,61 @@ public final class Sistema extends javax.swing.JFrame {
         cardTecnico.add(lblPieLegal, java.awt.BorderLayout.SOUTH);
 
         pnlContenedor.add(cardTecnico);
+        pnlContenedor.add(javax.swing.Box.createRigidArea(new java.awt.Dimension(0, 16)));
+
+        // 4. Tarjeta Conexión Móvil / Tablet (redacción clara estilo ASD-STE100)
+        String ipServidor = infraestructura.api.ServidorRestTablets.obtenerIpLocal();
+        String puertoApiRaw = System.getProperty("API_PORT", System.getenv("API_PORT"));
+        String puertoApi = (puertoApiRaw != null && puertoApiRaw.trim().matches("\\d+")) ? puertoApiRaw.trim() : "8080";
+        String urlMovilBase = "http://" + ipServidor + ":" + puertoApi + "/";
+
+        javax.swing.JPanel cardMovil = new javax.swing.JPanel(new java.awt.BorderLayout(10, 10));
+        cardMovil.setBackground(java.awt.Color.WHITE);
+        cardMovil.setBorder(javax.swing.BorderFactory.createCompoundBorder(
+                javax.swing.BorderFactory.createLineBorder(new java.awt.Color(218, 224, 233), 1, true),
+                javax.swing.BorderFactory.createEmptyBorder(16, 20, 16, 20)));
+        cardMovil.setMaximumSize(new java.awt.Dimension(950, 270));
+        cardMovil.setAlignmentX(java.awt.Component.CENTER_ALIGNMENT);
+
+        javax.swing.JLabel lblMovilTitulo = new javax.swing.JLabel("Conexión desde Teléfono o Tablet (Wi-Fi)");
+        lblMovilTitulo.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 14));
+        lblMovilTitulo.setForeground(new java.awt.Color(20, 40, 80));
+        cardMovil.add(lblMovilTitulo, java.awt.BorderLayout.NORTH);
+
+        String guiaSteHtml = "<html><body style='font-family:Segoe UI; font-size:11px; color:#282828;'>"
+                + "<b>1.</b> Conecte la laptop y el teléfono a la <b>misma red Wi-Fi</b>.<br>"
+                + "<b>2.</b> Inicie el servidor del sistema en la laptop.<br>"
+                + "<b>3.</b> Abra el navegador web en el teléfono o la tablet.<br>"
+                + "<b>4.</b> Escriba una de estas direcciones:<br>"
+                + "&nbsp;&nbsp;&bull; <b>Comandera (Mesoneros):</b> <code>" + urlMovilBase + "</code><br>"
+                + "&nbsp;&nbsp;&bull; <b>Cocina (KDS):</b> <code>" + urlMovilBase + "cocina</code><br>"
+                + "&nbsp;&nbsp;&bull; <b>Gerencia:</b> <code>" + urlMovilBase + "gerencia</code><br>"
+                + "<b>5.</b> Ingrese su usuario o PIN de mesonero.<br>"
+                + "<span style='color:#646e78;'><b>Nota:</b> Si el teléfono no conecta, permita el puerto TCP " + puertoApi + " en el Firewall de Windows.</span>"
+                + "</body></html>";
+        javax.swing.JLabel lblGuiaMovil = new javax.swing.JLabel(guiaSteHtml);
+        cardMovil.add(lblGuiaMovil, java.awt.BorderLayout.CENTER);
+
+        javax.swing.JPanel pnlMovilAcciones = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 8, 0));
+        pnlMovilAcciones.setOpaque(false);
+        javax.swing.JButton btnCopiarUrlMovil = new javax.swing.JButton("Copiar URL Móvil");
+        btnCopiarUrlMovil.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 11));
+        btnCopiarUrlMovil.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnCopiarUrlMovil.setToolTipText("Copiar " + urlMovilBase + " al portapapeles");
+        btnCopiarUrlMovil.addActionListener(e -> {
+            try {
+                java.awt.datatransfer.StringSelection sel = new java.awt.datatransfer.StringSelection(urlMovilBase);
+                java.awt.Toolkit.getDefaultToolkit().getSystemClipboard().setContents(sel, null);
+                javax.swing.JOptionPane.showMessageDialog(this,
+                        "Dirección '" + urlMovilBase + "' copiada al portapapeles.",
+                        "Conexión Móvil", javax.swing.JOptionPane.INFORMATION_MESSAGE);
+            } catch (Exception ignored) {
+            }
+        });
+        pnlMovilAcciones.add(btnCopiarUrlMovil);
+        cardMovil.add(pnlMovilAcciones, java.awt.BorderLayout.SOUTH);
+
+        pnlContenedor.add(cardMovil);
 
         javax.swing.JScrollPane scrollAcercaDe = new javax.swing.JScrollPane(pnlContenedor);
         scrollAcercaDe.setBorder(null);

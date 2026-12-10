@@ -144,7 +144,7 @@ public final class ServidorRestTablets {
         KDS_CONTEO_ITEMS.clear();
     }
 
-    private static String obtenerIpLocal() {
+    public static String obtenerIpLocal() {
         try {
             Enumeration<NetworkInterface> interfaces = NetworkInterface.getNetworkInterfaces();
             while (interfaces.hasMoreElements()) {
