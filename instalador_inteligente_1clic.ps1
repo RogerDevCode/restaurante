@@ -17,7 +17,9 @@ param(
     [switch]$ClientOnly,
     [string]$ServerUrl = "",
     [switch]$SkipJava,
-    [switch]$SkipMysql
+    [switch]$SkipMysql,
+    [switch]$InstallJava,
+    [switch]$InstallMysql
 )
 
 $ErrorActionPreference = "Stop"
@@ -65,6 +67,8 @@ if (-not $isAdmin -and -not $NoElevate) {
     if ($ServerUrl) { $argList += @("-ServerUrl", "`"$ServerUrl`"") }
     if ($SkipJava) { $argList += "-SkipJava" }
     if ($SkipMysql) { $argList += "-SkipMysql" }
+    if ($InstallJava) { $argList += "-InstallJava" }
+    if ($InstallMysql) { $argList += "-InstallMysql" }
     try {
         if ($callerDesktopB64) { $env:REST2026_CALLER_DESKTOP_B64 = $callerDesktopB64 }
         if ($callerProgramsB64) { $env:REST2026_CALLER_PROGRAMS_B64 = $callerProgramsB64 }
@@ -1187,7 +1191,32 @@ function Invoke-PreflightChecks {
         Write-DiagLog -Message "No se pudo verificar espacio libre en disco: $($_.Exception.Message)" -Level "WARN" -NoUi
     }
 
-    # 2) Pre-flight estricto para modo Offline (-OfflineOnly / VZLA)
+    # 2) Verificación de disponibilidad de Java 21 y MySQL en el equipo (cuando no se instala motor)
+    $missingSystem = New-Object System.Collections.Generic.List[string]
+    if ($SkipJava -and -not (Find-Java21 $RuntimeDir)) {
+        $missingSystem.Add("Java 21 LTS (no se detectó Java >= 21 en JAVA_HOME, Program Files ni PATH)")
+    }
+    if (-not $ClientOnly -and $SkipMysql) {
+        $sysMysql = Find-SystemMySqlExe
+        $sysSqlSvc = @(Get-CimInstance Win32_Service -ErrorAction SilentlyContinue | Where-Object {
+            $_.Name -match '(?i)(mysql|mariadb)' -or $_.DisplayName -match '(?i)(mysql|mariadb)'
+        })
+        if (-not $sysMysql -and $sysSqlSvc.Count -eq 0) {
+            $missingSystem.Add("MySQL 8.x (no se detectó cliente mysql.exe ni servicio MySQL/MariaDB instalado)")
+        }
+    }
+    if ($missingSystem.Count -gt 0) {
+        $msgMissing = "Requisitos faltantes en el equipo:" + [Environment]::NewLine + [Environment]::NewLine +
+                      (($missingSystem | ForEach-Object { " • $_" }) -join [Environment]::NewLine) +
+                      [Environment]::NewLine + [Environment]::NewLine +
+                      "Instale los requisitos faltantes en Windows y vuelva a ejecutar el instalador."
+        if (-not $Headless -and $script:Form) {
+            [System.Windows.Forms.MessageBox]::Show($script:Form, $msgMissing, "Restaurante 2026 - Requisitos Faltantes", "OK", "Warning") | Out-Null
+        }
+        throw $msgMissing
+    }
+
+    # 3) Pre-flight estricto para modo Offline (-OfflineOnly / VZLA) si se eligió instalar motores
     if ($OfflineOnly) {
         $missingCache = New-Object System.Collections.Generic.List[string]
         if (-not $SkipJava) {
@@ -2524,7 +2553,7 @@ function Show-InstallOptionsDialog($ownerForm) {
     $chkJava.Font = New-Object System.Drawing.Font("Segoe UI", 9.5)
     $chkJava.Location = New-Object System.Drawing.Point(14, 24)
     $chkJava.Size = New-Object System.Drawing.Size(420, 22)
-    $chkJava.Checked = (-not $SkipJava)
+    $chkJava.Checked = [bool]$InstallJava
     $grpMotors.Controls.Add($chkJava)
 
     $chkMysql = New-Object System.Windows.Forms.CheckBox
@@ -2533,7 +2562,7 @@ function Show-InstallOptionsDialog($ownerForm) {
     $chkMysql.Font = New-Object System.Drawing.Font("Segoe UI", 9.5)
     $chkMysql.Location = New-Object System.Drawing.Point(14, 48)
     $chkMysql.Size = New-Object System.Drawing.Size(420, 22)
-    $chkMysql.Checked = (-not $SkipMysql)
+    $chkMysql.Checked = [bool]$InstallMysql
     $grpMotors.Controls.Add($chkMysql)
 
     $rbClient.Add_CheckedChanged({
