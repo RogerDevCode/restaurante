@@ -452,8 +452,18 @@ public final class Sistema extends javax.swing.JFrame {
                                 () -> conf != null ? conf : obtenerEmpresaOffEdt(),
                                 new Servicio.GeneradorPdfCierre());
         ImageIcon img = new ImageIcon(getClass().getResource("/Img/logo.png"));
-        Image igmEscalada = img.getImage().getScaledInstance(labelLogo.getWidth(), labelLogo.getHeight(), Image.SCALE_SMOOTH);
+        int boxW = Math.max(1, labelLogo.getWidth());
+        int boxH = Math.max(1, labelLogo.getHeight());
+        int lado = Math.min(boxW, boxH);
+        int imgW = img.getIconWidth() > 0 ? img.getIconWidth() : lado;
+        int imgH = img.getIconHeight() > 0 ? img.getIconHeight() : lado;
+        double escala = Math.min((double) lado / imgW, (double) lado / imgH);
+        int wEsc = Math.max(1, (int) Math.round(imgW * escala));
+        int hEsc = Math.max(1, (int) Math.round(imgH * escala));
+        Image igmEscalada = img.getImage().getScaledInstance(wEsc, hEsc, Image.SCALE_SMOOTH);
         Icon icono = new ImageIcon(igmEscalada);
+        labelLogo.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        labelLogo.setVerticalAlignment(javax.swing.SwingConstants.CENTER);
         labelLogo.setIcon(icono);
         this.setIconImage(img.getImage());
         this.setLocationRelativeTo(null);
@@ -3342,14 +3352,16 @@ public final class Sistema extends javax.swing.JFrame {
             .addComponent(btnInventario, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
             .addComponent(btnAcercaDe, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
             .addGroup(jPanel1Layout.createSequentialGroup()
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                 .addComponent(labelLogo, javax.swing.GroupLayout.PREFERRED_SIZE, 130, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(0, 0, Short.MAX_VALUE))
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
         jPanel1Layout.setVerticalGroup(
             jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(jPanel1Layout.createSequentialGroup()
-                .addComponent(labelLogo, javax.swing.GroupLayout.PREFERRED_SIZE, 175, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(12, 12, 12)
+                .addGap(8, 8, 8)
+                .addComponent(labelLogo, javax.swing.GroupLayout.PREFERRED_SIZE, 130, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(10, 10, 10)
                 .addComponent(tipo)
                 .addGap(12, 12, 12)
                 .addComponent(LabelVendedor)
