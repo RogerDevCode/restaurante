@@ -130,6 +130,10 @@ public final class Sistema extends javax.swing.JFrame {
     private long versionCargaMesonerosConfig;
     private long versionCargaComboMesoneros;
     private boolean cargandoConfigProgramaticamente;
+    private static final int ALTO_BREADCRUMB = 34;
+    private javax.swing.JPanel pnlBreadcrumbUbicacion;
+    private javax.swing.JLabel lblBreadcrumbTitulo;
+    private javax.swing.JLabel lblBreadcrumbDesc;
 
     /** Indica si la ventana opera contra el backend REST HTTP (sin BD directa para lo ya migrado). */
     public boolean esModoRemoto() {
@@ -1233,8 +1237,23 @@ public final class Sistema extends javax.swing.JFrame {
         centrarTextoBarraLateral();
         estilizarBarraLateral();
         solidificarBotones(getContentPane());
-        aplicarTitulosTabsContraste();
         if (jTabbedPane1 != null) {
+            jTabbedPane1.setUI(new javax.swing.plaf.basic.BasicTabbedPaneUI() {
+                @Override
+                protected int calculateTabAreaHeight(int tabPlacement, int horizRunCount, int maxTabHeight) {
+                    return 0;
+                }
+                @Override
+                protected int calculateTabAreaWidth(int tabPlacement, int vertRunCount, int maxTabWidth) {
+                    return 0;
+                }
+                @Override
+                protected void paintTabArea(java.awt.Graphics g, int tabPlacement, int selectedIndex) {
+                    // La barra de ubicación (Breadcrumb) reemplaza la tira superior de pestañas
+                }
+            });
+            inicializarBarraBreadcrumb();
+            aplicarTitulosTabsContraste();
             jTabbedPane1.addChangeListener(e -> aplicarTitulosTabsContraste());
         }
 
@@ -1253,38 +1272,79 @@ public final class Sistema extends javax.swing.JFrame {
      * título interno (los indexOfTab siguen funcionando). Seleccionada en verde
      * petróleo, resto en negro suave; se reaplica al cambiar de pestaña.
      */
+    private void inicializarBarraBreadcrumb() {
+        if (pnlBreadcrumbUbicacion != null) return;
+        pnlBreadcrumbUbicacion = new javax.swing.JPanel(new java.awt.BorderLayout(12, 0));
+        pnlBreadcrumbUbicacion.setBackground(new java.awt.Color(248, 250, 252));
+        pnlBreadcrumbUbicacion.setBorder(javax.swing.BorderFactory.createCompoundBorder(
+                javax.swing.BorderFactory.createMatteBorder(0, 0, 1, 0, new java.awt.Color(218, 224, 233)),
+                javax.swing.BorderFactory.createEmptyBorder(0, 16, 0, 16)));
+
+        javax.swing.JPanel pnlLeft = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 8, 6));
+        pnlLeft.setOpaque(false);
+
+        lblBreadcrumbTitulo = new javax.swing.JLabel("📍 Inicio");
+        lblBreadcrumbTitulo.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 13));
+        lblBreadcrumbTitulo.setForeground(new java.awt.Color(0, 102, 102));
+
+        lblBreadcrumbDesc = new javax.swing.JLabel("");
+        lblBreadcrumbDesc.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 12));
+        lblBreadcrumbDesc.setForeground(new java.awt.Color(100, 116, 139));
+
+        pnlLeft.add(lblBreadcrumbTitulo);
+        pnlLeft.add(lblBreadcrumbDesc);
+        pnlBreadcrumbUbicacion.add(pnlLeft, java.awt.BorderLayout.WEST);
+
+        getContentPane().add(pnlBreadcrumbUbicacion, new org.netbeans.lib.awtextra.AbsoluteConstraints(150, 95, 1080, ALTO_BREADCRUMB));
+    }
+
+    private void actualizarBreadcrumbYMenuLateral(String titulo) {
+        if (titulo == null) return;
+        if (lblBreadcrumbTitulo != null) {
+            String icono = obtenerIconoTab(titulo);
+            lblBreadcrumbTitulo.setText((icono.isEmpty() ? "📍 " : icono + " ") + titulo);
+        }
+        if (lblBreadcrumbDesc != null) {
+            String desc = obtenerTooltipTab(titulo);
+            lblBreadcrumbDesc.setText(desc != null && !desc.isEmpty() ? "—  " + desc : "");
+        }
+        javax.swing.JButton activo = switch (titulo) {
+            case "Atención Directa (Split)" -> btnAtencionDirecta;
+            case "Panel", "Mesas", "Finalizar Pedido" -> btnInicio;
+            case "Platos" -> modoPedidoRapido ? btnPedidoRapido : btnInicio;
+            case "Catálogo de Platos" -> btnPlatos;
+            case "Categorías" -> btnCategorias;
+            case "Salas" -> btnSala;
+            case "Historial Pedidos" -> btnVentas;
+            case "Datos de la Empresa" -> btnConfig;
+            case "Usuarios" -> btnUsuarios;
+            case "Dashboard" -> btnDashboard;
+            case "Acerca de" -> btnAcercaDe;
+            default -> null;
+        };
+        javax.swing.JButton[] botonesMenu = {
+            btnInicio, btnPedidoRapido, btnAtencionDirecta, btnPlatos, btnCategorias,
+            btnSala, btnVentas, btnConfig, btnUsuarios, btnDashboard, btnInventario, btnAcercaDe
+        };
+        for (javax.swing.JButton b : botonesMenu) {
+            if (b == null) continue;
+            if (b == activo) {
+                b.setBackground(new java.awt.Color(0, 102, 102));
+                b.setBorder(javax.swing.BorderFactory.createMatteBorder(0, 4, 0, 0, new java.awt.Color(74, 222, 128)));
+            } else {
+                b.setBackground(new java.awt.Color(0, 0, 0));
+                b.setBorder(javax.swing.UIManager.getBorder("Button.border"));
+            }
+        }
+    }
+
     private void aplicarTitulosTabsContraste() {
         if (jTabbedPane1 == null) {
             return;
         }
         int sel = jTabbedPane1.getSelectedIndex();
-        for (int i = 0; i < jTabbedPane1.getTabCount(); i++) {
-            String titulo = jTabbedPane1.getTitleAt(i);
-            if (titulo == null) {
-                continue;
-            }
-            boolean habilitado = jTabbedPane1.isEnabledAt(i);
-            java.awt.Component comp = jTabbedPane1.getTabComponentAt(i);
-            javax.swing.JLabel lbl;
-            if (comp instanceof javax.swing.JLabel l) {
-                lbl = l;
-            } else {
-                lbl = new javax.swing.JLabel();
-                lbl.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
-                jTabbedPane1.setTabComponentAt(i, lbl);
-            }
-            String icono = obtenerIconoTab(titulo);
-            lbl.setText((icono.isEmpty() ? "" : icono + " ") + titulo);
-            if (!habilitado) {
-                lbl.setForeground(new java.awt.Color(0x9E_9E_9E));
-                lbl.setToolTipText("Opción restringida para su rol actual");
-            } else if (i == sel) {
-                lbl.setForeground(new java.awt.Color(0x00_66_66));
-                lbl.setToolTipText(obtenerTooltipTab(titulo));
-            } else {
-                lbl.setForeground(new java.awt.Color(0x21_21_21));
-                lbl.setToolTipText(obtenerTooltipTab(titulo));
-            }
+        if (sel >= 0 && sel < jTabbedPane1.getTabCount()) {
+            actualizarBreadcrumbYMenuLateral(jTabbedPane1.getTitleAt(sel));
         }
     }
 
@@ -2485,6 +2545,11 @@ public final class Sistema extends javax.swing.JFrame {
         }
         if (jTabbedPane1 != null) {
             int yTabs = ALTO_CABECERA + 5;
+            if (pnlBreadcrumbUbicacion != null) {
+                pnlBreadcrumbUbicacion.setBounds(anchoBarra, yTabs,
+                        Math.max(200, ancho - anchoBarra), ALTO_BREADCRUMB);
+                yTabs += ALTO_BREADCRUMB;
+            }
             int altoTabs = Math.max(150, alto - yTabs - ALTO_BARRA_ESTADO);
             jTabbedPane1.setBounds(anchoBarra, yTabs,
                     Math.max(200, ancho - anchoBarra), altoTabs);
