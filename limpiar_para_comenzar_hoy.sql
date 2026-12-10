@@ -35,6 +35,25 @@ TRUNCATE TABLE `auditoria_cambios_precio`;
 TRUNCATE TABLE `login_intentos`;
 TRUNCATE TABLE `preferencias_tabla`;
 
+-- 2b. Vaciar ledger fiscal e inventario_movimientos si existen
+SET @existe_inv = (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'inventario_movimientos');
+SET @sql_inv = IF(@existe_inv > 0, 'TRUNCATE TABLE `inventario_movimientos`', 'SELECT 1');
+PREPARE stmt_inv FROM @sql_inv;
+EXECUTE stmt_inv;
+DEALLOCATE PREPARE stmt_inv;
+
+SET @existe_ledger = (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'ledger_fiscal');
+SET @sql_ledger = IF(@existe_ledger > 0, 'TRUNCATE TABLE `ledger_fiscal`', 'SELECT 1');
+PREPARE stmt_ledger FROM @sql_ledger;
+EXECUTE stmt_ledger;
+DEALLOCATE PREPARE stmt_ledger;
+
+SET @existe_ancla = (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'ledger_fiscal_ancla');
+SET @sql_ancla = IF(@existe_ancla > 0, 'DELETE FROM `ledger_fiscal_ancla`', 'SELECT 1');
+PREPARE stmt_ancla FROM @sql_ancla;
+EXECUTE stmt_ancla;
+DEALLOCATE PREPARE stmt_ancla;
+
 -- 3. Reiniciar contadores AUTO_INCREMENT a 1
 ALTER TABLE `pedidos` AUTO_INCREMENT = 1;
 ALTER TABLE `detalle_pedidos` AUTO_INCREMENT = 1;

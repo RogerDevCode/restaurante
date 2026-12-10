@@ -66,6 +66,12 @@ PREPARE stmt_ancla FROM @sql_ancla;
 EXECUTE stmt_ancla;
 DEALLOCATE PREPARE stmt_ancla;
 
+SET @existe_inv = (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'inventario_movimientos');
+SET @sql_inv = IF(@existe_inv > 0, 'TRUNCATE TABLE `inventario_movimientos`', 'SELECT 1');
+PREPARE stmt_inv FROM @sql_inv;
+EXECUTE stmt_inv;
+DEALLOCATE PREPARE stmt_inv;
+
 -- 5. Reiniciar contadores AUTO_INCREMENT a 1
 ALTER TABLE `pedidos` AUTO_INCREMENT = 1;
 ALTER TABLE `detalle_pedidos` AUTO_INCREMENT = 1;
