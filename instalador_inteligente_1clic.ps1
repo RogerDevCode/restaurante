@@ -13,7 +13,9 @@ param(
     [switch]$Produccion,
     [Alias("Uninstall", "Desinstalar")][switch]$BorrarTodo,
     [Alias("Force")][switch]$Forzar,
-    [Alias("SinInternet")][switch]$OfflineOnly
+    [Alias("SinInternet")][switch]$OfflineOnly,
+    [switch]$ClientOnly,
+    [string]$ServerUrl = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -57,6 +59,8 @@ if (-not $isAdmin -and -not $NoElevate) {
     if ($BorrarTodo) { $argList += "-BorrarTodo" }
     if ($Forzar) { $argList += "-Forzar" }
     if ($OfflineOnly) { $argList += "-OfflineOnly" }
+    if ($ClientOnly) { $argList += "-ClientOnly" }
+    if ($ServerUrl) { $argList += @("-ServerUrl", "`"$ServerUrl`"") }
     try {
         if ($callerDesktopB64) { $env:REST2026_CALLER_DESKTOP_B64 = $callerDesktopB64 }
         if ($callerProgramsB64) { $env:REST2026_CALLER_PROGRAMS_B64 = $callerProgramsB64 }
@@ -487,26 +491,41 @@ function Invoke-ForensicCrashDump($errRecord) {
         }
     } catch {}
 
-    # 5) Copiar reporte consolidado al Escritorio del usuario para acceso inmediato
+    # 5) Copiar reporte consolidado al Escritorio del usuario (incluyendo OneDrive si aplica) para acceso inmediato
     try {
+        $desktopTargets = New-Object System.Collections.Generic.List[string]
         $desktopDir = Get-CallerSpecialFolder ([Environment+SpecialFolder]::Desktop) $env:REST2026_CALLER_DESKTOP_B64
-        if ($desktopDir -and (Test-Path -LiteralPath $desktopDir)) {
-            $deskReport = Join-Path $desktopDir "Restaurante2026_DIAGNOSTICO_FALLO.log"
-            $combined = @(
-                "================================================================================",
-                "  REPORTE CONSOLIDADO DE FALLO — RESTAURANTE 2026",
-                "  Generado : $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')",
-                "  Resumen  : $($script:ErrorCount) error(es), $($script:WarningCount) advertencia(s)",
-                "  Fase que falló: $prevPhase",
-                "  Log completo original: $LogFileFull",
-                "================================================================================",
-                "",
-                "==================== 1. RESUMEN DE ERRORES Y ADVERTENCIAS ======================",
-                ([System.IO.File]::ReadAllText($LogFileWarnErr, [System.Text.Encoding]::UTF8)),
-                "",
-                "==================== 2. BITÁCORA COMPLETA PASO A PASO ==========================",
-                ([System.IO.File]::ReadAllText($LogFileFull, [System.Text.Encoding]::UTF8))
-            ) -join "`r`n"
+        if ($desktopDir) { $desktopTargets.Add($desktopDir) }
+        foreach ($odCand in @(
+            (Join-Path $env:USERPROFILE "OneDrive\Desktop"),
+            (Join-Path $env:USERPROFILE "OneDrive\Escritorio"),
+            ($(if ($env:OneDrive) { Join-Path $env:OneDrive "Desktop" } else { $null })),
+            ($(if ($env:OneDrive) { Join-Path $env:OneDrive "Escritorio" } else { $null })),
+            ($(if ($env:OneDriveCommercial) { Join-Path $env:OneDriveCommercial "Desktop" } else { $null }))
+        )) {
+            if ($odCand) { $desktopTargets.Add($odCand) }
+        }
+        $seenDesk = New-Object System.Collections.Generic.HashSet[string]([System.StringComparer]::OrdinalIgnoreCase)
+        $combined = @(
+            "================================================================================",
+            "  REPORTE CONSOLIDADO DE FALLO — RESTAURANTE 2026",
+            "  Generado : $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')",
+            "  Resumen  : $($script:ErrorCount) error(es), $($script:WarningCount) advertencia(s)",
+            "  Fase que falló: $prevPhase",
+            "  Log completo original: $LogFileFull",
+            "================================================================================",
+            "",
+            "==================== 1. RESUMEN DE ERRORES Y ADVERTENCIAS ======================",
+            ([System.IO.File]::ReadAllText($LogFileWarnErr, [System.Text.Encoding]::UTF8)),
+            "",
+            "==================== 2. BITÁCORA COMPLETA PASO A PASO ==========================",
+            ([System.IO.File]::ReadAllText($LogFileFull, [System.Text.Encoding]::UTF8))
+        ) -join "`r`n"
+        foreach ($dTarget in $desktopTargets) {
+            if (-not $dTarget -or -not (Test-Path -LiteralPath $dTarget)) { continue }
+            $normD = [System.IO.Path]::GetFullPath($dTarget).TrimEnd('\', '/')
+            if (-not $seenDesk.Add($normD)) { continue }
+            $deskReport = Join-Path $normD "Restaurante2026_DIAGNOSTICO_FALLO.log"
             [System.IO.File]::WriteAllText($deskReport, $combined, [System.Text.UTF8Encoding]::new($true))
             Write-DiagLog -Message "Copia del diagnóstico guardada en el Escritorio: $deskReport" -Level "INFO"
         }
@@ -1128,8 +1147,62 @@ function Get-LocalLanIp {
 # ==============================================================================
 # MOTOR PRINCIPAL DE AUTO-INSTALACIÓN (CON TRAZABILIDAD TOTAL)
 # ==============================================================================
+function Invoke-PreflightChecks {
+    $script:CurrentPhase = "PREFLIGHT_CHECK"
+    Set-InstallProgress 2 "[0/6] Verificando espacio en disco y requisitos previos..." "Validando unidad destino y caché offline"
+
+    # 1) Espacio libre en disco
+    try {
+        $rootDrive = Split-Path -Qualifier $AppDir
+        if ($rootDrive) {
+            $driveInfo = [System.IO.DriveInfo]::new($rootDrive)
+            $freeBytes = $driveInfo.AvailableFreeSpace
+            $freeGb = [math]::Round($freeBytes / 1GB, 2)
+            $needMysql = (-not $ClientOnly) -and (-not (Test-Path -LiteralPath (Join-Path $RuntimeDir "mysql\bin\mysqld.exe")))
+            $needJava = -not (Test-Path -LiteralPath (Join-Path $RuntimeDir "jre21\bin\java.exe"))
+            $minBytes = if ($needMysql -or $needJava) { 1610612736 } else { 419430400 } # 1.5 GB o 400 MB
+            if ($freeBytes -lt $minBytes) {
+                $minGb = [math]::Round($minBytes / 1GB, 2)
+                throw "Espacio libre insuficiente en ${rootDrive} (${freeGb} GB disponibles, se requieren al menos ${minGb} GB libres para extraer Java/MySQL e inicializar la base de datos)."
+            }
+            Write-DiagLog -Message "[OK] Espacio libre en ${rootDrive}: ${freeGb} GB." -Level "OK" -NoUi
+        }
+    } catch [System.Exception] {
+        if ($_.Exception.Message -like "Espacio libre insuficiente*") { throw }
+        Write-DiagLog -Message "No se pudo verificar espacio libre en disco: $($_.Exception.Message)" -Level "WARN" -NoUi
+    }
+
+    # 2) Pre-flight estricto para modo Offline (-OfflineOnly / VZLA)
+    if ($OfflineOnly) {
+        $missingCache = New-Object System.Collections.Generic.List[string]
+        $hasJavaReady = (Test-Path -LiteralPath (Join-Path $RuntimeDir "jre21\bin\java.exe")) -or
+                        [bool](Find-OfflineArtifact @("jdk21*.zip", "OpenJDK21U-jdk*windows*.zip", "jre21*.zip", "OpenJDK21U-jre*windows*.zip"))
+        if (-not $hasJavaReady) {
+            $missingCache.Add("jdk21-win-x64.zip")
+        }
+        if (-not $ClientOnly) {
+            $hasVcReady = (Test-Path -LiteralPath (Join-Path $env:SystemRoot "System32\vcruntime140_1.dll")) -or
+                          [bool](Find-OfflineArtifact @("vc_redist.x64.exe", "VC_redist.x64.exe"))
+            if (-not $hasVcReady) {
+                $missingCache.Add("vc_redist.x64.exe")
+            }
+            $hasMysqlReady = (Test-Path -LiteralPath (Join-Path $RuntimeDir "mysql\bin\mysqld.exe")) -or
+                             [bool](Find-OfflineArtifact @("mysql-8.*-winx64.zip"))
+            if (-not $hasMysqlReady) {
+                $missingCache.Add("mysql-8.4.3-winx64.zip")
+            }
+        }
+        if ($missingCache.Count -gt 0) {
+            $faltantesTxt = ($missingCache -join ", ")
+            throw "Modo 100% OFFLINE VZLA: faltan instaladores en '$CacheDir': $faltantesTxt. Copie esos archivos en runtime\cache\ y vuelva a ejecutar el instalador."
+        }
+        Write-DiagLog -Message "[OK] Pre-flight Offline VZLA completado: todos los binarios están presentes en runtime\cache\." -Level "OK"
+    }
+}
+
 function Invoke-SmartHybridInstall {
     Invoke-SystemDiagnosticAudit
+    Invoke-PreflightChecks
 
     # --------------------------------------------------------------------------
     # PASO 1: ESTRUCTURA, LICENCIA Y .ENV BASE
@@ -1288,8 +1361,18 @@ function Invoke-SmartHybridInstall {
     }
 
     # --------------------------------------------------------------------------
-    # PASO 3: MOTOR MYSQL 8.4 INTELIGENTE
+    # PASO 3: MOTOR MYSQL 8.4 INTELIGENTE (omitido en modo Solo Caja Cliente)
     # --------------------------------------------------------------------------
+    $cfgHost = "127.0.0.1"
+    $activePort = 3306
+    $cfgUser = "restaurante_app"
+    $cfgPass = ""
+    $mysqlExe = $null
+    $dbReadyMode = $null
+    $rootCnf = $null
+    $envMap = Read-EnvMap $envFile
+
+    if (-not $ClientOnly) {
     $script:CurrentPhase = "PASO3_MYSQL_MOTOR"
     Set-InstallProgress 36 "[3/6] Analizando motor de base de datos MySQL..." "Detectando instalación existente o preparando instancia dedicada"
 
@@ -1574,13 +1657,18 @@ default-character-set=utf8mb4
         }
         $dbReadyMode = "ROOT_READY"
     }
+    } else {
+        Write-DiagLog -Message "Modo Solo Caja Cliente (-ClientOnly): se omite la instalación local de MySQL." -Level "INFO"
+    }
 
     # --------------------------------------------------------------------------
     # PASO 4: ESQUEMA, USUARIO Y .ENV LIMPIO
     # --------------------------------------------------------------------------
     $script:CurrentPhase = "PASO4_ESQUEMA_Y_ENV"
-    Set-InstallProgress 80 "[4/6] Configurando base de datos y credenciales seguras..." "Sincronizando usuario '$cfgUser' y archivo .env"
-    $installModeLabel = "Actualización segura (datos conservados)"
+    Set-InstallProgress 80 "[4/6] Configurando archivo .env y credenciales..." "Sincronizando configuración"
+    $installModeLabel = if ($ClientOnly) { "Solo Caja Cliente (conectado a $ServerUrl)" } else { "Actualización segura (datos conservados)" }
+
+    if (-not $ClientOnly) {
 
     try {
         if ($dbReadyMode -eq "ROOT_READY" -and $rootCnf) {
@@ -1669,31 +1757,37 @@ FLUSH PRIVILEGES;
     if (-not $envMap["AUTH_TOKEN_SECRET"] -or $envMap["AUTH_TOKEN_SECRET"].Length -lt 32 -or $envMap["AUTH_TOKEN_SECRET"] -match 'CAMBIAR_POR_') {
         Set-EnvKeyValue $envFile "AUTH_TOKEN_SECRET" (New-RandomHex 32)
     }
+    } # fin if (-not $ClientOnly) en PASO4
     $apiPort = if ($envMap["API_PORT"] -match '^\d+$') { [int]$envMap["API_PORT"] } else { 8080 }
-    try {
-        $portConns = Get-NetTCPConnection -LocalPort $apiPort -State Listen -ErrorAction SilentlyContinue
-        if ($portConns) {
-            $ocupadoPorOtro = $false
-            foreach ($pc in $portConns) {
-                $pName = try { (Get-Process -Id $pc.OwningProcess -ErrorAction Stop).ProcessName } catch { "" }
-                if ($pName -notmatch '(?i)java') { $ocupadoPorOtro = $true }
-            }
-            if ($ocupadoPorOtro) {
-                $oldPort = $apiPort
-                for ($candApi = 8081; $candApi -le 8095; $candApi++) {
-                    if (-not (Test-TcpPortListening $candApi "127.0.0.1")) {
-                        $apiPort = $candApi
-                        break
-                    }
+    if (-not $ClientOnly) {
+        try {
+            $portConns = Get-NetTCPConnection -LocalPort $apiPort -State Listen -ErrorAction SilentlyContinue
+            if ($portConns) {
+                $ocupadoPorOtro = $false
+                foreach ($pc in $portConns) {
+                    $pName = try { (Get-Process -Id $pc.OwningProcess -ErrorAction Stop).ProcessName } catch { "" }
+                    if ($pName -notmatch '(?i)java') { $ocupadoPorOtro = $true }
                 }
-                Write-DiagLog -Message "El puerto $oldPort estaba ocupado por otro proceso; Servidor Backend usará TCP $apiPort." -Level "WARN"
+                if ($ocupadoPorOtro) {
+                    $oldPort = $apiPort
+                    for ($candApi = 8081; $candApi -le 8095; $candApi++) {
+                        if (-not (Test-TcpPortListening $candApi "127.0.0.1")) {
+                            $apiPort = $candApi
+                            break
+                        }
+                    }
+                    Write-DiagLog -Message "El puerto $oldPort estaba ocupado por otro proceso; Servidor Backend usará TCP $apiPort." -Level "WARN"
+                }
             }
-        }
-    } catch {}
+        } catch {}
+    }
     $script:ActiveApiPort = $apiPort
     Set-EnvKeyValue $envFile "API_HOST" "0.0.0.0"
     Set-EnvKeyValue $envFile "API_PORT" "$apiPort"
-    if (-not $envMap["RESTAURANTE_API_URL"] -or $envMap["RESTAURANTE_API_URL"] -match '^http://(127\.0\.0\.1|localhost):\d+$') {
+    if ($ClientOnly -and $ServerUrl) {
+        Set-EnvKeyValue $envFile "RESTAURANTE_API_URL" $ServerUrl
+        Write-DiagLog -Message "[OK] Cliente configurado para conectarse al servidor remoto: $ServerUrl" -Level "OK"
+    } elseif (-not $envMap["RESTAURANTE_API_URL"] -or $envMap["RESTAURANTE_API_URL"] -match '^http://(127\.0\.0\.1|localhost):\d+$') {
         Set-EnvKeyValue $envFile "RESTAURANTE_API_URL" "http://127.0.0.1:$apiPort"
     }
     if (-not $envMap["PDF_FORMATO"]) { Set-EnvKeyValue $envFile "PDF_FORMATO" "80MM" }
@@ -1712,8 +1806,9 @@ FLUSH PRIVILEGES;
     Protect-EnvFileAcl $envFile
 
     # --------------------------------------------------------------------------
-    # PASO 5: MIGRACIÓN JDBC VERSIONADA Y BOOTSTRAP INICIAL
+    # PASO 5: MIGRACIÓN JDBC VERSIONADA Y BOOTSTRAP INICIAL (omitido en Solo Caja Cliente)
     # --------------------------------------------------------------------------
+    if (-not $ClientOnly) {
     $script:CurrentPhase = "PASO5_MIGRACION_JDBC"
     Set-InstallProgress 90 "[5/6] Verificando migraciones versionadas de la aplicación..." "Ejecutando validador JDBC con Java 21"
     $jarMain = Join-Path $AppDir "Restaurante.jar"
@@ -1802,6 +1897,9 @@ FLUSH PRIVILEGES;
             }
         }
     }
+    } else {
+        Set-InstallProgress 93 "[5/6] Modo Solo Caja Cliente..." "Omitiendo migraciones locales (usa BD del servidor)"
+    }
 
     # --------------------------------------------------------------------------
     # PASO 6: FIREWALL Y ACCESOS DIRECTOS
@@ -1828,7 +1926,7 @@ FLUSH PRIVILEGES;
 
         foreach ($folder in @($desktop, $programs)) {
             if (-not $folder -or -not (Test-Path -LiteralPath $folder)) { continue }
-            if (Test-Path -LiteralPath $script:BackendBat) {
+            if (-not $ClientOnly -and (Test-Path -LiteralPath $script:BackendBat)) {
                 $sc1 = $wsh.CreateShortcut((Join-Path $folder "Restaurante 2026 - 1. Servidor Backend.lnk"))
                 $sc1.TargetPath = $script:BackendBat
                 $sc1.Arguments = ""
@@ -1879,7 +1977,7 @@ FLUSH PRIVILEGES;
 function Start-RestauranteSystem {
     try {
         $waitPort = if ($script:ActiveApiPort -gt 0) { [int]$script:ActiveApiPort } else { 8080 }
-        if (Test-Path -LiteralPath $script:BackendBat) {
+        if (-not $ClientOnly -and (Test-Path -LiteralPath $script:BackendBat)) {
             if (-not (Test-TcpPortListening $waitPort "127.0.0.1")) {
                 Start-Process "cmd.exe" -ArgumentList ('/c ""' + $script:BackendBat + '""') -WorkingDirectory $AppDir -WindowStyle Minimized
             }
@@ -2266,7 +2364,13 @@ $btnOpenLog.Enabled = $true
 $btnOpenLog.Location = New-Object System.Drawing.Point(374, 390)
 $btnOpenLog.Size = New-Object System.Drawing.Size(166, 38)
 $btnOpenLog.Add_Click({
-    if (Test-Path -LiteralPath $LogFileFull) {
+    if (-not $script:InstallSucceeded -and (Test-Path -LiteralPath $LogsDir)) {
+        if (Test-Path -LiteralPath $LogFileFull) {
+            Start-Process "explorer.exe" -ArgumentList "/select,`"$LogFileFull`""
+        } else {
+            Start-Process "explorer.exe" -ArgumentList "`"$LogsDir`""
+        }
+    } elseif (Test-Path -LiteralPath $LogFileFull) {
         Start-Process "notepad.exe" -ArgumentList "`"$LogFileFull`""
     }
 })
@@ -2299,32 +2403,162 @@ $form.Add_FormClosing({
     }
 })
 
+function Show-InstallOptionsDialog($ownerForm) {
+    $dlg = New-Object System.Windows.Forms.Form
+    $dlg.Text = "Restaurante 2026 - Opciones de Instalación"
+    $dlg.Size = New-Object System.Drawing.Size(500, 345)
+    $dlg.StartPosition = "CenterParent"
+    $dlg.FormBorderStyle = "FixedDialog"
+    $dlg.MaximizeBox = $false
+    $dlg.MinimizeBox = $false
+    $dlg.BackColor = [System.Drawing.Color]::FromArgb(15, 23, 42)
+    $dlg.ForeColor = [System.Drawing.Color]::White
+
+    $lblH = New-Object System.Windows.Forms.Label
+    $lblH.Text = "Configuración inicial de instalación"
+    $lblH.Font = New-Object System.Drawing.Font("Segoe UI", 12, [System.Drawing.FontStyle]::Bold)
+    $lblH.Location = New-Object System.Drawing.Point(20, 14)
+    $lblH.Size = New-Object System.Drawing.Size(440, 26)
+    $dlg.Controls.Add($lblH)
+
+    $grpRole = New-Object System.Windows.Forms.GroupBox
+    $grpRole.Text = "1. Rol de esta PC"
+    $grpRole.ForeColor = [System.Drawing.Color]::FromArgb(56, 189, 248)
+    $grpRole.Font = New-Object System.Drawing.Font("Segoe UI", 9.5, [System.Drawing.FontStyle]::Bold)
+    $grpRole.Location = New-Object System.Drawing.Point(20, 48)
+    $grpRole.Size = New-Object System.Drawing.Size(444, 118)
+    $dlg.Controls.Add($grpRole)
+
+    $rbServer = New-Object System.Windows.Forms.RadioButton
+    $rbServer.Text = "PC Principal (Servidor + Base de Datos + Caja)"
+    $rbServer.ForeColor = [System.Drawing.Color]::White
+    $rbServer.Font = New-Object System.Drawing.Font("Segoe UI", 9.5)
+    $rbServer.Location = New-Object System.Drawing.Point(14, 24)
+    $rbServer.Size = New-Object System.Drawing.Size(415, 22)
+    $rbServer.Checked = $true
+    $grpRole.Controls.Add($rbServer)
+
+    $rbClient = New-Object System.Windows.Forms.RadioButton
+    $rbClient.Text = "PC Secundaria (Solo Caja Cliente — conecta a IP del Servidor)"
+    $rbClient.ForeColor = [System.Drawing.Color]::White
+    $rbClient.Font = New-Object System.Drawing.Font("Segoe UI", 9.5)
+    $rbClient.Location = New-Object System.Drawing.Point(14, 50)
+    $rbClient.Size = New-Object System.Drawing.Size(415, 22)
+    $grpRole.Controls.Add($rbClient)
+
+    $lblIp = New-Object System.Windows.Forms.Label
+    $lblIp.Text = "IP / URL Servidor:"
+    $lblIp.ForeColor = [System.Drawing.Color]::FromArgb(203, 213, 225)
+    $lblIp.Font = New-Object System.Drawing.Font("Segoe UI", 9)
+    $lblIp.Location = New-Object System.Drawing.Point(34, 80)
+    $lblIp.Size = New-Object System.Drawing.Size(115, 22)
+    $grpRole.Controls.Add($lblIp)
+
+    $txtIp = New-Object System.Windows.Forms.TextBox
+    $txtIp.Text = "192.168.1.100"
+    $txtIp.Font = New-Object System.Drawing.Font("Consolas", 9.5)
+    $txtIp.Location = New-Object System.Drawing.Point(152, 77)
+    $txtIp.Size = New-Object System.Drawing.Size(270, 24)
+    $txtIp.Enabled = $false
+    $grpRole.Controls.Add($txtIp)
+
+    $grpDb = New-Object System.Windows.Forms.GroupBox
+    $grpDb.Text = "2. Tipo de Base de Datos"
+    $grpDb.ForeColor = [System.Drawing.Color]::FromArgb(56, 189, 248)
+    $grpDb.Font = New-Object System.Drawing.Font("Segoe UI", 9.5, [System.Drawing.FontStyle]::Bold)
+    $grpDb.Location = New-Object System.Drawing.Point(20, 174)
+    $grpDb.Size = New-Object System.Drawing.Size(444, 78)
+    $dlg.Controls.Add($grpDb)
+
+    $rbDemo = New-Object System.Windows.Forms.RadioButton
+    $rbDemo.Text = "Base de Datos DEMO (con datos de prueba, usuario admin/admin)"
+    $rbDemo.ForeColor = [System.Drawing.Color]::White
+    $rbDemo.Font = New-Object System.Drawing.Font("Segoe UI", 9.5)
+    $rbDemo.Location = New-Object System.Drawing.Point(14, 24)
+    $rbDemo.Size = New-Object System.Drawing.Size(420, 22)
+    $rbDemo.Checked = $true
+    $grpDb.Controls.Add($rbDemo)
+
+    $rbBlank = New-Object System.Windows.Forms.RadioButton
+    $rbBlank.Text = "Base de Datos EN BLANCO (Producción; configurará clave Admin)"
+    $rbBlank.ForeColor = [System.Drawing.Color]::White
+    $rbBlank.Font = New-Object System.Drawing.Font("Segoe UI", 9.5)
+    $rbBlank.Location = New-Object System.Drawing.Point(14, 48)
+    $rbBlank.Size = New-Object System.Drawing.Size(420, 22)
+    $grpDb.Controls.Add($rbBlank)
+
+    $rbClient.Add_CheckedChanged({
+        $isCl = $rbClient.Checked
+        $txtIp.Enabled = $isCl
+        $grpDb.Enabled = (-not $isCl)
+    })
+
+    $btnOk = New-Object System.Windows.Forms.Button
+    $btnOk.Text = "Instalar Ahora"
+    $btnOk.Font = New-Object System.Drawing.Font("Segoe UI", 9.5, [System.Drawing.FontStyle]::Bold)
+    $btnOk.BackColor = [System.Drawing.Color]::FromArgb(22, 163, 74)
+    $btnOk.ForeColor = [System.Drawing.Color]::White
+    $btnOk.FlatStyle = "Flat"
+    $btnOk.Location = New-Object System.Drawing.Point(244, 264)
+    $btnOk.Size = New-Object System.Drawing.Size(120, 32)
+    $btnOk.Add_Click({
+        if ($rbClient.Checked -and [string]::IsNullOrWhiteSpace($txtIp.Text)) {
+            [System.Windows.Forms.MessageBox]::Show($dlg, "Ingrese la IP o URL del servidor principal.", "Dato requerido", "OK", "Warning") | Out-Null
+            return
+        }
+        $dlg.DialogResult = [System.Windows.Forms.DialogResult]::OK
+        $dlg.Close()
+    })
+    $dlg.Controls.Add($btnOk)
+
+    $btnCancel = New-Object System.Windows.Forms.Button
+    $btnCancel.Text = "Cancelar"
+    $btnCancel.Font = New-Object System.Drawing.Font("Segoe UI", 9.5)
+    $btnCancel.BackColor = [System.Drawing.Color]::FromArgb(51, 65, 85)
+    $btnCancel.ForeColor = [System.Drawing.Color]::White
+    $btnCancel.FlatStyle = "Flat"
+    $btnCancel.Location = New-Object System.Drawing.Point(374, 264)
+    $btnCancel.Size = New-Object System.Drawing.Size(90, 32)
+    $btnCancel.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
+    $dlg.Controls.Add($btnCancel)
+
+    $dlg.AcceptButton = $btnOk
+    $dlg.CancelButton = $btnCancel
+    if ($dlg.ShowDialog($ownerForm) -ne [System.Windows.Forms.DialogResult]::OK) {
+        return $null
+    }
+    $rawSrv = $txtIp.Text.Trim()
+    if ($rbClient.Checked -and $rawSrv -notmatch '^https?://') {
+        if ($rawSrv -match ':\d+$') { $rawSrv = "http://$rawSrv" } else { $rawSrv = "http://${rawSrv}:8080" }
+    }
+    return @{
+        ClientOnly = $rbClient.Checked
+        ServerUrl  = $rawSrv
+        Produccion = $rbBlank.Checked
+    }
+}
+
 $timer = New-Object System.Windows.Forms.Timer
 $timer.Interval = 250
 $timer.Add_Tick({
     $timer.Stop()
     $script:Installing = $true
-    if (-not $Produccion -and -not $Headless -and -not $BorrarTodo) {
-        $msgDb = "Seleccione el tipo de base de datos a instalar:" + [Environment]::NewLine + [Environment]::NewLine +
-                 "• SÍ = Base de datos DEMO (con datos y ventas de prueba, usuario admin/admin)" + [Environment]::NewLine +
-                 "• NO = Base de datos EN BLANCO (Producción, sin ventas de prueba; configurará su clave Admin)"
-        $ansDb = [System.Windows.Forms.MessageBox]::Show(
-            $form,
-            $msgDb,
-            "Restaurante 2026 - Tipo de Base de Datos",
-            [System.Windows.Forms.MessageBoxButtons]::YesNoCancel,
-            [System.Windows.Forms.MessageBoxIcon]::Question
-        )
-        if ($ansDb -eq [System.Windows.Forms.DialogResult]::Cancel) {
+    if (-not $Produccion -and -not $ClientOnly -and -not $Headless -and -not $BorrarTodo) {
+        $opts = Show-InstallOptionsDialog $form
+        if ($null -eq $opts) {
             $script:Installing = $false
             $form.Close()
             return
         }
-        if ($ansDb -eq [System.Windows.Forms.DialogResult]::No) {
+        if ($opts.ClientOnly) {
+            $ClientOnly = $true
+            $ServerUrl = $opts.ServerUrl
+            Write-DiagLog -Message "Usuario seleccionó: PC Secundaria (Solo Caja Cliente -> $ServerUrl)." -Level "INFO"
+        } elseif ($opts.Produccion) {
             $Produccion = $true
-            Write-DiagLog -Message "Usuario seleccionó: Base de datos EN BLANCO (Producción)." -Level "INFO"
+            Write-DiagLog -Message "Usuario seleccionó: PC Principal con Base de datos EN BLANCO (Producción)." -Level "INFO"
         } else {
-            Write-DiagLog -Message "Usuario seleccionó: Base de datos DEMO." -Level "INFO"
+            Write-DiagLog -Message "Usuario seleccionó: PC Principal con Base de datos DEMO." -Level "INFO"
         }
     }
     try {
@@ -2351,6 +2585,7 @@ $timer.Add_Tick({
         $script:BtnAction.BackColor = [System.Drawing.Color]::FromArgb(185, 28, 28)
         $script:BtnAction.Text = "Abrir Resumen de Errores y Warnings"
         $script:BtnAction.Enabled = $true
+        $script:BtnOpenLog.Text = "Abrir Carpeta logs\"
         $script:BtnClose.Enabled = $true
     } finally {
         $script:Installing = $false
