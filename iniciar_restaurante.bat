@@ -68,16 +68,6 @@ if "%NEED_MYSQL_SETUP%"=="1" (
         popd >nul 2>&1
         exit /b %EXIT_INST%
     )
-    if exist "%~dp0instalar_mysql_y_bd.bat" (
-        echo [INFO] Iniciando configurador automatico de usuario y base de datos MySQL...
-        call "%~dp0instalar_mysql_y_bd.bat"
-        if errorlevel 1 (
-            echo [ERROR] No se completaron las credenciales de MySQL.
-            pause
-            popd >nul 2>&1
-            exit /b 1
-        )
-    )
 )
 
 if exist "Restaurante.jar" (

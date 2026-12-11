@@ -44,13 +44,6 @@ if exist "%~dp0instalacion_completa_un_clic.bat" (
     popd >nul 2>&1
     exit /b %EXIT_SETUP%
 )
-if exist "%~dp0instalar_mysql_y_bd.bat" (
-    call "%~dp0instalar_mysql_y_bd.bat"
-    if errorlevel 1 (
-        popd >nul 2>&1
-        exit /b 1
-    )
-)
 
 :cargar_env
 if exist ".env" (

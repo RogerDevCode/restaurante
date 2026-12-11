@@ -12,4 +12,21 @@ if ! command -v java &> /dev/null; then
     exit 1
 fi
 
-java -jar Restaurante.jar
+if [ -f "$DIR/Restaurante.jar" ]; then
+    JAR_PATH="$DIR/Restaurante.jar"
+elif [ -f "$DIR/Restaurante_Ejecutable/Restaurante.jar" ]; then
+    JAR_PATH="$DIR/Restaurante_Ejecutable/Restaurante.jar"
+elif [ -f "$DIR/dist/Restaurante.jar" ]; then
+    JAR_PATH="$DIR/dist/Restaurante.jar"
+else
+    echo "[ERROR] No se encontró Restaurante.jar ni dist/Restaurante.jar."
+    echo "Ejecute ./generar_restaurante_ejecutable.sh o compile con Ant primero."
+    exit 1
+fi
+
+LIB_DIR="$(dirname "$JAR_PATH")/lib"
+CP="$JAR_PATH"
+[ -d "$LIB_DIR" ] && CP="$CP:$LIB_DIR/*"
+[ -d "$DIR/librerias" ] && CP="$CP:$DIR/librerias/*"
+
+exec java -cp "$CP" restaurante.Restaurante "$@"

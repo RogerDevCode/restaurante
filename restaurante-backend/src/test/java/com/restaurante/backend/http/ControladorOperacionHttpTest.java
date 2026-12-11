@@ -69,6 +69,10 @@ class ControladorOperacionHttpTest {
                         List.of()));
         when(servicioOperacion.listarMesonerosActivos()).thenReturn(List.of(
                 new MesoneroResumenDto(1, "V-55", "Carlos", true)));
+        when(servicioOperacion.listarMesonerosTodos()).thenReturn(List.of(
+                new com.restaurante.shared.dto.MesoneroDetalleDto(1, "Carlos", "V-55", "0414", true)));
+        when(servicioOperacion.registrarMesonero(org.mockito.ArgumentMatchers.any())).thenReturn(
+                new com.restaurante.shared.dto.MesoneroDetalleDto(2, "Luis", "V-99", "0412", true));
         when(servicioOperacion.obtenerEstadoCocina(true)).thenReturn(
                 new EstadoCocinaDto(true, true, 123L, 0, List.of()));
         when(servicioOperacion.cargarPreferenciaTabla(1, "dash_clientes")).thenReturn(
@@ -104,6 +108,15 @@ class ControladorOperacionHttpTest {
             assertThat(client.get("/manifest.json").code()).isEqualTo(200);
             assertThat(client.get("/api/v1/preferencias-tabla/dash_clientes",
                     req -> req.header("Authorization", "Bearer tok-admin")).code()).isEqualTo(200);
+            // Mesoneros CRUD administrativo requiere EDITAR_CONFIGURACION
+            assertThat(client.get("/api/v1/mesoneros/todos").code()).isEqualTo(401);
+            assertThat(client.get("/api/v1/mesoneros/todos",
+                    req -> req.header("Authorization", "Bearer tok-cajero")).code()).isEqualTo(403);
+            assertThat(client.get("/api/v1/mesoneros/todos",
+                    req -> req.header("Authorization", "Bearer tok-admin")).code()).isEqualTo(200);
+            assertThat(client.post("/api/v1/mesoneros",
+                    "{\"nombreCompleto\":\"Luis\",\"cedula\":\"V-99\",\"telefono\":\"0412\",\"activo\":true}",
+                    req -> req.header("Authorization", "Bearer tok-admin")).code()).isEqualTo(201);
         });
     }
 }

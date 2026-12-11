@@ -160,5 +160,6 @@ export RESTAURANTE_API_URL="http://127.0.0.1:$PUERTO_API"
 # Jackson y demás dependencias del cliente HTTP viven en el jar sombreado.
 export E2E_CLASSPATH_EXTRA="$ROOT/restaurante-swing/target/restaurante-swing-2.0.0-SNAPSHOT.jar"
 
-echo "== E2E Fase 6 remota =="
-./e2e_virtual.sh Vista.Fase6RemotaE2EVirtual
+CLASE="${1:-Vista.Fase6RemotaE2EVirtual}"
+echo "== E2E remoto ($CLASE) =="
+./e2e_virtual.sh "$CLASE"

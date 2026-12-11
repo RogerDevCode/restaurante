@@ -8,12 +8,14 @@ import com.restaurante.shared.dto.FacturaClienteDto;
 import com.restaurante.shared.dto.ItemCocinaDto;
 import com.restaurante.shared.dto.ItemEstadisticaDto;
 import com.restaurante.shared.dto.ItemInventarioDto;
+import com.restaurante.shared.dto.MesoneroDetalleDto;
 import com.restaurante.shared.dto.MesoneroResumenDto;
 import com.restaurante.shared.dto.MovimientoInventarioDto;
 import com.restaurante.shared.dto.PreferenciaTablaDto;
 import com.restaurante.shared.dto.RegistroLibroVentaDto;
 import com.restaurante.shared.dto.ResumenMetodoPagoDto;
 import com.restaurante.shared.dto.ResumenVentasDto;
+import com.restaurante.shared.dto.SolicitudMesoneroDto;
 import com.restaurante.shared.dto.SolicitudMovimientoInventarioDto;
 import com.restaurante.shared.dto.TicketAnuladoReporteDto;
 import com.restaurante.shared.dto.UsuarioResumenDto;
@@ -908,6 +910,111 @@ public final class RepositorioOperacionJdbc implements RepositorioOperacionBacke
             return lista;
         } catch (SQLException ex) {
             throw new IllegalStateException("Error listando mesoneros activos.", ex);
+        }
+    }
+
+    @Override
+    public List<MesoneroDetalleDto> listarMesonerosTodos() {
+        String sql = "SELECT id, nombre_completo, cedula, telefono, activo FROM mesoneros WHERE eliminado = 0 ORDER BY nombre_completo ASC";
+        List<MesoneroDetalleDto> lista = new ArrayList<>();
+        try (Connection con = dataSource.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                lista.add(new MesoneroDetalleDto(
+                        rs.getInt("id"),
+                        rs.getString("nombre_completo"),
+                        rs.getString("cedula"),
+                        rs.getString("telefono"),
+                        rs.getInt("activo") == 1
+                ));
+            }
+            return lista;
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Error listando mesoneros.", ex);
+        }
+    }
+
+    @Override
+    public MesoneroDetalleDto registrarMesonero(SolicitudMesoneroDto solicitud) {
+        String sql = "INSERT INTO mesoneros (nombre_completo, cedula, telefono, activo, eliminado) VALUES (?, ?, ?, ?, 0)";
+        try (Connection con = dataSource.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setString(1, solicitud.nombreCompleto());
+            ps.setString(2, solicitud.cedula());
+            ps.setString(3, solicitud.telefono());
+            ps.setBoolean(4, solicitud.activo());
+            ps.executeUpdate();
+            try (ResultSet rs = ps.getGeneratedKeys()) {
+                if (rs.next()) {
+                    return new MesoneroDetalleDto(
+                            rs.getInt(1),
+                            solicitud.nombreCompleto(),
+                            solicitud.cedula(),
+                            solicitud.telefono(),
+                            solicitud.activo());
+                }
+            }
+            throw new IllegalStateException("No se obtuvo el ID del mesonero registrado.");
+        } catch (SQLException ex) {
+            if (ex.getErrorCode() == 1062) {
+                throw new ExcepcionApi(CodigoErrorApi.CONFLICTO,
+                        "Ya existe un mesonero con la cédula '" + solicitud.cedula() + "'.");
+            }
+            throw new IllegalStateException("No se pudo registrar el mesonero: " + ex.getMessage(), ex);
+        }
+    }
+
+    @Override
+    public MesoneroDetalleDto modificarMesonero(int id, SolicitudMesoneroDto solicitud) {
+        String sql = "UPDATE mesoneros SET nombre_completo = ?, cedula = ?, telefono = ?, activo = ? WHERE id = ? AND eliminado = 0";
+        try (Connection con = dataSource.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, solicitud.nombreCompleto());
+            ps.setString(2, solicitud.cedula());
+            ps.setString(3, solicitud.telefono());
+            ps.setBoolean(4, solicitud.activo());
+            ps.setInt(5, id);
+            if (ps.executeUpdate() == 0) {
+                throw new ExcepcionApi(CodigoErrorApi.NO_ENCONTRADO, "Mesonero no encontrado.");
+            }
+            return new MesoneroDetalleDto(
+                    id, solicitud.nombreCompleto(), solicitud.cedula(), solicitud.telefono(), solicitud.activo());
+        } catch (SQLException ex) {
+            if (ex.getErrorCode() == 1062) {
+                throw new ExcepcionApi(CodigoErrorApi.CONFLICTO,
+                        "Ya existe otro mesonero con la cédula '" + solicitud.cedula() + "'.");
+            }
+            throw new IllegalStateException("No se pudo actualizar el mesonero: " + ex.getMessage(), ex);
+        }
+    }
+
+    @Override
+    public void cambiarEstadoMesonero(int id, boolean activo) {
+        String sql = "UPDATE mesoneros SET activo = ? WHERE id = ? AND eliminado = 0";
+        try (Connection con = dataSource.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setBoolean(1, activo);
+            ps.setInt(2, id);
+            if (ps.executeUpdate() == 0) {
+                throw new ExcepcionApi(CodigoErrorApi.NO_ENCONTRADO, "Mesonero no encontrado.");
+            }
+        } catch (SQLException ex) {
+            throw new IllegalStateException("No se pudo cambiar el estado del mesonero: " + ex.getMessage(), ex);
+        }
+    }
+
+    @Override
+    public void eliminarMesonero(int id) {
+        String sql = "UPDATE mesoneros SET eliminado = 1 WHERE id = ? AND eliminado = 0";
+        try (Connection con = dataSource.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, id);
+            if (ps.executeUpdate() == 0) {
+                throw new ExcepcionApi(CodigoErrorApi.NO_ENCONTRADO, "Mesonero no encontrado.");
+            }
+        } catch (SQLException ex) {
+            throw new IllegalStateException("No se pudo eliminar el mesonero: " + ex.getMessage(), ex);
         }
     }
 

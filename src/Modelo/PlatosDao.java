@@ -65,46 +65,9 @@ public class PlatosDao implements PlatosRepositorio {
                     sentencia.executeUpdate(), "registrar plato");
         } catch (SQLException ex) {
             if (ex.getErrorCode() == 1054) {
-                return registrarV4(pla);
+                throw new DataAccessException(
+                        "El esquema de la tabla platos está desactualizado (columna faltante). Ejecute --migrate-db.", ex);
             }
-            throw new DataAccessException("No se pudo registrar el plato.", ex);
-        }
-    }
-
-    private boolean registrarV4(Platos pla) {
-        String sql = """
-            INSERT INTO platos (nombre, precio, fecha, aplica_iva)
-            VALUES (?, ?, ?, ?)
-            """;
-        try (Connection conexion = conexiones.getConnection();
-                PreparedStatement sentencia = conexion.prepareStatement(sql)) {
-            sentencia.setString(1, pla.getNombre());
-            sentencia.setBigDecimal(2, precioPersistible(pla));
-            sentencia.setString(3, pla.getFecha());
-            sentencia.setInt(4, pla.isAplicaIva() ? 1 : 0);
-            return ErrorAplicacionException.resultadoUnaFila(
-                    sentencia.executeUpdate(), "registrar plato");
-        } catch (SQLException ex) {
-            if (ex.getErrorCode() == 1054) {
-                return registrarLegacy(pla);
-            }
-            throw new DataAccessException("No se pudo registrar el plato.", ex);
-        }
-    }
-
-    private boolean registrarLegacy(Platos pla) {
-        String sql = """
-            INSERT INTO platos (nombre, precio, fecha)
-            VALUES (?, ?, ?)
-            """;
-        try (Connection conexion = conexiones.getConnection();
-                PreparedStatement sentencia = conexion.prepareStatement(sql)) {
-            sentencia.setString(1, pla.getNombre());
-            sentencia.setBigDecimal(2, precioPersistible(pla));
-            sentencia.setString(3, pla.getFecha());
-            return ErrorAplicacionException.resultadoUnaFila(
-                    sentencia.executeUpdate(), "registrar plato");
-        } catch (SQLException ex) {
             throw new DataAccessException("No se pudo registrar el plato.", ex);
         }
     }
@@ -610,50 +573,9 @@ public class PlatosDao implements PlatosRepositorio {
                     "modificar plato " + pla.getId());
         } catch (SQLException ex) {
             if (ex.getErrorCode() == 1054) {
-                return modificarV4(pla);
+                throw new DataAccessException(
+                        "El esquema de la tabla platos está desactualizado (columna faltante). Ejecute --migrate-db.", ex);
             }
-            throw new DataAccessException("No se pudo modificar el plato.", ex);
-        }
-    }
-
-    private boolean modificarV4(Platos pla) {
-        String sql = """
-            UPDATE platos
-            SET nombre = ?, precio = ?, aplica_iva = ?
-            WHERE id = ?
-            """;
-        try {
-            return ErrorAplicacionException.resultadoUnaFila(
-                    ejecutarModificacionAtomica(pla, sql, (sentencia, plato) -> {
-                        sentencia.setString(1, plato.getNombre());
-                        sentencia.setBigDecimal(2, precioPersistible(plato));
-                        sentencia.setInt(3, plato.isAplicaIva() ? 1 : 0);
-                        sentencia.setInt(4, plato.getId());
-                    }),
-                    "modificar plato " + pla.getId());
-        } catch (SQLException ex) {
-            if (ex.getErrorCode() == 1054) {
-                return modificarLegacy(pla);
-            }
-            throw new DataAccessException("No se pudo modificar el plato.", ex);
-        }
-    }
-
-    private boolean modificarLegacy(Platos pla) {
-        String sql = """
-            UPDATE platos
-            SET nombre = ?, precio = ?
-            WHERE id = ?
-            """;
-        try {
-            return ErrorAplicacionException.resultadoUnaFila(
-                    ejecutarModificacionAtomica(pla, sql, (sentencia, plato) -> {
-                        sentencia.setString(1, plato.getNombre());
-                        sentencia.setBigDecimal(2, precioPersistible(plato));
-                        sentencia.setInt(3, plato.getId());
-                    }),
-                    "modificar plato " + pla.getId());
-        } catch (SQLException ex) {
             throw new DataAccessException("No se pudo modificar el plato.", ex);
         }
     }

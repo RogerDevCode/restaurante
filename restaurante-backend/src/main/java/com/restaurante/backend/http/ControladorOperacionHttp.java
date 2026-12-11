@@ -7,6 +7,7 @@ import com.restaurante.shared.dto.SolicitudCambiarContrasenaDto;
 import com.restaurante.shared.dto.SolicitudCrearUsuarioDto;
 import com.restaurante.shared.dto.SolicitudDespachoCocinaDto;
 import com.restaurante.shared.dto.SolicitudEstadoUsuarioDto;
+import com.restaurante.shared.dto.SolicitudMesoneroDto;
 import com.restaurante.shared.dto.SolicitudMovimientoInventarioDto;
 import com.restaurante.shared.dto.UsuarioSesionDto;
 import com.restaurante.shared.error.CodigoErrorApi;
@@ -61,6 +62,11 @@ public final class ControladorOperacionHttp {
 
         // Mesoneros, Telemetría y Cocina KDS (unificación de ServidorRestTablets)
         routes.get("/api/v1/mesoneros", this::listarMesoneros, RolRuta.PUBLICO);
+        routes.get("/api/v1/mesoneros/todos", this::listarMesonerosTodos, RolRuta.EDITAR_CONFIGURACION);
+        routes.post("/api/v1/mesoneros", this::registrarMesonero, RolRuta.EDITAR_CONFIGURACION);
+        routes.put("/api/v1/mesoneros/{id}", this::modificarMesonero, RolRuta.EDITAR_CONFIGURACION);
+        routes.put("/api/v1/mesoneros/{id}/estado", this::cambiarEstadoMesonero, RolRuta.EDITAR_CONFIGURACION);
+        routes.delete("/api/v1/mesoneros/{id}", this::eliminarMesonero, RolRuta.EDITAR_CONFIGURACION);
         routes.get("/api/v1/telemetria/resumen", this::obtenerTelemetriaResumen, RolRuta.CONSULTAR_HISTORIAL);
         routes.get("/api/v1/cocina/comandas", this::obtenerComandasCocina, RolRuta.PEDIDOS_HIBRIDO);
         routes.post("/api/v1/cocina/despachar", this::despacharCocina, RolRuta.PEDIDOS_HIBRIDO);
@@ -248,6 +254,34 @@ public final class ControladorOperacionHttp {
                 ? sesion.nombre() : "sistema";
         SolicitudMovimientoInventarioDto body = ctx.bodyAsClass(SolicitudMovimientoInventarioDto.class);
         ctx.status(201).json(servicio.registrarMovimientoInventario(body, usuario));
+    }
+
+    private void listarMesonerosTodos(Context ctx) {
+        ctx.json(servicio.listarMesonerosTodos());
+    }
+
+    private void registrarMesonero(Context ctx) {
+        SolicitudMesoneroDto sol = ctx.bodyAsClass(SolicitudMesoneroDto.class);
+        ctx.status(201).json(servicio.registrarMesonero(sol));
+    }
+
+    private void modificarMesonero(Context ctx) {
+        int id = parsearIdPositivo(ctx.pathParam("id"), "mesonero");
+        SolicitudMesoneroDto sol = ctx.bodyAsClass(SolicitudMesoneroDto.class);
+        ctx.json(servicio.modificarMesonero(id, sol));
+    }
+
+    private void cambiarEstadoMesonero(Context ctx) {
+        int id = parsearIdPositivo(ctx.pathParam("id"), "mesonero");
+        SolicitudEstadoUsuarioDto sol = ctx.bodyAsClass(SolicitudEstadoUsuarioDto.class);
+        servicio.cambiarEstadoMesonero(id, sol != null && sol.activo());
+        ctx.status(204);
+    }
+
+    private void eliminarMesonero(Context ctx) {
+        int id = parsearIdPositivo(ctx.pathParam("id"), "mesonero");
+        servicio.eliminarMesonero(id);
+        ctx.status(204);
     }
 
     private static int parsearIdPositivo(String raw, String entidad) {

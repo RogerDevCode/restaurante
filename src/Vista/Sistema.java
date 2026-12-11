@@ -11136,12 +11136,13 @@ public final class Sistema extends javax.swing.JFrame {
         if (tableMesonerosConfig == null) return;
         final DefaultTableModel model = (DefaultTableModel) tableMesonerosConfig.getModel();
         model.setRowCount(0);
-        if (adaptadorConfigHttp != null) {
-            return;
-        }
         final long miVersion = ++versionCargaMesonerosConfig;
         Servicio.ConcurrenciaServicio.ejecutarAsync(
-                () -> mesoneroDao.listarTodos(),
+                () -> adaptadorOperacionHttp != null
+                        ? adaptadorOperacionHttp.listarMesonerosTodos().stream()
+                                .map(m -> new Mesonero(m.id(), m.nombreCompleto(), m.cedula(), m.telefono(), m.activo(), false))
+                                .toList()
+                        : mesoneroDao.listarTodos(),
                 lista -> {
                     if (miVersion != versionCargaMesonerosConfig) {
                         return;
@@ -11209,8 +11210,12 @@ public final class Sistema extends javax.swing.JFrame {
         }
 
         try {
-            Mesonero m = new Mesonero(nombre, cedula, telefono, activo);
-            mesoneroDao.registrar(m);
+            if (adaptadorOperacionHttp != null) {
+                adaptadorOperacionHttp.registrarMesonero(nombre, cedula, telefono, activo);
+            } else {
+                Mesonero m = new Mesonero(nombre, cedula, telefono, activo);
+                mesoneroDao.registrar(m);
+            }
             mostrarAvisoEnBanda("Mesonero '" + nombre + "' registrado");
             limpiarFormularioMesonero();
             listarMesonerosConfig();
@@ -11242,8 +11247,14 @@ public final class Sistema extends javax.swing.JFrame {
         }
 
         try {
-            Mesonero m = new Mesonero(id, nombre, cedula, telefono, activo, false);
-            boolean ok = mesoneroDao.modificar(m);
+            boolean ok;
+            if (adaptadorOperacionHttp != null) {
+                adaptadorOperacionHttp.modificarMesonero(id, nombre, cedula, telefono, activo);
+                ok = true;
+            } else {
+                Mesonero m = new Mesonero(id, nombre, cedula, telefono, activo, false);
+                ok = mesoneroDao.modificar(m);
+            }
             if (ok) {
                 mostrarAvisoEnBanda("Mesonero actualizado");
                 limpiarFormularioMesonero();
@@ -11271,7 +11282,13 @@ public final class Sistema extends javax.swing.JFrame {
         boolean nuevo = !actual;
 
         try {
-            boolean ok = mesoneroDao.cambiarActivo(id, nuevo);
+            boolean ok;
+            if (adaptadorOperacionHttp != null) {
+                adaptadorOperacionHttp.cambiarEstadoMesonero(id, nuevo);
+                ok = true;
+            } else {
+                ok = mesoneroDao.cambiarActivo(id, nuevo);
+            }
             if (ok) {
                 String estadoStr = nuevo ? "Activo / Disponible" : "De Vacaciones / Inactivo";
                 mostrarAvisoEnBanda("Estado del mesonero: " + estadoStr);
@@ -11301,7 +11318,13 @@ public final class Sistema extends javax.swing.JFrame {
                 "Confirmar Eliminación", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
         if (confirm == JOptionPane.YES_OPTION) {
             try {
-                boolean ok = mesoneroDao.eliminarLogico(id);
+                boolean ok;
+                if (adaptadorOperacionHttp != null) {
+                    adaptadorOperacionHttp.eliminarMesonero(id);
+                    ok = true;
+                } else {
+                    ok = mesoneroDao.eliminarLogico(id);
+                }
                 if (ok) {
                     mostrarAvisoEnBanda("Mesonero eliminado");
                     limpiarFormularioMesonero();
@@ -11343,12 +11366,9 @@ public final class Sistema extends javax.swing.JFrame {
         if (panelSplitScreen != null) {
             panelSplitScreen.recargarMesoneros();
         }
-        if (adaptadorConfigHttp != null) {
-            return;
-        }
         final long miVersion = ++versionCargaComboMesoneros;
         Servicio.ConcurrenciaServicio.ejecutarAsync(
-                () -> mesoneroDao.listarActivos(),
+                () -> listarMesonerosActivos(),
                 activos -> {
                     if (miVersion != versionCargaComboMesoneros || cbMesoneroPedido == null) {
                         return;

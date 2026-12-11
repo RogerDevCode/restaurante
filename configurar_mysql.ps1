@@ -24,16 +24,6 @@ Write-Host ""
 $ScriptDir = Split-Path -Parent $PSCommandPath
 if (-not $ScriptDir) { $ScriptDir = (Get-Location).Path }
 
-# Delega en instalar_mysql_y_bd.ps1 si está presente para mantener .env y privilegios 100% sincronizados
-$instaladorPrincipal = Join-Path $ScriptDir "instalar_mysql_y_bd.ps1"
-if (Test-Path -LiteralPath $instaladorPrincipal) {
-    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $instaladorPrincipal
-    $code = $LASTEXITCODE
-    Write-Host ""
-    pause
-    exit $code
-}
-
 $sqlFile = Join-Path $ScriptDir "BD.sql"
 if (-not (Test-Path -LiteralPath $sqlFile -PathType Leaf)) {
     Write-Host "[ERROR] No se encontró el archivo BD.sql en: $ScriptDir" -ForegroundColor Red

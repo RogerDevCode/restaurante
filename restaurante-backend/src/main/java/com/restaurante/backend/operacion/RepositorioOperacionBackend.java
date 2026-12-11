@@ -6,11 +6,13 @@ import com.restaurante.shared.dto.DashboardGerencialDto;
 import com.restaurante.shared.dto.FacturaClienteDto;
 import com.restaurante.shared.dto.ItemCocinaDto;
 import com.restaurante.shared.dto.ItemInventarioDto;
+import com.restaurante.shared.dto.MesoneroDetalleDto;
 import com.restaurante.shared.dto.MesoneroResumenDto;
 import com.restaurante.shared.dto.MovimientoInventarioDto;
 import com.restaurante.shared.dto.PreferenciaTablaDto;
 import com.restaurante.shared.dto.RegistroLibroVentaDto;
 import com.restaurante.shared.dto.ResumenVentasDto;
+import com.restaurante.shared.dto.SolicitudMesoneroDto;
 import com.restaurante.shared.dto.SolicitudMovimientoInventarioDto;
 import com.restaurante.shared.dto.TicketAnuladoReporteDto;
 import com.restaurante.shared.dto.UsuarioResumenDto;
@@ -62,6 +64,16 @@ public interface RepositorioOperacionBackend {
     List<AuditoriaPedidoDto> listarAuditoriaPedidos(Integer idPedido, int limite);
 
     List<MesoneroResumenDto> listarMesonerosActivos();
+
+    List<MesoneroDetalleDto> listarMesonerosTodos();
+
+    MesoneroDetalleDto registrarMesonero(SolicitudMesoneroDto solicitud);
+
+    MesoneroDetalleDto modificarMesonero(int id, SolicitudMesoneroDto solicitud);
+
+    void cambiarEstadoMesonero(int id, boolean activo);
+
+    void eliminarMesonero(int id);
 
     List<ComandaCocinaRow> listarComandasPendientesCocina();
 

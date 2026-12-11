@@ -36,6 +36,7 @@ import com.restaurante.shared.dto.FacturaClienteDto;
 import com.restaurante.shared.dto.ItemInventarioDto;
 import com.restaurante.shared.dto.LibroVentasDto;
 import com.restaurante.shared.dto.MatrizPermisosRolDto;
+import com.restaurante.shared.dto.MesoneroDetalleDto;
 import com.restaurante.shared.dto.MesoneroResumenDto;
 import com.restaurante.shared.dto.MovimientoInventarioDto;
 import com.restaurante.shared.dto.PreferenciaTablaDto;
@@ -43,6 +44,7 @@ import com.restaurante.shared.dto.ResumenVentasDto;
 import com.restaurante.shared.dto.SolicitudCambiarContrasenaDto;
 import com.restaurante.shared.dto.SolicitudCrearUsuarioDto;
 import com.restaurante.shared.dto.SolicitudEstadoUsuarioDto;
+import com.restaurante.shared.dto.SolicitudMesoneroDto;
 import com.restaurante.shared.dto.SolicitudMovimientoInventarioDto;
 import com.restaurante.shared.dto.TicketAnuladoReporteDto;
 import com.restaurante.shared.dto.UsuarioResumenDto;
@@ -521,6 +523,30 @@ public final class ClienteHttpBackend implements AutoCloseable {
             }
         }
         throw traducirErrorHttp(response.statusCode(), response.body());
+    }
+
+    public List<MesoneroDetalleDto> listarMesonerosTodos(String bearerToken) {
+        return ejecutarListaConBearer("GET", "api/v1/mesoneros/todos", null, bearerToken, MesoneroDetalleDto.class);
+    }
+
+    public MesoneroDetalleDto registrarMesonero(String bearerToken, SolicitudMesoneroDto solicitud) {
+        Objects.requireNonNull(solicitud, "solicitud es obligatoria");
+        return ejecutarJsonConBearer("POST", "api/v1/mesoneros", solicitud, bearerToken, MesoneroDetalleDto.class);
+    }
+
+    public MesoneroDetalleDto modificarMesonero(String bearerToken, int idMesonero, SolicitudMesoneroDto solicitud) {
+        Objects.requireNonNull(solicitud, "solicitud es obligatoria");
+        return ejecutarJsonConBearer("PUT", "api/v1/mesoneros/" + validarId(idMesonero),
+                solicitud, bearerToken, MesoneroDetalleDto.class);
+    }
+
+    public void cambiarEstadoMesonero(String bearerToken, int idMesonero, boolean activo) {
+        ejecutarSinCuerpoConBearer("PUT", "api/v1/mesoneros/" + validarId(idMesonero) + "/estado",
+                new SolicitudEstadoUsuarioDto(activo), bearerToken);
+    }
+
+    public void eliminarMesonero(String bearerToken, int idMesonero) {
+        ejecutarSinCuerpoConBearer("DELETE", "api/v1/mesoneros/" + validarId(idMesonero), null, bearerToken);
     }
 
     public Optional<PreferenciaTablaDto> cargarPreferenciaTabla(String bearerToken, String clave) {

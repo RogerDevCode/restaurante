@@ -16,6 +16,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import Servicio.CalculoMonetarioPedido;
@@ -163,6 +164,8 @@ public class PedidosDao implements PedidosRepositorio {
                     }
                 }
 
+                aplicarSalidaComandaInventario(conexion, idPedido, detalles, pedido.getUsuario());
+
                 ComandaMarcha marcha = null;
                 if (imprimirComanda) {
                     List<MovimientoComanda> movimientosIniciales = detalles.stream()
@@ -284,7 +287,9 @@ public class PedidosDao implements PedidosRepositorio {
                 if (filasAfectadas == 0) {
                     throw new SQLException("El pedido ya no existe, no está PENDIENTE o ya ha sido cerrado.");
                 }
-                
+
+                Map<Integer, Integer> cantidadesPrevias = leerCantidadesPorPlatoPedido(conexion, idPedido);
+
                 delDetalles.setInt(1, idPedido);
                 delDetalles.executeUpdate();
                 
@@ -314,6 +319,8 @@ public class PedidosDao implements PedidosRepositorio {
                     insDetalle.addBatch();
                 }
                 insDetalle.executeBatch();
+                aplicarDeltasModificacionInventario(
+                        conexion, idPedido, cantidadesPrevias, detallesNuevos, pedidoModificado.getUsuario());
                 if (imprimirComanda && !movimientosComanda.isEmpty()) {
                     boolean tieneRetiro = movimientosComanda.stream()
                             .anyMatch(m -> m.accion() == MovimientoComanda.Accion.RETIRAR);
@@ -340,121 +347,6 @@ public class PedidosDao implements PedidosRepositorio {
             }
         } catch (SQLException ex) {
             throw new DataAccessException("No se pudo actualizar el pedido completo.", ex);
-        }
-    }
-
-    private boolean actualizarPedidoCompletoLegacy(Connection conexion, int idPedido, Pedidos pedidoModificado, List<DetallePedido> detallesNuevos) throws SQLException {
-        String sqlUpdatePedido = """
-            UPDATE pedidos SET subtotal = ?, iva_porcentaje = ?, iva_monto = ?, total = ?, 
-            tasa_cambio = ?, subtotal_bs = ?, iva_bs = ?, total_bs = ?
-            WHERE id = ? AND estado = 'PENDIENTE'
-            """;
-        String sqlDeleteDetalles = "DELETE FROM detalle_pedidos WHERE id_pedido = ?";
-        String sqlInsertDetalle = "INSERT INTO detalle_pedidos (nombre, precio, cantidad, comentario, id_pedido, aplica_iva) VALUES (?, ?, ?, ?, ?, ?)";
-        
-        try (PreparedStatement updatePed = conexion.prepareStatement(sqlUpdatePedido);
-             PreparedStatement delDetalles = conexion.prepareStatement(sqlDeleteDetalles);
-             PreparedStatement insDetalle = conexion.prepareStatement(sqlInsertDetalle)) {
-             
-             updatePed.setBigDecimal(1, pedidoModificado.getSubtotal());
-             updatePed.setBigDecimal(2, pedidoModificado.getIvaPorcentaje());
-             updatePed.setBigDecimal(3, pedidoModificado.getIvaMonto());
-             updatePed.setBigDecimal(4, pedidoModificado.getTotalDecimal());
-             updatePed.setBigDecimal(5, pedidoModificado.getTasaCambio());
-             updatePed.setBigDecimal(6, pedidoModificado.getSubtotalBs());
-             updatePed.setBigDecimal(7, pedidoModificado.getIvaBs());
-             updatePed.setBigDecimal(8, pedidoModificado.getTotalBs());
-             updatePed.setInt(9, idPedido);
-             
-             int filasAfectadas = updatePed.executeUpdate();
-             if (filasAfectadas == 0) {
-                 throw new SQLException("El pedido ya no existe o no está PENDIENTE.");
-             }
-             
-             delDetalles.setInt(1, idPedido);
-             delDetalles.executeUpdate();
-             
-             for (DetallePedido det : detallesNuevos) {
-                 insDetalle.setString(1, det.getNombre());
-                 insDetalle.setBigDecimal(2, det.getPrecioDecimal());
-                 insDetalle.setInt(3, det.getCantidad());
-                 insDetalle.setString(4, det.getComentario() == null ? "" : det.getComentario());
-                 insDetalle.setInt(5, idPedido);
-                 insDetalle.setBoolean(6, det.getAplicaIva());
-                 insDetalle.addBatch();
-             }
-             insDetalle.executeBatch();
-             conexion.commit();
-             return true;
-        } catch (SQLException error) {
-            conexion.rollback();
-            throw error;
-        }
-    }
-
-    private int registrarPedidoCompletoLegacy(Connection conexion, Pedidos pedido, List<DetallePedido> detalles) throws SQLException {
-        String sqlPedido = """
-            INSERT INTO pedidos (id_sala, num_mesa, subtotal, iva_porcentaje, iva_monto, total, usuario, tasa_cambio, subtotal_bs, iva_bs, total_bs)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """;
-        String sqlDetalle = """
-            INSERT INTO detalle_pedidos (nombre, precio, cantidad, comentario, id_pedido, aplica_iva)
-            VALUES (?, ?, ?, ?, ?, ?)
-            """;
-        try {
-            int idPedido;
-            try (PreparedStatement sentenciaPedido = conexion.prepareStatement(sqlPedido, Statement.RETURN_GENERATED_KEYS)) {
-                sentenciaPedido.setInt(1, pedido.getId_sala());
-                sentenciaPedido.setInt(2, pedido.getNum_mesa());
-                sentenciaPedido.setBigDecimal(3, importePersistible(pedido.getSubtotal(), "El subtotal del pedido"));
-                sentenciaPedido.setBigDecimal(4, pedido.getIvaPorcentaje() != null ? pedido.getIvaPorcentaje() : BigDecimal.ZERO);
-                sentenciaPedido.setBigDecimal(5, pedido.getIvaMonto() != null ? pedido.getIvaMonto() : BigDecimal.ZERO);
-                sentenciaPedido.setBigDecimal(6, importePersistible(pedido.getTotalDecimal(), "El total del pedido"));
-                sentenciaPedido.setString(7, pedido.getUsuario());
-                sentenciaPedido.setBigDecimal(8, pedido.getTasaCambio());
-                sentenciaPedido.setBigDecimal(9, pedido.getSubtotalBs());
-                sentenciaPedido.setBigDecimal(10, pedido.getIvaBs());
-                sentenciaPedido.setBigDecimal(11, pedido.getTotalBs());
-                if (sentenciaPedido.executeUpdate() != 1) {
-                    throw new SQLException("No se pudo insertar el encabezado del pedido legacy.");
-                }
-                try (ResultSet claves = sentenciaPedido.getGeneratedKeys()) {
-                    if (!claves.next()) {
-                        throw new SQLException("La base de datos no devolvió el ID del pedido.");
-                    }
-                    idPedido = claves.getInt(1);
-                }
-            }
-
-            try (PreparedStatement sentenciaDetalle = conexion.prepareStatement(sqlDetalle)) {
-                for (DetallePedido detalle : detalles) {
-                    sentenciaDetalle.setString(1, detalle.getNombre());
-                    sentenciaDetalle.setBigDecimal(2, importePersistible(
-                            detalle.getPrecioDecimal(), "El precio de cada plato"));
-                    sentenciaDetalle.setInt(3, detalle.getCantidad());
-                    sentenciaDetalle.setString(4, detalle.getComentario());
-                    sentenciaDetalle.setInt(5, idPedido);
-                    sentenciaDetalle.setBoolean(6, detalle.getAplicaIva());
-                    if (sentenciaDetalle.executeUpdate() != 1) {
-                        throw new SQLException("No se pudo insertar uno de los detalles del pedido.");
-                    }
-                }
-            }
-            conexion.commit();
-            return idPedido;
-        } catch (SQLException ex) {
-            try {
-                conexion.rollback();
-            } catch (SQLException rb) {
-                ex.addSuppressed(rb);
-            }
-            String mensaje = ex.getMessage();
-            if (ex.getErrorCode() == 1062
-                    && mensaje != null
-                    && mensaje.contains("uq_pedidos_mesa_pendiente")) {
-                throw new PedidoPendienteExistenteException(pedido.getNum_mesa(), ex);
-            }
-            throw new DataAccessException("No se pudo guardar el pedido completo (modo compatibilidad).", ex);
         }
     }
 
@@ -637,9 +529,11 @@ public class PedidosDao implements PedidosRepositorio {
                     }
                 }
             } catch (SQLException ex) {
-                if (ex.getErrorCode() != 1054) {
-                    throw ex;
+                if (ex.getErrorCode() == 1054) {
+                    throw new DataAccessException(
+                            "El esquema de platos está desactualizado (columna faltante). Ejecute --migrate-db.", ex);
                 }
+                throw ex;
             }
         }
 
@@ -752,7 +646,8 @@ public class PedidosDao implements PedidosRepositorio {
             }
         } catch (SQLException ex) {
             if (ex.getErrorCode() == 1054) {
-                return verPedidoDetalleLegacy(id_pedido);
+                throw new DataAccessException(
+                        "El esquema de detalle_pedidos está desactualizado (columna faltante). Ejecute --migrate-db.", ex);
             }
             throw new DataAccessException("No se pudieron consultar los detalles del pedido.", ex);
         }
@@ -919,41 +814,6 @@ public class PedidosDao implements PedidosRepositorio {
         return List.copyOf(marchas);
     }
 
-    private List<DetallePedido> verPedidoDetalleLegacy(int id_pedido) {
-        List<DetallePedido> lista = new ArrayList<>();
-        String sql = """
-            SELECT d.id, d.nombre, d.precio, d.cantidad, d.comentario, d.id_pedido, d.aplica_iva
-            FROM pedidos p
-            INNER JOIN detalle_pedidos d ON p.id = d.id_pedido
-            WHERE p.id = ?
-            """;
-        try (Connection conexion = conexiones.getConnection();
-                PreparedStatement sentencia = conexion.prepareStatement(sql)) {
-            sentencia.setInt(1, id_pedido);
-            try (ResultSet resultados = sentencia.executeQuery()) {
-                while (resultados.next()) {
-                    DetallePedido det = new DetallePedido();
-                    det.setId(resultados.getInt("id"));
-                    det.setNombre(resultados.getString("nombre"));
-                    det.setPrecioDecimal(resultados.getBigDecimal("precio"));
-                    det.setCantidad(resultados.getInt("cantidad"));
-                    det.setComentario(resultados.getString("comentario"));
-                    boolean aplicaIva = resultados.getBoolean("aplica_iva");
-                    det.setAplicaIva(resultados.wasNull() ? null : aplicaIva);
-                    lista.add(det);
-                }
-            }
-        } catch (SQLException ex) {
-            throw new DataAccessException("No se pudieron consultar los detalles legacy del pedido.", ex);
-        }
-        if (lista.isEmpty()) {
-            throw new ErrorAplicacionException(
-                    "El pedido " + id_pedido + " no tiene detalles asociados.",
-                    new IllegalStateException("Un pedido debe contener al menos un detalle."));
-        }
-        return lista;
-    }
-
     public Pedidos verPedido(int id_pedido) {
         if (id_pedido <= 0) {
             throw ErrorAplicacionException.validacion("El identificador del pedido debe ser válido.");
@@ -1016,7 +876,8 @@ public class PedidosDao implements PedidosRepositorio {
             }
         } catch (SQLException ex) {
             if (ex.getErrorCode() == 1054) {
-                return verPedidoLegacy(id_pedido);
+                throw new DataAccessException(
+                        "El esquema de pedidos está desactualizado (columna faltante). Ejecute --migrate-db.", ex);
             }
             throw new DataAccessException("No se pudo consultar el pedido.", ex);
         }
@@ -1048,48 +909,6 @@ public class PedidosDao implements PedidosRepositorio {
             throw new DataAccessException("No se pudo consultar el desglose del pago.", ex);
         }
         return pagos;
-    }
-
-    private Pedidos verPedidoLegacy(int id_pedido) {
-        Pedidos ped = null;
-        String sql = """
-            SELECT p.id, p.id_sala, p.num_mesa, p.fecha, p.subtotal, p.iva_porcentaje, p.iva_monto, p.total, p.subtotal_bs, p.iva_bs, p.total_bs, p.tasa_cambio, p.usuario, p.estado, COALESCE(s.nombre, 'Sala no disponible') AS nombre_sala
-            FROM pedidos p
-            LEFT JOIN salas s ON p.id_sala = s.id
-            WHERE p.id = ?
-            """;
-        try (Connection conexion = conexiones.getConnection();
-                PreparedStatement sentencia = conexion.prepareStatement(sql)) {
-            sentencia.setInt(1, id_pedido);
-            try (ResultSet resultados = sentencia.executeQuery()) {
-                if (resultados.next()) {
-                    ped = new Pedidos();
-                    ped.setId(resultados.getInt("id"));
-                    ped.setId_sala(resultados.getInt("id_sala"));
-                    ped.setFecha(resultados.getString("fecha"));
-                    ped.setSala(resultados.getString("nombre_sala"));
-                    ped.setNum_mesa(resultados.getInt("num_mesa"));
-                    ped.setSubtotal(resultados.getBigDecimal("subtotal"));
-                    ped.setIvaPorcentaje(resultados.getBigDecimal("iva_porcentaje"));
-                    ped.setIvaMonto(resultados.getBigDecimal("iva_monto"));
-                    ped.setTotalDecimal(resultados.getBigDecimal("total"));
-                    ped.setSubtotalBs(resultados.getBigDecimal("subtotal_bs"));
-                    ped.setIvaBs(resultados.getBigDecimal("iva_bs"));
-                    ped.setTotalBs(resultados.getBigDecimal("total_bs"));
-                    ped.setUsuario(resultados.getString("usuario"));
-                    ped.setEstado(resultados.getString("estado"));
-                    ped.setTasaCambio(resultados.getBigDecimal("tasa_cambio"));
-                }
-            }
-        } catch (SQLException ex) {
-            throw new DataAccessException("No se pudo consultar el pedido legacy.", ex);
-        }
-        if (ped == null) {
-            throw new ErrorAplicacionException(
-                    "No existe el pedido " + id_pedido + ".",
-                    new IllegalStateException("La consulta no encontró el pedido solicitado."));
-        }
-        return ped;
     }
 
     public List<DetallePedido> finalizarPedido(int id_pedido) {
@@ -1605,7 +1424,9 @@ public class PedidosDao implements PedidosRepositorio {
                                 }
                             }
                         }
-                        if (!pagosRegistrados.isEmpty()) {
+                        restaurarStockPedido(con, id_pedido, "Anulación factura #" + id_pedido + ": " + motivo.trim(), usr);
+
+                if (!pagosRegistrados.isEmpty()) {
                             String sqlContra = """
                                 INSERT INTO pedido_saldos_movimientos (
                                     id_pedido, id_liquidacion, tipo, moneda, monto_origen, equivalente_ves, tasa_cambio, actor, motivo, idempotency_key
@@ -1668,6 +1489,8 @@ public class PedidosDao implements PedidosRepositorio {
                         }
                     }
                 }
+
+        restaurarStockPedido(con, id_pedido, "Anulación pedido #" + id_pedido + ": " + motivo.trim(), usr);
 
                 try (PreparedStatement psAud = con.prepareStatement(sqlAuditoria)) {
                     psAud.setInt(1, id_pedido);
@@ -1734,6 +1557,8 @@ public class PedidosDao implements PedidosRepositorio {
                     }
                 }
 
+                restaurarStockPedido(con, id_pedido, "Anulación factura #" + id_pedido + ": " + motivo.trim(), usr);
+
                 if (!pagosRegistrados.isEmpty()) {
                     String sqlContraAsiento = """
                         INSERT INTO pedido_saldos_movimientos (
@@ -1796,6 +1621,8 @@ public class PedidosDao implements PedidosRepositorio {
                     psAud.setString(3, usr);
                     psAud.executeUpdate();
                 }
+
+                restaurarStockPedido(con, id_pedido, "Anulación factura #" + id_pedido + ": " + motivo.trim(), usr);
 
                 if (!pagosRegistrados.isEmpty()) {
                     BigDecimal totalAnuladoBs = BigDecimal.ZERO;
@@ -2313,47 +2140,13 @@ public class PedidosDao implements PedidosRepositorio {
             }
         } catch (SQLException ex) {
             if (ex.getErrorCode() == 1054) {
-                return listarPedidosLegacy();
+                throw new DataAccessException(
+                        "El esquema de pedidos está desactualizado (columna faltante). Ejecute --migrate-db.", ex);
             }
             throw new DataAccessException("No se pudieron listar los pedidos.", ex);
         }
         if (lista.isEmpty()) {
             LOGGER.log(Level.INFO, "[CARGA_DATOS] Carga general de pedidos retornó 0 items.");
-        }
-        return lista;
-    }
-
-    private List<Pedidos> listarPedidosLegacy() {
-        List<Pedidos> lista = new ArrayList<>();
-        String sql = """
-            SELECT p.id, p.id_sala, p.num_mesa, p.fecha, p.subtotal, p.iva_porcentaje, p.iva_monto, p.total, p.subtotal_bs, p.iva_bs, p.total_bs, p.tasa_cambio, p.usuario, p.estado, COALESCE(s.nombre, 'Pedido rápido') AS nombre_sala
-            FROM pedidos p
-            LEFT JOIN salas s ON p.id_sala = s.id
-            ORDER BY p.fecha DESC
-            """;
-        try (Connection conexion = conexiones.getConnection();
-                PreparedStatement sentencia = conexion.prepareStatement(sql);
-                ResultSet resultados = sentencia.executeQuery()) {
-            while (resultados.next()) {
-                Pedidos ped = new Pedidos();
-                ped.setId(resultados.getInt("id"));
-                ped.setSala(resultados.getString("nombre_sala"));
-                ped.setNum_mesa(resultados.getInt("num_mesa"));
-                ped.setFecha(resultados.getString("fecha"));
-                ped.setSubtotal(resultados.getBigDecimal("subtotal"));
-                ped.setIvaPorcentaje(resultados.getBigDecimal("iva_porcentaje"));
-                ped.setIvaMonto(resultados.getBigDecimal("iva_monto"));
-                ped.setTotalDecimal(resultados.getBigDecimal("total"));
-                ped.setSubtotalBs(resultados.getBigDecimal("subtotal_bs"));
-                ped.setIvaBs(resultados.getBigDecimal("iva_bs"));
-                ped.setTotalBs(resultados.getBigDecimal("total_bs"));
-                ped.setTasaCambio(resultados.getBigDecimal("tasa_cambio"));
-                ped.setUsuario(resultados.getString("usuario"));
-                ped.setEstado(resultados.getString("estado"));
-                lista.add(ped);
-            }
-        } catch (SQLException ex) {
-            throw new DataAccessException("No se pudieron listar los pedidos legacy.", ex);
         }
         return lista;
     }
@@ -2612,6 +2405,137 @@ public class PedidosDao implements PedidosRepositorio {
             }
         } catch (SQLException ex) {
             throw new DataAccessException("Error al congelar la línea del pedido: " + ex.getMessage(), ex);
+        }
+    }
+
+    private Map<Integer, Integer> leerCantidadesPorPlatoPedido(Connection con, int idPedido) throws SQLException {
+        Map<Integer, Integer> cantidades = new TreeMap<>();
+        try (PreparedStatement ps = con.prepareStatement(
+                "SELECT id_plato, cantidad FROM detalle_pedidos WHERE id_pedido = ? AND id_plato IS NOT NULL AND id_plato > 0")) {
+            ps.setInt(1, idPedido);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    int idPlato = rs.getInt("id_plato");
+                    int cantidad = rs.getInt("cantidad");
+                    if (idPlato > 0 && cantidad > 0) {
+                        cantidades.merge(idPlato, cantidad, Integer::sum);
+                    }
+                }
+            }
+        }
+        return cantidades;
+    }
+
+    private void aplicarSalidaComandaInventario(
+            Connection con, int idPedido, List<DetallePedido> detalles, String actor) throws SQLException {
+        if (detalles == null || detalles.isEmpty()) {
+            return;
+        }
+        Map<Integer, Integer> salidas = new TreeMap<>();
+        for (DetallePedido det : detalles) {
+            if (det.getIdPlato() != null && det.getIdPlato() > 0 && det.getCantidad() > 0) {
+                salidas.merge(det.getIdPlato(), det.getCantidad(), Integer::sum);
+            }
+        }
+        for (Map.Entry<Integer, Integer> entry : salidas.entrySet()) {
+            aplicarDeltaInventario(
+                    con, entry.getKey(), -entry.getValue(), "SALIDA_COMANDA", idPedido, "Comanda #" + idPedido, actor);
+        }
+    }
+
+    private void aplicarDeltasModificacionInventario(
+            Connection con,
+            int idPedido,
+            Map<Integer, Integer> cantidadesPrevias,
+            List<DetallePedido> detallesNuevos,
+            String actor) throws SQLException {
+        Map<Integer, Integer> deltas = new TreeMap<>();
+        if (cantidadesPrevias != null) {
+            for (Map.Entry<Integer, Integer> entry : cantidadesPrevias.entrySet()) {
+                if (entry.getKey() > 0 && entry.getValue() > 0) {
+                    deltas.merge(entry.getKey(), entry.getValue(), Integer::sum);
+                }
+            }
+        }
+        if (detallesNuevos != null) {
+            for (DetallePedido det : detallesNuevos) {
+                if (det.getIdPlato() != null && det.getIdPlato() > 0 && det.getCantidad() > 0) {
+                    deltas.merge(det.getIdPlato(), -det.getCantidad(), Integer::sum);
+                }
+            }
+        }
+        String motivo = "Ajuste comanda #" + idPedido;
+        for (Map.Entry<Integer, Integer> entry : deltas.entrySet()) {
+            int delta = entry.getValue();
+            if (delta != 0) {
+                String tipo = delta < 0 ? "SALIDA_COMANDA" : "REVERSION_ANULACION";
+                aplicarDeltaInventario(con, entry.getKey(), delta, tipo, idPedido, motivo, actor);
+            }
+        }
+    }
+
+    private void restaurarStockPedido(Connection con, int idPedido, String motivo, String actor) throws SQLException {
+        Map<Integer, Integer> cantidades = leerCantidadesPorPlatoPedido(con, idPedido);
+        for (Map.Entry<Integer, Integer> entry : cantidades.entrySet()) {
+            aplicarDeltaInventario(
+                    con, entry.getKey(), entry.getValue(), "REVERSION_ANULACION", idPedido, motivo, actor);
+        }
+    }
+
+    private void aplicarDeltaInventario(
+            Connection con,
+            int idPlato,
+            int delta,
+            String tipo,
+            Integer idPedido,
+            String motivo,
+            String actor) throws SQLException {
+        if (idPlato <= 0 || delta == 0) {
+            return;
+        }
+        int stockAnterior;
+        try (PreparedStatement ps = con.prepareStatement(
+                "SELECT controla_stock, stock_actual FROM platos WHERE id = ? FOR UPDATE")) {
+            ps.setInt(1, idPlato);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next() || rs.getInt("controla_stock") == 0) {
+                    return;
+                }
+                stockAnterior = rs.getInt("stock_actual");
+            }
+        }
+        int stockNuevo = stockAnterior + delta;
+        try (PreparedStatement ps = con.prepareStatement("UPDATE platos SET stock_actual = ? WHERE id = ?")) {
+            ps.setInt(1, stockNuevo);
+            ps.setInt(2, idPlato);
+            ps.executeUpdate();
+        }
+        String motivoSeguro = motivo == null ? "" : motivo.trim();
+        if (motivoSeguro.length() > 255) {
+            motivoSeguro = motivoSeguro.substring(0, 255);
+        }
+        String actorSeguro = actor == null || actor.isBlank() ? "sistema" : actor.trim();
+        if (actorSeguro.length() > 100) {
+            actorSeguro = actorSeguro.substring(0, 100);
+        }
+        try (PreparedStatement ps = con.prepareStatement("""
+                INSERT INTO inventario_movimientos
+                    (id_plato, tipo, cantidad_delta, stock_anterior, stock_nuevo, referencia_pedido_id, motivo, usuario)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """)) {
+            ps.setInt(1, idPlato);
+            ps.setString(2, tipo);
+            ps.setInt(3, delta);
+            ps.setInt(4, stockAnterior);
+            ps.setInt(5, stockNuevo);
+            if (idPedido != null) {
+                ps.setInt(6, idPedido);
+            } else {
+                ps.setNull(6, Types.INTEGER);
+            }
+            ps.setString(7, motivoSeguro);
+            ps.setString(8, actorSeguro);
+            ps.executeUpdate();
         }
     }
 }

@@ -7,12 +7,14 @@ import com.restaurante.shared.dto.FacturaClienteDto;
 import com.restaurante.shared.dto.ItemInventarioDto;
 import com.restaurante.shared.dto.LibroVentasDto;
 import com.restaurante.shared.dto.MatrizPermisosRolDto;
+import com.restaurante.shared.dto.MesoneroDetalleDto;
 import com.restaurante.shared.dto.MesoneroResumenDto;
 import com.restaurante.shared.dto.MovimientoInventarioDto;
 import com.restaurante.shared.dto.PreferenciaTablaDto;
 import com.restaurante.shared.dto.ResumenVentasDto;
 import com.restaurante.shared.dto.SolicitudCambiarContrasenaDto;
 import com.restaurante.shared.dto.SolicitudCrearUsuarioDto;
+import com.restaurante.shared.dto.SolicitudMesoneroDto;
 import com.restaurante.shared.dto.SolicitudMovimientoInventarioDto;
 import com.restaurante.shared.dto.TicketAnuladoReporteDto;
 import com.restaurante.shared.dto.UsuarioResumenDto;
@@ -101,6 +103,30 @@ public final class AdaptadorOperacionHttp {
 
     public List<MesoneroResumenDto> listarMesonerosActivos() {
         return clienteHttp.listarMesonerosActivos();
+    }
+
+    public List<MesoneroDetalleDto> listarMesonerosTodos() {
+        return clienteHttp.listarMesonerosTodos(tokenActivo());
+    }
+
+    public MesoneroDetalleDto registrarMesonero(
+            String nombreCompleto, String cedula, String telefono, boolean activo) {
+        return clienteHttp.registrarMesonero(
+                tokenActivo(), new SolicitudMesoneroDto(nombreCompleto, cedula, telefono, activo));
+    }
+
+    public MesoneroDetalleDto modificarMesonero(
+            int idMesonero, String nombreCompleto, String cedula, String telefono, boolean activo) {
+        return clienteHttp.modificarMesonero(
+                tokenActivo(), idMesonero, new SolicitudMesoneroDto(nombreCompleto, cedula, telefono, activo));
+    }
+
+    public void cambiarEstadoMesonero(int idMesonero, boolean activo) {
+        clienteHttp.cambiarEstadoMesonero(tokenActivo(), idMesonero, activo);
+    }
+
+    public void eliminarMesonero(int idMesonero) {
+        clienteHttp.eliminarMesonero(tokenActivo(), idMesonero);
     }
 
     public Optional<String> cargarPreferenciaTabla(String clave) {

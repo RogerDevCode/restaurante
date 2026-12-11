@@ -10,6 +10,7 @@ import com.restaurante.shared.dto.ItemCocinaDto;
 import com.restaurante.shared.dto.ItemInventarioDto;
 import com.restaurante.shared.dto.LibroVentasDto;
 import com.restaurante.shared.dto.MatrizPermisosRolDto;
+import com.restaurante.shared.dto.MesoneroDetalleDto;
 import com.restaurante.shared.dto.MesoneroResumenDto;
 import com.restaurante.shared.dto.MovimientoInventarioDto;
 import com.restaurante.shared.dto.PreferenciaTablaDto;
@@ -19,6 +20,7 @@ import com.restaurante.shared.dto.ResumenVentasDto;
 import com.restaurante.shared.dto.SolicitudCambiarContrasenaDto;
 import com.restaurante.shared.dto.SolicitudCrearUsuarioDto;
 import com.restaurante.shared.dto.SolicitudDespachoCocinaDto;
+import com.restaurante.shared.dto.SolicitudMesoneroDto;
 import com.restaurante.shared.dto.SolicitudMovimientoInventarioDto;
 import com.restaurante.shared.dto.TicketAnuladoReporteDto;
 import com.restaurante.shared.dto.UsuarioResumenDto;
@@ -290,6 +292,49 @@ public final class ServicioOperacionBackend {
 
     public List<MesoneroResumenDto> listarMesonerosActivos() {
         return repositorio.listarMesonerosActivos();
+    }
+
+    public List<MesoneroDetalleDto> listarMesonerosTodos() {
+        return repositorio.listarMesonerosTodos();
+    }
+
+    public MesoneroDetalleDto registrarMesonero(SolicitudMesoneroDto solicitud) {
+        validarSolicitudMesonero(solicitud);
+        return repositorio.registrarMesonero(solicitud);
+    }
+
+    public MesoneroDetalleDto modificarMesonero(int id, SolicitudMesoneroDto solicitud) {
+        if (id <= 0) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "El identificador del mesonero debe ser positivo.");
+        }
+        validarSolicitudMesonero(solicitud);
+        return repositorio.modificarMesonero(id, solicitud);
+    }
+
+    public void cambiarEstadoMesonero(int id, boolean activo) {
+        if (id <= 0) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "El identificador del mesonero debe ser positivo.");
+        }
+        repositorio.cambiarEstadoMesonero(id, activo);
+    }
+
+    public void eliminarMesonero(int id) {
+        if (id <= 0) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "El identificador del mesonero debe ser positivo.");
+        }
+        repositorio.eliminarMesonero(id);
+    }
+
+    private void validarSolicitudMesonero(SolicitudMesoneroDto solicitud) {
+        if (solicitud == null) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "Los datos del mesonero son obligatorios.");
+        }
+        if (solicitud.nombreCompleto().isBlank()) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "El nombre completo del mesonero es obligatorio.");
+        }
+        if (solicitud.cedula().isBlank()) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "La cédula o documento del mesonero es obligatorio.");
+        }
     }
 
     public EstadoCocinaDto obtenerEstadoCocina(boolean habilitada) {
