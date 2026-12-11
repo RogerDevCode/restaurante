@@ -8393,6 +8393,13 @@ public final class Sistema extends javax.swing.JFrame {
         btnRefrescar.addActionListener(e -> cargarDashboardYClientes());
         pnlAccionesDash.add(btnRefrescar);
 
+        javax.swing.JButton btnPdfDashboard = new javax.swing.JButton("Informe PDF");
+        btnPdfDashboard.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
+        btnPdfDashboard.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnPdfDashboard.setToolTipText("Generar y abrir informe gerencial en PDF");
+        btnPdfDashboard.addActionListener(e -> exportarInformeDashboardPdfAsync(btnPdfDashboard));
+        pnlAccionesDash.add(btnPdfDashboard);
+
         pnlHeader.add(pnlAccionesDash, java.awt.BorderLayout.EAST);
         panelDashboard.add(pnlHeader, java.awt.BorderLayout.NORTH);
 
@@ -13007,6 +13014,13 @@ public final class Sistema extends javax.swing.JFrame {
                 guardarPreferenciaFiltroRapido(chkFiltroRapidoAdminPlatos.isSelected());
             });
             pnlAccionesAdmin.add(chkFiltroRapidoAdminPlatos);
+
+            javax.swing.JButton btnPdfPlatos = new javax.swing.JButton("Exportar PDF");
+            btnPdfPlatos.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 11));
+            btnPdfPlatos.setFocusable(false);
+            btnPdfPlatos.setToolTipText("Exportar catálogo general de platos a PDF");
+            btnPdfPlatos.addActionListener(e -> exportarCatalogoPlatosPdfAsync(btnPdfPlatos));
+            pnlAccionesAdmin.add(btnPdfPlatos);
             pnlBuscarAdmin.add(pnlAccionesAdmin, java.awt.BorderLayout.EAST);
 
             jPanel2.removeAll();
@@ -14086,6 +14100,12 @@ public final class Sistema extends javax.swing.JFrame {
                     ListarPlatos(TablePlatos, txtBuscarAdminPlatos != null ? txtBuscarAdminPlatos.getText().trim() : "");
                     ListarPlatos(tblTemPlatos, txtBuscarPlato != null ? txtBuscarPlato.getText().trim() : "");
                     RefrescoVistas.notificar(RefrescoVistas.PLATOS);
+                },
+                platosControlador,
+                categoriaControlador(),
+                () -> {
+                    Config cfg = obtenerEmpresaCacheOEnEdt();
+                    return cfg != null ? cfg.getTasaDolar() : null;
                 });
         dlg.setVisible(true);
     }
@@ -15688,6 +15708,70 @@ public final class Sistema extends javax.swing.JFrame {
         }
         c.setDesgloseMetodos(metodos);
         return c;
+    }
+
+    private void exportarCatalogoPlatosPdfAsync(javax.swing.JButton boton) {
+        if (boton != null) boton.setEnabled(false);
+        final String usr = getNombreUsuarioActual();
+        Servicio.ConcurrenciaServicio.ejecutarAsync(
+                () -> {
+                    List<Platos> lista = platosControlador.listarPorFecha("", "");
+                    Config cfg = obtenerEmpresaOffEdt();
+                    java.nio.file.Path pdf = new Servicio.GeneradorPdfReportesOperativos()
+                            .generarCatalogoPlatos(lista, cfg, usr);
+                    abrirPdfOEnvolver(pdf);
+                    return pdf;
+                },
+                pdf -> {
+                    if (boton != null) boton.setEnabled(true);
+                    mostrarAvisoEnBanda("PDF del catálogo generado: " + pdf.getFileName());
+                    JOptionPane.showMessageDialog(this,
+                            "PDF del catálogo generado en:\n" + pdf.toAbsolutePath(),
+                            "Catálogo PDF", JOptionPane.INFORMATION_MESSAGE);
+                },
+                ex -> {
+                    if (boton != null) boton.setEnabled(true);
+                    JOptionPane.showMessageDialog(this,
+                            "No se pudo generar el PDF del catálogo: " + mensajeError(ex),
+                            "Error", JOptionPane.ERROR_MESSAGE);
+                }
+        );
+    }
+
+    private void exportarInformeDashboardPdfAsync(javax.swing.JButton boton) {
+        if (boton != null) boton.setEnabled(false);
+        final String usr = getNombreUsuarioActual();
+        Servicio.ConcurrenciaServicio.ejecutarAsync(
+                () -> {
+                    Modelo.EstadisticasDashboard stats = repositorioClientesActivo().obtenerEstadisticasDashboard();
+                    Config cfg = obtenerEmpresaOffEdt();
+                    java.nio.file.Path pdf = new Servicio.GeneradorPdfReportesOperativos()
+                            .generarInformeDashboard(stats, cfg, usr);
+                    abrirPdfOEnvolver(pdf);
+                    return pdf;
+                },
+                pdf -> {
+                    if (boton != null) boton.setEnabled(true);
+                    mostrarAvisoEnBanda("Informe PDF del Dashboard generado: " + pdf.getFileName());
+                    JOptionPane.showMessageDialog(this,
+                            "Informe PDF del Dashboard generado en:\n" + pdf.toAbsolutePath(),
+                            "Informe Dashboard PDF", JOptionPane.INFORMATION_MESSAGE);
+                },
+                ex -> {
+                    if (boton != null) boton.setEnabled(true);
+                    JOptionPane.showMessageDialog(this,
+                            "No se pudo generar el informe PDF del Dashboard: " + mensajeError(ex),
+                            "Error", JOptionPane.ERROR_MESSAGE);
+                }
+        );
+    }
+
+    private static void abrirPdfOEnvolver(java.nio.file.Path pdf) {
+        try {
+            Servicio.ServicioImpresionTicket.abrirVisor(pdf);
+        } catch (java.io.IOException ex) {
+            throw new java.io.UncheckedIOException("No se pudo abrir el visor de PDF", ex);
+        }
     }
 
     private static String escapeHtml(String s) {

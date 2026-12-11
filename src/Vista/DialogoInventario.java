@@ -1,6 +1,13 @@
 package Vista;
 
+import Controlador.CategoriaControlador;
+import Controlador.PlatosControlador;
+import Modelo.Categoria;
 import Modelo.Conexion;
+import Modelo.Config;
+import Modelo.Platos;
+import Servicio.GeneradorPdfReportesOperativos;
+import Servicio.ServicioImpresionTicket;
 import com.restaurante.shared.dto.ItemInventarioDto;
 import com.restaurante.shared.dto.MovimientoInventarioDto;
 import com.restaurante.shared.dto.SolicitudMovimientoInventarioDto;
@@ -42,6 +49,7 @@ import java.awt.Frame;
 import java.awt.GridLayout;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -49,10 +57,13 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Timestamp;
 import java.sql.Types;
+import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.ExecutionException;
+import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.regex.Pattern;
@@ -78,12 +89,19 @@ public class DialogoInventario extends JDialog {
     private final String usuarioActual;
     private final boolean puedeGestionar;
     private final Runnable onInventarioActualizado;
+    private final PlatosControlador platosControlador;
+    private final CategoriaControlador categoriaControlador;
+    private final Supplier<BigDecimal> tasaCambioSupplier;
 
     private JTextField txtBuscar;
     private JCheckBox chkSoloAlertas;
     private JButton btnEntrada;
     private JButton btnAjuste;
+    private JButton btnNuevoProducto;
+    private JButton btnHabilitarCatalogo;
+    private JButton btnSugerirDefecto;
     private JButton btnActualizar;
+    private JButton btnExportarPdf;
     private JButton btnVerMovProducto;
     private JLabel lblResumen;
     private JLabel lblEstadoCarga;
@@ -113,14 +131,29 @@ public class DialogoInventario extends JDialog {
             String usuarioActual,
             boolean puedeGestionar,
             Runnable onInventarioActualizado) {
+        this(owner, adaptadorOperacionHttp, usuarioActual, puedeGestionar, onInventarioActualizado, null, null, null);
+    }
+
+    public DialogoInventario(
+            Frame owner,
+            AdaptadorOperacionHttp adaptadorOperacionHttp,
+            String usuarioActual,
+            boolean puedeGestionar,
+            Runnable onInventarioActualizado,
+            PlatosControlador platosControlador,
+            CategoriaControlador categoriaControlador,
+            Supplier<BigDecimal> tasaCambioSupplier) {
         super(owner, "Inventario de Productos", true);
         this.adaptadorOperacionHttp = adaptadorOperacionHttp;
         this.usuarioActual = (usuarioActual == null || usuarioActual.isBlank()) ? "admin" : usuarioActual.trim();
         this.puedeGestionar = puedeGestionar;
         this.onInventarioActualizado = onInventarioActualizado;
+        this.platosControlador = platosControlador;
+        this.categoriaControlador = categoriaControlador;
+        this.tasaCambioSupplier = tasaCambioSupplier;
         construirUi();
-        setSize(960, 620);
-        setMinimumSize(new Dimension(820, 520));
+        setSize(980, 640);
+        setMinimumSize(new Dimension(860, 540));
         setLocationRelativeTo(owner);
         cargarDatosAsync(null);
     }
@@ -247,12 +280,48 @@ public class DialogoInventario extends JDialog {
         btnActualizar = crearBoton("Actualizar", COLOR_PRIMARIO);
         btnActualizar.addActionListener(e -> cargarDatosAsync(obtenerIdFiltroMovimientos()));
 
+        btnExportarPdf = crearBoton("Exportar PDF", new Color(185, 28, 28));
+        btnExportarPdf.setToolTipText("Generar y abrir reporte PDF del inventario actual");
+        btnExportarPdf.addActionListener(e -> exportarInventarioPdfAsync());
+
         acciones.add(btnEntrada);
         acciones.add(btnAjuste);
         acciones.add(btnVerMovProducto);
         acciones.add(btnActualizar);
+        acciones.add(btnExportarPdf);
         toolbar.add(acciones, BorderLayout.EAST);
-        panel.add(toolbar, BorderLayout.NORTH);
+
+        JPanel barraAlta = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
+        barraAlta.setOpaque(false);
+        boolean soportaCatalogo = puedeGestionar && platosControlador != null;
+        btnNuevoProducto = crearBoton("+ Nuevo producto", new Color(15, 118, 110));
+        btnNuevoProducto.setEnabled(soportaCatalogo);
+        btnNuevoProducto.setToolTipText("Crear un producto inventariable nuevo directamente desde Inventario");
+        btnNuevoProducto.addActionListener(e -> abrirDialogoNuevoProducto());
+
+        btnHabilitarCatalogo = crearBoton("Habilitar del catálogo", new Color(79, 70, 229));
+        btnHabilitarCatalogo.setEnabled(soportaCatalogo);
+        btnHabilitarCatalogo.setToolTipText("Activar control de stock a platos existentes del catálogo");
+        btnHabilitarCatalogo.addActionListener(e -> abrirDialogoHabilitarCatalogo(false));
+
+        btnSugerirDefecto = crearBoton("Sugerir por defecto", new Color(100, 116, 139));
+        btnSugerirDefecto.setEnabled(soportaCatalogo);
+        btnSugerirDefecto.setToolTipText("Sugerir bebidas/empacados del catálogo (o crear paquete base si el catálogo está vacío)");
+        btnSugerirDefecto.addActionListener(e -> abrirDialogoHabilitarCatalogo(true));
+
+        if (soportaCatalogo) {
+            barraAlta.add(btnNuevoProducto);
+            barraAlta.add(btnHabilitarCatalogo);
+            barraAlta.add(btnSugerirDefecto);
+        }
+
+        JPanel cabeceraExistencias = new JPanel(new BorderLayout(0, 4));
+        cabeceraExistencias.setOpaque(false);
+        cabeceraExistencias.add(toolbar, BorderLayout.NORTH);
+        if (soportaCatalogo) {
+            cabeceraExistencias.add(barraAlta, BorderLayout.SOUTH);
+        }
+        panel.add(cabeceraExistencias, BorderLayout.NORTH);
 
         modeloExistencias = new DefaultTableModel(
                 new Object[]{"ID", "Producto", "Categoría", "Stock Actual", "Stock Mínimo", "Estado", "FlagAlerta"}, 0) {
@@ -665,8 +734,20 @@ public class DialogoInventario extends JDialog {
         if (btnAjuste != null) {
             btnAjuste.setEnabled(!cargando && puedeGestionar);
         }
+        if (btnNuevoProducto != null) {
+            btnNuevoProducto.setEnabled(!cargando && puedeGestionar && platosControlador != null);
+        }
+        if (btnHabilitarCatalogo != null) {
+            btnHabilitarCatalogo.setEnabled(!cargando && puedeGestionar && platosControlador != null);
+        }
+        if (btnSugerirDefecto != null) {
+            btnSugerirDefecto.setEnabled(!cargando && puedeGestionar && platosControlador != null);
+        }
         if (btnActualizar != null) {
             btnActualizar.setEnabled(!cargando);
+        }
+        if (btnExportarPdf != null) {
+            btnExportarPdf.setEnabled(!cargando);
         }
     }
 
@@ -871,5 +952,459 @@ public class DialogoInventario extends JDialog {
             }
             return c;
         }
+    }
+
+    private BigDecimal obtenerTasaActual() {
+        BigDecimal tasa = tasaCambioSupplier != null ? tasaCambioSupplier.get() : null;
+        return (tasa != null && tasa.compareTo(BigDecimal.ZERO) > 0) ? tasa : BigDecimal.ONE;
+    }
+
+    private void exportarInventarioPdfAsync() {
+        final List<ItemInventarioDto> snapshot = List.copyOf(inventarioActual);
+        setControlesCargando(true, "Generando PDF de inventario...");
+        new SwingWorker<java.nio.file.Path, Void>() {
+            @Override
+            protected java.nio.file.Path doInBackground() throws Exception {
+                Config cfg = new Config();
+                cfg.setNombre("Restaurante 2026");
+                java.nio.file.Path archivo = new GeneradorPdfReportesOperativos()
+                        .generarInventario(snapshot, cfg, usuarioActual);
+                ServicioImpresionTicket.abrirVisor(archivo);
+                return archivo;
+            }
+
+            @Override
+            protected void done() {
+                setControlesCargando(false, "Listo");
+                try {
+                    java.nio.file.Path archivo = get();
+                    JOptionPane.showMessageDialog(
+                            DialogoInventario.this,
+                            "PDF de inventario generado en:\n" + archivo.toAbsolutePath(),
+                            "PDF generado",
+                            JOptionPane.INFORMATION_MESSAGE);
+                } catch (Exception ex) {
+                    Throwable causa = ex instanceof ExecutionException && ex.getCause() != null ? ex.getCause() : ex;
+                    JOptionPane.showMessageDialog(
+                            DialogoInventario.this,
+                            "No se pudo generar el PDF: " + causa.getMessage(),
+                            "Error",
+                            JOptionPane.ERROR_MESSAGE);
+                }
+            }
+        }.execute();
+    }
+
+    private void abrirDialogoNuevoProducto() {
+        if (platosControlador == null) {
+            return;
+        }
+        JTextField txtNombre = new JTextField(22);
+        JTextField txtPrecio = new JTextField("1.00", 10);
+        JComboBox<String> cbMoneda = new JComboBox<>(new String[]{"USD", "VES"});
+        JCheckBox chkAplicaIva = new JCheckBox("Aplica IVA", true);
+        JCheckBox chkIncluyeIva = new JCheckBox("Precio incluye IVA", false);
+        chkAplicaIva.addActionListener(e -> {
+            boolean aplica = chkAplicaIva.isSelected();
+            chkIncluyeIva.setEnabled(aplica);
+            if (!aplica) chkIncluyeIva.setSelected(false);
+        });
+        JComboBox<Categoria> cbCategoria = new JComboBox<>();
+        cbCategoria.addItem(new Categoria(0, "(Sin categoría)", "#475569", 999, true));
+        JTextField txtStockInicial = new JTextField("0", 8);
+        JTextField txtStockMinimo = new JTextField("5", 8);
+        JCheckBox chkActivo = new JCheckBox("Activo para la venta", true);
+
+        if (categoriaControlador != null) {
+            new SwingWorker<List<Categoria>, Void>() {
+                @Override
+                protected List<Categoria> doInBackground() {
+                    return categoriaControlador.listar();
+                }
+
+                @Override
+                protected void done() {
+                    try {
+                        for (Categoria cat : get()) {
+                            cbCategoria.addItem(cat);
+                        }
+                    } catch (Exception ignored) {
+                    }
+                }
+            }.execute();
+        }
+
+        JPanel form = new JPanel(new GridLayout(0, 2, 8, 8));
+        form.add(new JLabel("Nombre del producto:"));
+        form.add(txtNombre);
+        form.add(new JLabel("Moneda base:"));
+        form.add(cbMoneda);
+        form.add(new JLabel("Precio:"));
+        form.add(txtPrecio);
+        form.add(new JLabel("Categoría:"));
+        form.add(cbCategoria);
+        form.add(new JLabel("Stock inicial:"));
+        form.add(txtStockInicial);
+        form.add(new JLabel("Stock mínimo:"));
+        form.add(txtStockMinimo);
+        form.add(chkAplicaIva);
+        form.add(chkIncluyeIva);
+        form.add(chkActivo);
+        form.add(new JLabel(""));
+
+        int opcion = JOptionPane.showConfirmDialog(
+                this, form, "Nuevo producto inventariable", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+        if (opcion != JOptionPane.OK_OPTION) {
+            return;
+        }
+
+        String nombre = txtNombre.getText().trim();
+        if (nombre.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "El nombre del producto es obligatorio.", "Validación", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        BigDecimal precio;
+        int stockIni;
+        int stockMin;
+        try {
+            precio = new BigDecimal(txtPrecio.getText().trim().replace(',', '.'));
+            if (precio.compareTo(BigDecimal.ZERO) <= 0) {
+                throw new IllegalArgumentException("El precio debe ser mayor a cero.");
+            }
+            stockIni = Integer.parseInt(txtStockInicial.getText().trim());
+            stockMin = Integer.parseInt(txtStockMinimo.getText().trim());
+            if (stockMin < 0) {
+                throw new IllegalArgumentException("El stock mínimo no puede ser negativo.");
+            }
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, "Datos numéricos inválidos: " + ex.getMessage(), "Validación", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        String moneda = String.valueOf(cbMoneda.getSelectedItem());
+        boolean aplicaIva = chkAplicaIva.isSelected();
+        boolean incluyeIva = aplicaIva && chkIncluyeIva.isSelected();
+        boolean activo = chkActivo.isSelected();
+        Categoria catSel = (Categoria) cbCategoria.getSelectedItem();
+
+        setControlesCargando(true, "Guardando producto inventariable...");
+        new SwingWorker<Void, Void>() {
+            @Override
+            protected Void doInBackground() {
+                BigDecimal tasa = obtenerTasaActual();
+                Platos plato = new Platos();
+                plato.setNombre(nombre);
+                plato.setMonedaBase(moneda);
+                plato.setPrecioDecimal(precio);
+                if ("VES".equals(moneda)) {
+                    plato.setPrecioVes(precio);
+                } else {
+                    plato.setPrecioUsd(precio);
+                }
+                plato.setPrecioClasificado(true);
+                plato.setAplicaIva(aplicaIva);
+                plato.setPrecioIncluyeIva(aplicaIva ? incluyeIva : Boolean.FALSE);
+                plato.setFecha(LocalDate.now().toString());
+                plato.setControlaStock(true);
+                plato.setStockActual(stockIni);
+                plato.setStockMinimo(stockMin);
+                plato.setActivo(true);
+
+                platosControlador.registrar(plato, tasa);
+                if (catSel != null && catSel.getId() > 0 && categoriaControlador != null) {
+                    categoriaControlador.asignarPlato(nombre, catSel.getId());
+                }
+                if (!activo) {
+                    platosControlador.listarPorFecha(nombre, "").stream()
+                            .filter(p -> nombre.equalsIgnoreCase(p.getNombre()))
+                            .findFirst()
+                            .ifPresent(p -> platosControlador.desactivar(p.getId()));
+                }
+                return null;
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    get();
+                    if (onInventarioActualizado != null) {
+                        onInventarioActualizado.run();
+                    }
+                    cargarDatosAsync(obtenerIdFiltroMovimientos());
+                    JOptionPane.showMessageDialog(
+                            DialogoInventario.this,
+                            "Producto '" + nombre + "' registrado en inventario"
+                                    + (activo ? "." : " (inactivo para la venta)."),
+                            "Producto registrado",
+                            JOptionPane.INFORMATION_MESSAGE);
+                } catch (Exception ex) {
+                    Throwable causa = ex instanceof ExecutionException && ex.getCause() != null ? ex.getCause() : ex;
+                    setControlesCargando(false, "Error al crear producto");
+                    JOptionPane.showMessageDialog(
+                            DialogoInventario.this,
+                            "No se pudo crear el producto: " + causa.getMessage(),
+                            "Error",
+                            JOptionPane.ERROR_MESSAGE);
+                }
+            }
+        }.execute();
+    }
+
+    private void abrirDialogoHabilitarCatalogo(boolean preseleccionarSugeridos) {
+        if (platosControlador == null) {
+            return;
+        }
+        setControlesCargando(true, "Consultando catálogo de productos...");
+        new SwingWorker<List<Platos>, Void>() {
+            @Override
+            protected List<Platos> doInBackground() {
+                return platosControlador.listarPorFecha("", "");
+            }
+
+            @Override
+            protected void done() {
+                setControlesCargando(false, "Listo");
+                try {
+                    List<Platos> todos = get();
+                    if (preseleccionarSugeridos && todos.isEmpty()) {
+                        crearPaqueteBaseSiCatalogoVacio();
+                        return;
+                    }
+                    List<Platos> candidatos = todos.stream().filter(p -> !p.isControlaStock()).toList();
+                    if (candidatos.isEmpty()) {
+                        JOptionPane.showMessageDialog(
+                                DialogoInventario.this,
+                                "Todos los productos activos del catálogo ya tienen control de stock habilitado.",
+                                "Catálogo al día",
+                                JOptionPane.INFORMATION_MESSAGE);
+                        return;
+                    }
+                    mostrarSelectorHabilitarStock(candidatos, preseleccionarSugeridos);
+                } catch (Exception ex) {
+                    Throwable causa = ex instanceof ExecutionException && ex.getCause() != null ? ex.getCause() : ex;
+                    JOptionPane.showMessageDialog(
+                            DialogoInventario.this,
+                            "No se pudo consultar el catálogo: " + causa.getMessage(),
+                            "Error",
+                            JOptionPane.ERROR_MESSAGE);
+                }
+            }
+        }.execute();
+    }
+
+    private void crearPaqueteBaseSiCatalogoVacio() {
+        int resp = JOptionPane.showConfirmDialog(
+                this,
+                "El catálogo está vacío (0 productos).\n"
+                        + "¿Desea crear 4 productos inventariables base (Agua Mineral, Refresco 1.5L, Cerveza y Café Negro)?",
+                "Cargar productos base por defecto",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.QUESTION_MESSAGE);
+        if (resp != JOptionPane.YES_OPTION) {
+            return;
+        }
+        setControlesCargando(true, "Creando productos base...");
+        new SwingWorker<Integer, Void>() {
+            @Override
+            protected Integer doInBackground() {
+                BigDecimal tasa = obtenerTasaActual();
+                Object[][] base = {
+                        {"AGUA MINERAL 500ML", new BigDecimal("2.00"), false, 24, 6},
+                        {"REFRESCO 1.5 LITROS", new BigDecimal("5.00"), true, 20, 6},
+                        {"CERVEZA", new BigDecimal("4.00"), true, 30, 8},
+                        {"CAFE NEGRO", new BigDecimal("2.50"), false, 25, 5}
+                };
+                int creados = 0;
+                for (Object[] row : base) {
+                    Platos p = new Platos();
+                    p.setNombre((String) row[0]);
+                    p.setMonedaBase("USD");
+                    p.setPrecioDecimal((BigDecimal) row[1]);
+                    p.setPrecioUsd((BigDecimal) row[1]);
+                    p.setPrecioClasificado(true);
+                    p.setAplicaIva((Boolean) row[2]);
+                    p.setPrecioIncluyeIva(Boolean.FALSE);
+                    p.setFecha(LocalDate.now().toString());
+                    p.setControlaStock(true);
+                    p.setStockActual((Integer) row[3]);
+                    p.setStockMinimo((Integer) row[4]);
+                    p.setActivo(true);
+                    platosControlador.registrar(p, tasa);
+                    creados++;
+                }
+                return creados;
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    int creados = get();
+                    if (onInventarioActualizado != null) {
+                        onInventarioActualizado.run();
+                    }
+                    cargarDatosAsync(obtenerIdFiltroMovimientos());
+                    JOptionPane.showMessageDialog(
+                            DialogoInventario.this,
+                            "Se crearon " + creados + " productos inventariables por defecto.",
+                            "Productos base creados",
+                            JOptionPane.INFORMATION_MESSAGE);
+                } catch (Exception ex) {
+                    Throwable causa = ex instanceof ExecutionException && ex.getCause() != null ? ex.getCause() : ex;
+                    setControlesCargando(false, "Error creando productos base");
+                    JOptionPane.showMessageDialog(
+                            DialogoInventario.this,
+                            "No se pudieron crear los productos base: " + causa.getMessage(),
+                            "Error",
+                            JOptionPane.ERROR_MESSAGE);
+                }
+            }
+        }.execute();
+    }
+
+    private void mostrarSelectorHabilitarStock(List<Platos> candidatos, boolean preseleccionarSugeridos) {
+        DefaultTableModel model = new DefaultTableModel(
+                new Object[]{"Habilitar", "Producto", "Categoría", "Stock Inicial", "Stock Mínimo"}, 0) {
+            @Override
+            public Class<?> getColumnClass(int columnIndex) {
+                return switch (columnIndex) {
+                    case 0 -> Boolean.class;
+                    case 3, 4 -> Integer.class;
+                    default -> String.class;
+                };
+            }
+
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return column == 0 || column == 3 || column == 4;
+            }
+        };
+
+        for (Platos p : candidatos) {
+            boolean sugerido = preseleccionarSugeridos && esProductoInventariableSugerido(p);
+            model.addRow(new Object[]{
+                    sugerido,
+                    p.getNombre(),
+                    p.getCategoriaNombre() != null && !p.getCategoriaNombre().isBlank() ? p.getCategoriaNombre() : "Sin categoría",
+                    sugerido ? 12 : 0,
+                    5
+            });
+        }
+
+        JTable tablaSel = new JTable(model);
+        tablaSel.setRowHeight(24);
+        tablaSel.getColumnModel().getColumn(0).setMaxWidth(75);
+        tablaSel.getColumnModel().getColumn(3).setMaxWidth(100);
+        tablaSel.getColumnModel().getColumn(4).setMaxWidth(100);
+        TableRowSorter<DefaultTableModel> sorter = new TableRowSorter<>(model);
+        tablaSel.setRowSorter(sorter);
+
+        JTextField txtFiltro = new JTextField(18);
+        txtFiltro.getDocument().addDocumentListener(new DocumentListener() {
+            private void filtrar() {
+                String q = txtFiltro.getText().trim();
+                sorter.setRowFilter(q.isEmpty() ? null : RowFilter.regexFilter("(?i)" + Pattern.quote(q), 1, 2));
+            }
+            @Override public void insertUpdate(DocumentEvent e) { filtrar(); }
+            @Override public void removeUpdate(DocumentEvent e) { filtrar(); }
+            @Override public void changedUpdate(DocumentEvent e) { filtrar(); }
+        });
+
+        JButton btnSugeridos = crearBoton("Marcar sugeridos", new Color(100, 116, 139));
+        btnSugeridos.addActionListener(e -> {
+            for (int i = 0; i < candidatos.size(); i++) {
+                if (esProductoInventariableSugerido(candidatos.get(i))) {
+                    model.setValueAt(Boolean.TRUE, i, 0);
+                }
+            }
+        });
+
+        JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
+        top.add(new JLabel("Filtrar:"));
+        top.add(txtFiltro);
+        top.add(btnSugeridos);
+
+        JPanel cont = new JPanel(new BorderLayout(0, 8));
+        cont.setPreferredSize(new Dimension(680, 360));
+        cont.add(top, BorderLayout.NORTH);
+        cont.add(new JScrollPane(tablaSel), BorderLayout.CENTER);
+
+        int res = JOptionPane.showConfirmDialog(
+                this, cont, "Habilitar control de stock en catálogo", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+        if (res != JOptionPane.OK_OPTION) {
+            return;
+        }
+        if (tablaSel.isEditing()) {
+            tablaSel.getCellEditor().stopCellEditing();
+        }
+
+        List<Platos> seleccionados = new ArrayList<>();
+        for (int i = 0; i < candidatos.size(); i++) {
+            if (Boolean.TRUE.equals(model.getValueAt(i, 0))) {
+                Platos p = candidatos.get(i);
+                Object iniObj = model.getValueAt(i, 3);
+                Object minObj = model.getValueAt(i, 4);
+                int ini = iniObj instanceof Number n ? n.intValue() : 0;
+                int min = minObj instanceof Number n ? Math.max(0, n.intValue()) : 5;
+                p.setControlaStock(true);
+                p.setStockActual(ini);
+                p.setStockMinimo(min);
+                seleccionados.add(p);
+            }
+        }
+        if (seleccionados.isEmpty()) {
+            return;
+        }
+
+        setControlesCargando(true, "Habilitando control de stock...");
+        new SwingWorker<Integer, Void>() {
+            @Override
+            protected Integer doInBackground() {
+                BigDecimal tasa = obtenerTasaActual();
+                int actualizados = 0;
+                for (Platos p : seleccionados) {
+                    if (platosControlador.modificar(p, tasa)) {
+                        actualizados++;
+                    }
+                }
+                return actualizados;
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    int n = get();
+                    if (onInventarioActualizado != null) {
+                        onInventarioActualizado.run();
+                    }
+                    cargarDatosAsync(obtenerIdFiltroMovimientos());
+                    JOptionPane.showMessageDialog(
+                            DialogoInventario.this,
+                            "Control de stock habilitado en " + n + " producto(s).",
+                            "Inventario actualizado",
+                            JOptionPane.INFORMATION_MESSAGE);
+                } catch (Exception ex) {
+                    Throwable causa = ex instanceof ExecutionException && ex.getCause() != null ? ex.getCause() : ex;
+                    setControlesCargando(false, "Error habilitando productos");
+                    JOptionPane.showMessageDialog(
+                            DialogoInventario.this,
+                            "No se pudo habilitar el stock: " + causa.getMessage(),
+                            "Error",
+                            JOptionPane.ERROR_MESSAGE);
+                }
+            }
+        }.execute();
+    }
+
+    private static boolean esProductoInventariableSugerido(Platos p) {
+        String cat = p.getCategoriaNombre() != null ? p.getCategoriaNombre().toLowerCase(Locale.ROOT) : "";
+        String nom = p.getNombre() != null ? p.getNombre().toLowerCase(Locale.ROOT) : "";
+        if (cat.contains("bebida") || cat.contains("licor") || cat.contains("vino")
+                || cat.contains("postre") || cat.contains("panader") || cat.contains("cafet")
+                || cat.contains("coctel") || cat.contains("jugo")) {
+            return true;
+        }
+        return nom.contains("coca") || nom.contains("cerveza") || nom.contains("agua")
+                || nom.contains("malta") || nom.contains("refresco") || nom.contains("vino")
+                || nom.contains("torta") || nom.contains("quesillo") || nom.contains("gaseosa");
     }
 }

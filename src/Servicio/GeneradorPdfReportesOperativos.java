@@ -1,0 +1,309 @@
+package Servicio;
+
+import Modelo.Config;
+import Modelo.ErrorAplicacionException;
+import Modelo.EstadisticasDashboard;
+import Modelo.EstadisticasDashboard.ItemEstadistica;
+import Modelo.Platos;
+import com.itextpdf.text.BaseColor;
+import com.itextpdf.text.Document;
+import com.itextpdf.text.DocumentException;
+import com.itextpdf.text.Element;
+import com.itextpdf.text.Font;
+import com.itextpdf.text.PageSize;
+import com.itextpdf.text.Paragraph;
+import com.itextpdf.text.Phrase;
+import com.itextpdf.text.pdf.PdfPCell;
+import com.itextpdf.text.pdf.PdfPTable;
+import com.itextpdf.text.pdf.PdfWriter;
+import com.restaurante.shared.config.LectorArchivoEnv;
+import com.restaurante.shared.dto.ItemInventarioDto;
+
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Generador unificado de reportes PDF operativos:
+ * inventario, catálogo general de platos e informe gerencial del dashboard.
+ */
+public final class GeneradorPdfReportesOperativos {
+
+    private static final BaseColor COLOR_PRIMARIO = new BaseColor(30, 41, 59);
+    private static final BaseColor COLOR_ACENTO = new BaseColor(15, 118, 110);
+    private static final BaseColor COLOR_ZEBRA = new BaseColor(241, 245, 249);
+    private static final BaseColor COLOR_FONDO_KPI = new BaseColor(248, 250, 252);
+    private static final BaseColor COLOR_BORDE = new BaseColor(226, 232, 240);
+    private static final BaseColor COLOR_ALERTA = new BaseColor(180, 83, 9);
+    private static final BaseColor COLOR_PELIGRO = new BaseColor(185, 28, 28);
+
+    private static final Font FONT_TITULO = new Font(Font.FontFamily.HELVETICA, 14f, Font.BOLD, COLOR_PRIMARIO);
+    private static final Font FONT_SECCION = new Font(Font.FontFamily.HELVETICA, 10.5f, Font.BOLD, COLOR_PRIMARIO);
+    private static final Font FONT_EMPRESA = new Font(Font.FontFamily.HELVETICA, 10.5f, Font.BOLD, COLOR_ACENTO);
+    private static final Font FONT_SUB = new Font(Font.FontFamily.HELVETICA, 8.5f, Font.NORMAL, BaseColor.DARK_GRAY);
+    private static final Font FONT_TH = new Font(Font.FontFamily.HELVETICA, 8f, Font.BOLD, BaseColor.WHITE);
+    private static final Font FONT_TD = new Font(Font.FontFamily.HELVETICA, 8f, Font.NORMAL, BaseColor.BLACK);
+    private static final Font FONT_TD_BOLD = new Font(Font.FontFamily.HELVETICA, 8f, Font.BOLD, BaseColor.BLACK);
+    private static final Font FONT_KPI_VAL = new Font(Font.FontFamily.HELVETICA, 11f, Font.BOLD, COLOR_PRIMARIO);
+    private static final Font FONT_KPI_LBL = new Font(Font.FontFamily.HELVETICA, 7.5f, Font.BOLD, BaseColor.DARK_GRAY);
+    private static final Font FONT_PIE = new Font(Font.FontFamily.HELVETICA, 7.5f, Font.ITALIC, BaseColor.GRAY);
+
+    private final Path directorioSalida;
+
+    public GeneradorPdfReportesOperativos() {
+        this(LectorArchivoEnv.resolverDirectorioFacturasPorDefecto());
+    }
+
+    public GeneradorPdfReportesOperativos(Path directorioSalida) {
+        if (directorioSalida == null) {
+            throw ErrorAplicacionException.validacion("El directorio de salida es obligatorio.");
+        }
+        this.directorioSalida = directorioSalida;
+    }
+
+    public Path generarInventario(List<ItemInventarioDto> items, Config config, String usuarioEmisor) {
+        List<ItemInventarioDto> lista = items != null ? items : List.of();
+        Path salida = prepararArchivo("reporte_inventario");
+        Document doc = new Document(PageSize.A4, 24f, 24f, 24f, 24f);
+        try (OutputStream os = new FileOutputStream(salida.toFile())) {
+            PdfWriter.getInstance(doc, os).setPdfVersion(PdfWriter.PDF_VERSION_1_7);
+            doc.open();
+            agregarCabecera(doc, "REPORTE DE INVENTARIO DE PRODUCTOS", config, usuarioEmisor);
+
+            long bajos = lista.stream().filter(ItemInventarioDto::bajoMinimo).count();
+            long negativos = lista.stream().filter(ItemInventarioDto::negativo).count();
+            int unidades = lista.stream().mapToInt(ItemInventarioDto::stockActual).sum();
+            agregarKpis(doc, new String[][]{
+                    {"PRODUCTOS CONTROLADOS", String.valueOf(lista.size())},
+                    {"UNIDADES TOTALES", String.valueOf(unidades)},
+                    {"BAJO MÍNIMO / AGOTADOS", String.valueOf(bajos)},
+                    {"STOCK NEGATIVO", String.valueOf(negativos)}
+            });
+
+            PdfPTable tabla = new PdfPTable(new float[]{0.8f, 3.2f, 2.0f, 1.1f, 1.1f, 1.5f});
+            tabla.setWidthPercentage(100);
+            agregarEncabezados(tabla, "ID", "Producto", "Categoría", "Stock Actual", "Stock Mín.", "Estado");
+            for (int i = 0; i < lista.size(); i++) {
+                ItemInventarioDto it = lista.get(i);
+                BaseColor bg = (i % 2 == 1) ? COLOR_ZEBRA : BaseColor.WHITE;
+                String estado = it.negativo() ? "NEGATIVO" : (it.bajoMinimo() ? "BAJO MÍNIMO" : "DISPONIBLE");
+                Font fEstado = it.negativo()
+                        ? new Font(Font.FontFamily.HELVETICA, 8f, Font.BOLD, COLOR_PELIGRO)
+                        : (it.bajoMinimo() ? new Font(Font.FontFamily.HELVETICA, 8f, Font.BOLD, COLOR_ALERTA) : FONT_TD);
+                tabla.addCell(celda(String.valueOf(it.idPlato()), FONT_TD, Element.ALIGN_CENTER, bg));
+                tabla.addCell(celda(it.nombre(), FONT_TD_BOLD, Element.ALIGN_LEFT, bg));
+                tabla.addCell(celda(it.categoriaNombre(), FONT_TD, Element.ALIGN_LEFT, bg));
+                tabla.addCell(celda(String.valueOf(it.stockActual()), FONT_TD_BOLD, Element.ALIGN_CENTER, bg));
+                tabla.addCell(celda(String.valueOf(it.stockMinimo()), FONT_TD, Element.ALIGN_CENTER, bg));
+                tabla.addCell(celda(estado, fEstado, Element.ALIGN_CENTER, bg));
+            }
+            if (lista.isEmpty()) {
+                PdfPCell vacio = celda("No hay productos con control de stock habilitado.", FONT_SUB, Element.ALIGN_CENTER, BaseColor.WHITE);
+                vacio.setColspan(6);
+                tabla.addCell(vacio);
+            }
+            doc.add(tabla);
+            agregarPie(doc);
+            doc.close();
+            return salida;
+        } catch (Exception ex) {
+            throw new ErrorAplicacionException("No se pudo generar el PDF de inventario: " + ex.getMessage(), ex);
+        }
+    }
+
+    public Path generarCatalogoPlatos(List<Platos> platos, Config config, String usuarioEmisor) {
+        List<Platos> lista = platos != null ? platos : List.of();
+        Path salida = prepararArchivo("reporte_catalogo_platos");
+        Document doc = new Document(PageSize.A4.rotate(), 22f, 22f, 22f, 22f);
+        try (OutputStream os = new FileOutputStream(salida.toFile())) {
+            PdfWriter.getInstance(doc, os).setPdfVersion(PdfWriter.PDF_VERSION_1_7);
+            doc.open();
+            agregarCabecera(doc, "CATÁLOGO GENERAL DE PLATOS Y PRODUCTOS", config, usuarioEmisor);
+
+            long conStock = lista.stream().filter(Platos::isControlaStock).count();
+            long conIva = lista.stream().filter(Platos::isAplicaIva).count();
+            long exentos = lista.size() - conIva;
+            agregarKpis(doc, new String[][]{
+                    {"TOTAL PRODUCTOS", String.valueOf(lista.size())},
+                    {"CON CONTROL DE STOCK", String.valueOf(conStock)},
+                    {"GRAVADOS IVA", String.valueOf(conIva)},
+                    {"EXENTOS", String.valueOf(exentos)}
+            });
+
+            PdfPTable tabla = new PdfPTable(new float[]{0.7f, 3.0f, 1.8f, 0.9f, 1.2f, 1.4f, 1.1f, 1.2f});
+            tabla.setWidthPercentage(100);
+            agregarEncabezados(tabla, "ID", "Nombre", "Categoría", "Moneda", "Precio USD", "Precio Bs.", "IVA", "Inventario");
+            for (int i = 0; i < lista.size(); i++) {
+                Platos p = lista.get(i);
+                BaseColor bg = (i % 2 == 1) ? COLOR_ZEBRA : BaseColor.WHITE;
+                String cat = (p.getCategoriaNombre() != null && !p.getCategoriaNombre().isBlank()) ? p.getCategoriaNombre() : "Sin categoría";
+                String moneda = (p.getMonedaBase() != null && !p.getMonedaBase().isBlank()) ? p.getMonedaBase() : "USD";
+                String usd = p.getPrecioUsd() != null ? "$ " + fmt(p.getPrecioUsd()) : "$ " + fmt(p.getPrecioDecimal());
+                String bs = p.getPrecioVes() != null ? "Bs. " + fmt(p.getPrecioVes()) : "-";
+                String iva = !p.isAplicaIva() ? "Exento" : (Boolean.TRUE.equals(p.getPrecioIncluyeIva()) ? "Incluido" : "+ IVA");
+                String inv = p.isControlaStock() ? "Stock: " + p.getStockActual() : "No controla";
+                tabla.addCell(celda(String.valueOf(p.getId()), FONT_TD, Element.ALIGN_CENTER, bg));
+                tabla.addCell(celda(p.getNombre(), FONT_TD_BOLD, Element.ALIGN_LEFT, bg));
+                tabla.addCell(celda(cat, FONT_TD, Element.ALIGN_LEFT, bg));
+                tabla.addCell(celda(moneda, FONT_TD, Element.ALIGN_CENTER, bg));
+                tabla.addCell(celda(usd, FONT_TD, Element.ALIGN_RIGHT, bg));
+                tabla.addCell(celda(bs, FONT_TD, Element.ALIGN_RIGHT, bg));
+                tabla.addCell(celda(iva, FONT_TD, Element.ALIGN_CENTER, bg));
+                tabla.addCell(celda(inv, FONT_TD, Element.ALIGN_CENTER, bg));
+            }
+            doc.add(tabla);
+            agregarPie(doc);
+            doc.close();
+            return salida;
+        } catch (Exception ex) {
+            throw new ErrorAplicacionException("No se pudo generar el PDF del catálogo de platos: " + ex.getMessage(), ex);
+        }
+    }
+
+    public Path generarInformeDashboard(EstadisticasDashboard stats, Config config, String usuarioEmisor) {
+        if (stats == null) {
+            throw ErrorAplicacionException.validacion("Las métricas del dashboard son obligatorias.");
+        }
+        Path salida = prepararArchivo("informe_dashboard");
+        Document doc = new Document(PageSize.A4, 24f, 24f, 24f, 24f);
+        try (OutputStream os = new FileOutputStream(salida.toFile())) {
+            PdfWriter.getInstance(doc, os).setPdfVersion(PdfWriter.PDF_VERSION_1_7);
+            doc.open();
+            agregarCabecera(doc, "INFORME GERENCIAL DEL DASHBOARD", config, usuarioEmisor);
+
+            agregarKpis(doc, new String[][]{
+                    {"VENTAS HOY", "$ " + fmt(stats.getVentasHoyDolares()) + " / Bs. " + fmt(stats.getVentasHoyBs())},
+                    {"PEDIDOS HOY", String.valueOf(stats.getPedidosHoy())},
+                    {"VENTAS HISTÓRICAS", "$ " + fmt(stats.getVentasHistoricasDolares())},
+                    {"CLIENTES / MESAS OCUP.", stats.getTotalClientes() + " / " + stats.getMesasOcupadasActuales()}
+            });
+
+            agregarTablaEstadistica(doc, "Top Platos Más Vendidos", "Plato", stats.getTopPlatos());
+            agregarTablaEstadistica(doc, "Rendimiento por Mesonero", "Mesonero", stats.getEstadisticasMesoneros());
+            agregarTablaEstadistica(doc, "Pagos por Método (Hoy)", "Método", stats.getPagosPorMetodoHoy());
+            agregarTablaEstadistica(doc, "Ventas por Sala", "Sala", stats.getTopSalas());
+
+            agregarPie(doc);
+            doc.close();
+            return salida;
+        } catch (Exception ex) {
+            throw new ErrorAplicacionException("No se pudo generar el informe PDF del dashboard: " + ex.getMessage(), ex);
+        }
+    }
+
+    private void agregarTablaEstadistica(Document doc, String titulo, String colNombre, List<ItemEstadistica> items)
+            throws DocumentException {
+        Paragraph p = new Paragraph(titulo, FONT_SECCION);
+        p.setSpacingBefore(10f);
+        p.setSpacingAfter(4f);
+        doc.add(p);
+
+        PdfPTable tabla = new PdfPTable(new float[]{3.4f, 1.0f, 1.4f, 1.6f});
+        tabla.setWidthPercentage(100);
+        agregarEncabezados(tabla, colNombre, "Cantidad", "Total USD", "Total Bs.");
+        List<ItemEstadistica> lista = items != null ? items : List.of();
+        for (int i = 0; i < lista.size(); i++) {
+            ItemEstadistica it = lista.get(i);
+            BaseColor bg = (i % 2 == 1) ? COLOR_ZEBRA : BaseColor.WHITE;
+            tabla.addCell(celda(it.getNombre(), FONT_TD_BOLD, Element.ALIGN_LEFT, bg));
+            tabla.addCell(celda(String.valueOf(it.getCantidad()), FONT_TD, Element.ALIGN_CENTER, bg));
+            tabla.addCell(celda("$ " + fmt(it.getTotalDolares()), FONT_TD, Element.ALIGN_RIGHT, bg));
+            tabla.addCell(celda("Bs. " + fmt(it.getTotalBs()), FONT_TD, Element.ALIGN_RIGHT, bg));
+        }
+        if (lista.isEmpty()) {
+            PdfPCell vacio = celda("Sin registros disponibles.", FONT_SUB, Element.ALIGN_CENTER, BaseColor.WHITE);
+            vacio.setColspan(4);
+            tabla.addCell(vacio);
+        }
+        doc.add(tabla);
+    }
+
+    private Path prepararArchivo(String prefijo) {
+        try {
+            Files.createDirectories(directorioSalida);
+        } catch (IOException ex) {
+            throw new ErrorAplicacionException("No se pudo crear el directorio de salida PDF: " + ex.getMessage(), ex);
+        }
+        String ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
+        String nombre = prefijo + "_" + ts + "_" + UUID.randomUUID().toString().substring(0, 6) + ".pdf";
+        return directorioSalida.resolve(nombre);
+    }
+
+    private void agregarCabecera(Document doc, String titulo, Config config, String usuario) throws DocumentException {
+        String empresa = (config != null && config.getNombre() != null && !config.getNombre().isBlank())
+                ? config.getNombre() : "Restaurante 2026";
+        String rif = (config != null && config.getRif() != null && !config.getRif().isBlank())
+                ? "RIF: " + config.getRif() : "";
+        String fecha = LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss"));
+        String emisor = (usuario != null && !usuario.isBlank()) ? usuario : "Sistema";
+
+        Paragraph pEmp = new Paragraph(empresa + (rif.isEmpty() ? "" : "   |   " + rif), FONT_EMPRESA);
+        doc.add(pEmp);
+        Paragraph pTit = new Paragraph(titulo, FONT_TITULO);
+        pTit.setSpacingBefore(2f);
+        doc.add(pTit);
+        Paragraph pMeta = new Paragraph("Emitido: " + fecha + "   |   Usuario: " + emisor, FONT_SUB);
+        pMeta.setSpacingAfter(8f);
+        doc.add(pMeta);
+    }
+
+    private void agregarKpis(Document doc, String[][] kpis) throws DocumentException {
+        PdfPTable tabla = new PdfPTable(kpis.length);
+        tabla.setWidthPercentage(100);
+        tabla.setSpacingAfter(10f);
+        for (String[] kpi : kpis) {
+            PdfPCell cell = new PdfPCell();
+            cell.setBackgroundColor(COLOR_FONDO_KPI);
+            cell.setBorderColor(COLOR_BORDE);
+            cell.setPadding(6f);
+            Paragraph lbl = new Paragraph(kpi[0], FONT_KPI_LBL);
+            lbl.setAlignment(Element.ALIGN_CENTER);
+            Paragraph val = new Paragraph(kpi[1], FONT_KPI_VAL);
+            val.setAlignment(Element.ALIGN_CENTER);
+            cell.addElement(lbl);
+            cell.addElement(val);
+            tabla.addCell(cell);
+        }
+        doc.add(tabla);
+    }
+
+    private static void agregarEncabezados(PdfPTable tabla, String... titulos) {
+        for (String t : titulos) {
+            PdfPCell c = new PdfPCell(new Phrase(t, FONT_TH));
+            c.setBackgroundColor(COLOR_PRIMARIO);
+            c.setHorizontalAlignment(Element.ALIGN_CENTER);
+            c.setPadding(5f);
+            c.setBorderColor(COLOR_PRIMARIO);
+            tabla.addCell(c);
+        }
+    }
+
+    private static PdfPCell celda(String texto, Font font, int align, BaseColor bg) {
+        PdfPCell c = new PdfPCell(new Phrase(texto != null ? texto : "", font));
+        c.setHorizontalAlignment(align);
+        c.setVerticalAlignment(Element.ALIGN_MIDDLE);
+        c.setPadding(4f);
+        c.setBackgroundColor(bg);
+        c.setBorderColor(COLOR_BORDE);
+        return c;
+    }
+
+    private static void agregarPie(Document doc) throws DocumentException {
+        Paragraph pie = new Paragraph("Documento operativo generado por Sistema Restaurante 2026.", FONT_PIE);
+        pie.setSpacingBefore(10f);
+        pie.setAlignment(Element.ALIGN_RIGHT);
+        doc.add(pie);
+    }
+
+    private static String fmt(BigDecimal v) {
+        return (v != null ? v : BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP).toPlainString();
+    }
+}
