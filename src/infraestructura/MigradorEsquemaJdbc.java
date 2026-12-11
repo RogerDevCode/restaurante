@@ -27,7 +27,7 @@ import java.util.logging.Logger;
 public final class MigradorEsquemaJdbc {
 
     private static final Logger LOGGER = Logger.getLogger(MigradorEsquemaJdbc.class.getName());
-    private static final int VERSION_ESQUEMA = 23;
+    private static final int VERSION_ESQUEMA = 24;
     private static final String DEFINICION_MIGRACION_V1 = "v1:clients,pedidos,config,platos,indices,config-kv,auditoria,cierres,generated-pending,unique-email,config-ruc30-phone30-userpass255";
     private static final String CHECKSUM_MIGRACION_V1 = calcularChecksum(DEFINICION_MIGRACION_V1);
     private static final String DEFINICION_MIGRACION_V2 = "v2:mesoneros,pedidos_mesonero";
@@ -70,7 +70,9 @@ public final class MigradorEsquemaJdbc {
     private static final String CHECKSUM_MIGRACION_V22 = calcularChecksum(DEFINICION_MIGRACION_V22);
     private static final String DEFINICION_MIGRACION_V23 = "v23:inventario_basico_productos_inventariables";
     private static final String CHECKSUM_MIGRACION_V23 = calcularChecksum(DEFINICION_MIGRACION_V23);
-    private static final String NOMBRE_MIGRACION = "sincronizacion_esquema_v23";
+    private static final String DEFINICION_MIGRACION_V24 = "v24:variantes_por_plato_grupos_opciones_snapshot,indicaciones_cocina_kv";
+    private static final String CHECKSUM_MIGRACION_V24 = calcularChecksum(DEFINICION_MIGRACION_V24);
+    private static final String NOMBRE_MIGRACION = "sincronizacion_esquema_v24";
     private static final String LOCK_MIGRACION = "restaurante_schema_migration";
 
     public static int versionEsquemaActual() { return VERSION_ESQUEMA; }
@@ -208,7 +210,7 @@ public final class MigradorEsquemaJdbc {
             if (!rs.next()) return false;
             String checksum = rs.getString("checksum");
             String estado = rs.getString("estado");
-            if (!CHECKSUM_MIGRACION_V23.equals(checksum)) {
+            if (!CHECKSUM_MIGRACION_V24.equals(checksum)) {
                 throw new SQLException("El checksum de la migración aplicada no coincide. No se modificará el historial; se requiere una nueva migración.");
             }
             return "APLICADA".equalsIgnoreCase(estado);
@@ -245,7 +247,7 @@ public final class MigradorEsquemaJdbc {
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8
                 """);
             st.executeUpdate("INSERT INTO schema_migrations (version,nombre,checksum,estado,paso_actual) VALUES ("
-                    + VERSION_ESQUEMA + ", '" + NOMBRE_MIGRACION + "', '" + CHECKSUM_MIGRACION_V23 + "', 'EN_CURSO', 'asegurar_esquema') "
+                    + VERSION_ESQUEMA + ", '" + NOMBRE_MIGRACION + "', '" + CHECKSUM_MIGRACION_V24 + "', 'EN_CURSO', 'asegurar_esquema') "
                     + "ON DUPLICATE KEY UPDATE checksum=VALUES(checksum), estado='EN_CURSO', paso_actual='asegurar_esquema', iniciada_en=CURRENT_TIMESTAMP");
         }
     }
@@ -263,7 +265,7 @@ public final class MigradorEsquemaJdbc {
                 "categorias", "plato_categoria", "plato_favorito", "preferencias_tabla", "pedido_pagos", "login_intentos",
                 "auditoria_cambios_precio", "pedido_liquidaciones", "pedido_saldos_movimientos",
                 "comandas_marchas", "comandas_marchas_detalle", "ledger_fiscal_ancla", "ledger_fiscal",
-                "inventario_movimientos")) {
+                "inventario_movimientos", "plato_grupo_variantes", "plato_variante_opcion")) {
             if (!tablaExiste(con, tabla)) throw new SQLException("Postcondición no cumplida: falta tabla " + tabla);
         }
         for (String[] par : new String[][] {
@@ -310,6 +312,8 @@ public final class MigradorEsquemaJdbc {
                 ,{"platos", "controla_stock"}
                 ,{"platos", "stock_actual"}
                 ,{"platos", "stock_minimo"}
+                ,{"detalle_pedidos", "variantes"}
+                ,{"comandas_marchas_detalle", "variantes"}
         }) {
             if (!columnaExiste(meta, catalogo, par[0], par[1])) {
                 throw new SQLException("Postcondición no cumplida: falta columna " + par[0] + "." + par[1]);
@@ -697,6 +701,42 @@ public final class MigradorEsquemaJdbc {
         asegurarColumna(con, meta, catalogo, "platos", "stock_minimo", "INT NOT NULL DEFAULT 0");
         asegurarIndice(con, meta, catalogo, "platos", "idx_platos_controla_stock", "(controla_stock, activo)");
         asegurarTablaInventarioMovimientos(con);
+        asegurarColumna(con, meta, catalogo, "detalle_pedidos", "variantes", "VARCHAR(500) NULL DEFAULT NULL");
+        asegurarColumna(con, meta, catalogo, "comandas_marchas_detalle", "variantes", "VARCHAR(500) NULL DEFAULT NULL");
+        asegurarTablasVariantesPlato(con);
+    }
+
+    private static void asegurarTablasVariantesPlato(Connection con) throws SQLException {
+        try (Statement st = con.createStatement()) {
+            st.executeUpdate("""
+                CREATE TABLE IF NOT EXISTS plato_grupo_variantes (
+                    id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+                    id_plato INT NOT NULL,
+                    nombre VARCHAR(60) COLLATE utf8_spanish_ci NOT NULL,
+                    seleccion VARCHAR(10) COLLATE utf8_spanish_ci NOT NULL DEFAULT 'UNICA',
+                    orden INT NOT NULL DEFAULT 0,
+                    activo TINYINT(1) NOT NULL DEFAULT 1,
+                    nombre_clave VARCHAR(60) GENERATED ALWAYS AS (lower(trim(`nombre`))) STORED,
+                    KEY idx_grupo_var_plato_orden (id_plato, orden, id),
+                    UNIQUE KEY uq_grupo_var_plato_nombre (id_plato, nombre_clave),
+                    CONSTRAINT chk_grupo_var_seleccion CHECK (seleccion IN ('UNICA','MULTIPLE')),
+                    CONSTRAINT fk_grupo_var_plato FOREIGN KEY (id_plato) REFERENCES platos (id) ON DELETE CASCADE
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_spanish_ci
+                """);
+            st.executeUpdate("""
+                CREATE TABLE IF NOT EXISTS plato_variante_opcion (
+                    id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+                    id_grupo INT NOT NULL,
+                    nombre VARCHAR(60) COLLATE utf8_spanish_ci NOT NULL,
+                    orden INT NOT NULL DEFAULT 0,
+                    activo TINYINT(1) NOT NULL DEFAULT 1,
+                    nombre_clave VARCHAR(60) GENERATED ALWAYS AS (lower(trim(`nombre`))) STORED,
+                    KEY idx_var_opcion_grupo_orden (id_grupo, orden, id),
+                    UNIQUE KEY uq_var_opcion_grupo_nombre (id_grupo, nombre_clave),
+                    CONSTRAINT fk_var_opcion_grupo FOREIGN KEY (id_grupo) REFERENCES plato_grupo_variantes (id) ON DELETE CASCADE
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_spanish_ci
+                """);
+        }
     }
 
     private static void asegurarTablaInventarioMovimientos(Connection con) throws SQLException {
@@ -1297,6 +1337,12 @@ public final class MigradorEsquemaJdbc {
             try (Statement stModo = con.createStatement()) {
                 stModo.executeUpdate("INSERT IGNORE INTO configuracion_sistema (clave, valor, descripcion) "
                         + "VALUES ('modo_atencion', 'OPCION_B', 'Modo predeterminado de atención de mesas')");
+                try (PreparedStatement psIndicaciones = con.prepareStatement(
+                        "INSERT IGNORE INTO configuracion_sistema (clave, valor) VALUES ('indicaciones_cocina', ?)")) {
+                    psIndicaciones.setString(1, "Término medio\nBien cocido\nSin cebolla\nBien fría\n"
+                            + "Salsa aparte\nHielo aparte\nPara llevar");
+                    psIndicaciones.executeUpdate();
+                }
 
                 boolean tieneBootstrap = false;
                 try (ResultSet rsBoot = stModo.executeQuery("SELECT 1 FROM configuracion_sistema WHERE clave = 'bootstrap_inicial_completado'")) {

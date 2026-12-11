@@ -74,6 +74,8 @@ TRUNCATE TABLE cierres_caja;
 TRUNCATE TABLE clientes;
 TRUNCATE TABLE mesoneros;
 TRUNCATE TABLE plato_categoria;
+TRUNCATE TABLE plato_variante_opcion;
+TRUNCATE TABLE plato_grupo_variantes;
 TRUNCATE TABLE plato_favorito;
 TRUNCATE TABLE categorias;
 TRUNCATE TABLE platos;
@@ -290,7 +292,8 @@ INSERT INTO configuracion_sistema (clave, valor) VALUES
  ('tasa_dolar', '1014.00'),('iva_porcentaje', '16.00'),('impresora_tickets', 'Xprinter XP-80T'),
  ('modo_salida_tickets', 'PDF24_CREATOR'),('imprimir_logo_ticket', '0'),
  ('cliente_predeterminado_nombre', 'Cliente Frecuente'),('cliente_predeterminado_documento', 'V-12345678'),
- ('meses_retencion_pedidos', '36');
+ ('meses_retencion_pedidos', '36'),
+ ('indicaciones_cocina', 'Término medio\nBien cocido\nSin cebolla\nBien fría\nSalsa aparte\nHielo aparte\nPara llevar');
 INSERT INTO usuarios (id, nombre, correo, pass, rol) VALUES
  (2, 'Administrador', 'admin', 'pbkdf2-sha256$600000$4rRaMK7S7lSdpTKgN6YRiA$O4BlX32Y2+lu3IjnBmn08WaE3waaVtdvv7xiuszXxNM', 'Administrador');
 EOSQL

@@ -15,7 +15,7 @@ import java.util.function.BooleanSupplier;
 public final class VerificadorSaludJdbc implements BooleanSupplier {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(VerificadorSaludJdbc.class);
-    public static final int VERSION_ESQUEMA_MINIMA = 23;
+    public static final int VERSION_ESQUEMA_MINIMA = 24;
 
     private final DataSource dataSource;
     private final int timeoutSegundos;
@@ -28,7 +28,7 @@ public final class VerificadorSaludJdbc implements BooleanSupplier {
         this.timeoutSegundos = timeoutSegundos;
     }
 
-    /** Verifica al arranque que la BD tenga al menos esquema v23 (por schema_migrations o columnas DDL v23). */
+    /** Verifica al arranque que la BD tenga al menos esquema v24 (por schema_migrations o marcadores DDL v24). */
     public static void verificarEsquemaCompatible(DataSource dataSource) {
         if (dataSource == null) {
             return;
@@ -44,10 +44,10 @@ public final class VerificadorSaludJdbc implements BooleanSupplier {
                                 + ", requerida >= " + VERSION_ESQUEMA_MINIMA
                                 + ". Ejecute actualizar_bd.bat o --migrate-db.");
             }
-            if (!existenColumnasV23(con)) {
+            if (!existenColumnasV24(con)) {
                 throw new IllegalStateException(
-                        "Esquema de base de datos sin columnas v" + VERSION_ESQUEMA_MINIMA
-                                + " (platos.controla_stock / inventario_movimientos). "
+                        "Esquema de base de datos sin marcadores v" + VERSION_ESQUEMA_MINIMA
+                                + " (plato_grupo_variantes / plato_variante_opcion / detalle_pedidos.variantes). "
                                 + "Ejecute actualizar_bd.bat o --migrate-db.");
             }
         } catch (SQLException ex) {
@@ -65,22 +65,21 @@ public final class VerificadorSaludJdbc implements BooleanSupplier {
         }
     }
 
-    private static boolean existenColumnasV23(Connection con) throws SQLException {
+    private static boolean existenColumnasV24(Connection con) throws SQLException {
         String sql = """
                 SELECT (
+                    SELECT COUNT(*) FROM information_schema.tables
+                    WHERE table_schema = DATABASE() AND table_name IN ('plato_grupo_variantes', 'plato_variante_opcion')
+                ) + (
                     SELECT COUNT(*) FROM information_schema.columns
                     WHERE table_schema = DATABASE()
-                      AND ((table_name = 'cierres_caja' AND column_name = 'idempotency_key')
-                        OR (table_name = 'pedido_liquidaciones' AND column_name = 'anulacion_idempotency_key')
-                        OR (table_name = 'platos' AND column_name IN ('controla_stock', 'stock_actual', 'stock_minimo')))
-                ) + (
-                    SELECT COUNT(*) FROM information_schema.tables
-                    WHERE table_schema = DATABASE() AND table_name = 'inventario_movimientos'
+                      AND ((table_name = 'detalle_pedidos' AND column_name = 'variantes')
+                        OR (table_name = 'comandas_marchas_detalle' AND column_name = 'variantes'))
                 )
                 """;
         try (PreparedStatement ps = con.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
-            return rs.next() && rs.getInt(1) >= 6;
+            return rs.next() && rs.getInt(1) >= 4;
         }
     }
 

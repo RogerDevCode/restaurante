@@ -8,6 +8,7 @@
 --   - Mesoneros activos
 --   - Clientes registrados (incluyendo Consumidor Final)
 --   - Usuarios y accesos
+--   - Grupos y opciones de variantes por plato (catalogo, v24)
 --   - Configuracion fiscal, membrete, logo y parametros clave-valor
 --   - Preferencias de columnas de tablas (interfaz visual)
 --

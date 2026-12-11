@@ -483,6 +483,7 @@ CREATE TABLE `detalle_pedidos` (
   `congelado_en` datetime DEFAULT NULL,
   `cantidad` int(11) NOT NULL,
   `comentario` text COLLATE utf8_spanish_ci DEFAULT NULL,
+  `variantes` varchar(500) COLLATE utf8_spanish_ci DEFAULT NULL,
   `id_pedido` int(11) NOT NULL,
   `aplica_iva` tinyint(1) NOT NULL DEFAULT 1,
   `nombre_clave` varchar(200) GENERATED ALWAYS AS (lower(trim(`nombre`))) STORED,
@@ -522,6 +523,7 @@ CREATE TABLE `comandas_marchas_detalle` (
   `nombre` varchar(200) COLLATE utf8_spanish_ci NOT NULL,
   `cantidad` int(11) NOT NULL,
   `comentario` text COLLATE utf8_spanish_ci DEFAULT NULL,
+  `variantes` varchar(500) COLLATE utf8_spanish_ci DEFAULT NULL,
   `id_plato` int(11) DEFAULT NULL,
   `moneda_base` char(3) COLLATE utf8_spanish_ci DEFAULT NULL,
   `precio` decimal(14,2) NOT NULL DEFAULT 0.00,
@@ -593,7 +595,8 @@ INSERT INTO `configuracion_sistema` (`clave`, `valor`, `descripcion`) VALUES
 ('cliente_predeterminado_documento', 'V-00000000', 'Cédula/RIF de cliente por defecto en facturación'),
 ('meses_retencion_pedidos', '24', 'Meses de retención de pedidos'),
 ('modo_atencion', 'OPCION_C', 'Modo predeterminado de atención de mesas'),
-('bootstrap_inicial_completado', '0', 'Indica si se ha completado el asistente de bootstrap inicial');
+('bootstrap_inicial_completado', '0', 'Indica si se ha completado el asistente de bootstrap inicial'),
+('indicaciones_cocina', 'Término medio\nBien cocido\nSin cebolla\nBien fría\nSalsa aparte\nHielo aparte\nPara llevar', 'Indicaciones rápidas de cocina (una por línea)');
 /*!40000 ALTER TABLE `configuracion_sistema` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -986,6 +989,50 @@ CREATE TABLE `inventario_movimientos` (
   KEY `idx_inv_mov_pedido` (`referencia_pedido_id`),
   CONSTRAINT `chk_inv_mov_tipo` CHECK (`tipo` IN ('ENTRADA','SALIDA_COMANDA','REVERSION_ANULACION','AJUSTE')),
   CONSTRAINT `fk_inv_mov_plato` FOREIGN KEY (`id_plato`) REFERENCES `platos` (`id`) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_spanish_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `plato_grupo_variantes`
+--
+
+DROP TABLE IF EXISTS `plato_variante_opcion`;
+DROP TABLE IF EXISTS `plato_grupo_variantes`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `plato_grupo_variantes` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `id_plato` int(11) NOT NULL,
+  `nombre` varchar(60) COLLATE utf8_spanish_ci NOT NULL,
+  `seleccion` varchar(10) COLLATE utf8_spanish_ci NOT NULL DEFAULT 'UNICA',
+  `orden` int(11) NOT NULL DEFAULT 0,
+  `activo` tinyint(1) NOT NULL DEFAULT 1,
+  `nombre_clave` varchar(60) GENERATED ALWAYS AS (lower(trim(`nombre`))) STORED,
+  PRIMARY KEY (`id`),
+  KEY `idx_grupo_var_plato_orden` (`id_plato`,`orden`,`id`),
+  UNIQUE KEY `uq_grupo_var_plato_nombre` (`id_plato`,`nombre_clave`),
+  CONSTRAINT `chk_grupo_var_seleccion` CHECK (`seleccion` IN ('UNICA','MULTIPLE')),
+  CONSTRAINT `fk_grupo_var_plato` FOREIGN KEY (`id_plato`) REFERENCES `platos` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_spanish_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `plato_variante_opcion`
+--
+
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `plato_variante_opcion` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `id_grupo` int(11) NOT NULL,
+  `nombre` varchar(60) COLLATE utf8_spanish_ci NOT NULL,
+  `orden` int(11) NOT NULL DEFAULT 0,
+  `activo` tinyint(1) NOT NULL DEFAULT 1,
+  `nombre_clave` varchar(60) GENERATED ALWAYS AS (lower(trim(`nombre`))) STORED,
+  PRIMARY KEY (`id`),
+  KEY `idx_var_opcion_grupo_orden` (`id_grupo`,`orden`,`id`),
+  UNIQUE KEY `uq_var_opcion_grupo_nombre` (`id_grupo`,`nombre_clave`),
+  CONSTRAINT `fk_var_opcion_grupo` FOREIGN KEY (`id_grupo`) REFERENCES `plato_grupo_variantes` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_spanish_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 

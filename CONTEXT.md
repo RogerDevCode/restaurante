@@ -121,9 +121,9 @@ El cliente de escritorio es **Java Swing** y puede ejecutarse en dos modos:
 
 MySQL 8.4 en Docker (`docker-compose.yml`, contenedor `restaurante-db-1`), volumen
 `restaurante_mysql_data`, con `BD.sql` como esquema base (dump MariaDB adaptado,
-**27 tablas**). `actualizar_bd.sql` y `db/migrations/actualizar_bd.sql` (byte-idénticos,
+**29 tablas**). `actualizar_bd.sql` y `db/migrations/actualizar_bd.sql` (byte-idénticos,
 verificados por `InstaladoresSeguridadTest`) contienen migraciones idempotentes hasta
-**V23**; `MigradorEsquemaJdbc.VERSION_ESQUEMA = 23` y valida `CHECKSUM_MIGRACION_V23`.
+**V24**; `MigradorEsquemaJdbc.VERSION_ESQUEMA = 24` y valida `CHECKSUM_MIGRACION_V24`.
 
 Tablas en `BD.sql`: `config`, `pedidos`, `pedido_liquidaciones`,
 `pedido_saldos_movimientos`, `auditoria_cambios_precio`, `pedido_pagos`, `clientes`,
@@ -131,7 +131,7 @@ Tablas en `BD.sql`: `config`, `pedidos`, `pedido_liquidaciones`,
 `comandas_marchas_detalle`, `configuracion_sistema`, `auditoria_pedidos`, `cierres_caja`,
 `preferencias_tabla`, `mesoneros`, `categorias`, `plato_categoria`, `plato_favorito`,
 `restaurante_control`, `schema_migrations`, `ledger_fiscal_ancla`, `ledger_fiscal`,
-`inventario_movimientos`.
+`inventario_movimientos`, `plato_grupo_variantes`, `plato_variante_opcion`.
 
 Constraint relevante: `uq_pedidos_mesa_pendiente` — una mesa no puede tener dos pedidos
 pendientes simultáneos.

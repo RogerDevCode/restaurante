@@ -1178,6 +1178,49 @@ BEGIN
         CONSTRAINT chk_inv_mov_tipo CHECK (tipo IN ('ENTRADA','SALIDA_COMANDA','REVERSION_ANULACION','AJUSTE')),
         CONSTRAINT fk_inv_mov_plato FOREIGN KEY (id_plato) REFERENCES platos (id) ON DELETE RESTRICT
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_spanish_ci;
+
+    -- 56. Variantes por plato (v24): grupos/opciones sin precio ni stock + snapshot en detalle y marcha
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = DATABASE() AND table_name = 'detalle_pedidos' AND column_name = 'variantes'
+    ) THEN
+        ALTER TABLE detalle_pedidos ADD COLUMN variantes VARCHAR(500) COLLATE utf8_spanish_ci DEFAULT NULL COMMENT 'Snapshot de variantes elegidas al comandar';
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = DATABASE() AND table_name = 'comandas_marchas_detalle' AND column_name = 'variantes'
+    ) THEN
+        ALTER TABLE comandas_marchas_detalle ADD COLUMN variantes VARCHAR(500) COLLATE utf8_spanish_ci DEFAULT NULL COMMENT 'Snapshot de variantes elegidas al comandar';
+    END IF;
+
+    CREATE TABLE IF NOT EXISTS plato_grupo_variantes (
+        id INT(11) NOT NULL AUTO_INCREMENT,
+        id_plato INT(11) NOT NULL,
+        nombre VARCHAR(60) COLLATE utf8_spanish_ci NOT NULL,
+        seleccion VARCHAR(10) COLLATE utf8_spanish_ci NOT NULL DEFAULT 'UNICA',
+        orden INT(11) NOT NULL DEFAULT 0,
+        activo TINYINT(1) NOT NULL DEFAULT 1,
+        nombre_clave VARCHAR(60) GENERATED ALWAYS AS (lower(trim(`nombre`))) STORED,
+        PRIMARY KEY (id),
+        KEY idx_grupo_var_plato_orden (id_plato, orden, id),
+        UNIQUE KEY uq_grupo_var_plato_nombre (id_plato, nombre_clave),
+        CONSTRAINT chk_grupo_var_seleccion CHECK (seleccion IN ('UNICA','MULTIPLE')),
+        CONSTRAINT fk_grupo_var_plato FOREIGN KEY (id_plato) REFERENCES platos (id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_spanish_ci;
+
+    CREATE TABLE IF NOT EXISTS plato_variante_opcion (
+        id INT(11) NOT NULL AUTO_INCREMENT,
+        id_grupo INT(11) NOT NULL,
+        nombre VARCHAR(60) COLLATE utf8_spanish_ci NOT NULL,
+        orden INT(11) NOT NULL DEFAULT 0,
+        activo TINYINT(1) NOT NULL DEFAULT 1,
+        nombre_clave VARCHAR(60) GENERATED ALWAYS AS (lower(trim(`nombre`))) STORED,
+        PRIMARY KEY (id),
+        KEY idx_var_opcion_grupo_orden (id_grupo, orden, id),
+        UNIQUE KEY uq_var_opcion_grupo_nombre (id_grupo, nombre_clave),
+        CONSTRAINT fk_var_opcion_grupo FOREIGN KEY (id_grupo) REFERENCES plato_grupo_variantes (id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_spanish_ci;
 END$$
 DELIMITER ;
 
@@ -1348,3 +1391,9 @@ INSERT INTO plato_categoria (nombre_clave,id_categoria) VALUES
 ('roll vegetariano',21),
 ('gyoza de cerdo',21)
 ON DUPLICATE KEY UPDATE id_categoria=VALUES(id_categoria);
+
+-- ============================================================================
+-- VARIANTES POR PLATO (v24): indicaciones rapidas de cocina configurables (N1)
+-- ============================================================================
+INSERT IGNORE INTO configuracion_sistema (clave, valor, descripcion) VALUES
+('indicaciones_cocina', 'Término medio\nBien cocido\nSin cebolla\nBien fría\nSalsa aparte\nHielo aparte\nPara llevar', 'Indicaciones rápidas de cocina (una por línea)');

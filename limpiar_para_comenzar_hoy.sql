@@ -7,6 +7,7 @@
 --   - Mesoneros activos
 --   - Clientes registrados (incluyendo Consumidor Final)
 --   - Usuarios y accesos
+--   - Grupos y opciones de variantes por plato (catalogo, v24)
 --   - Configuracion fiscal, tasa de cambio y datos del comercio
 --
 -- Vacia y reinicia a 1:
