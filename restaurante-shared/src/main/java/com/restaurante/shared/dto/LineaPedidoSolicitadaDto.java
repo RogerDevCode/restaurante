@@ -9,8 +9,13 @@ public record LineaPedidoSolicitadaDto(
         int idDetalle,
         Integer idPlato,
         int cantidad,
-        String comentario
+        String comentario,
+        java.util.List<Integer> idsOpcionesVariantes
 ) {
+    public LineaPedidoSolicitadaDto(int idDetalle, Integer idPlato, int cantidad, String comentario) {
+        this(idDetalle, idPlato, cantidad, comentario, java.util.List.of());
+    }
+
     public LineaPedidoSolicitadaDto {
         if (idDetalle < 0 || (idDetalle == 0 && (idPlato == null || idPlato <= 0))
                 || (idDetalle > 0 && idPlato != null)) {
@@ -20,6 +25,11 @@ public record LineaPedidoSolicitadaDto(
         comentario = comentario == null ? "" : comentario.replaceAll("<[^>]*>", "").trim();
         if (comentario.length() > 250) {
             throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "La nota de preparación admite hasta 250 caracteres.");
+        }
+        idsOpcionesVariantes = idsOpcionesVariantes == null ? java.util.List.of() : java.util.List.copyOf(idsOpcionesVariantes);
+        if (idsOpcionesVariantes.stream().anyMatch(id -> id == null || id <= 0)
+                || new java.util.HashSet<>(idsOpcionesVariantes).size() != idsOpcionesVariantes.size()) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "Las opciones de variantes de la línea no son válidas.");
         }
     }
 }

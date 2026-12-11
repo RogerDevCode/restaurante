@@ -27,6 +27,7 @@ public final class ConfigClaves {
     public static final String IMPRESORA_COCINA_FAILOVER = "impresora_cocina_failover";
     public static final String IMPRESORA_COCINA_BUZZER = "impresora_cocina_buzzer";
     public static final String PANTALLA_COCINA_HABILITADA = CatalogoConfiguracionOperativa.PANTALLA_COCINA_HABILITADA;
+    public static final String INDICACIONES_COCINA = CatalogoConfiguracionOperativa.INDICACIONES_COCINA;
     public static final String PANTALLA_COCINA_TOKEN = "pantalla_cocina_token";
     public static final String PANTALLA_COCINA_PIN = "pantalla_cocina_pin";
     public static final String TUNEL_SSH_HABILITADO = "tunel_ssh_habilitado";

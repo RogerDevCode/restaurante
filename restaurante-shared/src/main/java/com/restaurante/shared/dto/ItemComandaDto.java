@@ -7,8 +7,13 @@ import com.restaurante.shared.error.ExcepcionApi;
 public record ItemComandaDto(
         int idPlato,
         int cantidad,
-        String comentario
+        String comentario,
+        java.util.List<Integer> idsOpcionesVariantes
 ) {
+    public ItemComandaDto(int idPlato, int cantidad, String comentario) {
+        this(idPlato, cantidad, comentario, java.util.List.of());
+    }
+
     public ItemComandaDto {
         if (idPlato <= 0) {
             throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "El plato de la comanda debe ser válido.");
@@ -19,6 +24,11 @@ public record ItemComandaDto(
         comentario = comentario == null ? "" : comentario.replaceAll("<[^>]*>", "").trim();
         if (comentario.length() > 250) {
             throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "La nota de preparación admite hasta 250 caracteres.");
+        }
+        idsOpcionesVariantes = idsOpcionesVariantes == null ? java.util.List.of() : java.util.List.copyOf(idsOpcionesVariantes);
+        if (idsOpcionesVariantes.stream().anyMatch(id -> id == null || id <= 0)
+                || new java.util.HashSet<>(idsOpcionesVariantes).size() != idsOpcionesVariantes.size()) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "Las opciones de variantes de la comanda no son válidas.");
         }
     }
 }

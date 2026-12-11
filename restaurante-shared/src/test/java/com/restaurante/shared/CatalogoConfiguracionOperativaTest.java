@@ -118,4 +118,52 @@ class CatalogoConfiguracionOperativaTest {
                 CatalogoConfiguracionOperativa.FISCAL_ALICUOTA_IGTF, "3.001"))
                 .isInstanceOf(ExcepcionApi.class);
     }
+
+    @Test
+    void normalizaIndicacionesCocinaUnaPorLineaSinDuplicados() {
+        String entrada = "  Término medio \r\n\nBien cocido\rSin cebolla\nsin CEBOLLA\n  Salsa aparte  \n";
+        assertThat(CatalogoConfiguracionOperativa.validarYNormalizarEntrada(
+                CatalogoConfiguracionOperativa.INDICACIONES_COCINA, entrada))
+                .isEqualTo("Término medio\nBien cocido\nSin cebolla\nSalsa aparte");
+        assertThat(CatalogoConfiguracionOperativa.validarYNormalizarEntrada(
+                CatalogoConfiguracionOperativa.INDICACIONES_COCINA, "   \n\n"))
+                .isEqualTo("");
+        assertThat(CatalogoConfiguracionOperativa.esClaveVisible(
+                CatalogoConfiguracionOperativa.INDICACIONES_COCINA)).isTrue();
+        assertThat(CatalogoConfiguracionOperativa.filtrarClavesVisibles(Map.of(
+                "indicaciones_cocina", "Sin cebolla",
+                "pantalla_cocina_token", "secreto")))
+                .containsExactly(Map.entry("indicaciones_cocina", "Sin cebolla"));
+    }
+
+    @Test
+    void listaIndicacionesUsaDefectoSoloSiClaveAusenteOIlegible() {
+        assertThat(CatalogoConfiguracionOperativa.indicacionesCocinaComoLista(null))
+                .containsExactly("Término medio", "Bien cocido", "Sin cebolla", "Bien fría",
+                        "Salsa aparte", "Hielo aparte", "Para llevar");
+        assertThat(CatalogoConfiguracionOperativa.indicacionesCocinaComoLista("")).isEmpty();
+        assertThat(CatalogoConfiguracionOperativa.indicacionesCocinaComoLista("con comillas ' rotas"))
+                .containsExactly("Término medio", "Bien cocido", "Sin cebolla", "Bien fría",
+                        "Salsa aparte", "Hielo aparte", "Para llevar");
+        assertThat(CatalogoConfiguracionOperativa.indicacionesCocinaComoLista("Sin sal\r\nPoco picante"))
+                .containsExactly("Sin sal", "Poco picante");
+    }
+
+    @Test
+    void rechazaIndicacionesCocinaInvalidas() {
+        String clave = CatalogoConfiguracionOperativa.INDICACIONES_COCINA;
+        assertThatThrownBy(() -> CatalogoConfiguracionOperativa.validarYNormalizarEntrada(clave,
+                String.join("\n", java.util.stream.IntStream.rangeClosed(1, 21).mapToObj(i -> "Opcion " + i).toList())))
+                .isInstanceOf(ExcepcionApi.class);
+        assertThatThrownBy(() -> CatalogoConfiguracionOperativa.validarYNormalizarEntrada(clave, "A".repeat(61)))
+                .isInstanceOf(ExcepcionApi.class);
+        for (String hostil : java.util.List.of(
+                "Sin 'cebolla'", "Con \"sal\"", "Ruta \\temp", "<script>alert(1)</script>", "a;b", "a=b",
+                "Precio $5", "Llave {x}", "Tick `x`", "Con\ttab", "Emoji 😀")) {
+            assertThatThrownBy(() -> CatalogoConfiguracionOperativa.validarYNormalizarEntrada(clave, hostil))
+                    .isInstanceOf(ExcepcionApi.class);
+        }
+        assertThatThrownBy(() -> CatalogoConfiguracionOperativa.validarYNormalizarEntrada(clave, null))
+                .isInstanceOf(ExcepcionApi.class);
+    }
 }

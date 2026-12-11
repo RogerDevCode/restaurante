@@ -9,6 +9,8 @@ import java.security.NoSuchAlgorithmException;
 import java.util.Collections;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -31,6 +33,14 @@ public final class CatalogoConfiguracionOperativa {
     public static final String IMPRIMIR_COMANDA_COCINA = "imprimir_comanda_cocina";
     public static final String PANTALLA_COCINA_HABILITADA = "pantalla_cocina_habilitada";
     public static final String FISCAL_ALICUOTA_IGTF = "fiscal_alicuota_igtf";
+    public static final String INDICACIONES_COCINA = "indicaciones_cocina";
+
+    public static final List<String> INDICACIONES_COCINA_DEFECTO = List.of(
+            "Término medio", "Bien cocido", "Sin cebolla", "Bien fría",
+            "Salsa aparte", "Hielo aparte", "Para llevar");
+
+    public static final int MAX_INDICACIONES_COCINA = 20;
+    public static final int MAX_LONGITUD_INDICACION = 60;
 
     public static final Set<String> MODOS_ATENCION_VALIDOS = Set.of(
             "OPCION_B", "OPCION_A", "OPCION_C", "CLASICO"
@@ -51,7 +61,8 @@ public final class CatalogoConfiguracionOperativa {
             CLIENTE_DEFAULT_NOMBRE,
             CLIENTE_DEFAULT_DOCUMENTO,
             MESES_RETENCION_PEDIDOS,
-            FISCAL_ALICUOTA_IGTF
+            FISCAL_ALICUOTA_IGTF,
+            INDICACIONES_COCINA
     );
 
     private static final int MAX_MESES_RETENCION = 600;
@@ -106,12 +117,62 @@ public final class CatalogoConfiguracionOperativa {
             case CLIENTE_DEFAULT_DOCUMENTO -> textoAcotado(valorCrudo, null, 30, false, "cliente_predeterminado_documento");
             case MESES_RETENCION_PEDIDOS -> validarMesesRetencion(valorCrudo);
             case FISCAL_ALICUOTA_IGTF -> validarAlicuotaIgtf(valorCrudo);
+            case INDICACIONES_COCINA -> String.join("\n", parsearIndicacionesCocina(valorCrudo, true));
             default -> throw validacion("Clave de configuración no soportada: " + clave);
         };
     }
 
-    private static String validarAlicuotaIgtf(String raw) {
+    public static List<String> indicacionesCocinaComoLista(String valorCrudo) {
+        if (valorCrudo == null) {
+            return INDICACIONES_COCINA_DEFECTO;
+        }
         try {
+            return parsearIndicacionesCocina(valorCrudo, true);
+        } catch (ExcepcionApi ex) {
+            return INDICACIONES_COCINA_DEFECTO;
+        }
+    }
+
+    public static List<String> parsearIndicacionesCocina(String valorCrudo, boolean estricto) {
+        if (valorCrudo == null) {
+            throw validacion("Las indicaciones de cocina son obligatorias.");
+        }
+        List<String> salida = new java.util.ArrayList<>();
+        Set<String> vistos = new LinkedHashSet<>();
+        for (String lineaCruda : valorCrudo.split("\\r\\n|\\r|\\n", -1)) {
+            String linea = lineaCruda.trim();
+            if (linea.isEmpty()) {
+                continue;
+            }
+            validarLineaIndicacion(linea);
+            if (vistos.add(linea.toLowerCase(Locale.ROOT))) {
+                salida.add(linea);
+            }
+        }
+        if (salida.size() > MAX_INDICACIONES_COCINA) {
+            throw validacion("Las indicaciones de cocina exceden el máximo de "
+                    + MAX_INDICACIONES_COCINA + " líneas.");
+        }
+        return Collections.unmodifiableList(salida);
+    }
+
+    public static void validarLineaIndicacion(String linea) {
+        if (linea.codePointCount(0, linea.length()) > MAX_LONGITUD_INDICACION) {
+            throw validacion("Cada indicación de cocina excede el máximo de "
+                    + MAX_LONGITUD_INDICACION + " caracteres.");
+        }
+        for (int i = 0; i < linea.length(); ) {
+            int cp = linea.codePointAt(i);
+            i += Character.charCount(cp);
+            boolean permitido = Character.isLetter(cp) || Character.isDigit(cp) || cp == ' '
+                    || cp == '.' || cp == ',' || cp == '-' || cp == '/' || cp == '&';
+            if (!permitido) {
+                throw validacion("Caracteres no permitidos en indicación de cocina: " + linea);
+            }
+        }
+    }
+
+    private static String validarAlicuotaIgtf(String raw) {        try {
             java.math.BigDecimal valor = new java.math.BigDecimal(raw.trim());
             if (valor.signum() < 0 || valor.compareTo(new java.math.BigDecimal("100")) > 0 || valor.scale() > 2) {
                 throw validacion("La alícuota IGTF debe estar entre 0.00 y 100.00, con hasta dos decimales.");
