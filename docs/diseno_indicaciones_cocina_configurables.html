@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diseño — Indicaciones de cocina editables desde Configuración</title>
+<style>
+  :root { --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --bg:#f8fafc; --card:#fff; --accent:#0f766e; --warn:#b45309; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:2rem 1rem; background:var(--bg); color:var(--ink);
+         font:15px/1.6 "Segoe UI",system-ui,-apple-system,sans-serif; }
+  main { max-width:980px; margin:0 auto; }
+  h1 { font-size:1.8rem; margin:0 0 .25rem; }
+  h2 { font-size:1.2rem; margin:2rem 0 .6rem; padding-bottom:.35rem; border-bottom:2px solid var(--line); }
+  h3 { font-size:1rem; margin:1.2rem 0 .35rem; }
+  p, li { color:#334155; }
+  code { background:#eef2f7; padding:.1rem .35rem; border-radius:4px; font:13px/1.4 ui-monospace,Consolas,monospace; }
+  pre { background:#0f172a; color:#e2e8f0; padding:1rem; border-radius:10px; overflow-x:auto; font:13px/1.5 ui-monospace,Consolas,monospace; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:1rem 1.25rem; margin:1rem 0; box-shadow:0 1px 2px #0f172a0a; }
+  table { width:100%; border-collapse:collapse; background:var(--card); font-size:14px; }
+  th, td { text-align:left; padding:.6rem .75rem; border:1px solid var(--line); vertical-align:top; }
+  th { background:#f1f5f9; color:var(--ink); }
+  tbody tr:nth-child(even) { background:#f8fafc; }
+  .badge { display:inline-block; padding:.15rem .55rem; border-radius:999px; font-size:.75rem; font-weight:700; }
+  .b-pending { background:#fef3c7; color:var(--warn); }
+  .b-pick { background:#ccfbf1; color:var(--accent); }
+  .meta { color:var(--muted); font-size:.9rem; }
+  .note { border-left:4px solid var(--accent); background:#f0fdfa; padding:.75rem 1rem; border-radius:0 8px 8px 0; }
+  .warn { border-left:4px solid var(--warn); background:#fffbeb; padding:.75rem 1rem; border-radius:0 8px 8px 0; }
+  @media (max-width:640px) { body { padding:1rem .5rem; } table { font-size:12px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Indicaciones de cocina editables desde Configuración</h1>
+  <p class="meta">Diseño · 11/12/2026 · <span class="badge b-pick">APROBADO: ENFOQUE A + RUTA (a)</span></p>
+
+  <div class="card">
+    <strong>Intención.</strong> Las indicaciones rápidas que hoy aparecen como chips en la PWA del mesonero
+    («Sin cebolla», «Bien cocido», …) dejan de estar quemadas en el código y pasan a administrarse desde
+    la pestaña <em>Datos de la Empresa → Impresión y Cocina</em>. El objetivo es que el personal autorizado
+    pueda cambiarlas sin tocar el código ni recompilar, y que la PWA muestre siempre la lista vigente
+    tanto en el modo separado (backend Javalin) como en el monolítico (servidor embebido del Swing).
+  </div>
+
+  <h2>1. Estado actual y restricciones</h2>
+  <ul>
+    <li>Lista quemada dos veces: <code>restaurante-backend/src/main/resources/web/pwa.html:216</code> y
+        <code>src/infraestructura/api/ServidorRestTablets.java:2271</code> (HTML embebido).</li>
+    <li>Los chips solo concatenan texto en <code>it.notas</code>; se envían como
+        <code>comentario</code> y se imprimen como <code>&gt;&gt; NOTA:</code> en la comanda. No afectan precio ni stock.</li>
+    <li>Ya existe <code>configuracion_sistema</code> (clave/valor) y
+        <code>GET/PUT /api/v1/configuracion</code> autenticado, con whitelist en
+        <code>CatalogoConfiguracionOperativa</code>. La UI de Empresa ya guarda dos flags por ese camino.</li>
+    <li>La PWA hoy no consume configuración; solo platos/salas/mesas. El service worker excluye <code>/api/</code>
+        de la caché pero sí cachea el HTML.</li>
+    <li>El servidor embebido legacy <strong>no</strong> expone <code>/api/v1/configuracion</code>; hay que añadirlo.</li>
+    <li>Regla del repo: antes de añadir columnas, preferir clave/valor. <strong>No se requiere DDL.</strong></li>
+  </ul>
+
+  <h2>2. Metas, no metas y anti-metas</h2>
+  <table>
+    <thead><tr><th>Metas</th><th>No metas</th><th>Anti-metas</th></tr></thead>
+    <tbody><tr>
+      <td>Editar la lista desde Configuración con el permiso <code>EDITAR_CONFIGURACION</code>; lista vigente en ambos modos; conservar el campo libre «Instrucción de cocina...»; valores por defecto en BD limpia.</td>
+      <td>Variantes con precio, variantes por plato, descuento de stock por variante, reescritura de notas ya enviadas.</td>
+      <td>Exponer secretos por HTTP; aceptar texto que rompa el HTML/JS de los chips; bloquear el EDT con E/S; dejar la PWA con una lista distinta a la de Configuración.</td>
+    </tr></tbody>
+  </table>
+
+  <h2>3. Enfoques considerados</h2>
+  <table>
+    <thead><tr><th>Enfoque</th><th>Ventajas</th><th>Coste / riesgo</th><th>Elección</th></tr></thead>
+    <tbody>
+      <tr><td><strong>A. Clave KV + GET /configuracion existente</strong> (nueva clave en whitelist; PWA hace fetch con su token)</td>
+          <td>Una sola fuente; reutiliza autenticación, permisos y validación; sin DDL; funciona en los dos modos.</td>
+          <td>Hay que añadir el endpoint GET al servidor legacy y tocar los dos HTML; requiere validación estricta del valor.</td>
+          <td><span class="badge b-pick">ELEGIDO</span></td></tr>
+      <tr><td>B. Endpoint público de solo lectura <code>/api/v1/modificadores</code></td>
+          <td>La PWA no necesita token de configuración.</td>
+          <td>Nuevo ruteo en dos servidores, superfluo: la PWA ya tiene token y ya consume API autenticada.</td><td>Descartado</td></tr>
+      <tr><td>C. Inyectar la lista en el HTML servido</td>
+          <td>Sin fetch adicional.</td>
+          <td>Acopla configuración a la generación del HTML, complica el service worker y duplica lógica de render.</td><td>Descartado</td></tr>
+    </tbody>
+  </table>
+
+  <h2>4. Diseño</h2>
+  <h3>4.1 Almacenamiento y contrato</h3>
+  <ul>
+    <li>Clave: <code>indicaciones_cocina</code> en <code>configuracion_sistema</code>.</li>
+    <li>Valor: texto UTF-8, una indicación por línea (sin JSON). Máximo 20 líneas, 60 caracteres por línea,
+        recortadas, sin duplicados (comparación ignorando mayúsculas) y sin líneas vacías.</li>
+    <li>Caracteres permitidos: letras (con acentos), dígitos, espacio y <code>. , - / &amp;</code>. Se rechazan
+        comillas simples/dobles, barras invertidas, <code>&lt;</code>, <code>&gt;</code>, <code>;</code>, <code>=</code>,
+        <code>`</code> y <code>${</code> para impedir inyección en el HTML/JS de los chips.</li>
+    <li>Decisión: los valores que excedan los límites o contengan caracteres prohibidos se <strong>rechazan</strong>
+        con error de validación (no se truncan ni se «sanitizan» silenciosamente). La UI valida antes de enviar para
+        dar feedback temprano; la autoridad es el backend.</li>
+    <li>Decisión: la lista vacía es válida y significa «sin chips». El fallback de 7 indicaciones se usa solo si la
+        clave está ausente o ilegible, tanto en el helper compartido como en la PWA.</li>
+    <li>Constante en <code>CatalogoConfiguracionOperativa</code> + inclusión en <code>CLAVES_OPERATIVAS_PERMITIDAS</code>
+        + caso nuevo en <code>validarYNormalizarEntrada()</code>; espejo en <code>ConfigClaves</code> para código legacy.</li>
+    <li>Helper compartido <code>indicacionesCocinaComoLista(String)</code> para convertir el valor a lista con fallback seguro.</li>
+  </ul>
+
+  <h3>4.2 Configuración Swing (edición)</h3>
+  <p>En la sub-pestaña <em>Impresión y Cocina</em> (<code>Sistema.java:1058-1080</code>), debajo del KDS, se añade
+  manualmente un <code>JTextArea</code> dentro de <code>JScrollPane</code> (no regenerar desde Matisse):</p>
+  <pre>Indicaciones rápidas de cocina (una por línea, máx. 20):
+┌──────────────────────────────────────────────┐
+│ Término medio                                │
+│ Bien cocido                                  │
+│ Sin cebolla                                  │
+│ ...                                          │
+└──────────────────────────────────────────────┘
+                                       [ Modificar ]</pre>
+  <ul>
+    <li>Carga: <code>cargarConfigEnFondo()</code> ya obtiene el mapa KV (remoto vía <code>AdaptadorConfiguracionHttp</code>,
+        local vía <code>ConfiguracionRepositorio</code>); añadir el valor al record <code>CargaConfig</code> y
+        mostrarlo en <code>mostrarConfigEnPantalla()</code> con <code>cargandoConfigProgramaticamente</code> en <code>true</code>.</li>
+    <li>Guardado: incluir la clave en <code>recogerFlagsOperativasCocina()</code>; los flujos remoto/local
+        existentes (<code>guardarConfiguracionRemotaAsync</code> / <code>persistirConfiguracionLocalAsync</code>)
+        ya hacen <code>guardarVarios</code> y validan permiso. Sin JDBC en el EDT.</li>
+    <li>La validación de la UI es Solo para feedback temprano; la autoridad es el catálogo compartido (también en backend).</li>
+  </ul>
+
+  <h3>4.3 PWA en los dos modos</h3>
+  <ol>
+    <li><strong>Backend Javalin:</strong> <code>pwa.html</code> llama a la ruta de lectura acordada (ver aviso abajo)
+        durante <code>init()</code> y de nuevo tras <code>confirmarPin()</code>, porque en una tablet sin token
+        guardado el primer intento ocurre antes del login. Toma <code>indicaciones_cocina</code> y lo convierte en
+        <code>state.indicaciones</code>. Si falla o está offline, usa las 7 indicaciones por defecto; un 401 durante
+        <code>init()</code> no debe abrir el PIN pad.</li>
+    <li><strong>Legacy:</strong> añadir <code>GET /api/v1/configuracion</code> en <code>ServidorRestTablets</code>
+        (autenticado con el token existente, devolviendo solo claves visibles) y replicar la misma lógica en el
+        text block <code>generarPwaHtml()</code>. Sin ampliar privilegios.</li>
+    <li>Render de chips desde <code>state.indicaciones</code> en lugar de la constante; construir el control con
+        <code>textContent</code>/<code>escapeHtml</code> y <code>JSON.stringify</code> para el valor del
+        <code>onclick</code>, de modo que ningún texto configurado pueda romper el HTML/JS.</li>
+    <li>El campo libre «Instrucción de cocina...» y <code>actualizarNotas()</code> siguen igual: cambiar la lista
+        afecta solo a los atajos de comandas nuevas.</li>
+    <li>Subir de versión el <code>CACHE_NAME</code> del service worker (y su copia embebida) para que las tablets
+        recojan el HTML nuevo. Las peticiones <code>/api/</code> ya bypass la caché.</li>
+  </ol>
+
+  <h3>4.4 Semilla y sincronización</h3>
+  <p>Valor por defecto: las 7 indicaciones actuales separadas por salto de línea. Se inserta con
+  <code>INSERT IGNORE</code> en <code>actualizar_bd.sql</code> y su copia byte-idéntica
+  <code>db/migrations/actualizar_bd.sql</code>, en los defaults de <code>MigradorEsquemaJdbc</code> y en
+  <code>inicio_fresco.sh</code>. <code>BD-test.sql</code> se regenera con <code>./generar_bd_test.sh</code>.
+  <code>limpiar_para_comenzar_hoy.sql</code> no se toca: preserva la configuración maestra.</p>
+
+  <h3>4.5 Verificación prevista</h3>
+  <ul>
+    <li>Shared: catálogo/whitelist, normalización y vectores hostiles (comillas, <code>&lt;script&gt;</code>, &gt;20 líneas, &gt;60 chars, duplicados).</li>
+    <li>Backend: round-trip KV, exposición filtrada, GET autenticado y PUT con permiso.</li>
+    <li>Swing: carga/guardado por adaptador HTTP y por repositorio local; UI por Robot en Configuración.</li>
+    <li>E2E por UI en Xvfb <code>:99</code>: editar la lista, abrir PWA, comprobar chips y enviar una comanda con «Sin cebolla» que llegue como nota a cocina.</li>
+    <li>Gates: <code>./mvnw test</code>, <code>ant test-single</code> enfocado / <code>ant integration-test</code>,
+        <code>cmp actualizar_bd.sql db/migrations/actualizar_bd.sql</code>, <code>git diff --check</code>, bitácora con snapshot fechado.</li>
+  </ul>
+
+  <h2>5. Decisiones tomadas y margen del constructor</h2>
+  <p class="note">Decidido: enfoque A, formato multilínea, sin DDL, sin cambios retroactivos en pedidos, campo libre conservado,
+  rechazo estricto de valores inválidos, lista vacía válida (sin chips), fetch también tras el login y escape seguro en el render.
+  Son decisiones del constructor: el texto exacto de los mensajes de validación, el orden de los controles en el panel y
+  el nombre del helper compartido, siempre que no cambien el contrato aquí descrito.</p>
+  <p class="note"><strong>Decisión del dueño (11/12/2026): opción (a).</strong> Se añade una ruta nueva de solo lectura
+  <code>GET /api/v1/configuracion/indicaciones-cocina</code> con <code>RolRuta.PEDIDOS_HIBRIDO</code> en Javalin y su
+  equivalente autenticado en <code>ServidorRestTablets</code>. Devuelve únicamente la lista de indicaciones; el
+  <code>GET /api/v1/configuracion</code> existente no cambia de permisos ni de contenido.</p>
+  <p class="warn">Fuera de alcance: si más adelante se quiere que cada plato tenga su propia lista de variantes o que una
+  variante modifique precio/stock, es otro diseño y requiere auditoría BD↔Java.</p>
+</main>
+</body>
+</html>

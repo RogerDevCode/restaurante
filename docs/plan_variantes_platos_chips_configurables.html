@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan — Chips configurables y variantes por plato</title>
+<style>
+  :root { --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --bg:#f8fafc; --card:#fff; --accent:#0f766e; --danger:#b91c1c; --warn:#b45309; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:2rem 1rem; background:var(--bg); color:var(--ink);
+         font:15px/1.6 "Segoe UI",system-ui,-apple-system,sans-serif; }
+  main { max-width:1080px; margin:0 auto; }
+  h1 { font-size:1.7rem; margin:0 0 .25rem; }
+  h2 { font-size:1.15rem; margin:2rem 0 .6rem; padding-bottom:.35rem; border-bottom:2px solid var(--line); }
+  h3 { font-size:1rem; margin:1.2rem 0 .35rem; }
+  p, li { color:#334155; }
+  code { background:#eef2f7; padding:.1rem .35rem; border-radius:4px; font:13px/1.4 ui-monospace,Consolas,monospace; }
+  pre { background:#0f172a; color:#e2e8f0; padding:1rem; border-radius:10px; overflow-x:auto; font:13px/1.5 ui-monospace,Consolas,monospace; }
+  table { width:100%; border-collapse:collapse; background:var(--card); font-size:13.5px; }
+  th, td { text-align:left; padding:.55rem .7rem; border:1px solid var(--line); vertical-align:top; }
+  th { background:#f1f5f9; }
+  tbody tr:nth-child(even) { background:#f8fafc; }
+  .badge { display:inline-block; padding:.12rem .5rem; border-radius:999px; font-size:.72rem; font-weight:700; }
+  .b-block { background:#fee2e2; color:var(--danger); }
+  .b-alto { background:#ffedd5; color:var(--warn); }
+  .b-med { background:#fef9c3; color:#854d0e; }
+  .b-ok { background:#ccfbf1; color:var(--accent); }
+  .note { border-left:4px solid var(--accent); background:#f0fdfa; padding:.75rem 1rem; border-radius:0 8px 8px 0; }
+  .warn { border-left:4px solid var(--warn); background:#fffbeb; padding:.75rem 1rem; border-radius:0 8px 8px 0; }
+  .meta { color:var(--muted); font-size:.9rem; }
+  @media (max-width:700px) { body { padding:1rem .5rem; } table { font-size:12px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Plan — Chips configurables y variantes por plato</h1>
+  <p class="meta">Referencia visual: <code>img.jpeg</code> (franja 1224×234) · 11/12/2026 ·
+  <span class="badge b-alto">PROPUESTA — decisión de nivel pendiente</span></p>
+
+  <div class="warn"><strong>Lectura de la imagen:</strong> este modelo no soporta entrada de imagen; el texto se
+  recuperó por OCR (<code>tesseract</code>) y coincide al 100 % con la constante vigente en código. La franja muestra
+  la etiqueta «Instrucción», el campo libre «Instrucción de cocina...» y una fila de chips:
+  <code>Término medio · Bien cocido · Sin cebolla · Bien fría · Salsa aparte · Hielo aparte · Para llevar</code>.
+  Si la imagen pretendía mostrar algo más (p. ej. precio junto al chip), hay que confirmarlo: ver §7.</div>
+
+  <div class="note"><strong>Recomendación en una línea:</strong> implementar en dos niveles — <strong>N1</strong> chips
+  globales configurables (ya diseñado y aprobado en enfoque, sin DDL) y después <strong>N2</strong> variantes por
+  plato/categoría sin precio ni stock (DDL V24 + snapshot). El nivel con precio/stock por variante (<strong>N3</strong>)
+  es un proyecto fiscal aparte y no debe mezclarse con lo anterior.</div>
+
+  <h2>1. Estado actual (evidencia en código)</h2>
+  <table>
+    <thead><tr><th>Pieza</th><th>Hoy</th><th>Referencia</th></tr></thead>
+    <tbody>
+      <tr><td>Chips en la tablet (modo separado)</td>
+          <td>Lista quemada <code>MODIFICADORES</code> (7 textos). Al tocar un chip, <code>agregarModificador()</code>
+          concatena el texto a <code>it.notas</code>. Sin precio, sin stock, sin grupos.</td>
+          <td><code>restaurante-backend/src/main/resources/web/pwa.html:216,559-568,611</code></td></tr>
+      <tr><td>Chips en la tablet (modo monolítico)</td>
+          <td>La misma constante duplicada en el HTML embebido.</td>
+          <td><code>src/infraestructura/api/ServidorRestTablets.java:2271</code></td></tr>
+      <tr><td>Nota de cocina en Swing</td>
+          <td>Columna «Comentario» editable en el carrito y campo de texto libre; se guarda tal cual.</td>
+          <td><code>src/Vista/PanelAtencionMesasSplit.java:454,1880-1897</code>; <code>src/Vista/Sistema.java</code> (<code>txtComentario</code>)</td></tr>
+      <tr><td>Persistencia de la instrucción</td>
+          <td>Texto libre único: <code>detalle_pedidos.comentario text</code> y espejo en
+          <code>comandas_marchas_detalle.comentario</code>. Se imprime como <code>NOTA:</code> en la comanda.</td>
+          <td><code>BD.sql:485,524</code>; <code>src/Modelo/DetallePedido.java:14</code>;
+          <code>…/shared/dto/DetallePedidoDto.java:12</code>; <code>backend/pedidos/ImpresorComandaBackend.java:139,144</code></td></tr>
+      <tr><td>Identidad de una línea en la marcha</td>
+          <td>La clave de acumulación es <code>plato + "|nota:" + comentario normalizado</code>: dos líneas del mismo
+          plato con distinta instrucción <strong>no</strong> se fusionan, y la misma instrucción sí. Cualquier variante
+          nueva debe entrar en esa clave o se romperá la impresión del incremento.</td>
+          <td><code>src/Modelo/ComandaMarcha.java:95-106</code>; <code>backend/pedidos/RepositorioPedidosJdbc.java:694-702</code></td></tr>
+      <tr><td>Catálogo</td>
+          <td><code>platos</code> no tiene variantes ni modificadores (27 tablas, esquema V23). <code>categorias</code>
+          (nombre/color/orden/activo) es el patrón CRUD a imitar.</td>
+          <td><code>BD.sql:260-282,718-727</code>; <code>…/shared/dto/PlatoDto.java:7-28</code></td></tr>
+      <tr><td>Trabajo previo</td>
+          <td><code>docs/diseno_indicaciones_cocina_configurables.html</code> (enfoque A aprobado) y
+          <code>docs/plan_indicaciones_cocina_configurables.html</code> (T1–T11, «en revisión redteam»).
+          <strong>No implementado:</strong> no hay rastro de <code>indicaciones_cocina</code> en Java y la constante
+          sigue quemada. Ese plan deja expresamente fuera «variantes por plato, precio o stock por variante».</td>
+          <td><code>docs/plan_indicaciones_cocina_configurables.html:155-157</code></td></tr>
+    </tbody>
+  </table>
+
+  <h2>2. Los tres niveles posibles</h2>
+  <table>
+    <thead><tr><th>Nivel</th><th>Qué es</th><th>DDL</th><th>Toca dinero/stock</th><th>Esfuerzo</th></tr></thead>
+    <tbody>
+      <tr><td><span class="badge b-ok">N1</span> Chips globales configurables</td>
+          <td>Una única lista editable en <em>Datos de la Empresa → Impresión y Cocina</em> (clave KV
+          <code>indicaciones_cocina</code>); la PWA la muestra para todos los platos. Es exactamente la imagen.</td>
+          <td>No</td><td>No</td><td>Bajo: es ejecutar el plan T1–T11 ya escrito</td></tr>
+      <tr><td><span class="badge b-ok">N2</span> Variantes por plato/categoría</td>
+          <td>Grupos con nombre («Término»: único · «Extras»: múltiple) y opciones ordenadas, definidos por plato o
+          heredados de su categoría. Al comandar se eligen con chips; el resultado se congela como texto en la línea.</td>
+          <td>Sí (V24)</td><td>No</td><td>Medio: catálogo + snapshot + 3 UIs (PWA ×2, Swing)</td></tr>
+      <tr><td><span class="badge b-alto">N3</span> Precio y/o stock por variante</td>
+          <td>La opción cambia el precio (p. ej. «Extra queso +2.00») o descuenta inventario propio.</td>
+          <td>Sí (V24+)</td><td><strong>Sí</strong></td><td>Alto: cálculo fiscal, IVA 2 decimales, inventario V23,
+          comandas, Libro de Ventas, anulaciones. Diseño contable y TDD obligatorios; no mezclar con N1/N2.</td></tr>
+    </tbody>
+  </table>
+  <p><strong>Decisión pedida:</strong> ¿basta N1, o se necesita N2 (p. ej. «Bien fría» solo en bebidas y «Término»
+  solo en parrilla)? Este plan detalla N1 por referencia y diseña N2; N3 queda solo acotado.</p>
+
+  <h2>3. N1 — Chips globales (ejecutar el plan existente)</h2>
+  <ul>
+    <li>Clave KV <code>indicaciones_cocina</code> (una por línea, máx. 20×60, whitelist <code>CatalogoConfiguracionOperativa</code> + espejo <code>ConfigClaves</code>), semilla idempotente, lista vacía = sin chips, fallback de 7 solo si la clave no existe.</li>
+    <li>Lectura por la PWA con token de mesonero (ruta de solo lectura, sin exponer el mapa KV completo); edición Swing con permiso <code>EDITAR_CONFIGURACION</code>, validación previa en UI y autoridad en shared.</li>
+    <li>Render seguro de chips: hoy el nombre se interpola en un <code>onclick</code> con comillas simples
+      (<code>pwa.html:611</code>) — con texto configurado eso es XSS si no se pasa a <code>textContent</code>/delegación de eventos o <code>JSON.stringify</code>. Es bloqueante, no opcional.</li>
+    <li>Detalle de tareas, matriz de pruebas y gates: ver <code>docs/plan_indicaciones_cocina_configurables.html</code> (T1–T11). No duplicar aquí.</li>
+  </ul>
+
+  <h2>4. N2 — Variantes por plato/categoría (diseño)</h2>
+
+  <h3>4.1 Modelo</h3>
+  <pre>-- Grupo definido para un plato XOR una categoria (herencia)
+plato_grupo_variantes(
+  id, id_plato NULL, id_categoria NULL,
+  nombre        varchar(60)      -- 'Término', 'Punto de la carne'
+  seleccion     varchar(10)      -- 'UNICA' | 'MULTIPLE'
+  obligatorio   tinyint(1)       -- exige elegir antes de enviar la comanda
+  max_seleccion int NULL,        -- tope si MULTIPLE (NULL = sin tope)
+  orden         int, activo tinyint(1),
+  CHECK ( (id_plato IS NULL) != (id_categoria IS NULL) )
+)
+plato_variante_opcion(
+  id, id_grupo, nombre varchar(60), orden int, activo tinyint(1),
+  UNIQUE KEY (id_grupo, nombre_clave)   -- mismo patrón nombre_clave de platos/categorias
+)</pre>
+  <ul>
+    <li><strong>Herencia:</strong> variantes efectivas de un plato = grupos de su categoría (por <code>orden</code>)
+      seguidos de los propios; si el plato define un grupo con el mismo nombre (sin distinción de mayúsculas), el del
+      plato <em>reemplaza</em> al de la categoría en vez de duplicarlo. Si el plato no define nada, usa N1 (chips
+      globales) para no regresionar lo que ya opera la tablet.</li>
+    <li><strong>Sin DDL no sirve para N2:</strong> la regla del repo («preferir KV antes que columna») aplica a claves
+      de configuración; aquí hay integridad referencial, orden, unicidad por grupo y herencia categoría→plato que un
+      JSON en KV no puede garantizar. Justifica DDL V24.</li>
+    <li><strong>Permisos:</strong> leer efectivas = token de mesonero (como platos); crear/editar grupos y opciones =
+      <code>GESTIONAR_PLATOS</code> (el mismo de categorías, <code>ControladorCatalogoHttp.java:43-48</code>).</li>
+  </ul>
+
+  <h3>4.2 Snapshot inmutable en la línea (la pieza crítica)</h3>
+  <ul>
+    <li>Nueva columna de texto congelado en <code>detalle_pedidos</code> y en <code>comandas_marchas_detalle</code>,
+      compuesta de forma determinista en código compartido, p. ej.:
+      <code>Término: Medio | Sin cebolla; nota libre del mesonero</code>. El campo libre sigue existiendo y se anexa.</li>
+    <li>Editar el catálogo después <strong>no</strong> reescribe líneas ya comandadas (mismo criterio que
+      <code>precio_congelado</code>): la comanda ya enviada a cocina manda.</li>
+    <li>La clave de acumulación de la marcha pasa a ser
+      <code>plato + variantes + comentario</code> en los dos motores (<code>ComandaMarcha</code> legado y
+      <code>RepositorioPedidosJdbc</code> del backend): si no, «1 parrilla término medio» + «1 parrilla bien cocida»
+      se imprimirían fusionados o se perdería el incremento.</li>
+    <li>El payload firmado/impreso conserva el texto resultante en <code>NOTA:</code>; no se imprimen ids de variante.</li>
+  </ul>
+
+  <h3>4.3 Contrato y API (ruta de datos nueva del repo)</h3>
+  <table>
+    <thead><tr><th>Capa</th><th>Cambio</th></tr></thead>
+    <tbody>
+      <tr><td>Shared</td><td>DTOs <code>GrupoVarianteDto</code>/<code>OpcionVarianteDto</code> y solicitud de guardado;
+          validador de nombres (mismos límites y whitelist que N1: máx. 60, sin caracteres que rompan HTML/JS) y
+          compositor del texto snapshot. Sin tocar claves fiscales.</td></tr>
+      <tr><td>Backend</td><td><code>Repositorio…Jdbc</code> de grupos/opciones + rutas en el controlador de catálogo:
+          <code>GET /api/v1/platos/{id}/variantes</code> (efectivas, lectura mesonero),
+          CRUD admin de grupos/opciones con <code>GESTIONAR_PLATOS</code>. La ruta de pedidos valida que las opciones
+          elegidas existan y respeten UNICA/MULTIPLE/obligatorio <strong>en el servidor</strong> (no fiarse del cliente).</td></tr>
+      <tr><td>Legacy</td><td>Mismos endpoints en <code>ServidorRestTablets</code> (HTML embebido) y repositorio JDBC legado
+          para el monolito <code>ant</code>.</td></tr>
+      <tr><td>Swing</td><td><code>Adaptador*Http</code> ↔ backend; cliente sin JDBC (verificar
+          <code>unzip -l RestauranteCliente.jar | grep com/mysql</code> en el gate).</td></tr>
+    </tbody>
+  </table>
+
+  <h3>4.4 UI en los tres frentes</h3>
+  <table>
+    <thead><tr><th>Frente</th><th>Qué se construye</th><th>Cuidado</th></tr></thead>
+    <tbody>
+      <tr><td>PWA (Javalin + legacy embebido)</td>
+          <td>Al abrir el detalle de un ítem con variantes efectivas, fila de chips por grupo: UNICA como
+          comportamiento de radio (un toque cambia, segundo toque deselecciona si no es obligatorio), MULTIPLE como
+          interruptores; el texto se recompone en el campo «Instrucción». Sin variantes → chips N1 de hoy.</td>
+          <td>Render con <code>textContent</code>/delegación, nunca interpolar el nombre en <code>onclick</code>;
+          subir <code>CACHE_NAME</code> del service worker en ambas copias; fetch tras PIN y 401 silencioso en arranque.</td></tr>
+      <tr><td>Swing — administración</td>
+          <td>Panel «Variantes» dentro del editor de plato de <code>Sistema.java</code> (tabla de grupos y opciones,
+          orden, UNICA/MULTIPLE, obligatorio) reutilizando los flujos de guardado (<code>btnGuardarPlato…</code>).</td>
+          <td>Edición manual sin regenerar el <code>.form</code> (Matisse); E/S fuera del EDT
+          (<code>SwingWorker</code>/<code>ConcurrenciaServicio</code>).</td></tr>
+      <tr><td>Swing — atención de mesas</td>
+          <td>Al agregar un plato con variantes, selector de chips equivalente junto al carrito de
+          <code>PanelAtencionMesasSplit</code>; grupo obligatorio bloquea el envío a cocina con mensaje claro.</td>
+          <td>El texto elegido viaja como parte del detalle; al reabrir un pedido pendiente se reconstruye desde el
+          snapshot persistido, no desde el catálogo actual.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>5. Orden de trabajo N2 (tras cerrar N1)</h2>
+  <table>
+    <thead><tr><th>#</th><th>Tarea</th><th>Terminado cuando…</th></tr></thead>
+    <tbody>
+      <tr><td>V1</td><td>Decisión de alcance (§7) y redteam del diseño; esquema V24 confirmado.</td>
+          <td>Sin bloqueantes abiertos; N3 explícitamente fuera.</td></tr>
+      <tr><td>V2</td><td>DDL V24 (<code>VERSION_ESQUEMA=24</code>, checksums) reflejado en <code>BD.sql</code>,
+          <code>actualizar_bd.sql</code> ≡ <code>db/migrations/actualizar_bd.sql</code>, <code>inicio_fresco.sh</code>,
+          <code>limpiar_para_comenzar_hoy.sql</code>, <code>eliminar_ventas_y_tickets.sql</code>, fixture
+          <code>BD-test.sql</code>/<code>db/e2e</code>.</td>
+          <td><code>cmp</code> byte-idéntico; BD limpia y BD existente migran; auditoría BD↔Java cerrada.</td></tr>
+      <tr><td>V3</td><td>Shared: DTOs, validador y compositor de snapshot (TDD).</td>
+          <td>Tests de UNICA/MULTIPLE/obligatorio y de texto hostil en verde.</td></tr>
+      <tr><td>V4</td><td>Backend: repositorio JDBC, CRUD admin, <code>GET …/variantes</code> efectivas, validación al
+          registrar/actualizar pedido; legacy en <code>ant</code>.</td>
+          <td>Tests de repositorio/servicio/HTTP; 401/403 según rol; sin fugas de otros datos.</td></tr>
+      <tr><td>V5</td><td>Snapshot: columnas nuevas, escritura al comandar, clave de marcha con variantes, impresión.</td>
+          <td>Test de marcha: mismo plato con distinta variante no se fusiona; edición posterior del catálogo
+          no altera la línea enviada.</td></tr>
+      <tr><td>V6</td><td>PWA: chips por grupo en ambas copias + bump de caché del SW.</td>
+          <td>Tablet muestra variantes del plato elegido; plato sin variantes sigue con chips N1.</td></tr>
+      <tr><td>V7</td><td>Swing: editor de variantes en el plato y selector al atender mesa.</td>
+          <td>Alta/edición por UI; comanda con grupo obligatorio incompleto no se envía.</td></tr>
+      <tr><td>V8</td><td>E2E por interfaz real (Xvfb :99, sin DAO/BD) y gates §6; snapshot en bitácora.</td>
+          <td>Flujo completo plato→variante→comanda impresa→factura sin tocar montos ni stock.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>6. Pruebas y gates</h2>
+  <pre>./mvnw test
+ant -q compile
+ant integration-test                      # V24 toca SQL/repositorios
+cmp actualizar_bd.sql db/migrations/actualizar_bd.sql
+# E2E por UI: alta de variante en un plato, comanda desde PWA/Swing con chips, impresión del incremento
+./e2e_virtual.sh &lt;clase&gt;                  # BD desechable restaurante_test :3307
+unzip -l Restaurante_Ejecutable/RestauranteCliente.jar | grep com/mysql   # debe salir vacío</pre>
+  <ul>
+    <li><strong>Invariantes a demostrar:</strong> N1/N2 no alteran precio, IVA, caja, Cierre Z ni
+      <code>inventario_movimientos</code>; el incremento de comanda imprime solo lo nuevo con su variante.</li>
+    <li><strong>Adversarial:</strong> nombre de opción con comillas/&lt;script&gt; rechazado en shared y escapado en
+      PWA; opción inexistente o duplicada en grupo UNICA enviada por API → 400; mesonero sin
+      <code>GESTIONAR_PLATOS</code> no puede crear grupos; E2E con service worker viejo.</li>
+  </ul>
+
+  <h2>7. Decisiones que debe tomar el dueño</h2>
+  <ol>
+    <li><strong>¿Confirmas la lectura de la imagen?</strong> Chips que solo anexan texto a la instrucción de cocina
+      (sin precio visible junto al chip). Si había precio en la franja, el nivel es N3 y este plan cambia.</li>
+    <li><strong>¿N1 basta o necesitas N2?</strong> (p. ej. que «Bien fría» no aparezca en un postre).</li>
+    <li>Si N2: ¿las variantes se definen <strong>por plato o por categoría</strong> (o ambas con herencia)?</li>
+    <li>¿Algún grupo <strong>obligatorio</strong> (p. ej. término en parrilla) o todo opcional?</li>
+    <li>¿El selector debe existir también en el <strong>Swing de caja/mesas</strong> o solo en la tablet?</li>
+    <li>¿Se pedirá más adelante <strong>precio por opción</strong> (N3)? Si la respuesta es sí, conviene diseñar
+      N2 dejando el campo listo, aunque no se use.</li>
+  </ol>
+
+  <h2>8. Riesgos principales</h2>
+  <table>
+    <thead><tr><th>Riesgo</th><th>Severidad</th><th>Mitigación</th></tr></thead>
+    <tbody>
+      <tr><td>XSS en chips de la PWA al pasar de constante a texto configurable</td>
+          <td><span class="badge b-block">BLOQUEANTE</span></td>
+          <td>Whitelist en shared + render por <code>textContent</code>/delegación en ambas copias; test adversarial.</td></tr>
+      <tr><td>Fusión errónea de líneas en la marcha si la variante no entra en la clave</td>
+          <td><span class="badge b-block">BLOQUEANTE</span></td>
+          <td>V5: clave <code>plato+variantes+nota</code> en legado y backend, con test de incremento.</td></tr>
+      <tr><td>Desfase BD↔Java al saltar a V24 (scripts, fixture, inicio fresco)</td>
+          <td><span class="badge b-alto">ALTO</span></td>
+          <td>Lista cerrada de archivos en V2 + auditoría redteam de sincronización antes de cerrar.</td></tr>
+      <tr><td>Alcance inflado hacia N3 sin diseño fiscal</td>
+          <td><span class="badge b-alto">ALTO</span></td>
+          <td>N3 fuera de esta fase; si se aprueba, plan contable separado con TDD de dinero.</td></tr>
+      <tr><td>Tablet con caché vieja mostrando chips quemados</td>
+          <td><span class="badge b-med">MEDIO</span></td>
+          <td>Bump de <code>CACHE_NAME</code> en las dos copias del service worker (patrón ya usado en N1).</td></tr>
+    </tbody>
+  </table>
+
+  <p class="warn"><strong>Estado:</strong> propuesta pendiente de las decisiones de §7. No se implementa N2 hasta
+  cerrar N1 y aprobar este alcance; cualquier implementación sigue la ruta Shared → Backend → Swing y se commitea
+  directo a <code>main</code> con sus gates en verde.</p>
+</main>
+</body>
+</html>
