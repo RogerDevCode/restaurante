@@ -439,6 +439,33 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
     }
 
     @Override
+    public List<PedidoDto> listarHistorial(int limite) {
+        int max = Math.max(1, Math.min(limite, 1000));
+        String sql = "SELECT id FROM pedidos ORDER BY id DESC LIMIT ?";
+        try (Connection con = dataSource.getConnection()) {
+            con.setAutoCommit(false);
+            try (PreparedStatement ps = con.prepareStatement(sql)) {
+                ps.setInt(1, max);
+                List<PedidoDto> pedidos = new ArrayList<>();
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        pedidos.add(leerPedido(con, rs.getInt(1), false));
+                    }
+                }
+                con.commit();
+                return List.copyOf(pedidos);
+            } catch (SQLException | RuntimeException ex) {
+                try { con.rollback(); } catch (SQLException rollback) { ex.addSuppressed(rollback); }
+                throw ex;
+            } finally {
+                try { con.setAutoCommit(true); } catch (SQLException ignored) { }
+            }
+        } catch (SQLException ex) {
+            throw ErroresJdbcBackend.traducirErrorSql("Error listando historial de pedidos", ex);
+        }
+    }
+
+    @Override
     public PedidoDto obtenerPendiente(int idPedido) {
         try(Connection con=dataSource.getConnection()) {
             con.setAutoCommit(false);

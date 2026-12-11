@@ -157,6 +157,7 @@ curl -fsS "http://127.0.0.1:$PUERTO_API/api/v1/health" >/dev/null \
 echo "BACKEND_REMOTO_OK: $(cat "$WORKDIR/health.json")"
 
 export RESTAURANTE_API_URL="http://127.0.0.1:$PUERTO_API"
+export E2E_SIN_DRIVER_MYSQL='SI'
 # Jackson y demás dependencias del cliente HTTP viven en el jar sombreado.
 export E2E_CLASSPATH_EXTRA="$ROOT/restaurante-swing/target/restaurante-swing-2.0.0-SNAPSHOT.jar"
 

@@ -28,6 +28,7 @@ public final class ControladorPedidosHttp {
 
     public void registrar(JavalinDefaultRoutingApi routes) {
         routes.get("/api/v1/pedidos", this::listarPendientes, RolRuta.PEDIDOS_HIBRIDO, RolRuta.CONSULTAR_PEDIDOS);
+        routes.get("/api/v1/pedidos/historial", this::listarHistorial, RolRuta.CONSULTAR_PEDIDOS, RolRuta.CONSULTAR_HISTORIAL);
         routes.get("/api/v1/pedidos/version-mesa", this::versionMesa, RolRuta.PEDIDOS_HIBRIDO, RolRuta.CONSULTAR_PEDIDOS);
         routes.get("/api/v1/pedidos/{id}", this::obtenerPendiente, RolRuta.PEDIDOS_HIBRIDO, RolRuta.CONSULTAR_PEDIDOS);
         routes.get("/api/v1/pedidos/{id}/documento", this::obtenerDocumento, RolRuta.CONSULTAR_HISTORIAL);
@@ -49,6 +50,20 @@ public final class ControladorPedidosHttp {
             catch (NumberFormatException ex) { throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "idSala debe ser un entero válido."); }
         }
         ctx.status(200).json(servicio.listarPendientes(idSala));
+    }
+
+    private void listarHistorial(Context ctx) {
+        requerirServicio();
+        int limite = 500;
+        String rawLimite = ctx.queryParam("limite");
+        if (rawLimite != null && !rawLimite.isBlank()) {
+            try {
+                limite = Integer.parseInt(rawLimite.trim());
+            } catch (NumberFormatException ex) {
+                throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "limite debe ser un entero válido.");
+            }
+        }
+        ctx.status(200).json(servicio.listarHistorial(limite));
     }
 
     private void obtenerPendiente(Context ctx) {

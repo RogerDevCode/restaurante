@@ -74,6 +74,10 @@ public final class ServicioPedidosBackend {
         return repositorio.listarPendientes(idSala);
     }
 
+    public List<PedidoDto> listarHistorial(int limite) {
+        return repositorio.listarHistorial(limite);
+    }
+
     public PedidoDto obtenerPendiente(int idPedido) {
         if (idPedido <= 0) throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "El pedido debe ser válido.");
         return repositorio.obtenerPendiente(idPedido);

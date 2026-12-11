@@ -379,6 +379,12 @@ INSERT INTO `platos` (`id`, `nombre`, `precio`, `moneda_base`, `precio_usd`, `pr
 (88,'Sashimi de Atun',8619.00,'VES',8.50,8619.00,1,0,CURRENT_DATE(),1,NULL,1),
 (89,'Roll Vegetariano',5830.50,'VES',5.75,5830.50,0,NULL,CURRENT_DATE(),1,NULL,0),
 (90,'Gyoza de Cerdo',5323.50,'VES',5.25,5323.50,1,1,CURRENT_DATE(),1,NULL,1);
+UPDATE `platos` SET `controla_stock`=1, `stock_actual`=24, `stock_minimo`=6 WHERE `id`=12;
+UPDATE `platos` SET `controla_stock`=1, `stock_actual`=36, `stock_minimo`=10 WHERE `id`=13;
+UPDATE `platos` SET `controla_stock`=1, `stock_actual`=10, `stock_minimo`=3 WHERE `id`=19;
+UPDATE `platos` SET `controla_stock`=1, `stock_actual`=4, `stock_minimo`=5 WHERE `id`=20;
+UPDATE `platos` SET `controla_stock`=1, `stock_actual`=8, `stock_minimo`=4 WHERE `id`=57;
+UPDATE `platos` SET `controla_stock`=1, `stock_actual`=18, `stock_minimo`=6 WHERE `id`=73;
 /*!40000 ALTER TABLE `platos` ENABLE KEYS */;
 UNLOCK TABLES;
 

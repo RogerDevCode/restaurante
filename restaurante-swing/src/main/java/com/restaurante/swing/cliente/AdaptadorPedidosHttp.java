@@ -218,7 +218,11 @@ public final class AdaptadorPedidosHttp implements PedidosRepositorio {
     }
     @Override public List<DetallePedido> finalizarPedido(int idPedido) { return legado.finalizarPedido(idPedido); }
     @Override public boolean actualizarEstado(int idPedido) { return legado.actualizarEstado(idPedido); }
-    @Override public List<Pedidos> listarPedidos() { return legado.listarPedidos(); }
+    @Override public List<Pedidos> listarPedidos() {
+        return cliente.listarHistorialPedidos(tokenActual()).stream()
+                .map(AdaptadorPedidosHttp::aPedido)
+                .toList();
+    }
     @Override public ComandaMarcha obtenerComandaMarcha(long idMarcha) { return legado.obtenerComandaMarcha(idMarcha); }
     @Override public List<ComandaMarcha> listarComandasMarchas(int idPedido) { return legado.listarComandasMarchas(idPedido); }
 

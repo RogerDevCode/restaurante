@@ -322,6 +322,32 @@ public class CrudTodasPantallasRemotoE2EVirtual {
         robot.clic(btnActualizarConfig);
         robot.esperar(btnActualizarConfig::isEnabled, "Configuración restaurada");
         System.out.println("OK   Configuración Empresa");
+
+        // 7. INICIO (MESAS) E HISTORIAL DE PEDIDOS (SIN DRIVER MYSQL)
+        etapa = "inicio_y_historial";
+        System.out.println("== [CRUD Remoto] 7. Inicio e Historial Pedidos ==");
+        robot.clic((Component) robot.campo(sistema, "btnInicio"));
+        robot.esperar(() -> {
+            String t = tabs.getTitleAt(tabs.getSelectedIndex());
+            return "Panel".equals(t) || "Mesas".equals(t);
+        }, "Pestaña Panel/Mesas abierta");
+        robot.clic((Component) robot.campo(sistema, "btnVentas"));
+        robot.esperar(() -> "Historial Pedidos".equals(tabs.getTitleAt(tabs.getSelectedIndex())),
+                "Pestaña Historial Pedidos abierta");
+        JTable tablePedidos = (JTable) robot.campo(sistema, "TablePedidos");
+        robot.esperar(tablePedidos::isShowing, "Tabla Historial Pedidos visible sin errores JDBC");
+        System.out.println("OK   Inicio e Historial Pedidos");
+
+        // 8. INVENTARIO (SIN DRIVER MYSQL)
+        etapa = "inventario";
+        System.out.println("== [CRUD Remoto] 8. Inventario ==");
+        Component btnInventario = (Component) robot.campo(sistema, "btnInventario");
+        SwingUtilities.invokeLater(() -> ((JButton) btnInventario).doClick());
+        DialogoInventario dlgInv = robot.esperarVentana(DialogoInventario.class);
+        JTable tablaExistencias = (JTable) robot.campo(dlgInv, "tablaExistencias");
+        robot.esperar(tablaExistencias::isShowing, "DialogoInventario abierto sin errores JDBC");
+        robot.edt(() -> { dlgInv.dispose(); return null; });
+        System.out.println("OK   Inventario");
     }
 
     @FunctionalInterface

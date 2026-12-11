@@ -176,6 +176,12 @@ INSERT INTO platos (nombre,precio,fecha,activo,aplica_iva,moneda_base,precio_usd
  ('SASHIMI DE ATUN',310.25,CURDATE(),1,1,'VES',8.50,310.25,1,0),
  ('ROLL VEGETARIANO',209.88,CURDATE(),1,0,'VES',5.75,209.88,0,NULL),
  ('GYOZA DE CERDO',191.62,CURDATE(),1,1,'VES',5.25,191.62,1,1);
+UPDATE platos SET controla_stock=1, stock_actual=24, stock_minimo=6 WHERE nombre_clave='gaseosa coca cola 1.5 litros';
+UPDATE platos SET controla_stock=1, stock_actual=36, stock_minimo=10 WHERE nombre_clave='cerveza';
+UPDATE platos SET controla_stock=1, stock_actual=10, stock_minimo=3 WHERE nombre_clave='torta de chocolate';
+UPDATE platos SET controla_stock=1, stock_actual=4, stock_minimo=5 WHERE nombre_clave='quesillo';
+UPDATE platos SET controla_stock=1, stock_actual=8, stock_minimo=4 WHERE nombre_clave='torta tres leches';
+UPDATE platos SET controla_stock=1, stock_actual=18, stock_minimo=6 WHERE nombre_clave='cerveza artesanal ipa';
 SET @e:=(SELECT id FROM categorias WHERE nombre='Entradas'),@f:=(SELECT id FROM categorias WHERE nombre='Platos Fuertes'),@p:=(SELECT id FROM categorias WHERE nombre='Parrilla'),@b:=(SELECT id FROM categorias WHERE nombre='Bebidas'),@j:=(SELECT id FROM categorias WHERE nombre='Jugos Naturales'),@d:=(SELECT id FROM categorias WHERE nombre='Postres'),
  @pz:=(SELECT id FROM categorias WHERE nombre='Pizzas'),
  @pa:=(SELECT id FROM categorias WHERE nombre='Pastas'),

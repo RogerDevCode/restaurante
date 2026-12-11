@@ -79,15 +79,27 @@ shift || true
 echo "== E2E: $CLASE (DISPLAY=$DISP) =="
 
 JAVA_DB_ARGS=()
-if [ -n "${DB_URL:-}" ]; then JAVA_DB_ARGS+=("-DDB_URL=$DB_URL"); fi
-if [ -n "${DB_USER:-}" ]; then JAVA_DB_ARGS+=("-DDB_USER=$DB_USER"); fi
-if [ -n "${DB_PASSWORD:-}" ]; then JAVA_DB_ARGS+=("-DDB_PASSWORD=$DB_PASSWORD"); fi
-if [ -n "${DB_NAME:-}" ]; then JAVA_DB_ARGS+=("-DDB_NAME=$DB_NAME"); fi
-if [ -n "${MYSQL_DATABASE:-}" ]; then JAVA_DB_ARGS+=("-DMYSQL_DATABASE=$MYSQL_DATABASE"); fi
+if [[ "${E2E_SIN_DRIVER_MYSQL:-}" != "SI" ]]; then
+    if [ -n "${DB_URL:-}" ]; then JAVA_DB_ARGS+=("-DDB_URL=$DB_URL"); fi
+    if [ -n "${DB_USER:-}" ]; then JAVA_DB_ARGS+=("-DDB_USER=$DB_USER"); fi
+    if [ -n "${DB_PASSWORD:-}" ]; then JAVA_DB_ARGS+=("-DDB_PASSWORD=$DB_PASSWORD"); fi
+    if [ -n "${DB_NAME:-}" ]; then JAVA_DB_ARGS+=("-DDB_NAME=$DB_NAME"); fi
+    if [ -n "${MYSQL_DATABASE:-}" ]; then JAVA_DB_ARGS+=("-DMYSQL_DATABASE=$MYSQL_DATABASE"); fi
+fi
 if [ -n "${BACKUP_HMAC_KEY:-}" ]; then JAVA_DB_ARGS+=("-DBACKUP_HMAC_KEY=$BACKUP_HMAC_KEY"); fi
 
 # Clases y librerías se resuelven desde el repo aunque el E2E use un cwd temporal.
-CLASSPATH="$RAIZ_PROYECTO/build/classes:$RAIZ_PROYECTO/build/test/classes:$RAIZ_PROYECTO/librerias/*"
+if [[ "${E2E_SIN_DRIVER_MYSQL:-}" == "SI" ]]; then
+    CLASSPATH="$RAIZ_PROYECTO/build/classes:$RAIZ_PROYECTO/build/test/classes"
+    for jar in "$RAIZ_PROYECTO/librerias/"*.jar; do
+        [ -e "$jar" ] || continue
+        [[ "$(basename "$jar")" == mysql-connector-j* ]] && continue
+        CLASSPATH="$CLASSPATH:$jar"
+    done
+    echo "== Modo estricto cliente remoto: SIN mysql-connector-j ni DB_URL =="
+else
+    CLASSPATH="$RAIZ_PROYECTO/build/classes:$RAIZ_PROYECTO/build/test/classes:$RAIZ_PROYECTO/librerias/*"
+fi
 # Un E2E que use el cliente HTTP puede necesitar dependencias Maven (Jackson, etc.).
 if [ -n "${E2E_CLASSPATH_EXTRA:-}" ]; then
     CLASSPATH="$CLASSPATH:$E2E_CLASSPATH_EXTRA"
@@ -97,4 +109,9 @@ mkdir -p "$DIRECTORIO_EJECUCION"
 cd "$DIRECTORIO_EJECUCION"
 
 # shellcheck disable=SC2086
-DISPLAY="$DISP" java -De2e.permitir=SI -Drestaurante.instancia.puerto=0 ${JAVA_DB_ARGS[@]+"${JAVA_DB_ARGS[@]}"} -cp "$CLASSPATH" "$CLASE" "$@"
+if [[ "${E2E_SIN_DRIVER_MYSQL:-}" == "SI" ]]; then
+    env -u DB_URL -u DB_USER -u DB_PASSWORD -u DB_NAME -u MYSQL_DATABASE \
+        DISPLAY="$DISP" java -De2e.permitir=SI -Drestaurante.instancia.puerto=0 ${JAVA_DB_ARGS[@]+"${JAVA_DB_ARGS[@]}"} -cp "$CLASSPATH" "$CLASE" "$@"
+else
+    DISPLAY="$DISP" java -De2e.permitir=SI -Drestaurante.instancia.puerto=0 ${JAVA_DB_ARGS[@]+"${JAVA_DB_ARGS[@]}"} -cp "$CLASSPATH" "$CLASE" "$@"
+fi

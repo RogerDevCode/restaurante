@@ -149,6 +149,10 @@ public final class ClienteHttpBackend implements AutoCloseable {
         return List.of(ejecutarJsonConBearer("GET", ruta, null, bearerToken, PedidoDto[].class));
     }
 
+    public List<PedidoDto> listarHistorialPedidos(String bearerToken) {
+        return List.of(ejecutarJsonConBearer("GET", "api/v1/pedidos/historial", null, bearerToken, PedidoDto[].class));
+    }
+
     public PedidoDto consultarPedidoPendiente(String bearerToken, int idPedido) {
         if (idPedido <= 0) throw new IllegalArgumentException("El pedido debe ser positivo.");
         return ejecutarJsonConBearer("GET", "api/v1/pedidos/" + idPedido, null, bearerToken, PedidoDto.class);

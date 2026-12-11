@@ -20,6 +20,9 @@ import java.time.LocalDate;
 /** Puerto para registrar una comanda incremental y su actualización de cuenta de mesa. */
 public interface RepositorioPedidosBackend {
     List<PedidoDto> listarPendientes(Integer idSala);
+    default List<PedidoDto> listarHistorial(int limite) {
+        return List.of();
+    }
     PedidoDto obtenerPendiente(int idPedido);
     /** Documento completo (pendiente o finalizado) para consulta de historial y anulación fiscal. */
     default PedidoDto obtenerDocumento(int idPedido) {
