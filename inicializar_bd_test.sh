@@ -38,11 +38,11 @@ if [[ "$MODO" == "VACIA" ]]; then
     TABLAS="$(docker exec "$CONTENEDOR" sh -lc '
         mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = CHAR(114,101,115,116,97,117,114,97,110,116,101,95,116,101,115,116);"
     ')"
-    if [[ "$TABLAS" != "24" ]]; then
-        echo "Esquema incompleto tras inicializar: $TABLAS tablas (esperadas 24)." >&2
+    if [[ "$TABLAS" != "29" ]]; then
+        echo "Esquema incompleto tras inicializar: $TABLAS tablas (esperadas 29)." >&2
         exit 1
     fi
-    echo "BD_INICIALIZADA_OK: esquema oficial vacío (24 tablas, 0 filas de datos)."
+    echo "BD_INICIALIZADA_OK: esquema oficial vacío (29 tablas, 0 filas de datos)."
     exit 0
 fi
 

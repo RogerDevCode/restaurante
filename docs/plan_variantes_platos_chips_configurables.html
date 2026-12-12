@@ -35,7 +35,7 @@
 <main>
   <h1>Plan — Chips configurables y variantes por plato</h1>
   <p class="meta">Referencia visual: <code>img.jpeg</code> (franja 1224×234) · 11/12/2026 ·
-  <span class="badge b-alto">PROPUESTA — decisión de nivel pendiente</span></p>
+  <span class="badge b-ok">IMPLEMENTADO N1+N2 (12/12/2026) — ver bitácora</span></p>
 
   <div class="warn"><strong>Lectura de la imagen:</strong> este modelo no soporta entrada de imagen; el texto se
   recuperó por OCR (<code>tesseract</code>) y coincide al 100 % con la constante vigente en código. La franja muestra
@@ -277,9 +277,12 @@ unzip -l Restaurante_Ejecutable/RestauranteCliente.jar | grep com/mysql   # debe
     </tbody>
   </table>
 
-  <p class="warn"><strong>Estado:</strong> propuesta pendiente de las decisiones de §7. No se implementa N2 hasta
-  cerrar N1 y aprobar este alcance; cualquier implementación sigue la ruta Shared → Backend → Swing y se commitea
-  directo a <code>main</code> con sus gates en verde.</p>
+  <p class="warn"><strong>Estado:</strong> implementado el 12/12/2026 con las decisiones del dueño registradas en §7:
+  N1 primero, N2 solo por plato (sin herencia por categoría), todo opcional, sin precio ni stock (N3 fuera),
+  alcance PWA + Swing completo. Commits en <code>main</code>: compartido/TDD, DDL V24, backend+legacy, PWA+Swing.
+  Pendiente conocido: la regeneración del fixture por UI (<code>generar_bd_test.sh</code>) falla en la verificación
+  de ficha <code>E2ESEED-VES-EXE-01</code> también con la carga de variantes desactivada (ablación 3 corridas):
+  fallo preexistente del seed, no de N2; el fixture vigente carga y verifica OK sobre el esquema V24.</p>
 </main>
 </body>
 </html>

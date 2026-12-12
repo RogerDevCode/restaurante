@@ -272,6 +272,23 @@ Formato obligatorio por evidencia: **comando → archivo de salida → PASS/FLAK
 | `cmp -s actualizar_bd.sql db/migrations/actualizar_bd.sql` | `evidencias/produccion/2026-10-19/integridad-final.log` | **PASS** — scripts de migración idénticos byte a byte. |
 | `git diff --check` | `evidencias/produccion/2026-10-19/integridad-final.log` | **PASS** — sin errores de whitespace en el diff. |
 
+## Snapshot 12/12/2026 01:00 — N1 indicaciones configurables + N2 variantes por plato (V24)
+
+Decisiones del dueño: N2 sin precio ni stock, solo por plato (sin herencia por categoría), todo opcional (sin campo obligatorio), alcance PWA + Swing completo, N1 primero como fallback.
+
+| Comando | Salida | Resultado |
+|---|---|---|
+| `./mvnw test` | consola de la sesión (surefire: shared 78, backend 126, swing 54) | **PASS** — 0 fallos tras las capas shared/backend/legacy/PWA/Swing |
+| `ant -q compile jar` | consola | **PASS** — monolito compila tras V24 y slice legacy |
+| `ant integration-test` | `build/test/results/integration/` | **PASS** — suite MySQL efímera 3307 en verde; compose bajado |
+| `python3 db/e2e/generar_esquema.py --verificar` | consola | **PASS** — `ESQUEMA_E2E_OK`: 001-esquema.sql a la par de BD.sql (29 tablas) |
+| `cmp actualizar_bd.sql db/migrations/actualizar_bd.sql` | consola | **PASS** — byte-idénticos |
+| `docker compose -f docker-compose.e2e.yml -p restaurante-e2e-n2 up -d` + `./inicializar_bd_test.sh --datos` + `./verificar_bd_test.sh` | consola | **PASS** — fixture vigente carga sobre esquema V24 (109/109), `BD_TEST_OK`; BD reinicializada vacía y compose bajado |
+| `./e2e_virtual.sh Vista.E2EVirtual` (Xvfb :99, BD 3307) | `/tmp/e2e_virtual2.log` (sesión) | **PASS** — `E2E_OK`: atención de mesa (1+2 platos) sin regresión |
+| `./generar_bd_test.sh` | `/tmp/gen_bd_test2.log`, `/tmp/gen_exp.log` (sesión) | **FAIL preexistente** — timeout «ficha seleccionada para E2ESEED-VES-EXE-01» tras sembrar 108/108; idéntico con la carga de variantes de la ficha desactivada (ablación). No atribuible a N2. El fixture no se regeneró; el vigente verifica OK sobre V24 |
+
+Auditoría BD↔Java (redteam de sincronización): `BD.sql`, ambas copias de `actualizar_bd.sql`, `MigradorEsquemaJdbc` (V24, postcondiciones), `inicio_fresco.sh` (truncate de tablas hijas + semilla KV), `limpiar_para_comenzar_hoy.sql`/`eliminar_ventas_y_tickets.sql` (catálogo de variantes preservado), `db/e2e/001-esquema.sql` regenerado, `VerificadorSaludJdbc` (mínima V24). Sin columnas de precio/stock por variante (N3 fuera de alcance).
+
 ## Pendientes de producción conocidos
 
 Consultar `plan-produccion.md` para el desglose por fase. Permanecen gates no acreditados por el host actual: scripts PowerShell y ACL en Windows, restauración y conciliación en una BD secundaria, aceptación con impresora/driver y papel físicos, regeneración e inspección de los artefactos de release del árbol actual, y auditoría completa de permisos/revocación de sesiones. El lock MySQL de mutaciones de Administradores ya quedó implementado y verificado por integración. No declarar el sistema listo para producción mientras falten esos gates.
