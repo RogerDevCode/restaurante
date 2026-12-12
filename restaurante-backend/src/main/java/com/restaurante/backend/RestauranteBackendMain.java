@@ -7,6 +7,8 @@ import com.restaurante.backend.auth.ServicioSesionMesoneroBackend;
 import com.restaurante.backend.auth.ServicioTokensSesion;
 import com.restaurante.backend.catalogo.RepositorioCatalogoJdbc;
 import com.restaurante.backend.catalogo.ServicioCatalogoBackend;
+import com.restaurante.backend.informes.RepositorioInformesJdbc;
+import com.restaurante.backend.informes.ServicioInformesBackend;
 import com.restaurante.backend.operacion.RepositorioOperacionJdbc;
 import com.restaurante.backend.operacion.ServicioOperacionBackend;
 import com.restaurante.backend.pedidos.RepositorioPedidosJdbc;
@@ -112,7 +114,11 @@ public final class RestauranteBackendMain {
                 ? new ServicioOperacionBackend(new RepositorioOperacionJdbc(dataSource.dataSource()),
                         new CodificadorContrasenaPbkdf2(), clock)
                 : null;
+        ServicioInformesBackend servicioInformes = dataSource != null
+                ? new ServicioInformesBackend(new RepositorioInformesJdbc(dataSource.dataSource()))
+                : null;
         return new AplicacionBackend(servicioSalud, servicioAuth, servicioConfig, servicioCatalogo, servicioPedidos,
-                servicioSesionMesonero, servicioOperacion, clock).crearApp();
+                servicioSesionMesonero, servicioOperacion, clock)
+                .conInformes(servicioInformes).crearApp();
     }
 }

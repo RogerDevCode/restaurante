@@ -8,6 +8,7 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.restaurante.backend.auth.ServicioAutenticacion;
 import com.restaurante.backend.auth.ServicioSesionMesoneroBackend;
 import com.restaurante.backend.catalogo.ServicioCatalogoBackend;
+import com.restaurante.backend.informes.ServicioInformesBackend;
 import com.restaurante.backend.operacion.ServicioOperacionBackend;
 import com.restaurante.backend.pedidos.ServicioPedidosBackend;
 import com.restaurante.backend.configuracion.ServicioConfiguracionBackend;
@@ -29,6 +30,7 @@ public final class AplicacionBackend {
     private final ServicioPedidosBackend servicioPedidos;
     private final ServicioSesionMesoneroBackend servicioSesionMesonero;
     private final ServicioOperacionBackend servicioOperacion;
+    private ServicioInformesBackend servicioInformes;
     private final Clock clock;
     private final int maxIntentosLoginPorMinuto;
 
@@ -140,6 +142,12 @@ public final class AplicacionBackend {
         this.maxIntentosLoginPorMinuto = maxIntentosLoginPorMinuto;
     }
 
+    /** Adjunta el servicio de informes gerenciales (opcional según el despliegue). */
+    public AplicacionBackend conInformes(ServicioInformesBackend servicioInformes) {
+        this.servicioInformes = servicioInformes;
+        return this;
+    }
+
     public Javalin crearApp() {
         boolean usarVirtualThreads = true;
         ManejadorErroresHttp manejadorErrores = new ManejadorErroresHttp(clock);
@@ -150,6 +158,7 @@ public final class AplicacionBackend {
         ControladorCatalogoHttp controladorCatalogo = new ControladorCatalogoHttp(servicioCatalogo);
         ControladorPedidosHttp controladorPedidos = new ControladorPedidosHttp(servicioPedidos);
         ControladorOperacionHttp controladorOperacion = new ControladorOperacionHttp(servicioOperacion);
+        ControladorInformesHttp controladorInformes = new ControladorInformesHttp(servicioInformes);
         ControladorWebPwaHttp controladorWebPwa = new ControladorWebPwaHttp();
         return Javalin.create(config -> {
             config.concurrency.useVirtualThreads = usarVirtualThreads;
@@ -168,6 +177,7 @@ public final class AplicacionBackend {
             controladorCatalogo.registrar(config.routes);
             controladorPedidos.registrar(config.routes);
             controladorOperacion.registrar(config.routes);
+            controladorInformes.registrar(config.routes);
             controladorWebPwa.registrar(config.routes);
         });
     }
