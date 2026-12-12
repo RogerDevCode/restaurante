@@ -45,6 +45,17 @@
 
     .btn-refresh { background: var(--card); border: 1px solid var(--border); color: white; padding: 8px 14px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; }
     .btn-refresh:active { background: #334155; }
+
+    .campo-informe { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+    .campo-informe select, .campo-informe input[type="date"] {
+      background: var(--bg); border: 1px solid var(--border); color: var(--text); color-scheme: dark;
+      border-radius: 8px; padding: 10px; font-size: 0.95rem; font-weight: 400;
+    }
+    .fila-informe { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .btn-descargar { width: 100%; background: var(--emerald); border: none; color: #052e22; padding: 12px; border-radius: 8px; font-size: 0.95rem; font-weight: 700; cursor: pointer; }
+    .btn-descargar:active { opacity: 0.85; }
+    .btn-descargar:disabled { opacity: 0.5; cursor: wait; }
+    #txtInformeEstado { font-size: 0.8rem; color: var(--muted); text-align: center; margin-top: 8px; min-height: 1em; }
   </style>
 </head>
 <body>
@@ -113,6 +124,50 @@
     <div id="listaPlatos">
       <div style="color:var(--muted); font-size:0.85rem; text-align:center; padding:12px;">Consultando platos...</div>
     </div>
+  </div>
+
+  <!-- Informes gerenciales CSV/PDF -->
+  <div class="section-card">
+    <div class="section-header">📄 Informes Gerenciales</div>
+    <label class="campo-informe">Informe
+      <select id="selTipoInforme">
+        <option value="VENTAS">Ventas</option>
+        <option value="INVENTARIO">Inventario</option>
+        <option value="DASHBOARD">Dashboard gerencial</option>
+        <option value="CAJA">Caja / Cierre Z</option>
+        <option value="PLATOS_MAS_VENDIDOS">Platos más vendidos</option>
+        <option value="MESONEROS">Mesoneros</option>
+        <option value="ANULADOS">Anulados y cortesías</option>
+        <option value="OCUPACION">Ocupación y horas pico</option>
+      </select>
+    </label>
+    <div class="fila-informe">
+      <label class="campo-informe">Período
+        <select id="selPeriodoInforme" onchange="ajustarPeriodoInforme()">
+          <option value="HOY" selected>Hoy</option>
+          <option value="AYER">Ayer</option>
+          <option value="7D">Últimos 7 días</option>
+          <option value="30D">Últimos 30 días</option>
+          <option value="RANGO">Rango personalizado</option>
+        </select>
+      </label>
+      <label class="campo-informe">Formato
+        <select id="selFormatoInforme">
+          <option value="CSV" selected>CSV (Excel)</option>
+          <option value="PDF">PDF</option>
+        </select>
+      </label>
+    </div>
+    <div class="fila-informe" id="filaRangoInforme" style="display:none;">
+      <label class="campo-informe">Desde
+        <input type="date" id="inpDesdeInforme">
+      </label>
+      <label class="campo-informe">Hasta
+        <input type="date" id="inpHastaInforme">
+      </label>
+    </div>
+    <button class="btn-descargar" id="btnDescargarInforme" onclick="descargarInforme()">⬇ Descargar informe</button>
+    <div id="txtInformeEstado"></div>
   </div>
 
   <script>
@@ -237,6 +292,96 @@
 
       } catch (e) {
         console.error('Error cargando telemetría', e);
+      }
+    }
+
+    function fechaIso(fecha) {
+      const pad = (n) => String(n).padStart(2, '0');
+      return fecha.getFullYear() + '-' + pad(fecha.getMonth() + 1) + '-' + pad(fecha.getDate());
+    }
+
+    function rangoInforme() {
+      const periodo = document.getElementById('selPeriodoInforme').value;
+      const hoy = new Date();
+      if (periodo === 'RANGO') {
+        return { desde: document.getElementById('inpDesdeInforme').value,
+                 hasta: document.getElementById('inpHastaInforme').value };
+      }
+      const desde = new Date(hoy);
+      if (periodo === 'AYER') { desde.setDate(hoy.getDate() - 1); }
+      if (periodo === '7D') { desde.setDate(hoy.getDate() - 6); }
+      if (periodo === '30D') { desde.setDate(hoy.getDate() - 29); }
+      const hasta = periodo === 'AYER' ? desde : hoy;
+      return { desde: fechaIso(desde), hasta: fechaIso(hasta) };
+    }
+
+    function ajustarPeriodoInforme() {
+      const esRango = document.getElementById('selPeriodoInforme').value === 'RANGO';
+      document.getElementById('filaRangoInforme').style.display = esRango ? 'grid' : 'none';
+      if (esRango) {
+        const hoyIso = fechaIso(new Date());
+        const inpDesde = document.getElementById('inpDesdeInforme');
+        const inpHasta = document.getElementById('inpHastaInforme');
+        if (!inpDesde.value) inpDesde.value = hoyIso;
+        if (!inpHasta.value) inpHasta.value = hoyIso;
+      }
+    }
+
+    let descargandoInforme = false;
+
+    async function descargarInforme() {
+      if (descargandoInforme) return;
+      const estado = document.getElementById('txtInformeEstado');
+      const boton = document.getElementById('btnDescargarInforme');
+      const tipo = document.getElementById('selTipoInforme').value;
+      const formato = document.getElementById('selFormatoInforme').value;
+      const { desde, hasta } = rangoInforme();
+      if (!desde || !hasta || desde > hasta) {
+        estado.textContent = '⚠️ Indique un rango válido (desde ≤ hasta).';
+        return;
+      }
+      descargandoInforme = true;
+      boton.disabled = true;
+      estado.textContent = 'Generando informe...';
+      try {
+        const url = '/api/v1/informes/' + encodeURIComponent(tipo)
+          + '?desde=' + encodeURIComponent(desde)
+          + '&hasta=' + encodeURIComponent(hasta)
+          + '&formato=' + encodeURIComponent(formato);
+        let token = localStorage.getItem('gerencia_bearer_token') || '';
+        let res = await fetch(url, { headers: token ? { 'Authorization': 'Bearer ' + token } : {} });
+        if (res.status === 401 || res.status === 403) {
+          localStorage.removeItem('gerencia_bearer_token');
+          const usr = prompt('Panel Gerencial — Usuario Administrador o Cajero (Demo: admin):', 'admin');
+          if (!usr || !usr.trim()) { estado.textContent = 'Descarga cancelada.'; return; }
+          const pwd = prompt('Contraseña para ' + usr.trim() + ' (Demo: admin):', '');
+          if (pwd === null) { estado.textContent = 'Descarga cancelada.'; return; }
+          token = await loginGerencia(usr.trim(), pwd);
+          if (!token) { estado.textContent = '⚠️ Credenciales inválidas o sin permiso de historial.'; return; }
+          res = await fetch(url, { headers: { 'Authorization': 'Bearer ' + token } });
+        }
+        if (!res.ok) {
+          estado.textContent = '⚠️ No se pudo generar el informe (HTTP ' + res.status + ').';
+          return;
+        }
+        const blob = await res.blob();
+        const disp = res.headers.get('Content-Disposition') || '';
+        const m = disp.match(/filename="?([^"]+)"?/);
+        const nombre = m ? m[1] : ('informe-' + tipo.toLowerCase() + '-' + desde + '-' + hasta + '.' + formato.toLowerCase());
+        const enlace = document.createElement('a');
+        enlace.href = URL.createObjectURL(blob);
+        enlace.download = nombre;
+        document.body.appendChild(enlace);
+        enlace.click();
+        enlace.remove();
+        setTimeout(() => URL.revokeObjectURL(enlace.href), 5000);
+        estado.textContent = '✅ Informe descargado: ' + nombre;
+      } catch (e) {
+        console.error('Error descargando informe', e);
+        estado.textContent = '⚠️ Error de red al descargar el informe.';
+      } finally {
+        descargandoInforme = false;
+        boton.disabled = false;
       }
     }
 
