@@ -1,12 +1,27 @@
 # Bitácora de continuidad — preparación para producción
 
+snapshot 12/12/2026 18:18
+
+## Redteam reimpresión/reenvío de comandas — diagnóstico del E2E de día completo y endurecimiento
+
+| Comando | Evidencia | Resultado |
+|---|---|---|
+| `./mvnw test` | 278 tests (surefire, 3 módulos: shared 82, backend 138, swing 58), 0 fallos/errores/omisiones (`/tmp/opencode/redteam_mvn_final.log`) | PASS |
+| `ant -q compile` | BUILD SUCCESSFUL | PASS |
+| `./e2e_dia_completo_virtual.sh` ×3 (BD efímera nueva por corrida) | `E2E_OK` en las 3; **0** `E2E_DIAG` y **0** `E2E_REINTENTO_CELDA` (`/tmp/opencode/redteam_dia_diag_1..3.log`, resumen `RUN=1/2/3 EXIT=0`) | PASS |
+| `./e2e_tablet_mesero_virtual.sh` | `TABLET_REIMPRESION_OK` (comanda #1 reimpresa sin crear marcha) + `TABLET_REENVIO_OK` (marcha #2 una sola vez) + `TABLET_MESONERO_E2E_OK` (`/tmp/opencode/redteam_tablet_reimprimir2.log`) | PASS |
+
+Diagnóstico del fallo intermitente previo (`Timeout: Celda '120.00' editada…` en fase 4 de cobro): es una **carrera del robot de prueba**, no de datos ni de código. La corrida fallida y la posterior con los mismos datos divergieron solo en el momento en que el doble clic abría el editor de celda; las 4 corridas posteriores (1 rerun + 3 instrumentadas) pasaron y las mismas cifras se validaron después por UI. `DiaE2ERobot.reemplazarCelda` ahora espera `isEditing` hasta 2 s, enfoca el editor, verifica el texto tecleado, reintenta hasta 3 veces y, si falla, emite `E2E_DIAG` con modelo/editor/foco/geometría/ventanas + screenshot en `E2E_DIAG_DIR` (`/tmp/opencode/redteam-e2e-diag`). El reintento no oculta el fallo: registra `E2E_REINTENTO_CELDA` y conserva la captura.
+
+Notas: precedencia **cuenta cerrada antes que lookup de idempotencia** documentada en `RepositorioPedidosBackend` y `PedidosDao` (un replay tras cobro responde VALIDACION, nunca `repetida=true`). Cobertura legacy de `ServidorRestTablets` sigue en archivos scratch ignorados (`test/` no se rastrea salvo 8 archivos); el PWA del backend queda cubierto por el E2E tablet, incluida la reimpresión. Sin DDL ni cambios de contrato en esta iteración: solo instrumentación de test, aserciones E2E y documentación.
+
 snapshot 12/12/2026 19:50
 
 ## Reimprimir / Reenviar comanda + E2E día completo y tablet (PWA) — cierre
 
 | Comando | Evidencia | Resultado |
 |---|---|---|
-| `./mvnw test` | 281 tests (surefire, 3 módulos), 0 fallos/errores/omisiones; incluye `ServicioPedidosBackendTest` (14) con despacha/no-despacha-repetida y `ClienteHttpBackendTest` (14) con POST reimprimir/reenviar, bearer y error de cuenta cerrada | PASS |
+| `./mvnw test` | 278 tests (surefire, 3 módulos: shared 82, backend 138, swing 58), 0 fallos/errores/omisiones; incluye `ServicioPedidosBackendTest` (14) con despacha/no-despacha-repetida y `ClienteHttpBackendTest` (14) con POST reimprimir/reenviar, bearer y error de cuenta cerrada (corregido: el total real es 278, no 281) | PASS |
 | `ant -q compile` | BUILD SUCCESSFUL | PASS |
 | `ant integration-test` | BUILD SUCCESSFUL contra MySQL efímero :3307 | PASS |
 | IT `RepositorioPedidosJdbcIT#reimpresionYReenvioInteligenteDeComandas` (Maven, fixture 3307) | Tests run: 1, 0 fallos — reimprime la marcha persistida (también con cuenta FINALIZADO), NO_ENCONTRADO a secuencia inexistente, reenvío crea #2 y el repetido devuelve `repetida=true` sin duplicar, origen no-último y cuenta cerrada bloqueados con VALIDACION, cuenta y stock intactos | PASS |

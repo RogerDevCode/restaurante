@@ -11,8 +11,10 @@ con token admin, igual que lo haría la estación de caja):
      con cocina; desmarcar "Enviar a cocina" en el segundo plato.
   4. Confirmar despacho y verificar por la API/pantalla que la comanda
      enviada contiene solo el plato con cocina (con su indicación y variante).
-  5. Reenviar a cocina desde la vista de comandas enviadas: la primera vez
-     crea la marcha #2; la segunda es repetida y no duplica en cocina.
+  5. Reimprimir desde la vista de comandas enviadas: confirma el reenvío
+     del incremento persistido de la ronda #1 sin crear una comanda nueva.
+  6. Reenviar a cocina: la primera vez crea la marcha #2; la segunda es
+     repetida y no duplica en cocina.
 
 Marcador de éxito: TABLET_MESONERO_E2E_OK. Fallo: TABLET_MESONERO_E2E_FALLO(fase=N).
 Requiere RESTAURANTE_API_URL (backend Javalin) ya levantado por el wrapper.
@@ -247,6 +249,21 @@ def main():
         texto_vista = pagina.locator("#comandasEnviadas").inner_text(timeout=15000)
         exigir(NOMBRE_PLATO_CON_COCINA in texto_vista,
                f"la vista de comandas no muestra el plato enviado: {texto_vista!r}")
+        # Reimprimir NO debe crear una comanda nueva: reenvia solo el
+        # incremento persistido de la ronda #1.
+        fase = 10
+        btn_reimprimir = pagina.locator(
+            '[data-acc-comanda="reimprimir"][data-secuencia="1"]').first
+        btn_reimprimir.wait_for(timeout=15000)
+        btn_reimprimir.click()
+        exigir(esperar_alerta(pagina, "Comanda #1 reimpresa en cocina"),
+               f"la reimpresion de la comanda #1 no confirmo: {alertas}")
+        comandas_tras_reimprimir = comandas_de_mesa1(token)
+        exigir(len(comandas_tras_reimprimir) == 1,
+               f"reimprimir no debe crear comanda nueva: "
+               f"{len(comandas_tras_reimprimir)} comandas")
+        print("TABLET_REIMPRESION_OK: comanda #1 reimpresa sin crear marcha nueva", flush=True)
+        fase = 11
         btn_reenviar = pagina.locator(
             '[data-acc-comanda="reenviar"][data-secuencia="1"]').first
         btn_reenviar.wait_for(timeout=15000)
@@ -256,7 +273,9 @@ def main():
         btn_reenviar.click()
         exigir(esperar_alerta(pagina, "ya fue reenviada"),
                f"el segundo reenvio debio ser repetido sin duplicar: {alertas}")
+        print("TABLET_REENVIO_OK: marcha #2 creada una sola vez", flush=True)
 
+        fase = 12
         comandas_final = comandas_de_mesa1(token)
         exigir(len(comandas_final) == 2,
                f"debian existir exactamente 2 comandas (inicial + reenvio): "

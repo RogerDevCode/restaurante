@@ -192,21 +192,138 @@ public final class DiaE2ERobot {
     }
 
     public void reemplazarCelda(JTable tabla, int fila, int columna, String valor) throws Exception {
-        Point punto = puntoCelda(tabla, fila, columna);
-        clicarPunto(punto, true);
-        robot.waitForIdle();
-        robot.delay(50);
-        seleccionarTodoYEscribir(valor);
-        tecla(KeyEvent.VK_ENTER);
-        robot.waitForIdle();
-        esperar(() -> {
-            try {
-                return edt(() -> !tabla.isEditing()
-                        && valor.equals(String.valueOf(tabla.getValueAt(fila, columna))));
-            } catch (Exception ex) {
-                throw new RuntimeException(ex);
+        AssertionError ultimo = null;
+        for (int intento = 1; intento <= 3; intento++) {
+            String antes = edt(() -> String.valueOf(tabla.getValueAt(fila, columna)));
+            Point punto = puntoCelda(tabla, fila, columna);
+            clicarPunto(punto, true);
+            robot.waitForIdle();
+            // El doble clic puede caer antes de que el editor de la celda exista
+            // (diálogo cargando, revalidación o primer clic consumido por foco).
+            // Esperar isEditing separa "no abrió el editor" de "el modelo rechazó el valor".
+            if (!esperarEditorCelda(tabla, 2_000)) {
+                String diag = diagnosticoCelda(tabla, fila, columna, valor, antes, intento);
+                System.out.println("E2E_DIAG celda sin editor (intento " + intento + "): " + diag);
+                ultimo = new AssertionError("La celda no abrió editor de texto; " + diag);
+                continue;
             }
-        }, "Celda '" + valor + "' editada con teclado real (fila=" + fila + ", col=" + columna + ")");
+            edt(() -> {
+                Component editor = tabla.getEditorComponent();
+                if (editor != null) editor.requestFocusInWindow();
+                return null;
+            });
+            seleccionarTodoYEscribir(valor);
+            String textoEditor = edt(() -> {
+                Component editor = tabla.getEditorComponent();
+                if (editor instanceof javax.swing.text.JTextComponent t) return t.getText();
+                return editor == null ? "<sin editor>" : String.valueOf(editor);
+            });
+            tecla(KeyEvent.VK_ENTER);
+            robot.waitForIdle();
+            try {
+                esperar(() -> {
+                    try {
+                        return edt(() -> !tabla.isEditing()
+                                && valor.equals(String.valueOf(tabla.getValueAt(fila, columna))));
+                    } catch (Exception ex) {
+                        throw new RuntimeException(ex);
+                    }
+                }, "Celda '" + valor + "' editada con teclado real (fila=" + fila + ", col=" + columna + ")",
+                        5_000);
+                if (intento > 1) {
+                    System.out.println("E2E_REINTENTO_CELDA OK tras " + intento + " intentos; antes='" + antes
+                            + "', textoEditor='" + textoEditor + "', valorFinal='"
+                            + edt(() -> String.valueOf(tabla.getValueAt(fila, columna))) + "'");
+                }
+                return;
+            } catch (AssertionError ex) {
+                String diag = diagnosticoCelda(tabla, fila, columna, valor, antes, intento)
+                        + ", textoEditorTrasTecleo='" + textoEditor + "'";
+                System.out.println("E2E_DIAG fallo celda (intento " + intento + "): " + diag);
+                ultimo = new AssertionError(ex.getMessage() + " | " + diag);
+            }
+        }
+        throw ultimo;
+    }
+
+    private boolean esperarEditorCelda(JTable tabla, long millis) throws Exception {
+        long limite = System.currentTimeMillis() + millis;
+        while (System.currentTimeMillis() < limite) {
+            if (edt(tabla::isEditing)) return true;
+            Thread.sleep(25);
+        }
+        return false;
+    }
+
+    /** Estado observable de la celda para distinguir fallo de UI/test de un dato inesperado. */
+    private String diagnosticoCelda(JTable tabla, int fila, int columna, String esperado,
+            String antes, int intento) throws Exception {
+        String estado = edt(() -> {
+            StringBuilder sb = new StringBuilder();
+            sb.append("intento=").append(intento)
+                    .append(", fila=").append(fila).append(", col=").append(columna)
+                    .append(", esperado='").append(esperado).append('\'')
+                    .append(", antes='").append(antes).append('\'')
+                    .append(", modeloValor='").append(tabla.getValueAt(fila, columna)).append('\'')
+                    .append(", editando=").append(tabla.isEditing())
+                    .append(", editandoFila=").append(tabla.getEditingRow())
+                    .append(", editandoCol=").append(tabla.getEditingColumn())
+                    .append(", seleccion=").append(tabla.getSelectedRow()).append('/').append(tabla.getSelectedColumn())
+                    .append(", filas=").append(tabla.getRowCount())
+                    .append(", columnas=").append(tabla.getColumnCount())
+                    .append(", showing=").append(tabla.isShowing())
+                    .append(", enabled=").append(tabla.isEnabled())
+                    .append(", bounds=").append(tabla.getBounds())
+                    .append(", screen=").append(tabla.getLocationOnScreen())
+                    .append(", size=").append(tabla.getSize());
+            Rectangle celda = tabla.getCellRect(fila, columna, true);
+            sb.append(", celdaRect=").append(celda)
+                    .append(", celdaVisible=").append(tabla.getVisibleRect().intersects(celda));
+            Component editor = tabla.getEditorComponent();
+            sb.append(", editor=").append(editor == null ? "<null>" : editor.getClass().getSimpleName());
+            if (editor instanceof javax.swing.text.JTextComponent t) sb.append("['").append(t.getText()).append("']");
+            Component foco = java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner();
+            sb.append(", foco=").append(foco == null ? "<null>" : foco.getClass().getSimpleName());
+            if (foco != null) {
+                sb.append('#').append(foco.getName());
+                Container padreFoco = foco.getParent();
+                sb.append(", focoPadre=").append(padreFoco == null ? "<null>"
+                        : padreFoco.getClass().getSimpleName() + "#" + padreFoco.getName());
+            }
+            Container ancestro = tabla.getParent();
+            while (ancestro != null) {
+                if (ancestro instanceof javax.swing.JViewport vp) {
+                    sb.append(", viewport[vista=")
+                            .append(vp.getView() == null ? "-" : vp.getView().getClass().getSimpleName())
+                            .append(", pos=").append(vp.getViewPosition())
+                            .append(", extent=").append(vp.getExtentSize()).append(']');
+                }
+                ancestro = ancestro.getParent();
+            }
+            for (Window ventana : Window.getWindows()) {
+                if (!ventana.isShowing()) continue;
+                sb.append(", ventana=").append(ventana.getClass().getSimpleName()).append('[')
+                        .append(ventana instanceof JDialog d ? d.getTitle() : ventana.getName()).append(']');
+            }
+            return sb.toString();
+        });
+        Path captura = capturarPantalla("celda-fallo-" + System.currentTimeMillis() + ".png");
+        return estado + ", captura=" + (captura == null ? "<no>" : captura);
+    }
+
+    /** Captura de pantalla para diagnóstico; nunca debe tumbar el E2E. */
+    private Path capturarPantalla(String nombre) {
+        try {
+            Path directorio = Path.of(System.getenv().getOrDefault(
+                    "E2E_DIAG_DIR", "/tmp/opencode/redteam-e2e-diag"));
+            Files.createDirectories(directorio);
+            Path archivo = directorio.resolve(nombre);
+            ImageIO.write(robot.createScreenCapture(new Rectangle(
+                    java.awt.Toolkit.getDefaultToolkit().getScreenSize())), "png", archivo.toFile());
+            return archivo;
+        } catch (Exception ex) {
+            return null;
+        }
     }
 
     public void seleccionarMedioPago(JTable tabla, int fila, String metodo) throws Exception {

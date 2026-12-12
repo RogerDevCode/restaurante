@@ -927,6 +927,9 @@ public class PedidosDao implements PedidosRepositorio {
      * Reenvía a cocina los ítems preparables de una comanda como marcha nueva, sin tocar
      * la cuenta ni el stock. Anti-duplicado inteligente: solo la última marcha de cocina de
      * un pedido PENDIENTE puede reenviarse, y una sola vez por marcha origen.
+     *
+     * <p>Precedencia deliberada: la validación de cuenta cerrada ocurre antes del lookup de
+     * idempotencia; repetir el reenvío tras cobrar responde VALIDACION, no {@code repetida}.</p>
      */
     @Override
     public ResultadoReenvioComandaDto reenviarComanda(int idPedido, int secuencia, String actor) {

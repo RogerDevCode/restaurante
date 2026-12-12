@@ -47,6 +47,11 @@ public interface RepositorioPedidosBackend {
      * Reenvía a cocina los ítems preparables de una marcha como marcha nueva.
      * Anti-duplicado: solo la última marcha de cocina de un pedido PENDIENTE puede
      * reenviarse y una sola vez por marcha origen (clave reenvio-{pedido}-{secuencia}).
+     *
+     * <p>Precedencia deliberada: primero se valida que la cuenta siga PENDIENTE y sin
+     * {@code cerrada_en}, después se consulta la clave de idempotencia. Así, repetir el
+     * reenvío tras cobrar la cuenta responde VALIDACION (cuenta cerrada) y nunca un falso
+     * éxito {@code repetida=true}; el cliente debe tratar ambos casos como "no reenviar".</p>
      */
     default ResultadoComandaDto reenviarComanda(int idPedido, int secuencia, String actor) {
         throw new ExcepcionApi(CodigoErrorApi.SERVICIO_NO_DISPONIBLE, "El reenvío de comandas no está implementado en este repositorio.");
