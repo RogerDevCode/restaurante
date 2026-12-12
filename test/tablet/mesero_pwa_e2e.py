@@ -1,0 +1,276 @@
+#!/usr/bin/env python3
+"""E2E tablet/mesonero contra la PWA del backend (Playwright, solo UI).
+
+Flujo cubierto (sin tocar BD ni DAOs; la siembra previa es el fixture
+BD-test.sql y el alta del mesonero/grupo de variantes va por la API pública
+con token admin, igual que lo haría la estación de caja):
+
+  1. Login PIN de mesonero en el keypad de la comandera (cédula como código).
+  2. Selección de mesa libre y agregado de dos platos del catálogo.
+  3. En la ronda: chip de indicación N1 y chip de variante N2 en el plato
+     con cocina; desmarcar "Enviar a cocina" en el segundo plato.
+  4. Confirmar despacho y verificar por la API/pantalla que la comanda
+     enviada contiene solo el plato con cocina (con su indicación y variante).
+  5. Reenviar a cocina desde la vista de comandas enviadas: la primera vez
+     crea la marcha #2; la segunda es repetida y no duplica en cocina.
+
+Marcador de éxito: TABLET_MESONERO_E2E_OK. Fallo: TABLET_MESONERO_E2E_FALLO(fase=N).
+Requiere RESTAURANTE_API_URL (backend Javalin) ya levantado por el wrapper.
+"""
+import json
+import os
+import sys
+import urllib.request
+import urllib.error
+
+BASE = os.environ["RESTAURANTE_API_URL"].rstrip("/")
+CEDULA = "12345678"
+NOMBRE_PLATO_CON_COCINA = "E2ESEED-POLLO"
+NOMBRE_PLATO_SIN_COCINA = "E2ESEED-USD-EXE-01"
+NOMBRE_MESONERO = "Mesonero E2E Tablet"
+NOMBRE_GRUPO = "Termino E2E"
+NOMBRE_OPCION = "Termino medio E2E"
+INDICACION = "Término medio"
+
+fase = 0
+alertas = []
+
+
+def fallar(mensaje):
+    print(f"TABLET_MESONERO_E2E_FALLO(fase={fase}): {mensaje}", flush=True)
+    sys.exit(1)
+
+
+def exigir(condicion, mensaje):
+    if not condicion:
+        fallar(mensaje)
+
+
+def http(metodo, ruta, cuerpo=None, token=None):
+    datos = json.dumps(cuerpo).encode("utf-8") if cuerpo is not None else None
+    req = urllib.request.Request(BASE + ruta, data=datos, method=metodo)
+    req.add_header("Content-Type", "application/json")
+    if token:
+        req.add_header("Authorization", "Bearer " + token)
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            texto = resp.read().decode("utf-8")
+            return resp.status, (json.loads(texto) if texto else {})
+    except urllib.error.HTTPError as e:
+        texto = e.read().decode("utf-8", errors="replace")
+        try:
+            cuerpo_err = json.loads(texto)
+        except Exception:
+            cuerpo_err = {"error": texto}
+        return e.code, cuerpo_err
+
+
+def preparar_por_api():
+    global fase
+    fase = 1
+    status, login = http("POST", "/api/v1/auth/login",
+                         {"identificador": "admin", "clave": "E2EBootstrap2026X"})
+    exigir(status == 200 and login.get("token"),
+           f"login admin fallo: HTTP {status} {login}")
+    token = login["token"]
+
+    status, platos = http("GET", "/api/v1/platos", token=token)
+    exigir(status == 200, f"listar platos fallo: HTTP {status} {platos}")
+    lista = platos if isinstance(platos, list) else platos.get("platos", [])
+    por_nombre = {p.get("nombre"): p.get("id") for p in lista}
+    exigir(NOMBRE_PLATO_CON_COCINA in por_nombre,
+           f"plato con cocina no esta en el catalogo: {sorted(por_nombre)[:5]}")
+    id_con_cocina = por_nombre[NOMBRE_PLATO_CON_COCINA]
+    exigir(NOMBRE_PLATO_SIN_COCINA in por_nombre,
+           "plato sin cocina no esta en el catalogo")
+    id_sin_cocina = por_nombre[NOMBRE_PLATO_SIN_COCINA]
+
+    status, mesonero = http("POST", "/api/v1/mesoneros", {
+        "nombreCompleto": NOMBRE_MESONERO, "cedula": CEDULA,
+        "telefono": "", "activo": True}, token=token)
+    exigir(status in (200, 201) and mesonero.get("ok") is not False,
+           f"crear mesonero fallo: HTTP {status} {mesonero}")
+
+    status, grupo = http("POST", "/api/v1/grupos-variantes", {
+        "id": None, "idPlato": id_con_cocina, "nombre": NOMBRE_GRUPO,
+        "seleccion": "UNICA", "orden": 1, "activo": True}, token=token)
+    exigir(status in (200, 201) and isinstance(grupo, dict) and grupo.get("id"),
+           f"crear grupo de variantes fallo: HTTP {status} {grupo}")
+    status, opcion = http("POST", "/api/v1/opciones-variantes", {
+        "id": None, "idGrupo": grupo["id"], "nombre": NOMBRE_OPCION,
+        "orden": 1, "activo": True}, token=token)
+    exigir(status in (200, 201) and isinstance(opcion, dict) and opcion.get("id"),
+           f"crear opcion de variante fallo: HTTP {status} {opcion}")
+    return token, id_con_cocina, id_sin_cocina
+
+
+def comandas_de_mesa1(token):
+    status, salas = http("GET", "/api/v1/salas", token=token)
+    exigir(status == 200, f"listar salas fallo: HTTP {status}")
+    id_sala = salas[0]["id"] if isinstance(salas, list) and salas else 1
+    status, mesas = http("GET", f"/api/v1/mesas?idSala={id_sala}", token=token)
+    exigir(status == 200, f"listar mesas fallo: HTTP {status} {mesas}")
+    for m in mesas if isinstance(mesas, list) else []:
+        if (m.get("numMesa") or m.get("num_mesa")) == 1:
+            id_pedido = m.get("idPedidoPendiente") or m.get("id_pedido")
+            if id_pedido:
+                status, comandas = http("GET", f"/api/v1/pedidos/{id_pedido}/comandas",
+                                        token=token)
+                exigir(status == 200,
+                       f"listar comandas fallo: HTTP {status} {comandas}")
+                if isinstance(comandas, dict):
+                    return comandas.get("comandas", [])
+                return comandas
+    return []
+
+
+def esperar_alerta(pagina, fragmento, intentos=60):
+    # Ojo: con la API sincrona de Playwright hay que sondear con llamadas a la
+    # pagina (wait_for_timeout bombea el puente); time.sleep dejaria
+    # los eventos de dialogo sin entregar hasta la siguiente llamada.
+    for _ in range(intentos):
+        if any(fragmento in a for a in alertas):
+            return True
+        pagina.wait_for_timeout(500)
+    return any(fragmento in a for a in alertas)
+
+
+def main():
+    global fase
+    token, id_con_cocina, id_sin_cocina = preparar_por_api()
+
+    from playwright.sync_api import sync_playwright
+
+    fase = 2
+    with sync_playwright() as pw:
+        try:
+            navegador = pw.chromium.launch()
+        except Exception:
+            navegador = pw.chromium.launch(channel="chrome")
+        pagina = navegador.new_page(viewport={"width": 1280, "height": 800})
+        pagina.on("dialog", lambda d: (alertas.append(d.message), d.accept()))
+        errores_consola = []
+        pagina.on("pageerror", lambda e: errores_consola.append(str(e)))
+        pagina.on("console", lambda m: errores_consola.append(m.text) if m.type == "error" else None)
+
+        pagina.goto(BASE + "/", wait_until="domcontentloaded", timeout=30000)
+        # Sin sesión de mesonero la PWA abre el PIN pad al cargar; solo se pulsa
+        # el botón de usuario si el modal aún no está abierto.
+        try:
+            pagina.locator("#modalPin.open").wait_for(timeout=3000)
+        except Exception:
+            pagina.locator("button.btn-user").click()
+            pagina.locator("#modalPin.open").wait_for(timeout=15000)
+        for digito in CEDULA:
+            pagina.locator(f".keypad-btn:text-is(\"{digito}\")").click()
+        pagina.locator('.keypad-btn.action[onclick="confirmarPin()"]').click()
+        pagina.wait_for_function(
+            "document.getElementById('txtMesonero').textContent.includes('Mesonero E2E')",
+            timeout=15000)
+        pagina.locator(".mesa-card").first.wait_for(timeout=15000)
+
+        fase = 3
+        libre = pagina.locator(".mesa-card.libre").first
+        if libre.count() > 0:
+            libre.click()
+        else:
+            pagina.locator(".mesa-card").first.click()
+
+        def agregar(nombre_plato):
+            pagina.locator("#txtBuscar").fill(nombre_plato)
+            tarjeta = pagina.locator(".plato-card", has_text=nombre_plato).first
+            tarjeta.wait_for(timeout=15000)
+            tarjeta.locator(".btn-add").click()
+            pagina.locator("#txtBuscar").fill("")
+
+        fase = 4
+        agregar(NOMBRE_PLATO_CON_COCINA)
+        agregar(NOMBRE_PLATO_SIN_COCINA)
+        pagina.get_by_role("button", name="Ver Ronda").click()
+        pagina.locator("#modalCarrito.open").wait_for(timeout=15000)
+        pagina.locator(f'[data-item-id="{id_con_cocina}"]').wait_for(timeout=15000)
+        pagina.locator(f'[data-item-id="{id_sin_cocina}"]').wait_for(timeout=15000)
+
+        fase = 5
+        item_con = pagina.locator(f'[data-item-id="{id_con_cocina}"]')
+        item_con.locator(f'[data-indicacion="{INDICACION}"]').first.click()
+        chip_variante = item_con.locator(".variantes-wrap .chip[data-opcion-id]").first
+        chip_variante.wait_for(timeout=15000)
+        chip_variante.click()
+        pagina.wait_for_function(
+            "document.querySelectorAll('.variantes-wrap .chip.active').length >= 1",
+            timeout=15000)
+
+        fase = 6
+        item_sin = pagina.locator(f'[data-item-id="{id_sin_cocina}"]')
+        checkbox = item_sin.locator('input[type="checkbox"]').first
+        exigir(checkbox.is_checked(), "el segundo item debia nacer marcado para cocina")
+        checkbox.uncheck()
+
+        fase = 7
+        pagina.get_by_role("button", name="Confirmar y Despachar a Cocina").click()
+        if not esperar_alerta(pagina, "enviada a cocina"):
+            try:
+                diag = pagina.evaluate(
+                    "({mesa: state.mesaSeleccionada, items: state.carrito.length,"
+                    " modal: document.getElementById('modalCarrito').className,"
+                    " sinCocina: state.carrito.map(i => i.enviarCocina)})")
+            except Exception as exc_diag:
+                diag = f"diagError={exc_diag}"
+            fallar(f"no llego la alerta de comanda enviada: alertas={alertas} "
+                   f"diag={diag} erroresConsola={errores_consola[:3]}")
+        pagina.locator("#modalCarrito.open").wait_for(state="hidden", timeout=15000)
+
+        fase = 8
+        comandas = comandas_de_mesa1(token)
+        exigir(len(comandas) >= 1, f"la mesa 1 no tiene comandas enviadas: {comandas}")
+        primera = comandas[0]
+        movimientos = primera.get("movimientos") or primera.get("items") or []
+        nombres = [m.get("nombre") for m in movimientos]
+        exigir(NOMBRE_PLATO_CON_COCINA in nombres,
+               f"la comanda enviada no trae el plato con cocina: {nombres}")
+        exigir(NOMBRE_PLATO_SIN_COCINA not in nombres,
+               f"el plato sin cocina NO debia salir en la comanda: {nombres}")
+        mov_con = next(m for m in movimientos if m.get("nombre") == NOMBRE_PLATO_CON_COCINA)
+        exigir(INDICACION in (mov_con.get("comentario") or ""),
+               f"la indicacion {INDICACION!r} no llego a cocina: {mov_con}")
+        exigir(NOMBRE_OPCION in (mov_con.get("variantes") or ""),
+               f"la variante no llego a cocina: {mov_con}")
+
+        fase = 9
+        pagina.get_by_role("button", name="Ver Ronda").click()
+        pagina.locator("#modalCarrito.open").wait_for(timeout=15000)
+        # cargarComandasEnviadas es asincrona: esperar a que pinte la marcha #1.
+        pagina.wait_for_function(
+            f"document.getElementById('comandasEnviadas').textContent.includes('{NOMBRE_PLATO_CON_COCINA}')",
+            timeout=15000)
+        texto_vista = pagina.locator("#comandasEnviadas").inner_text(timeout=15000)
+        exigir(NOMBRE_PLATO_CON_COCINA in texto_vista,
+               f"la vista de comandas no muestra el plato enviado: {texto_vista!r}")
+        btn_reenviar = pagina.locator(
+            '[data-acc-comanda="reenviar"][data-secuencia="1"]').first
+        btn_reenviar.wait_for(timeout=15000)
+        btn_reenviar.click()
+        exigir(esperar_alerta(pagina, "reenviada a cocina como #2"),
+               f"el reenvio no creo la comanda #2: {alertas}")
+        btn_reenviar.click()
+        exigir(esperar_alerta(pagina, "ya fue reenviada"),
+               f"el segundo reenvio debio ser repetido sin duplicar: {alertas}")
+
+        comandas_final = comandas_de_mesa1(token)
+        exigir(len(comandas_final) == 2,
+               f"debian existir exactamente 2 comandas (inicial + reenvio): "
+               f"{len(comandas_final)}")
+        navegador.close()
+
+    print("TABLET_MESONERO_E2E_OK")
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except SystemExit:
+        raise
+    except Exception as exc:  # incluye timeouts de Playwright
+        fallar(f"{type(exc).__name__}: {exc}")

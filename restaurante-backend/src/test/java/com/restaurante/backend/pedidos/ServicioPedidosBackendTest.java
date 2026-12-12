@@ -267,4 +267,85 @@ class ServicioPedidosBackendTest {
     private interface RegistrarComanda {
         ResultadoComandaDto registrar(SolicitudComandaDto solicitud, String key, String actor);
     }
+
+    private static ResultadoComandaDto resultadoMarcha(int secuencia, boolean repetida) {
+        var movimiento = new com.restaurante.shared.dto.MovimientoComandaDto(
+                "PREPARAR", 1, "Pollo", 2, "Término medio", 9, "USD",
+                new BigDecimal("10.00"), true, false, new BigDecimal("16.00"), "Término medio");
+        var comanda = new com.restaurante.shared.dto.ComandaDto(700L + secuencia, 41, secuencia,
+                "INICIAL", List.of(movimiento));
+        return new ResultadoComandaDto(41, 2, 4, 2, 700L + secuencia, secuencia, 3, repetida, comanda);
+    }
+
+    private static RepositorioPedidosBackend repoReimpresionReenvio(
+            java.util.function.Function<Integer, ResultadoComandaDto> reimprimir,
+            java.util.function.Function<Integer, ResultadoComandaDto> reenviar) {
+        return new RepositorioPedidosBackend() {
+            @Override public List<PedidoDto> listarPendientes(Integer idSala) { return List.of(); }
+            @Override public PedidoDto obtenerPendiente(int idPedido) { return null; }
+            @Override public ResultadoComandaDto registrarComanda(SolicitudComandaDto s, String k, String a, Integer m) { return null; }
+            @Override public boolean anularFuga(int id, int version, String motivo, String actor) { return false; }
+            @Override public ResultadoComandaDto ajustarComanda(int id, SolicitudAjustarComandaDto s, String k, String a, Integer m) { return null; }
+            @Override public ResultadoComandaDto reimprimirComanda(int idPedido, int secuencia, String actor) {
+                assertThat(idPedido).isEqualTo(41);
+                assertThat(actor).isEqualTo("Caja");
+                return reimprimir.apply(secuencia);
+            }
+            @Override public ResultadoComandaDto reenviarComanda(int idPedido, int secuencia, String actor) {
+                assertThat(idPedido).isEqualTo(41);
+                assertThat(actor).isEqualTo("Caja");
+                return reenviar.apply(secuencia);
+            }
+        };
+    }
+
+    @Test
+    void reimprimirDespachaLaMarchaPersistidaSinTocarElRepositorioDeRegistro() {
+        AtomicInteger despachos = new AtomicInteger();
+        var repo = repoReimpresionReenvio(sec -> resultadoMarcha(sec, false), sec -> null);
+        var servicio = new ServicioPedidosBackend(repo, (s, r, a) -> despachos.incrementAndGet());
+
+        var resultado = servicio.reimprimirComanda(41, 2, " Caja ");
+
+        assertThat(resultado.idPedido()).isEqualTo(41);
+        assertThat(resultado.secuencia()).isEqualTo(2);
+        assertThat(resultado.reimpresa()).isTrue();
+        assertThat(despachos.get()).isEqualTo(1);
+        assertThatThrownBy(() -> servicio.reimprimirComanda(0, 2, "Caja"))
+                .isInstanceOf(ExcepcionApi.class)
+                .extracting(ex -> ((ExcepcionApi) ex).getCodigo()).isEqualTo(CodigoErrorApi.VALIDACION);
+        assertThatThrownBy(() -> servicio.reimprimirComanda(41, 2, " "))
+                .isInstanceOf(ExcepcionApi.class)
+                .extracting(ex -> ((ExcepcionApi) ex).getCodigo()).isEqualTo(CodigoErrorApi.NO_AUTORIZADO);
+    }
+
+    @Test
+    void reenviarDespachaSoloCuandoCreaMarchaNueva() {
+        AtomicInteger despachos = new AtomicInteger();
+        var repo = repoReimpresionReenvio(sec -> null, sec -> resultadoMarcha(3, false));
+        var servicio = new ServicioPedidosBackend(repo, (s, r, a) -> despachos.incrementAndGet());
+
+        var creado = servicio.reenviarComanda(41, 2, "Caja");
+
+        assertThat(creado.secuenciaOrigen()).isEqualTo(2);
+        assertThat(creado.secuenciaNueva()).isEqualTo(3);
+        assertThat(creado.repetida()).isFalse();
+        assertThat(despachos.get()).isEqualTo(1);
+    }
+
+    @Test
+    void reenviarRepetidoNoVuelveAImprimirNiDuplicaEnCocina() {
+        AtomicInteger despachos = new AtomicInteger();
+        var repo = repoReimpresionReenvio(sec -> null, sec -> resultadoMarcha(3, true));
+        var servicio = new ServicioPedidosBackend(repo, (s, r, a) -> despachos.incrementAndGet());
+
+        var repetido = servicio.reenviarComanda(41, 2, "Caja");
+
+        assertThat(repetido.secuenciaNueva()).isEqualTo(3);
+        assertThat(repetido.repetida()).isTrue();
+        assertThat(despachos.get()).isZero();
+        assertThatThrownBy(() -> servicio.reenviarComanda(41, 0, "Caja"))
+                .isInstanceOf(ExcepcionApi.class)
+                .extracting(ex -> ((ExcepcionApi) ex).getCodigo()).isEqualTo(CodigoErrorApi.VALIDACION);
+    }
 }

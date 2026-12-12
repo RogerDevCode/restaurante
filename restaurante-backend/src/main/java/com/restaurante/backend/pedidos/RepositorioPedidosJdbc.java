@@ -1213,6 +1213,188 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
         }
     }
 
+    @Override
+    public ResultadoComandaDto reimprimirComanda(int idPedido, int secuencia, String actor) {
+        try (Connection con = dataSource.getConnection()) {
+            int sala = 0;
+            int mesa = 0;
+            int version = 0;
+            try (PreparedStatement ps = con.prepareStatement(
+                    "SELECT id_sala,num_mesa,version_precio FROM pedidos WHERE id=?")) {
+                ps.setInt(1, idPedido);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (!rs.next()) throw new ExcepcionApi(CodigoErrorApi.NO_ENCONTRADO, "Pedido no encontrado: #" + idPedido);
+                    sala = rs.getInt("id_sala"); if (rs.wasNull()) sala = 0;
+                    mesa = rs.getInt("num_mesa"); if (rs.wasNull()) mesa = 0;
+                    version = rs.getInt("version_precio");
+                }
+            }
+            long idMarcha;
+            String tipo;
+            try (PreparedStatement ps = con.prepareStatement(
+                    "SELECT id,tipo FROM comandas_marchas WHERE id_pedido=? AND secuencia=? AND tipo<>'BASE_LEGADA'")) {
+                ps.setInt(1, idPedido);
+                ps.setInt(2, secuencia);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (!rs.next()) throw new ExcepcionApi(CodigoErrorApi.NO_ENCONTRADO,
+                            "Comanda #" + secuencia + " no encontrada en el pedido #" + idPedido + ".");
+                    idMarcha = rs.getLong("id");
+                    tipo = rs.getString("tipo");
+                }
+            }
+            List<MovimientoComandaDto> movimientos = leerMovimientosMarcha(con, idMarcha);
+            if (movimientos.isEmpty()) {
+                throw new ExcepcionApi(CodigoErrorApi.VALIDACION,
+                        "La comanda #" + secuencia + " no tiene movimientos imprimibles.");
+            }
+            int cantidad = movimientos.stream().mapToInt(MovimientoComandaDto::cantidad).sum();
+            registrarAuditoriaComanda(con, idPedido, "REIMPRESION_COMANDA",
+                    "Marcha #" + secuencia + " reimpresa desde caja/PWA",
+                    actor == null || actor.isBlank() ? "Sistema" : actor.trim());
+            return new ResultadoComandaDto(idPedido, sala, mesa, cantidad, idMarcha, secuencia, version, false,
+                    new ComandaDto(idMarcha, idPedido, secuencia, tipo, movimientos));
+        } catch (SQLException ex) {
+            throw ErroresJdbcBackend.traducirErrorSql("Error preparando reimpresión de comanda", ex);
+        }
+    }
+
+    @Override
+    public ResultadoComandaDto reenviarComanda(int idPedido, int secuenciaOrigen, String actor) {
+        String claveReenvio = "reenvio-" + idPedido + "-" + secuenciaOrigen;
+        String hashReenvio = sha256Hex("reenvio|" + idPedido + "|" + secuenciaOrigen);
+        try (Connection con = dataSource.getConnection()) {
+            con.setAutoCommit(false);
+            try {
+                int sala = 0;
+                int mesa = 0;
+                int version = 0;
+                try (PreparedStatement ps = con.prepareStatement(
+                        "SELECT id_sala,num_mesa,version_precio,estado,cerrada_en FROM pedidos WHERE id=? FOR UPDATE")) {
+                    ps.setInt(1, idPedido);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (!rs.next()) throw new ExcepcionApi(CodigoErrorApi.NO_ENCONTRADO, "Pedido no encontrado: #" + idPedido);
+                        sala = rs.getInt("id_sala"); if (rs.wasNull()) sala = 0;
+                        mesa = rs.getInt("num_mesa"); if (rs.wasNull()) mesa = 0;
+                        version = rs.getInt("version_precio");
+                        String estado = rs.getString("estado");
+                        boolean cerrada = rs.getTimestamp("cerrada_en") != null;
+                        if (!"PENDIENTE".equals(estado) || cerrada) {
+                            throw new ExcepcionApi(CodigoErrorApi.VALIDACION,
+                                    "La cuenta #" + idPedido + " ya está cerrada (" + estado + "); "
+                                            + "no se puede reenviar una comanda a cocina.");
+                        }
+                    }
+                }
+                // Anti-duplicado 1: esta marcha origen ya fue reenviada una vez.
+                try (PreparedStatement ps = con.prepareStatement(
+                        "SELECT id FROM comandas_marchas WHERE idempotency_key=?")) {
+                    ps.setString(1, claveReenvio);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (rs.next()) {
+                            long idPrevia = rs.getLong(1);
+                            int secPrevia = consultarSecuencia(con, idPrevia);
+                            ResultadoComandaDto repetida = resultadoComanda(con, idPedido, sala, mesa,
+                                    idPrevia, secPrevia, version, false);
+                            con.commit();
+                            return marcarRepetida(repetida);
+                        }
+                    }
+                }
+                long idOrigen;
+                try (PreparedStatement ps = con.prepareStatement(
+                        "SELECT id FROM comandas_marchas WHERE id_pedido=? AND secuencia=? AND tipo<>'BASE_LEGADA'")) {
+                    ps.setInt(1, idPedido);
+                    ps.setInt(2, secuenciaOrigen);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (!rs.next()) throw new ExcepcionApi(CodigoErrorApi.NO_ENCONTRADO,
+                                "Comanda #" + secuenciaOrigen + " no encontrada en el pedido #" + idPedido + ".");
+                        idOrigen = rs.getLong(1);
+                    }
+                }
+                // Anti-duplicado 2: solo la última marcha de cocina sigue vigente; las
+                // anteriores ya fueron procesadas o reemplazadas (reenviarlas repetiría platos).
+                int ultimaSecuencia;
+                try (PreparedStatement ps = con.prepareStatement(
+                        "SELECT COALESCE(MAX(secuencia),0) FROM comandas_marchas WHERE id_pedido=? AND tipo<>'BASE_LEGADA'")) {
+                    ps.setInt(1, idPedido);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        rs.next();
+                        ultimaSecuencia = rs.getInt(1);
+                    }
+                }
+                if (secuenciaOrigen != ultimaSecuencia) {
+                    throw new ExcepcionApi(CodigoErrorApi.VALIDACION,
+                            "La comanda #" + secuenciaOrigen + " ya fue procesada o reemplazada por la comanda #"
+                                    + ultimaSecuencia + "; reenviarla duplicaría los platos en cocina.");
+                }
+                List<MovimientoComandaDto> preparables = leerMovimientosMarcha(con, idOrigen).stream()
+                        .filter(m -> "PREPARAR".equals(m.accion()))
+                        .toList();
+                if (preparables.isEmpty()) {
+                    throw new ExcepcionApi(CodigoErrorApi.VALIDACION,
+                            "La comanda #" + secuenciaOrigen + " no tiene ítems preparables para reenviar.");
+                }
+                long idNueva = insertarMarchaConMovimientos(con, idPedido, actor, preparables,
+                        hashReenvio, claveReenvio, "INCREMENTO");
+                int secuenciaNueva = consultarSecuencia(con, idNueva);
+                registrarAuditoriaComanda(con, idPedido, "REENVIO_COMANDA",
+                        "Comanda #" + secuenciaOrigen + " reenviada a cocina como marcha #" + secuenciaNueva, actor);
+                ResultadoComandaDto resultado = resultadoComanda(con, idPedido, sala, mesa,
+                        idNueva, secuenciaNueva, version, false);
+                con.commit();
+                return resultado;
+            } catch (SQLException | RuntimeException ex) {
+                try { con.rollback(); } catch (SQLException rollback) { ex.addSuppressed(rollback); }
+                if (ex instanceof SQLException sql && esClaveDuplicada(sql)) {
+                    // Carrera entre dos reenvíos simultáneos: la clave única ya quedó creada.
+                    try (Connection con2 = dataSource.getConnection()) {
+                        try (PreparedStatement ps = con2.prepareStatement(
+                                "SELECT id,id_pedido,secuencia FROM comandas_marchas WHERE idempotency_key=?")) {
+                            ps.setString(1, claveReenvio);
+                            try (ResultSet rs = ps.executeQuery()) {
+                                if (rs.next()) {
+                                    return marcarRepetida(resultadoComanda(con2, rs.getInt("id_pedido"), 0, 0,
+                                            rs.getLong("id"), rs.getInt("secuencia"), 0, false));
+                                }
+                            }
+                        }
+                    } catch (SQLException lectura) {
+                        ex.addSuppressed(lectura);
+                    }
+                }
+                if (ex instanceof ExcepcionApi api) throw api;
+                if (ex instanceof SQLException sql) throw ErroresJdbcBackend.traducirErrorSql("Error reenviando comanda", sql);
+                throw ex;
+            } finally {
+                try { con.setAutoCommit(true); } catch (SQLException ignored) { }
+            }
+        } catch (SQLException ex) {
+            throw ErroresJdbcBackend.traducirErrorSql("Error iniciando reenvío de comanda", ex);
+        }
+    }
+
+    private static void registrarAuditoriaComanda(Connection con, int idPedido, String accion,
+            String motivo, String actor) throws SQLException {
+        try (PreparedStatement ps = con.prepareStatement(
+                "INSERT INTO auditoria_pedidos(id_pedido,accion,motivo,usuario,fecha_hora) VALUES(?,?,?,?,CURRENT_TIMESTAMP)")) {
+            ps.setInt(1, idPedido);
+            ps.setString(2, accion);
+            ps.setString(3, motivo);
+            ps.setString(4, actor);
+            ps.executeUpdate();
+        }
+    }
+
+    private static String sha256Hex(String texto) {
+        try {
+            byte[] resumen = MessageDigest.getInstance("SHA-256")
+                    .digest(texto.getBytes(StandardCharsets.UTF_8));
+            return java.util.HexFormat.of().formatHex(resumen);
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("SHA-256 no disponible", ex);
+        }
+    }
+
     private ResultadoComandaDto resultadoComanda(Connection con, int pedido, int sala, int mesa, long marcha,
             int secuencia, int version, boolean repetida) throws SQLException {
         List<MovimientoComandaDto> movimientos = leerMovimientosMarcha(con, marcha);

@@ -69,3 +69,7 @@ a1*.sql
 # Symlinks locales de skills por proyecto (apuntan a ~/skills-pool/)
 .agents/skills/
 .claude/skills
+
+# Capturas/referencias locales de trabajo (nunca versionar)
+img.jpeg
+cocina_preview.png

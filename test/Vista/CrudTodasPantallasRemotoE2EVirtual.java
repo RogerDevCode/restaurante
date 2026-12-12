@@ -410,10 +410,7 @@ public class CrudTodasPantallasRemotoE2EVirtual {
     }
 
     private static void clicFilaTabla(DiaE2ERobot robot, JTable tabla, int filaVista, int colVista) throws Exception {
-        robot.edt(() -> {
-            tabla.scrollRectToVisible(tabla.getCellRect(filaVista, colVista, true));
-            return null;
-        });
+        robot.desplazarAVista(tabla, tabla.getCellRect(filaVista, colVista, true));
         robot.clicCelda(tabla, filaVista, colVista);
     }
 

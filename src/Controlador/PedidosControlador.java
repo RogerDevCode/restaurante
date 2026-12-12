@@ -7,6 +7,8 @@ import Servicio.PedidoPdfServicio;
 import Servicio.PedidoServicio;
 import Servicio.PoliticaAcceso;
 import Servicio.ConsultaPedidosServicio;
+import com.restaurante.shared.dto.ResultadoReenvioComandaDto;
+import com.restaurante.shared.dto.ResultadoReimpresionComandaDto;
 import java.util.List;
 import java.util.Map;
 
@@ -84,6 +86,18 @@ public final class PedidosControlador {
     public java.util.List<Modelo.ComandaMarcha> listarComandasMarchas(int idPedido) {
         exigirPermiso(PoliticaAcceso.Accion.CONSULTAR_HISTORIAL);
         return servicio.listarComandasMarchas(idPedido);
+    }
+
+    /** Reimprime el incremento exacto de una comanda ya enviada (la impresión la despacha el repositorio). */
+    public ResultadoReimpresionComandaDto reimprimirComanda(int idPedido, int secuencia, String actor) {
+        exigirPermiso(PoliticaAcceso.Accion.CONSULTAR_HISTORIAL);
+        return servicio.reimprimirComanda(idPedido, secuencia, actor);
+    }
+
+    /** Reenvía a cocina una comanda vigente como marcha nueva, con anti-duplicado inteligente. */
+    public ResultadoReenvioComandaDto reenviarComanda(int idPedido, int secuencia, String actor) {
+        exigirPermiso(PoliticaAcceso.Accion.REGISTRAR_PEDIDOS);
+        return servicio.reenviarComanda(idPedido, secuencia, actor);
     }
 
     public Modelo.ComandaMarcha solicitarReimpresionComanda(long idMarcha, String motivo, String usuario) {

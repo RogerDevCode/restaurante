@@ -38,6 +38,20 @@ public interface RepositorioPedidosBackend {
         throw new ExcepcionApi(CodigoErrorApi.SERVICIO_NO_DISPONIBLE, "La consulta de comandas enviadas no está implementada en este repositorio.");
     }
 
+    /** Reimprime el incremento exacto de una marcha persistida; no altera cuenta, stock ni marchas. */
+    default ResultadoComandaDto reimprimirComanda(int idPedido, int secuencia, String actor) {
+        throw new ExcepcionApi(CodigoErrorApi.SERVICIO_NO_DISPONIBLE, "La reimpresión de comandas no está implementada en este repositorio.");
+    }
+
+    /**
+     * Reenvía a cocina los ítems preparables de una marcha como marcha nueva.
+     * Anti-duplicado: solo la última marcha de cocina de un pedido PENDIENTE puede
+     * reenviarse y una sola vez por marcha origen (clave reenvio-{pedido}-{secuencia}).
+     */
+    default ResultadoComandaDto reenviarComanda(int idPedido, int secuencia, String actor) {
+        throw new ExcepcionApi(CodigoErrorApi.SERVICIO_NO_DISPONIBLE, "El reenvío de comandas no está implementado en este repositorio.");
+    }
+
     default ResultadoCobroDto cobrar(int idPedido, SolicitudCobroDto solicitud, String claveIdempotencia, String actor) {
         throw new ExcepcionApi(CodigoErrorApi.SERVICIO_NO_DISPONIBLE, "El cobro remoto no está implementado en este repositorio.");
     }

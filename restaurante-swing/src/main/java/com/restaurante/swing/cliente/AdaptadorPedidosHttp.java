@@ -15,6 +15,8 @@ import com.restaurante.shared.dto.SolicitudAjustarComandaDto;
 import com.restaurante.shared.dto.SolicitudCobroDto;
 import com.restaurante.shared.dto.SolicitudAnularFacturaDto;
 import com.restaurante.shared.dto.SolicitudCierreCajaDto;
+import com.restaurante.shared.dto.ResultadoReenvioComandaDto;
+import com.restaurante.shared.dto.ResultadoReimpresionComandaDto;
 import com.restaurante.shared.error.CodigoErrorApi;
 import com.restaurante.shared.error.ExcepcionApi;
 
@@ -248,6 +250,18 @@ public final class AdaptadorPedidosHttp implements PedidosRepositorio {
             if (ex.getCodigo() == CodigoErrorApi.NO_ENCONTRADO) return List.of();
             throw ex;
         }
+    }
+
+    /** La reimpresión la despacha el backend a la impresora de cocina; aquí solo se solicita. */
+    @Override
+    public ResultadoReimpresionComandaDto reimprimirComanda(int idPedido, int secuencia, String actor) {
+        return cliente.reimprimirComanda(tokenActual(), idPedido, secuencia);
+    }
+
+    /** El backend crea la marcha nueva (con anti-duplicado) y la imprime; aquí solo se solicita. */
+    @Override
+    public ResultadoReenvioComandaDto reenviarComanda(int idPedido, int secuencia, String actor) {
+        return cliente.reenviarComanda(tokenActual(), idPedido, secuencia);
     }
 
     @Override

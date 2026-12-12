@@ -33,6 +33,7 @@ import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** Integración transaccional de comandas y ajustes en MySQL 8.4 efímero, nunca en producción. */
 class RepositorioPedidosJdbcIT {
@@ -506,5 +507,103 @@ class RepositorioPedidosJdbcIT {
                 return rs.getInt(1);
             }
         }
+    }
+
+    private static int crearSalaUnica(MysqlDataSource ds, String marca) throws Exception {
+        try (Connection con = ds.getConnection(); PreparedStatement ps = con.prepareStatement(
+                "INSERT INTO salas(nombre,mesas,tipo) VALUES(?,4,'SALON')", Statement.RETURN_GENERATED_KEYS)) {
+            ps.setString(1, marca + " " + UUID.randomUUID());
+            ps.executeUpdate();
+            try (ResultSet rs = ps.getGeneratedKeys()) {
+                rs.next();
+                return rs.getInt(1);
+            }
+        }
+    }
+
+    private static int primerPlatoClasificado(MysqlDataSource ds) throws Exception {
+        try (Connection con = ds.getConnection();
+             PreparedStatement ps = con.prepareStatement(
+                     "SELECT id FROM platos WHERE activo=1 AND precio_clasificado=1 ORDER BY id LIMIT 1");
+             ResultSet rs = ps.executeQuery()) {
+            assertThat(rs.next()).isTrue();
+            return rs.getInt(1);
+        }
+    }
+
+    @Test
+    void reimpresionYReenvioInteligenteDeComandas() throws Exception {
+        MysqlDataSource ds = dataSourceIntegracion();
+        RepositorioPedidosJdbc repo = new RepositorioPedidosJdbc(ds);
+        int sala = crearSalaUnica(ds, "Fase reenvio");
+        int plato = primerPlatoClasificado(ds);
+
+        var inicial = repo.registrarComanda(new SolicitudComandaDto(sala, 1,
+                List.of(new ItemComandaDto(plato, 2, "término medio")), 0, true),
+                UUID.randomUUID().toString(), "it", null);
+        int idPedido = inicial.idPedido();
+        assertThat(inicial.comanda().tipo()).isEqualTo("INICIAL");
+
+        // Reimpresión: devuelve el incremento exacto persistido, sin crear marchas.
+        var reimpresa = repo.reimprimirComanda(idPedido, 1, "it");
+        assertThat(reimpresa.secuenciaMarcha()).isEqualTo(1);
+        assertThat(reimpresa.comanda().tipo()).isEqualTo("INICIAL");
+        assertThat(reimpresa.comanda().movimientos()).singleElement()
+                .satisfies(m -> assertThat(m.accion()).isEqualTo("PREPARAR"))
+                .satisfies(m -> assertThat(m.cantidad()).isEqualTo(2))
+                .satisfies(m -> assertThat(m.comentario()).contains("término medio"));
+        assertThatThrownBy(() -> repo.reimprimirComanda(idPedido, 9, "it"))
+                .isInstanceOf(ExcepcionApi.class)
+                .extracting(ex -> ((ExcepcionApi) ex).getCodigo()).isEqualTo(CodigoErrorApi.NO_ENCONTRADO);
+
+        // Reenvío: crea una sola marcha nueva con los ítems preparables de la origen.
+        var nueva = repo.reenviarComanda(idPedido, 1, "it");
+        assertThat(nueva.repetida()).isFalse();
+        assertThat(nueva.secuenciaMarcha()).isEqualTo(2);
+        assertThat(nueva.comanda().tipo()).isEqualTo("INCREMENTO");
+        assertThat(nueva.comanda().movimientos()).singleElement()
+                .satisfies(m -> assertThat(m.accion()).isEqualTo("PREPARAR"))
+                .satisfies(m -> assertThat(m.cantidad()).isEqualTo(2));
+
+        // Segundo reenvío de la misma origen: repetida, sin marcha nueva en BD.
+        var repetida = repo.reenviarComanda(idPedido, 1, "it");
+        assertThat(repetida.repetida()).isTrue();
+        assertThat(repetida.secuenciaMarcha()).isEqualTo(2);
+        assertThat(repo.listarComandasEnviadas(idPedido)).hasSize(2);
+
+        // La cuenta no cambió: mismo total y mismos detalles tras reenviar.
+        var pendiente = repo.obtenerPendiente(idPedido);
+        assertThat(pendiente.detalles()).singleElement()
+                .satisfies(d -> assertThat(d.cantidad()).isEqualTo(2));
+
+        // Origen que ya no es la última marcha y nunca se reenvió: bloqueada por duplicada.
+        int sala2 = crearSalaUnica(ds, "Fase reenvio vigente");
+        var otro = repo.registrarComanda(new SolicitudComandaDto(sala2, 1,
+                List.of(new ItemComandaDto(plato, 1, "primero")), 0, true),
+                UUID.randomUUID().toString(), "it", null);
+        repo.registrarComanda(new SolicitudComandaDto(sala2, 1,
+                List.of(new ItemComandaDto(plato, 1, "segundo")),
+                repo.obtenerPendiente(otro.idPedido()).version(), true),
+                UUID.randomUUID().toString(), "it", null);
+        assertThatThrownBy(() -> repo.reenviarComanda(otro.idPedido(), 1, "it"))
+                .isInstanceOf(ExcepcionApi.class)
+                .extracting(ex -> ((ExcepcionApi) ex).getCodigo()).isEqualTo(CodigoErrorApi.VALIDACION);
+        // La última sí puede reenviarse.
+        assertThat(repo.reenviarComanda(otro.idPedido(), 2, "it").secuenciaMarcha()).isEqualTo(3);
+
+        // Cuenta cerrada (facturada): el reenvío se bloquea, la reimpresión histórica sigue disponible.
+        int sala3 = crearSalaUnica(ds, "Fase reenvio cerrada");
+        var cerrado = repo.registrarComanda(new SolicitudComandaDto(sala3, 1,
+                List.of(new ItemComandaDto(plato, 1, "para llevar")), 0, true),
+                UUID.randomUUID().toString(), "it", null);
+        try (Connection con = ds.getConnection(); PreparedStatement ps = con.prepareStatement(
+                "UPDATE pedidos SET estado='FINALIZADO', cerrada_en=NOW() WHERE id=?")) {
+            ps.setInt(1, cerrado.idPedido());
+            ps.executeUpdate();
+        }
+        assertThatThrownBy(() -> repo.reenviarComanda(cerrado.idPedido(), 1, "it"))
+                .isInstanceOf(ExcepcionApi.class)
+                .extracting(ex -> ((ExcepcionApi) ex).getCodigo()).isEqualTo(CodigoErrorApi.VALIDACION);
+        assertThat(repo.reimprimirComanda(cerrado.idPedido(), 1, "it").secuenciaMarcha()).isEqualTo(1);
     }
 }

@@ -12919,22 +12919,23 @@ public final class Sistema extends javax.swing.JFrame {
             // N2: Panel de Variantes del Plato (se muestra solo si hay ID de plato)
             inicializarPanelVariantesPlato();
 
-            // Reubicar botones de acción ordenadamente
+            // Reubicar botones de acción debajo del panel de variantes (N2, y=380..640):
+            // nunca sobre la zona 380..640, o el panel de variantes visible tapa los botones.
             if (btnGuardarPlato != null) {
                 jPanel11.remove(btnGuardarPlato);
-                jPanel11.add(btnGuardarPlato, new org.netbeans.lib.awtextra.AbsoluteConstraints(12, 381, 150, 42));
+                jPanel11.add(btnGuardarPlato, new org.netbeans.lib.awtextra.AbsoluteConstraints(12, 650, 150, 42));
             }
             if (btnNuevoPlato != null) {
                 jPanel11.remove(btnNuevoPlato);
-                jPanel11.add(btnNuevoPlato, new org.netbeans.lib.awtextra.AbsoluteConstraints(174, 381, 150, 42));
+                jPanel11.add(btnNuevoPlato, new org.netbeans.lib.awtextra.AbsoluteConstraints(174, 650, 150, 42));
             }
             if (btnEliminarPlato != null) {
                 jPanel11.remove(btnEliminarPlato);
-                jPanel11.add(btnEliminarPlato, new org.netbeans.lib.awtextra.AbsoluteConstraints(12, 431, 150, 36));
+                jPanel11.add(btnEliminarPlato, new org.netbeans.lib.awtextra.AbsoluteConstraints(12, 700, 150, 36));
             }
             if (btnReactivarPlato != null) {
                 jPanel11.remove(btnReactivarPlato);
-                jPanel11.add(btnReactivarPlato, new org.netbeans.lib.awtextra.AbsoluteConstraints(174, 431, 150, 36));
+                jPanel11.add(btnReactivarPlato, new org.netbeans.lib.awtextra.AbsoluteConstraints(174, 700, 150, 36));
             }
             if (tblTemPlatos != null && tblTemPlatos.getColumnModel().getColumnCount() > 1) {
                 tblTemPlatos.getColumnModel().getColumn(1).setCellRenderer(new javax.swing.table.DefaultTableCellRenderer() {

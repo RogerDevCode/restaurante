@@ -1,5 +1,20 @@
 # Bitácora de continuidad — preparación para producción
 
+snapshot 12/12/2026 19:50
+
+## Reimprimir / Reenviar comanda + E2E día completo y tablet (PWA) — cierre
+
+| Comando | Evidencia | Resultado |
+|---|---|---|
+| `./mvnw test` | 281 tests (surefire, 3 módulos), 0 fallos/errores/omisiones; incluye `ServicioPedidosBackendTest` (14) con despacha/no-despacha-repetida y `ClienteHttpBackendTest` (14) con POST reimprimir/reenviar, bearer y error de cuenta cerrada | PASS |
+| `ant -q compile` | BUILD SUCCESSFUL | PASS |
+| `ant integration-test` | BUILD SUCCESSFUL contra MySQL efímero :3307 | PASS |
+| IT `RepositorioPedidosJdbcIT#reimpresionYReenvioInteligenteDeComandas` (Maven, fixture 3307) | Tests run: 1, 0 fallos — reimprime la marcha persistida (también con cuenta FINALIZADO), NO_ENCONTRADO a secuencia inexistente, reenvío crea #2 y el repetido devuelve `repetida=true` sin duplicar, origen no-último y cuenta cerrada bloqueados con VALIDACION, cuenta y stock intactos | PASS |
+| `./e2e_dia_completo_virtual.sh` | `E2E_OK` (siembra + día fiscal completo por UI real en Xvfb :99). Desbloqueado tras corregir en producción el solape del panel N2 de variantes sobre los botones del formulario de plato (`Sistema.initIvaPlatosYBarraSalas` reubicaba los botones a y=381 tras `inicializarPanelVariantesPlato`, que los deja a y=650) y el desplazamiento por viewport del robot E2E | PASS |
+| `./e2e_tablet_mesero_virtual.sh` | `TABLET_MESONERO_E2E_OK` (Playwright contra la PWA del backend: login PIN por cédula, mesa, 2 platos, chip de indicación N1 + chip de variante N2, «Enviar a cocina» desmarcado en el 2º plato; la comanda enviada por API contiene solo el plato con cocina con indicación/variante; reenvío desde la vista crea la marcha #2 y el segundo intento es repetido sin duplicar) | PASS |
+
+Notas del snapshot: reimpresión = reimprime el incremento persistido exacto, permitida con la cuenta cerrada, sin crear marchas ni tocar cuenta/stock, con auditoría `REIMPRESION_COMANDA`. Reenvío inteligente: solo cuenta PENDIENTE sin `cerrada_en`, solo la última marcha de cocina vigente (excluye `BASE_LEGADA`), una sola vez por origen (clave `reenvio-{idPedido}-{secuenciaOrigen}`, hash SHA-256), sin cambios en cuenta ni stock, auditoría `REENVIO_COMANDA` solo al crear marcha. Cadena completa en los tres modos: backend JDBC + HTTP (`POST /api/v1/pedidos/{id}/comandas/{secuencia}/reimprimir|reenviar`, rutas `PEDIDOS_HIBRIDO` admiten sesión PIN de mesonero; el actor se resuelve de sesión de usuario o de mesonero), Swing remoto (`AdaptadorPedidosHttp`, sin impresión local duplicada) y legacy (`PedidosDao` transaccional + endpoints en `ServidorRestTablets` con token de mesonero), con botones en caja Swing (`PanelAtencionMesasSplit`), PWA del backend y PWA legacy inline (delegación de eventos, sin interpolar datos en `onclick`; cache SW `comandera-v5`). Sin DDL: se reutilizan `comandas_marchas.idempotency_key/payload_sha256` y `auditoria_pedidos`.
+
 snapshot 12/12/2026 12:00
 
 ## Informes gerenciales CSV/PDF (S0–S5) — cierre

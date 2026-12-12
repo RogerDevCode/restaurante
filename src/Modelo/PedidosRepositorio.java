@@ -1,5 +1,7 @@
 package Modelo;
 
+import com.restaurante.shared.dto.ResultadoReenvioComandaDto;
+import com.restaurante.shared.dto.ResultadoReimpresionComandaDto;
 import java.util.List;
 
 /** Puerto de persistencia de pedidos, inyectable para probar el servicio sin MySQL. */
@@ -72,6 +74,24 @@ public interface PedidosRepositorio {
     /** Devuelve las marchas imprimibles de un pedido ordenadas por secuencia. */
     default List<ComandaMarcha> listarComandasMarchas(int idPedido) {
         return List.of();
+    }
+
+    /**
+     * Reimprime el incremento exacto de una marcha persistida (auditoría incluida).
+     * En modo remoto la impresión la despacha el backend; en monolito, el DAO local.
+     */
+    default ResultadoReimpresionComandaDto reimprimirComanda(int idPedido, int secuencia, String actor) {
+        throw ErrorAplicacionException.validacion(
+                "La reimpresión de comandas no está disponible en este modo de operación.");
+    }
+
+    /**
+     * Reenvía a cocina una comanda vigente como marcha nueva, sin tocar la cuenta ni el stock.
+     * Anti-duplicado: solo la última marcha de cocina de un pedido PENDIENTE, una sola vez por origen.
+     */
+    default ResultadoReenvioComandaDto reenviarComanda(int idPedido, int secuencia, String actor) {
+        throw ErrorAplicacionException.validacion(
+                "El reenvío de comandas no está disponible en este modo de operación.");
     }
 
     /** Devuelve el identificador pendiente de una mesa o cero cuando no tiene pedido abierto. */

@@ -32,6 +32,8 @@ public final class ControladorPedidosHttp {
         routes.get("/api/v1/pedidos/version-mesa", this::versionMesa, RolRuta.PEDIDOS_HIBRIDO, RolRuta.CONSULTAR_PEDIDOS);
         routes.get("/api/v1/pedidos/{id}", this::obtenerPendiente, RolRuta.PEDIDOS_HIBRIDO, RolRuta.CONSULTAR_PEDIDOS);
         routes.get("/api/v1/pedidos/{id}/comandas", this::listarComandas, RolRuta.PEDIDOS_HIBRIDO, RolRuta.CONSULTAR_PEDIDOS);
+        routes.post("/api/v1/pedidos/{id}/comandas/{secuencia}/reimprimir", this::reimprimirComanda, RolRuta.PEDIDOS_HIBRIDO, RolRuta.CONSULTAR_PEDIDOS);
+        routes.post("/api/v1/pedidos/{id}/comandas/{secuencia}/reenviar", this::reenviarComanda, RolRuta.PEDIDOS_HIBRIDO, RolRuta.REGISTRAR_PEDIDOS);
         routes.get("/api/v1/pedidos/{id}/documento", this::obtenerDocumento, RolRuta.CONSULTAR_HISTORIAL);
         routes.post("/api/v1/comandas", this::registrarComanda, RolRuta.PEDIDOS_HIBRIDO, RolRuta.REGISTRAR_PEDIDOS);
         routes.post("/api/v1/pedidos/{id}/anular-fuga", this::anularFuga, RolRuta.CANCELAR_CUENTA_PENDIENTE);
@@ -86,6 +88,36 @@ public final class ControladorPedidosHttp {
         requerirServicio();
         int id = enteroRequerido(ctx.pathParam("id"), "id");
         ctx.status(200).json(servicio.listarComandasEnviadas(id));
+    }
+
+    private void reimprimirComanda(Context ctx) {
+        requerirServicio();
+        int id = enteroRequerido(ctx.pathParam("id"), "id");
+        int secuencia = enteroRequerido(ctx.pathParam("secuencia"), "secuencia");
+        ctx.status(200).json(servicio.reimprimirComanda(id, secuencia, actorActual(ctx)));
+    }
+
+    private void reenviarComanda(Context ctx) {
+        requerirServicio();
+        int id = enteroRequerido(ctx.pathParam("id"), "id");
+        int secuencia = enteroRequerido(ctx.pathParam("secuencia"), "secuencia");
+        ctx.status(200).json(servicio.reenviarComanda(id, secuencia, actorActual(ctx)));
+    }
+
+    /**
+     * Nombre del actor para auditoría de comandas: usuario de caja o mesonero de la PWA
+     * (las rutas PEDIDOS_HIBRIDO admiten sesión PIN de mesonero, sin sesión de usuario).
+     */
+    private String actorActual(Context ctx) {
+        UsuarioSesionDto sesion = ManejadorAccesoHttp.sesionActual(ctx);
+        if (sesion != null) {
+            return sesion.nombre();
+        }
+        var mesonero = ManejadorAccesoHttp.mesoneroActual(ctx);
+        if (mesonero != null) {
+            return mesonero.nombre();
+        }
+        throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO, "Se requiere sesión de usuario o de mesonero.");
     }
 
     private void versionMesa(Context ctx) {

@@ -441,4 +441,59 @@ class ClienteHttpBackendTest {
             }
         });
     }
+
+    @Test
+    void reimprimirYReenviarComandaUsanPostConBearerYDevuelvenElResultado() {
+        AtomicReference<String> metodoReimprimir = new AtomicReference<>();
+        AtomicReference<String> authReimprimir = new AtomicReference<>();
+        servidor.createContext("/api/v1/pedidos/41/comandas/2/reimprimir", exchange -> {
+            metodoReimprimir.set(exchange.getRequestMethod());
+            authReimprimir.set(exchange.getRequestHeaders().getFirst("Authorization"));
+            byte[] cuerpo = "{\"idPedido\":41,\"secuencia\":2,\"reimpresa\":true}"
+                    .getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, cuerpo.length);
+            try (OutputStream os = exchange.getResponseBody()) {
+                os.write(cuerpo);
+            }
+        });
+        AtomicReference<String> metodoReenviar = new AtomicReference<>();
+        servidor.createContext("/api/v1/pedidos/41/comandas/2/reenviar", exchange -> {
+            metodoReenviar.set(exchange.getRequestMethod());
+            byte[] cuerpo = ("{\"idPedido\":41,\"secuenciaOrigen\":2,\"secuenciaNueva\":3,\"repetida\":true}")
+                    .getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, cuerpo.length);
+            try (OutputStream os = exchange.getResponseBody()) {
+                os.write(cuerpo);
+            }
+        });
+
+        try (ClienteHttpBackend cliente = new ClienteHttpBackend(baseUri, Duration.ofSeconds(2))) {
+            var reimpresa = cliente.reimprimirComanda("token-xyz", 41, 2);
+            assertThat(reimpresa.idPedido()).isEqualTo(41);
+            assertThat(reimpresa.secuencia()).isEqualTo(2);
+            assertThat(reimpresa.reimpresa()).isTrue();
+            assertThat(metodoReimprimir.get()).isEqualTo("POST");
+            assertThat(authReimprimir.get()).isEqualTo("Bearer token-xyz");
+
+            var reenviada = cliente.reenviarComanda("token-xyz", 41, 2);
+            assertThat(reenviada.secuenciaOrigen()).isEqualTo(2);
+            assertThat(reenviada.secuenciaNueva()).isEqualTo(3);
+            assertThat(reenviada.repetida()).isTrue();
+            assertThat(metodoReenviar.get()).isEqualTo("POST");
+        }
+    }
+
+    @Test
+    void reenviarComandaPropagaElBloqueoPorCuentaCerrada() {
+        registrarTexto("/api/v1/pedidos/41/comandas/2/reenviar", 400, "application/json",
+                "{\"codigo\":\"VALIDACION\",\"mensaje\":\"La cuenta #41 ya está cerrada (FINALIZADO); no se puede reenviar una comanda a cocina.\",\"ruta\":\"/api/v1/pedidos/41/comandas/2/reenviar\",\"timestamp\":\"2026-12-12T15:00:00Z\",\"detalles\":{}}");
+
+        try (ClienteHttpBackend cliente = new ClienteHttpBackend(baseUri, Duration.ofSeconds(2))) {
+            assertThatThrownBy(() -> cliente.reenviarComanda("token-xyz", 41, 2))
+                    .isInstanceOf(ExcepcionApi.class)
+                    .satisfies(ex -> assertThat(ex.getMessage()).contains("ya está cerrada"));
+        }
+    }
 }

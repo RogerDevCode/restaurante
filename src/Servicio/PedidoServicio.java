@@ -4,6 +4,8 @@ import Modelo.DetallePedido;
 import Modelo.ErrorAplicacionException;
 import Modelo.Pedidos;
 import Modelo.PedidosRepositorio;
+import com.restaurante.shared.dto.ResultadoReenvioComandaDto;
+import com.restaurante.shared.dto.ResultadoReimpresionComandaDto;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
@@ -70,6 +72,24 @@ public final class PedidoServicio {
         exigir(PoliticaAcceso.Accion.CONSULTAR_HISTORIAL);
         if (idPedido <= 0) throw ErrorAplicacionException.validacion("El pedido debe ser válido para consultar sus marchas.");
         return repositorio.listarComandasMarchas(idPedido);
+    }
+
+    /** Reimprime el incremento exacto de una marcha ya enviada a cocina (con auditoría en el repositorio). */
+    public ResultadoReimpresionComandaDto reimprimirComanda(int idPedido, int secuencia, String actor) {
+        exigir(PoliticaAcceso.Accion.CONSULTAR_HISTORIAL);
+        if (idPedido <= 0 || secuencia <= 0) {
+            throw ErrorAplicacionException.validacion("El pedido y la comanda deben ser válidos para reimprimir.");
+        }
+        return repositorio.reimprimirComanda(idPedido, secuencia, actor);
+    }
+
+    /** Reenvía a cocina una comanda vigente como marcha nueva; el repositorio aplica el anti-duplicado. */
+    public ResultadoReenvioComandaDto reenviarComanda(int idPedido, int secuencia, String actor) {
+        exigir(PoliticaAcceso.Accion.REGISTRAR_PEDIDOS);
+        if (idPedido <= 0 || secuencia <= 0) {
+            throw ErrorAplicacionException.validacion("El pedido y la comanda deben ser válidos para reenviar.");
+        }
+        return repositorio.reenviarComanda(idPedido, secuencia, actor);
     }
 
     public boolean cerrarMesa(int idPedido, int versionEsperada) {

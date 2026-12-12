@@ -752,6 +752,7 @@
     async function cargarComandasEnviadas() {
       const cont = document.getElementById('comandasEnviadas');
       state.comandasEnviadas = [];
+      state.idPedidoComandas = null;
       if (!state.salaActual) { cont.innerHTML = '<div style="color:var(--muted);">Sin comandas enviadas todavía en esta mesa.</div>'; return; }
       // find idPedidoPendiente
       let idPed = null;
@@ -772,6 +773,7 @@
         renderModalCarritoItems();
         return;
       }
+      state.idPedidoComandas = idPed;
       try {
         const res = await authFetch(`/api/v1/pedidos/${idPed}/comandas`);
         if (res.ok) {
@@ -786,6 +788,10 @@
 
     function renderComandasEnviadas() {
       const cont = document.getElementById('comandasEnviadas');
+      if (!cont.dataset.accBound) {
+        cont.dataset.accBound = '1';
+        cont.addEventListener('click', accionComandaEnviada);
+      }
       if (!state.comandasEnviadas || state.comandasEnviadas.length === 0) {
         cont.innerHTML = '<div style="color:var(--muted);">Sin comandas enviadas todavía en esta mesa.</div>';
         return;
@@ -793,7 +799,8 @@
       let html = '';
       state.comandasEnviadas.forEach((c, idx) => {
         const movs = c.movimientos || c.items || [];
-        html += `<div style="margin-bottom:8px;"><strong>Comanda #${c.numeroMarcha ?? c.id ?? (idx+1)}</strong> · ${escHtml(c.tipo || '')} · ${escHtml(c.creadoEn || c.creado_en || '')}</div>`;
+        const sec = parseInt(c.numeroMarcha ?? c.id ?? (idx + 1), 10);
+        html += `<div style="margin-bottom:8px;"><strong>Comanda #${sec || (idx+1)}</strong> · ${escHtml(c.tipo || '')} · ${escHtml(c.creadoEn || c.creado_en || '')}</div>`;
         movs.forEach(mv => {
           const partes = [];
           if (mv.accion) partes.push(escHtml(mv.accion));
@@ -803,8 +810,40 @@
           if (mv.comentario) partes.push("'" + escHtml(mv.comentario) + "'");
           html += `<div style="margin-left:12px; color:var(--muted);">${partes.join(' ')}</div>`;
         });
+        if (sec > 0) {
+          html += `<div style="margin:4px 0 10px 12px;">`
+            + `<button type="button" data-acc-comanda="reimprimir" data-secuencia="${sec}" style="margin-right:6px;">🖨 Reimprimir</button>`
+            + `<button type="button" data-acc-comanda="reenviar" data-secuencia="${sec}">↪ Reenviar a cocina</button>`
+            + `</div>`;
+        }
       });
       cont.innerHTML = html || '<div style="color:var(--muted);">Sin comandas enviadas todavía en esta mesa.</div>';
+    }
+
+    async function accionComandaEnviada(e) {
+      const btn = e.target.closest ? e.target.closest('[data-acc-comanda]') : null;
+      if (!btn || btn.disabled) return;
+      const accion = btn.dataset.accComanda;
+      const sec = parseInt(btn.dataset.secuencia, 10);
+      const idPed = state.idPedidoComandas;
+      if (!idPed || !(sec > 0)) return;
+      btn.disabled = true;
+      try {
+        const res = await authFetch(`/api/v1/pedidos/${idPed}/comandas/${sec}/${accion}`, { method: 'POST' });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(json.mensaje || json.error || ('HTTP ' + res.status));
+        if (accion === 'reimprimir') {
+          alert('🖨 Comanda #' + sec + ' reimpresa en cocina.');
+        } else if (json.repetida) {
+          alert('↪ La comanda #' + sec + ' ya fue reenviada como #' + (json.secuenciaNueva ?? '') + '; no se duplicó en cocina.');
+        } else {
+          alert('↪ Comanda #' + sec + ' reenviada a cocina como #' + (json.secuenciaNueva ?? '') + '.');
+        }
+        await cargarComandasEnviadas();
+      } catch (err) {
+        alert('No se pudo ' + (accion === 'reimprimir' ? 'reimprimir' : 'reenviar') + ' la comanda #' + sec + ': ' + err.message);
+        btn.disabled = false;
+      }
     }
 
     function renderModalCarritoItems() {

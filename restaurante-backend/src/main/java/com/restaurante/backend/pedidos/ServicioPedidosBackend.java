@@ -1,6 +1,9 @@
 package com.restaurante.backend.pedidos;
 
 import com.restaurante.shared.dto.ResultadoComandaDto;
+import com.restaurante.shared.dto.ItemComandaDto;
+import com.restaurante.shared.dto.ResultadoReenvioComandaDto;
+import com.restaurante.shared.dto.ResultadoReimpresionComandaDto;
 import com.restaurante.shared.dto.ComandaEnviadaDto;
 import com.restaurante.shared.dto.SolicitudComandaDto;
 import com.restaurante.shared.dto.SolicitudAjustarComandaDto;
@@ -181,6 +184,59 @@ public final class ServicioPedidosBackend {
         try{clave=UUID.fromString(claveIdempotencia==null?"":claveIdempotencia.trim());}
         catch(IllegalArgumentException ex){throw new ExcepcionApi(CodigoErrorApi.VALIDACION,"La cabecera Idempotency-Key debe contener un UUID válido.");}
         return repositorio.cerrarCaja(solicitud,clave.toString(),actor.trim());
+    }
+
+    /** Reimprime el incremento exacto de una marcha ya enviada, sin tocar cuenta ni stock. */
+    public ResultadoReimpresionComandaDto reimprimirComanda(int idPedido, int secuencia, String actor) {
+        if (idPedido <= 0 || secuencia <= 0) throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "Pedido y comanda deben ser válidos.");
+        if (actor == null || actor.isBlank()) throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO, "La sesión no identifica al usuario.");
+        String actorLimpio = actor.trim();
+        ResultadoComandaDto resultado = repositorio.reimprimirComanda(idPedido, secuencia, actorLimpio);
+        if (tieneMovimientosImprimibles(resultado)) {
+            try {
+                impresor.despachar(solicitudImpresionSintetica(resultado), resultado, actorLimpio);
+            } catch (RuntimeException ex) {
+                LOGGER.log(Level.SEVERE, "La reimpresión se preparó, pero falló su despacho de impresión", ex);
+            }
+        }
+        return new ResultadoReimpresionComandaDto(idPedido, secuencia, true);
+    }
+
+    /**
+     * Reenvía a cocina una comanda ya enviada como marcha nueva (sin tocar cuenta ni stock).
+     * El repositorio aplica el anti-duplicado inteligente: pedido PENDIENTE, marcha origen
+     * vigente (última de cocina) y un único reenvío por marcha; si ya se reenvió, devuelve
+     * la misma marcha nueva marcada repetida y aquí no se vuelve a imprimir.
+     */
+    public ResultadoReenvioComandaDto reenviarComanda(int idPedido, int secuencia, String actor) {
+        if (idPedido <= 0 || secuencia <= 0) throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "Pedido y comanda deben ser válidos.");
+        if (actor == null || actor.isBlank()) throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO, "La sesión no identifica al usuario.");
+        String actorLimpio = actor.trim();
+        ResultadoComandaDto resultado = repositorio.reenviarComanda(idPedido, secuencia, actorLimpio);
+        if (!resultado.repetida() && tieneMovimientosImprimibles(resultado)) {
+            try {
+                impresor.despachar(solicitudImpresionSintetica(resultado), resultado, actorLimpio);
+            } catch (RuntimeException ex) {
+                LOGGER.log(Level.SEVERE, "El reenvío se guardó, pero falló su despacho de impresión", ex);
+            }
+        }
+        return new ResultadoReenvioComandaDto(idPedido, secuencia, resultado.secuenciaMarcha(), resultado.repetida());
+    }
+
+    /**
+     * Solicitud sintética solo para el formato del ticket: el impresor usa los movimientos
+     * de {@code resultado.comanda()} cuando están presentes, por lo que el ítem es un comodín.
+     */
+    private static SolicitudComandaDto solicitudImpresionSintetica(ResultadoComandaDto resultado) {
+        ItemComandaDto comodin = resultado.comanda().movimientos().stream()
+                .filter(m -> m.idPlato() != null && m.idPlato() > 0)
+                .findFirst()
+                .map(m -> new ItemComandaDto(m.idPlato(), Math.max(1, m.cantidad()), m.comentario(),
+                        m.variantes() == null || m.variantes().isBlank() ? List.of() : List.of(), true))
+                .orElseGet(() -> new ItemComandaDto(1, 1, "", List.of(), true));
+        boolean rapido = resultado.idSala() == 0 && resultado.numeroMesa() == 0;
+        return new SolicitudComandaDto(resultado.idSala(), resultado.numeroMesa(), List.of(comodin),
+                resultado.versionPedido(), true, rapido ? "RAPIDO" : "MESA");
     }
 
     private static boolean tieneMovimientosImprimibles(ResultadoComandaDto resultado) {

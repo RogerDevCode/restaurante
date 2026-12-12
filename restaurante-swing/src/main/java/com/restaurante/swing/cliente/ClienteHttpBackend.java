@@ -16,6 +16,8 @@ import com.restaurante.shared.dto.PlatoDto;
 import com.restaurante.shared.dto.RespuestaLoginDto;
 import com.restaurante.shared.dto.RespuestaSaludDto;
 import com.restaurante.shared.dto.ResultadoActualizacionPreciosPlatoDto;
+import com.restaurante.shared.dto.ResultadoReenvioComandaDto;
+import com.restaurante.shared.dto.ResultadoReimpresionComandaDto;
 import com.restaurante.shared.dto.ResultadoTasaCambioDto;
 import com.restaurante.shared.dto.SalaDto;
 import com.restaurante.shared.dto.SolicitudActualizarConfiguracionDto;
@@ -176,6 +178,20 @@ public final class ClienteHttpBackend implements AutoCloseable {
         if (idPedido <= 0) throw new IllegalArgumentException("El pedido debe ser positivo.");
         return List.of(ejecutarJsonConBearer("GET", "api/v1/pedidos/" + idPedido + "/comandas", null,
                 bearerToken, ComandaEnviadaDto[].class));
+    }
+
+    /** Reimprime en cocina (vía backend) el incremento exacto de una marcha ya enviada. */
+    public ResultadoReimpresionComandaDto reimprimirComanda(String bearerToken, int idPedido, int secuencia) {
+        if (idPedido <= 0 || secuencia <= 0) throw new IllegalArgumentException("Pedido y comanda deben ser positivos.");
+        return ejecutarJsonConBearer("POST", "api/v1/pedidos/" + idPedido + "/comandas/" + secuencia + "/reimprimir",
+                null, bearerToken, ResultadoReimpresionComandaDto.class);
+    }
+
+    /** Reenvía a cocina una comanda vigente como marcha nueva (el backend aplica el anti-duplicado). */
+    public ResultadoReenvioComandaDto reenviarComanda(String bearerToken, int idPedido, int secuencia) {
+        if (idPedido <= 0 || secuencia <= 0) throw new IllegalArgumentException("Pedido y comanda deben ser positivos.");
+        return ejecutarJsonConBearer("POST", "api/v1/pedidos/" + idPedido + "/comandas/" + secuencia + "/reenviar",
+                null, bearerToken, ResultadoReenvioComandaDto.class);
     }
 
     /** Contenido binario de un informe gerencial y su nombre de archivo (del servidor). */

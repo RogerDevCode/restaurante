@@ -2,6 +2,8 @@ package infraestructura.api;
 
 import Modelo.*;
 import com.restaurante.shared.config.CatalogoConfiguracionOperativa;
+import com.restaurante.shared.dto.ResultadoReenvioComandaDto;
+import com.restaurante.shared.dto.ResultadoReimpresionComandaDto;
 import Servicio.CalculoMonetarioPedido;
 import Servicio.ConfiguracionServicio;
 import Servicio.ServicioComandaCocina;
@@ -1006,14 +1008,20 @@ public final class ServidorRestTablets {
                 enviarCorsOk(exchange);
                 return;
             }
-            if (!"GET".equalsIgnoreCase(exchange.getRequestMethod())) {
-                enviarError(exchange, 405, "Método no permitido. Use GET.");
+            String metodo = exchange.getRequestMethod();
+            if (!"GET".equalsIgnoreCase(metodo) && !"POST".equalsIgnoreCase(metodo)) {
+                enviarError(exchange, 405, "Método no permitido. Use GET o POST.");
                 return;
             }
 
             GestorTokensApi.SesionMesonero sesion = autenticarMesonero(exchange);
             if (sesion == null) {
                 enviarError(exchange, 401, "No autorizado. Token de mesonero requerido.");
+                return;
+            }
+
+            if ("POST".equalsIgnoreCase(metodo)) {
+                manejarAccionComanda(exchange, sesion);
                 return;
             }
 
@@ -1110,6 +1118,71 @@ public final class ServidorRestTablets {
                 return Integer.parseInt(partes[4]);
             } catch (NumberFormatException ex) {
                 return 0;
+            }
+        }
+
+        /**
+         * POST /api/v1/pedidos/{id}/comandas/{secuencia}/reimprimir|reenviar.
+         * Delega en {@link PedidosDao} (reimpresión del incremento persistido y reenvío
+         * inteligente anti-duplicado, solo última marcha de una cuenta PENDIENTE).
+         */
+        private void manejarAccionComanda(HttpExchange exchange, GestorTokensApi.SesionMesonero sesion)
+                throws IOException {
+            String path = exchange.getRequestURI().getPath();
+            String[] partes = path == null ? new String[0] : path.split("/");
+            if (partes.length != 8 || !"api".equals(partes[1]) || !"v1".equals(partes[2])
+                    || !"pedidos".equals(partes[3]) || !"comandas".equals(partes[5])
+                    || (!"reimprimir".equals(partes[7]) && !"reenviar".equals(partes[7]))) {
+                enviarError(exchange, 404, "Ruta de acción de comanda no encontrada.");
+                return;
+            }
+            int idPedido;
+            int secuencia;
+            try {
+                idPedido = Integer.parseInt(partes[4]);
+                secuencia = Integer.parseInt(partes[6]);
+            } catch (NumberFormatException ex) {
+                enviarError(exchange, 400, "Identificador de pedido o comanda inválido.");
+                return;
+            }
+            if (idPedido <= 0 || secuencia <= 0) {
+                enviarError(exchange, 400, "Identificador de pedido o comanda inválido.");
+                return;
+            }
+            String actor = sesion.nombre() != null && !sesion.nombre().isBlank()
+                    ? sesion.nombre() : "Mesonero PWA";
+            boolean reimprimir = "reimprimir".equals(partes[7]);
+            try {
+                if (!DB_THROTTLE.tryAcquire(5, TimeUnit.SECONDS)) {
+                    enviarError(exchange, 503, "Servidor ocupado.");
+                    return;
+                }
+                try {
+                    PedidosDao dao = new PedidosDao(new ProveedorConexionJdbc());
+                    if (reimprimir) {
+                        ResultadoReimpresionComandaDto resultado = dao.reimprimirComanda(idPedido, secuencia, actor);
+                        enviarJson(exchange, 200, "{\"ok\":true,\"idPedido\":" + resultado.idPedido()
+                                + ",\"secuencia\":" + resultado.secuencia()
+                                + ",\"reimpresa\":" + resultado.reimpresa() + "}");
+                    } else {
+                        ResultadoReenvioComandaDto resultado = dao.reenviarComanda(idPedido, secuencia, actor);
+                        enviarJson(exchange, 200, "{\"ok\":true,\"idPedido\":" + resultado.idPedido()
+                                + ",\"secuenciaOrigen\":" + resultado.secuenciaOrigen()
+                                + ",\"secuenciaNueva\":" + resultado.secuenciaNueva()
+                                + ",\"repetida\":" + resultado.repetida() + "}");
+                    }
+                } finally {
+                    DB_THROTTLE.release();
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                enviarError(exchange, 503, "Operación interrumpida.");
+            } catch (ErrorAplicacionException ex) {
+                String mensaje = ex.getMessage() != null ? ex.getMessage() : "La acción de comanda no es válida.";
+                int status = mensaje.toLowerCase().contains("no encontrad") ? 404 : 400;
+                enviarError(exchange, status, mensaje);
+            } catch (Exception ex) {
+                enviarError(exchange, 500, "Error ejecutando la acción de comanda: " + ex.getMessage());
             }
         }
     }
@@ -2124,7 +2197,7 @@ public final class ServidorRestTablets {
 
     private static String generarServiceWorkerJs() {
         return """
-            const CACHE_NAME = 'comandera-v4-offline-cache';
+            const CACHE_NAME = 'comandera-v5-offline-cache';
             const ASSETS = [
               '/',
               '/manifest.json'
@@ -2959,6 +3032,7 @@ public final class ServidorRestTablets {
                 async function cargarComandasEnviadas() {
                   const cont = document.getElementById('comandasEnviadas');
                   state.comandasEnviadas = [];
+                  state.idPedidoComandas = null;
                   if (!state.salaActual) { cont.innerHTML = '<div style="color:var(--muted);">Sin comandas enviadas todavía en esta mesa.</div>'; return; }
                   let idPed = null;
                   try {
@@ -2978,6 +3052,7 @@ public final class ServidorRestTablets {
                     renderModalCarritoItems();
                     return;
                   }
+                  state.idPedidoComandas = idPed;
                   try {
                     const res = await authFetch(`/api/v1/pedidos/${idPed}/comandas`);
                     if (res.ok) {
@@ -2992,6 +3067,10 @@ public final class ServidorRestTablets {
 
                 function renderComandasEnviadas() {
                   const cont = document.getElementById('comandasEnviadas');
+                  if (!cont.dataset.accBound) {
+                    cont.dataset.accBound = '1';
+                    cont.addEventListener('click', accionComandaEnviada);
+                  }
                   if (!state.comandasEnviadas || state.comandasEnviadas.length === 0) {
                     cont.innerHTML = '<div style="color:var(--muted);">Sin comandas enviadas todavía en esta mesa.</div>';
                     return;
@@ -2999,7 +3078,8 @@ public final class ServidorRestTablets {
                   let html = '';
                   state.comandasEnviadas.forEach((c, idx) => {
                     const movs = c.movimientos || c.items || [];
-                    html += `<div style="margin-bottom:8px;"><strong>Comanda #${c.numeroMarcha ?? c.id ?? (idx+1)}</strong> · ${escHtml(c.tipo || '')} · ${escHtml(c.creadoEn || c.creado_en || '')}</div>`;
+                    const sec = parseInt(c.numeroMarcha ?? c.id ?? (idx + 1), 10);
+                    html += `<div style="margin-bottom:8px;"><strong>Comanda #${sec || (idx+1)}</strong> · ${escHtml(c.tipo || '')} · ${escHtml(c.creadoEn || c.creado_en || '')}</div>`;
                     movs.forEach(mv => {
                       const partes = [];
                       if (mv.accion) partes.push(escHtml(mv.accion));
@@ -3009,8 +3089,40 @@ public final class ServidorRestTablets {
                       if (mv.comentario) partes.push("'" + escHtml(mv.comentario) + "'");
                       html += `<div style="margin-left:12px; color:var(--muted);">${partes.join(' ')}</div>`;
                     });
+                    if (sec > 0) {
+                      html += `<div style="margin:4px 0 10px 12px;">`
+                        + `<button type="button" data-acc-comanda="reimprimir" data-secuencia="${sec}" style="margin-right:6px;">🖨 Reimprimir</button>`
+                        + `<button type="button" data-acc-comanda="reenviar" data-secuencia="${sec}">↪ Reenviar a cocina</button>`
+                        + `</div>`;
+                    }
                   });
                   cont.innerHTML = html || '<div style="color:var(--muted);">Sin comandas enviadas todavía en esta mesa.</div>';
+                }
+
+                async function accionComandaEnviada(e) {
+                  const btn = e.target.closest ? e.target.closest('[data-acc-comanda]') : null;
+                  if (!btn || btn.disabled) return;
+                  const accion = btn.dataset.accComanda;
+                  const sec = parseInt(btn.dataset.secuencia, 10);
+                  const idPed = state.idPedidoComandas;
+                  if (!idPed || !(sec > 0)) return;
+                  btn.disabled = true;
+                  try {
+                    const res = await authFetch(`/api/v1/pedidos/${idPed}/comandas/${sec}/${accion}`, { method: 'POST' });
+                    const json = await res.json().catch(() => ({}));
+                    if (!res.ok) throw new Error(json.mensaje || json.error || ('HTTP ' + res.status));
+                    if (accion === 'reimprimir') {
+                      alert('🖨 Comanda #' + sec + ' reimpresa en cocina.');
+                    } else if (json.repetida) {
+                      alert('↪ La comanda #' + sec + ' ya fue reenviada como #' + (json.secuenciaNueva ?? '') + '; no se duplicó en cocina.');
+                    } else {
+                      alert('↪ Comanda #' + sec + ' reenviada a cocina como #' + (json.secuenciaNueva ?? '') + '.');
+                    }
+                    await cargarComandasEnviadas();
+                  } catch (err) {
+                    alert('No se pudo ' + (accion === 'reimprimir' ? 'reimprimir' : 'reenviar') + ' la comanda #' + sec + ': ' + err.message);
+                    btn.disabled = false;
+                  }
                 }
 
                 function renderModalCarritoItems() {

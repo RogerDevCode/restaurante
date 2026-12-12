@@ -17,6 +17,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import com.restaurante.shared.dto.ResultadoReenvioComandaDto;
+import com.restaurante.shared.dto.ResultadoReimpresionComandaDto;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import Servicio.CalculoMonetarioPedido;
@@ -731,6 +736,12 @@ public class PedidosDao implements PedidosRepositorio {
 
     private static ComandaMarcha insertarComandaMarcha(Connection conexion, int idPedido,
             ComandaMarcha.Tipo tipo, String actor, List<MovimientoComanda> movimientos) throws SQLException {
+        return insertarComandaMarcha(conexion, idPedido, tipo, actor, movimientos, null, null);
+    }
+
+    private static ComandaMarcha insertarComandaMarcha(Connection conexion, int idPedido,
+            ComandaMarcha.Tipo tipo, String actor, List<MovimientoComanda> movimientos,
+            String claveIdempotencia, String hash) throws SQLException {
         int secuencia;
         try (PreparedStatement ps = conexion.prepareStatement(
                 "SELECT COALESCE(MAX(secuencia),0)+1 FROM comandas_marchas WHERE id_pedido=?")) {
@@ -742,12 +753,14 @@ public class PedidosDao implements PedidosRepositorio {
         }
         long idMarcha;
         try (PreparedStatement ps = conexion.prepareStatement(
-                "INSERT INTO comandas_marchas (id_pedido,secuencia,tipo,actor) VALUES (?,?,?,?)",
+                "INSERT INTO comandas_marchas (id_pedido,secuencia,tipo,actor,idempotency_key,payload_sha256) VALUES (?,?,?,?,?,?)",
                 Statement.RETURN_GENERATED_KEYS)) {
             ps.setInt(1, idPedido);
             ps.setInt(2, secuencia);
             ps.setString(3, tipo.name());
             ps.setString(4, actor == null || actor.isBlank() ? "Sistema" : actor.trim());
+            ps.setString(5, claveIdempotencia);
+            ps.setString(6, hash);
             if (ps.executeUpdate() != 1) throw new SQLException("No se pudo registrar la marcha de cocina.");
             try (ResultSet rs = ps.getGeneratedKeys()) {
                 if (!rs.next()) throw new SQLException("MySQL no devolvió el identificador de la marcha.");
@@ -841,6 +854,209 @@ public class PedidosDao implements PedidosRepositorio {
             if (marcha != null && !marcha.movimientos().isEmpty()) marchas.add(marcha);
         }
         return List.copyOf(marchas);
+    }
+
+    private static void registrarAuditoriaComanda(Connection conexion, int idPedido, String accion,
+            String motivo, String actor) throws SQLException {
+        try (PreparedStatement ps = conexion.prepareStatement(
+                "INSERT INTO auditoria_pedidos (id_pedido, accion, motivo, usuario, fecha_hora) VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)")) {
+            ps.setInt(1, idPedido);
+            ps.setString(2, accion);
+            ps.setString(3, motivo);
+            ps.setString(4, actor);
+            ps.executeUpdate();
+        }
+    }
+
+    private static String sha256HexComanda(String texto) {
+        try {
+            byte[] resumen = MessageDigest.getInstance("SHA-256")
+                    .digest(texto.getBytes(StandardCharsets.UTF_8));
+            return java.util.HexFormat.of().formatHex(resumen);
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("SHA-256 no disponible", ex);
+        }
+    }
+
+    private void salaYMesoneroImpresion(Pedidos pedido, String[] salaMesonero) {
+        salaMesonero[0] = pedido.getSala() == null || pedido.getSala().isBlank()
+                ? "Sala " + pedido.getId_sala() : pedido.getSala();
+        salaMesonero[1] = pedido.getMesoneroNombre() == null || pedido.getMesoneroNombre().isBlank()
+                ? pedido.getUsuario() : pedido.getMesoneroNombre();
+    }
+
+    /**
+     * Reimprime el incremento exacto de una marcha persistida: audita y manda al spooler
+     * local de cocina, sin tocar la cuenta, el stock ni las marchas.
+     */
+    @Override
+    public ResultadoReimpresionComandaDto reimprimirComanda(int idPedido, int secuencia, String actor) {
+        if (idPedido <= 0 || secuencia <= 0) {
+            throw ErrorAplicacionException.validacion("El pedido y la comanda deben ser válidos para reimprimir.");
+        }
+        ComandaMarcha marcha = null;
+        for (ComandaMarcha candidata : listarComandasMarchas(idPedido)) {
+            if (candidata.secuencia() == secuencia) {
+                marcha = candidata;
+                break;
+            }
+        }
+        if (marcha == null) {
+            throw ErrorAplicacionException.validacion(
+                    "Comanda #" + secuencia + " no encontrada en el pedido #" + idPedido + ".");
+        }
+        if (marcha.movimientos().isEmpty()) {
+            throw ErrorAplicacionException.validacion(
+                    "La comanda #" + secuencia + " no tiene movimientos imprimibles.");
+        }
+        String actorLimpio = actor == null || actor.isBlank() ? "Sistema" : actor.trim();
+        try (Connection conexion = conexiones.getConnection()) {
+            registrarAuditoriaComanda(conexion, idPedido, "REIMPRESION_COMANDA",
+                    "Marcha #" + secuencia + " reimpresa desde caja/PWA", actorLimpio);
+        } catch (SQLException ex) {
+            throw new DataAccessException("No se pudo auditar la reimpresión de la comanda.", ex);
+        }
+        Pedidos pedido = verPedido(idPedido);
+        String[] salaMesonero = new String[2];
+        salaYMesoneroImpresion(pedido, salaMesonero);
+        Servicio.ServicioComandaCocina.imprimirAsync(marcha, salaMesonero[0], pedido.getNum_mesa(), salaMesonero[1]);
+        return new ResultadoReimpresionComandaDto(idPedido, secuencia, true);
+    }
+
+    /**
+     * Reenvía a cocina los ítems preparables de una comanda como marcha nueva, sin tocar
+     * la cuenta ni el stock. Anti-duplicado inteligente: solo la última marcha de cocina de
+     * un pedido PENDIENTE puede reenviarse, y una sola vez por marcha origen.
+     */
+    @Override
+    public ResultadoReenvioComandaDto reenviarComanda(int idPedido, int secuencia, String actor) {
+        if (idPedido <= 0 || secuencia <= 0) {
+            throw ErrorAplicacionException.validacion("El pedido y la comanda deben ser válidos para reenviar.");
+        }
+        String actorLimpio = actor == null || actor.isBlank() ? "Sistema" : actor.trim();
+        String claveReenvio = "reenvio-" + idPedido + "-" + secuencia;
+        String hashReenvio = sha256HexComanda("reenvio|" + idPedido + "|" + secuencia);
+        ComandaMarcha nueva = null;
+        Integer secuenciaRepetida = null;
+        try (Connection conexion = conexiones.getConnection()) {
+            boolean autoCommitPrevio = conexion.getAutoCommit();
+            conexion.setAutoCommit(false);
+            try {
+                try (PreparedStatement ps = conexion.prepareStatement(
+                        "SELECT estado, cerrada_en FROM pedidos WHERE id=? FOR UPDATE")) {
+                    ps.setInt(1, idPedido);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (!rs.next()) {
+                            throw ErrorAplicacionException.validacion("Pedido no encontrado: #" + idPedido);
+                        }
+                        String estado = rs.getString("estado");
+                        boolean cerrada = rs.getTimestamp("cerrada_en") != null;
+                        if (!"PENDIENTE".equals(estado) || cerrada) {
+                            throw ErrorAplicacionException.validacion(
+                                    "La cuenta #" + idPedido + " ya está cerrada (" + estado + "); "
+                                            + "no se puede reenviar una comanda a cocina.");
+                        }
+                    }
+                }
+                try (PreparedStatement ps = conexion.prepareStatement(
+                        "SELECT secuencia FROM comandas_marchas WHERE idempotency_key=?")) {
+                    ps.setString(1, claveReenvio);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (rs.next()) secuenciaRepetida = rs.getInt(1);
+                    }
+                }
+                if (secuenciaRepetida == null) {
+                    long idOrigen = -1;
+                    try (PreparedStatement ps = conexion.prepareStatement(
+                            "SELECT id FROM comandas_marchas WHERE id_pedido=? AND secuencia=? AND tipo<>'BASE_LEGADA'")) {
+                        ps.setInt(1, idPedido);
+                        ps.setInt(2, secuencia);
+                        try (ResultSet rs = ps.executeQuery()) {
+                            if (rs.next()) idOrigen = rs.getLong(1);
+                        }
+                    }
+                    if (idOrigen < 0) {
+                        throw ErrorAplicacionException.validacion(
+                                "Comanda #" + secuencia + " no encontrada en el pedido #" + idPedido + ".");
+                    }
+                    int ultimaSecuencia;
+                    try (PreparedStatement ps = conexion.prepareStatement(
+                            "SELECT COALESCE(MAX(secuencia),0) FROM comandas_marchas WHERE id_pedido=? AND tipo<>'BASE_LEGADA'")) {
+                        ps.setInt(1, idPedido);
+                        try (ResultSet rs = ps.executeQuery()) {
+                            rs.next();
+                            ultimaSecuencia = rs.getInt(1);
+                        }
+                    }
+                    if (secuencia != ultimaSecuencia) {
+                        throw ErrorAplicacionException.validacion(
+                                "La comanda #" + secuencia + " ya fue procesada o reemplazada por la comanda #"
+                                        + ultimaSecuencia + "; reenviarla duplicaría los platos en cocina.");
+                    }
+                    ComandaMarcha origen = obtenerComandaMarcha(idOrigen);
+                    List<MovimientoComanda> preparables = origen == null ? List.of()
+                            : origen.movimientos().stream()
+                                    .filter(m -> m.accion() == MovimientoComanda.Accion.PREPARAR)
+                                    .toList();
+                    if (preparables.isEmpty()) {
+                        throw ErrorAplicacionException.validacion(
+                                "La comanda #" + secuencia + " no tiene ítems preparables para reenviar.");
+                    }
+                    nueva = insertarComandaMarcha(conexion, idPedido, ComandaMarcha.Tipo.INCREMENTO,
+                            actorLimpio, preparables, claveReenvio, hashReenvio);
+                    registrarAuditoriaComanda(conexion, idPedido, "REENVIO_COMANDA",
+                            "Comanda #" + secuencia + " reenviada a cocina como marcha #" + nueva.secuencia(),
+                            actorLimpio);
+                }
+                if (secuenciaRepetida != null) {
+                    conexion.rollback();
+                } else {
+                    conexion.commit();
+                }
+            } catch (SQLException ex) {
+                try { conexion.rollback(); } catch (SQLException rollback) { ex.addSuppressed(rollback); }
+                if (ex.getErrorCode() == 1062 || "23000".equals(ex.getSQLState())) {
+                    Integer previa = buscarSecuenciaPorClaveReenvio(claveReenvio);
+                    if (previa != null) {
+                        return new ResultadoReenvioComandaDto(idPedido, secuencia, previa, true);
+                    }
+                }
+                throw new DataAccessException("No se pudo reenviar la comanda a cocina.", ex);
+            } catch (RuntimeException ex) {
+                try { conexion.rollback(); } catch (SQLException rollback) { ex.addSuppressed(rollback); }
+                throw ex;
+            } finally {
+                try { conexion.setAutoCommit(autoCommitPrevio); } catch (SQLException ignored) { }
+            }
+        } catch (SQLException ex) {
+            throw new DataAccessException("No se pudo iniciar el reenvío de la comanda.", ex);
+        }
+        if (secuenciaRepetida != null) {
+            return new ResultadoReenvioComandaDto(idPedido, secuencia, secuenciaRepetida, true);
+        }
+        Pedidos pedido = verPedido(idPedido);
+        String[] salaMesonero = new String[2];
+        salaYMesoneroImpresion(pedido, salaMesonero);
+        try {
+            Servicio.ServicioComandaCocina.imprimirAsync(nueva, salaMesonero[0], pedido.getNum_mesa(), salaMesonero[1]);
+        } catch (RuntimeException ex) {
+            LOGGER.log(Level.WARNING,
+                    "Comanda reenviada #" + nueva.secuencia() + ", pero falló su despacho local de impresión", ex);
+        }
+        return new ResultadoReenvioComandaDto(idPedido, secuencia, nueva.secuencia(), false);
+    }
+
+    private Integer buscarSecuenciaPorClaveReenvio(String claveReenvio) {
+        try (Connection conexion = conexiones.getConnection();
+             PreparedStatement ps = conexion.prepareStatement(
+                     "SELECT secuencia FROM comandas_marchas WHERE idempotency_key=?")) {
+            ps.setString(1, claveReenvio);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : null;
+            }
+        } catch (SQLException ex) {
+            return null;
+        }
     }
 
     public Pedidos verPedido(int id_pedido) {

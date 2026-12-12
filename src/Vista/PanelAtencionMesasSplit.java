@@ -1713,36 +1713,136 @@ public class PanelAtencionMesasSplit extends JPanel {
             @Override
             protected void done() {
                 try {
-                    List<Modelo.ComandaMarcha> marchas = get();
-                    StringBuilder sb = new StringBuilder();
-                    if (marchas == null || marchas.isEmpty()) {
-                        sb.append("Sin comandas enviadas todavía en esta mesa.");
-                    } else {
-                        for (Modelo.ComandaMarcha marcha : marchas) {
-                            sb.append("Comanda #").append(marcha.secuencia()).append(" · ")
-                                    .append(marcha.tipo()).append('\n');
-                            for (Modelo.MovimientoComanda mov : marcha.movimientos()) {
-                                sb.append("  ").append(mov.accion()).append(' ').append(mov.cantidad())
-                                        .append("× ").append(mov.nombre());
-                                if (mov.variantes() != null && !mov.variantes().isBlank()) {
-                                    sb.append(" (").append(mov.variantes()).append(')');
-                                }
-                                if (mov.comentario() != null && !mov.comentario().isBlank()) {
-                                    sb.append(" «").append(mov.comentario()).append('»');
-                                }
-                                sb.append('\n');
-                            }
-                        }
-                    }
-                    javax.swing.JTextArea area = new javax.swing.JTextArea(sb.toString(), 16, 52);
-                    area.setEditable(false);
-                    area.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-                    JOptionPane.showMessageDialog(PanelAtencionMesasSplit.this,
-                            new JScrollPane(area),
-                            "Comandas enviadas — Mesa #" + numMesaSeleccionada,
-                            JOptionPane.INFORMATION_MESSAGE);
+                    mostrarDialogoComandasEnviadas(idPedido, get());
                 } catch (Exception ex) {
                     sistema.mostrarAvisoEnBanda("No se pudieron consultar las comandas enviadas: " + ex.getMessage());
+                }
+            }
+        }.execute();
+    }
+
+    /**
+     * Diálogo de comandas ya enviadas con acciones de reimpresión y reenvío por comanda
+     * seleccionada. Reenviar lo valida el repositorio (anti-duplicado inteligente): la
+     * respuesta repetida no crea otra marcha en cocina.
+     */
+    private void mostrarDialogoComandasEnviadas(int idPedido, List<Modelo.ComandaMarcha> marchas) {
+        StringBuilder sb = new StringBuilder();
+        if (marchas == null || marchas.isEmpty()) {
+            sb.append("Sin comandas enviadas todavía en esta mesa.");
+        } else {
+            for (Modelo.ComandaMarcha marcha : marchas) {
+                sb.append("Comanda #").append(marcha.secuencia()).append(" · ")
+                        .append(marcha.tipo()).append('\n');
+                for (Modelo.MovimientoComanda mov : marchasMovimientos(marcha)) {
+                    sb.append("  ").append(mov.accion()).append(' ').append(mov.cantidad())
+                            .append("× ").append(mov.nombre());
+                    if (mov.variantes() != null && !mov.variantes().isBlank()) {
+                        sb.append(" (").append(mov.variantes()).append(')');
+                    }
+                    if (mov.comentario() != null && !mov.comentario().isBlank()) {
+                        sb.append(" «").append(mov.comentario()).append('»');
+                    }
+                    sb.append('\n');
+                }
+            }
+        }
+        javax.swing.JTextArea area = new javax.swing.JTextArea(sb.toString(), 16, 52);
+        area.setEditable(false);
+        area.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+
+        javax.swing.JPanel panel = new javax.swing.JPanel(new java.awt.BorderLayout(0, 8));
+        panel.add(new JScrollPane(area), java.awt.BorderLayout.CENTER);
+        if (marchas != null && !marchas.isEmpty()) {
+            javax.swing.JComboBox<Modelo.ComandaMarcha> selComanda = new javax.swing.JComboBox<>(
+                    marchas.toArray(new Modelo.ComandaMarcha[0]));
+            selComanda.setName("selComandaCaja");
+            selComanda.setRenderer(new javax.swing.DefaultListCellRenderer() {
+                @Override
+                public java.awt.Component getListCellRendererComponent(javax.swing.JList<?> list, Object value,
+                        int index, boolean isSelected, boolean cellHasFocus) {
+                    javax.swing.JLabel etiqueta = (javax.swing.JLabel) super.getListCellRendererComponent(
+                            list, value, index, isSelected, cellHasFocus);
+                    if (value instanceof Modelo.ComandaMarcha marcha) {
+                        etiqueta.setText("Comanda #" + marcha.secuencia() + " — " + marcha.tipo()
+                                + " (" + marcha.movimientos().size() + " línea(s))");
+                    }
+                    return etiqueta;
+                }
+            });
+            javax.swing.JButton btnReimprimir = new javax.swing.JButton("🖨 Reimprimir comanda");
+            btnReimprimir.setName("btnReimprimirComandaCaja");
+            javax.swing.JButton btnReenviar = new javax.swing.JButton("↪ Reenviar a cocina");
+            btnReenviar.setName("btnReenviarComandaCaja");
+            javax.swing.JPanel filaAcciones = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 6, 0));
+            filaAcciones.add(selComanda);
+            filaAcciones.add(btnReimprimir);
+            filaAcciones.add(btnReenviar);
+            panel.add(filaAcciones, java.awt.BorderLayout.SOUTH);
+
+            javax.swing.JDialog dialogo = new javax.swing.JDialog(
+                    javax.swing.SwingUtilities.getWindowAncestor(PanelAtencionMesasSplit.this),
+                    "Comandas enviadas — Mesa #" + numMesaSeleccionada,
+                    java.awt.Dialog.ModalityType.APPLICATION_MODAL);
+            btnReimprimir.addActionListener(e -> {
+                Modelo.ComandaMarcha elegida = (Modelo.ComandaMarcha) selComanda.getSelectedItem();
+                if (elegida == null) return;
+                ejecutarAccionComandaCaja(dialogo, idPedido, elegida.secuencia(), true);
+            });
+            btnReenviar.addActionListener(e -> {
+                Modelo.ComandaMarcha elegida = (Modelo.ComandaMarcha) selComanda.getSelectedItem();
+                if (elegida == null) return;
+                ejecutarAccionComandaCaja(dialogo, idPedido, elegida.secuencia(), false);
+            });
+            dialogo.setContentPane(panel);
+            dialogo.pack();
+            dialogo.setLocationRelativeTo(PanelAtencionMesasSplit.this);
+            dialogo.setVisible(true);
+        } else {
+            JOptionPane.showMessageDialog(PanelAtencionMesasSplit.this,
+                    panel,
+                    "Comandas enviadas — Mesa #" + numMesaSeleccionada,
+                    JOptionPane.INFORMATION_MESSAGE);
+        }
+    }
+
+    private static List<Modelo.MovimientoComanda> marchasMovimientos(Modelo.ComandaMarcha marcha) {
+        return marcha.movimientos() == null ? List.of() : marcha.movimientos();
+    }
+
+    private void ejecutarAccionComandaCaja(javax.swing.JDialog dialogo, int idPedido, int secuencia,
+            boolean reimprimir) {
+        String actor = sistema != null ? sistema.getNombreUsuarioActual() : "Sistema";
+        new javax.swing.SwingWorker<Object, Void>() {
+            @Override
+            protected Object doInBackground() {
+                return reimprimir
+                        ? pedidosControlador.reimprimirComanda(idPedido, secuencia, actor)
+                        : pedidosControlador.reenviarComanda(idPedido, secuencia, actor);
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    Object resultado = get();
+                    dialogo.dispose();
+                    if (reimprimir) {
+                        sistema.mostrarAvisoEnBanda(
+                                "Reimpresión de la comanda #" + secuencia + " enviada a la impresora de cocina.");
+                    } else if (resultado instanceof com.restaurante.shared.dto.ResultadoReenvioComandaDto dto) {
+                        if (dto.repetida()) {
+                            sistema.mostrarAvisoEnBanda("La comanda #" + secuencia
+                                    + " ya había sido reenviada (nueva comanda #" + dto.secuenciaNueva()
+                                    + "); no se duplicó en cocina.");
+                        } else {
+                            sistema.mostrarAvisoEnBanda("Comanda #" + secuencia
+                                    + " reenviada a cocina como comanda #" + dto.secuenciaNueva() + ".");
+                            mostrarComandasEnviadas();
+                        }
+                    }
+                } catch (Exception ex) {
+                    sistema.mostrarAvisoEnBanda("No se pudo " + (reimprimir ? "reimprimir" : "reenviar")
+                            + " la comanda #" + secuencia + ": " + ex.getMessage());
                 }
             }
         }.execute();
