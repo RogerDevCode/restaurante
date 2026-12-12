@@ -1,0 +1,15 @@
+1
+00:00:10,128 --> 00:00:16,288
+En este video usted busca una factura del día cuando un cliente reclama.
+
+2
+00:00:17,131 --> 00:00:23,021
+El historial lista las cuentas del día con su estado y su método de pago.
+
+3
+00:00:27,212 --> 00:00:34,151
+Pulse la fila de la factura. El sistema carga su cuenta en la pantalla de cobro.
+
+4
+00:00:39,166 --> 00:00:47,140
+Aquí revisa totales y pagos. Un documento fiscal cobrado no se modifica desde el historial.

@@ -1,0 +1,9 @@
+M4 — Enviar a cocina
+
+1. [Enviar la comanda a cocina] En este video usted envía la ronda a cocina, ítem por ítem.
+2. [Revise la ronda antes de despachar] Pulse Ver Ronda y revise los ítems. Cada ítem tiene su interruptor de cocina.
+3. [Desmarque «Enviar a cocina» en el ítem que no va a cocina] Este plato no lleva preparación de cocina. Desmarque su interruptor.
+4. [El globo de impresión queda activado] Deje activado el globo de imprimir comanda. Solo salen los ítems marcados.
+5. [Confirme y despache] Pulse Confirmar y Despachar a Cocina.
+6. [Comanda enviada] La comanda ya está en cocina. El ítem sin cocina no sale en la comanda impresa.
+7. [Lo no enviado sigue en la cuenta] Importante: ese ítem sí entra en la cuenta de la mesa y descuenta stock.

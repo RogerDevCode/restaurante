@@ -1,0 +1,31 @@
+1
+00:00:12,598 --> 00:00:19,750
+En este video usted cobra combinando dólares y bolívares, y lee el desglose fiscal.
+
+2
+00:00:20,606 --> 00:00:26,390
+Abra una mesa libre, agregue un plato y genere el pedido a cocina.
+
+3
+00:00:32,773 --> 00:00:38,739
+Pulse Cobrar. El diálogo muestra los totales en dólares y bolívares.
+
+4
+00:00:43,556 --> 00:00:53,898
+El desglose muestra el IVA y los montos exentos. Si el pago usa IGTF o Cashea, el sistema aplica su tasa y la muestra aquí.
+
+5
+00:00:55,556 --> 00:01:01,812
+Escriba un monto parcial y pulse Efectivo en dólares para cubrir esa parte.
+
+6
+00:01:04,358 --> 00:01:10,655
+Pulse Pago Móvil. El sistema calcula el resto exacto en bolívares.
+
+7
+00:01:12,133 --> 00:01:18,804
+Compruebe que la suma de pagos cuadra con el total. Luego confirme el cobro.
+
+8
+00:01:21,256 --> 00:01:28,269
+La factura guarda ambos métodos. Los totales cuadran en el Cierre Z del día.

@@ -1,0 +1,23 @@
+1
+00:00:10,976 --> 00:00:18,183
+Bienvenido a la estación de caja. Así atiende una mesa y envía la comanda a cocina.
+
+2
+00:00:18,980 --> 00:00:25,439
+Este es el mapa de mesas de la sala. Toque una mesa libre para atenderla.
+
+3
+00:00:27,674 --> 00:00:34,821
+La pantalla de toma muestra el catálogo. Pulse un plato para agregarlo a la cuenta.
+
+4
+00:00:36,447 --> 00:00:43,741
+Pulse Generar Pedido. La comanda sale en cocina y la cuenta queda abierta en la mesa.
+
+5
+00:00:45,658 --> 00:00:52,553
+La mesa queda ocupada. La cuenta acumulada se cobra cuando el cliente termina.
+
+6
+00:00:56,962 --> 00:01:03,128
+Aquí ve el consumo acumulado. El cobro se abre desde esta pantalla.

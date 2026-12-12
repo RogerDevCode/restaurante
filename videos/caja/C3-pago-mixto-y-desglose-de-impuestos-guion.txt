@@ -1,0 +1,10 @@
+C3 — Pago mixto y desglose de impuestos
+
+1. [Pago mixto y desglose de impuestos] En este video usted cobra combinando dólares y bolívares, y lee el desglose fiscal.
+2. [Primero se crea la cuenta en una mesa libre] Abra una mesa libre, agregue un plato y genere el pedido a cocina.
+3. [Abra el diálogo de cobro] Pulse Cobrar. El diálogo muestra los totales en dólares y bolívares.
+4. [Lea el desglose antes de cobrar] El desglose muestra el IVA y los montos exentos. Si el pago usa IGTF o Cashea, el sistema aplica su tasa y la muestra aquí.
+5. [Pago parcial en dólares] Escriba un monto parcial y pulse Efectivo en dólares para cubrir esa parte.
+6. [El resto se cubre en bolívares] Pulse Pago Móvil. El sistema calcula el resto exacto en bolívares.
+7. [Los pagos suman el total exacto] Compruebe que la suma de pagos cuadra con el total. Luego confirme el cobro.
+8. [Factura mixta emitida] La factura guarda ambos métodos. Los totales cuadran en el Cierre Z del día.

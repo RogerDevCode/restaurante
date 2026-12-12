@@ -1,0 +1,9 @@
+M2 — Armar una comanda
+
+1. [Armar una comanda] En este video usted arma una comanda: busca platos y ajusta cantidades.
+2. [Busque el plato por nombre] Escriba el nombre del plato en el buscador. Por ejemplo, E2ESEED-POLLO.
+3. [Agregue el plato con el botón más] Pulse el botón más para agregar el plato a la ronda.
+4. [Agregue un segundo plato] Repita la búsqueda para agregar otro plato a la misma ronda.
+5. [Ver Ronda muestra la comanda en curso] Pulse Ver Ronda. Aquí ve los ítems, las cantidades y el total.
+6. [Ajuste la cantidad con más y menos] Use más y menos para ajustar la cantidad de cada ítem.
+7. [Cantidad corregida] Si la cantidad llega a cero, el ítem sale de la ronda.

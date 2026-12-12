@@ -1,0 +1,23 @@
+1
+00:00:11,213 --> 00:00:17,818
+Al terminar la jornada, usted arquea la caja y cierra el día con el Cierre Z.
+
+2
+00:00:20,424 --> 00:00:28,296
+Cuente los billetes en dólares y bolívares. El sistema muestra el efectivo esperado por método.
+
+3
+00:00:29,425 --> 00:00:36,886
+El Cierre Parcial X solo imprime un corte. El Cierre Total Z cierra la jornada.
+
+4
+00:00:38,334 --> 00:00:45,805
+El diálogo muestra ventas, efectivo esperado, diferencia y el estado de conciliación.
+
+5
+00:00:47,834 --> 00:00:53,865
+Pulse Imprimir Directo. El cierre queda registrado y es inmutable.
+
+6
+00:00:56,066 --> 00:01:04,874
+Sin el permiso de cierre de caja, estos botones están deshabilitados. El Z cuadra el día completo.

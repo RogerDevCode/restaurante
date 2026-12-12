@@ -1,0 +1,8 @@
+M5 — Comandas enviadas: reimprimir y reenviar
+
+1. [Comandas ya enviadas: reimprimir y reenviar] En este video usted recupera una comanda ya enviada, sin duplicarla.
+2. [Lista de comandas enviadas de la mesa] La ronda muestra las comandas ya enviadas, con su número de marcha.
+3. [Reimprimir: solo vuelve a salir el papel] Pulse Reimprimir. Sale otra vez la misma comanda. La cuenta no cambia.
+4. [Reenviar: cocina recibe la comanda como nueva] Pulse Reenviar a cocina. Cocina recibe la comanda como marcha nueva.
+5. [El segundo reenvío no duplica] Si intenta reenviar otra vez, el sistema avisa que ya se reenvió. No duplica.
+6. [Resumen anti-duplicado] Reimprimir es solo papel. Reenviar crea una comanda nueva una sola vez.

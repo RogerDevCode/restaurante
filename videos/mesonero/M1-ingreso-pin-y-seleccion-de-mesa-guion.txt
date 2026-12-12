@@ -1,0 +1,7 @@
+M1 — Ingreso con PIN y selección de mesa
+
+1. [Ingreso con PIN y selección de mesa] Bienvenido. En este video usted ingresa con su PIN y elige una mesa.
+2. [El PIN es su número de cédula] Pulse su número de cédula en el teclado numérico. Ese número es su PIN.
+3. [Mapa de mesas] El sistema muestra las mesas. El color indica el estado de cada mesa.
+4. [Mesa libre, ocupada y pre-cuenta] Verde es libre. Rojo es ocupada. Azul indica pre-cuenta pedida.
+5. [Mesa seleccionada] Pulse una mesa libre para atenderla. Ya puede agregar platos.

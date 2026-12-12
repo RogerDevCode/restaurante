@@ -1,0 +1,8 @@
+C1 — Atención de mesas y envío de comandas
+
+1. [Atención de mesas y envío de comandas] Bienvenido a la estación de caja. Así atiende una mesa y envía la comanda a cocina.
+2. [El mapa muestra el estado de las mesas] Este es el mapa de mesas de la sala. Toque una mesa libre para atenderla.
+3. [Catálogo de platos de la mesa] La pantalla de toma muestra el catálogo. Pulse un plato para agregarlo a la cuenta.
+4. [Generar pedido envía la comanda a cocina] Pulse Generar Pedido. La comanda sale en cocina y la cuenta queda abierta en la mesa.
+5. [La mesa queda ocupada con su cuenta] La mesa queda ocupada. La cuenta acumulada se cobra cuando el cliente termina.
+6. [Cuenta acumulada de la mesa] Aquí ve el consumo acumulado. El cobro se abre desde esta pantalla.
