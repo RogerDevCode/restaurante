@@ -14,6 +14,7 @@ import com.restaurante.shared.dto.PreferenciaTablaDto;
 import com.restaurante.shared.dto.ResumenVentasDto;
 import com.restaurante.shared.dto.SolicitudCambiarContrasenaDto;
 import com.restaurante.shared.dto.SolicitudCrearUsuarioDto;
+import com.restaurante.shared.dto.SolicitudInformeDto;
 import com.restaurante.shared.dto.SolicitudMesoneroDto;
 import com.restaurante.shared.dto.SolicitudMovimientoInventarioDto;
 import com.restaurante.shared.dto.TicketAnuladoReporteDto;
@@ -82,6 +83,11 @@ public final class AdaptadorOperacionHttp {
 
     public ResumenVentasDto obtenerResumenVentas(String desde, String hasta, String usuario) {
         return clienteHttp.obtenerResumenVentas(tokenActivo(), desde, hasta, usuario);
+    }
+
+    /** Descarga el informe ya generado por el backend (CSV/PDF); la emisión queda auditada en el servidor. */
+    public ClienteHttpBackend.InformeDescargado descargarInforme(SolicitudInformeDto solicitud) {
+        return clienteHttp.descargarInforme(tokenActivo(), solicitud);
     }
 
     public LibroVentasDto consultarLibroVentas(int ano, int mes, String periodo) {

@@ -243,6 +243,14 @@ public final class Sistema extends javax.swing.JFrame {
     private javax.swing.JTable tableTopPlatos;
     private javax.swing.JTabbedPane tabLeftDashboard;
     private javax.swing.JTabbedPane tabDashboardInterno;
+    private javax.swing.JComboBox<String> selTipoInforme;
+    private javax.swing.JComboBox<String> selPeriodoInforme;
+    private javax.swing.JTextField txtDesdeInforme;
+    private javax.swing.JTextField txtHastaInforme;
+    private javax.swing.JComboBox<String> selFormatoInforme;
+    private javax.swing.JComboBox<String> selImpresoraInforme;
+    private javax.swing.JButton btnDescargarInforme;
+    private javax.swing.JButton btnImprimirInforme;
     private javax.swing.JTabbedPane tabConfigDerecha;
     private javax.swing.JLabel lblVentasHoy;
     private javax.swing.JLabel lblVentasHistoricas;
@@ -8821,6 +8829,9 @@ public final class Sistema extends javax.swing.JFrame {
         tabDashboardInterno.addTab("Ventas y Métricas", pnlTabVentas);
         tabDashboardInterno.addTab("Directorio de Clientes", pnlTabClientes);
         tabDashboardInterno.addTab("Rendimiento", pnlTabRendimiento);
+        if (adaptadorOperacionHttp != null && politicaAcceso != null && politicaAcceso.esAdministrador()) {
+            tabDashboardInterno.addTab("Informes", crearPanelInformes());
+        }
 
         tabDashboardInterno.addChangeListener(e -> {
             int sel = tabDashboardInterno.getSelectedIndex();
@@ -16431,6 +16442,188 @@ public final class Sistema extends javax.swing.JFrame {
                     JOptionPane.showMessageDialog(this,
                             "No se pudo generar el informe PDF del Dashboard: " + mensajeError(ex),
                             "Error", JOptionPane.ERROR_MESSAGE);
+                }
+        );
+    }
+
+    private javax.swing.JPanel crearPanelInformes() {
+        javax.swing.JPanel pnl = new javax.swing.JPanel();
+        pnl.setLayout(new javax.swing.BoxLayout(pnl, javax.swing.BoxLayout.Y_AXIS));
+        pnl.setBorder(javax.swing.BorderFactory.createEmptyBorder(14, 14, 14, 14));
+
+        javax.swing.JLabel lblDesc = new javax.swing.JLabel(
+                "Genere el informe en el backend (CSV/PDF) y guárdelo o imprímalo. La emisión queda registrada.");
+        pnl.add(lblDesc);
+        pnl.add(javax.swing.Box.createVerticalStrut(12));
+
+        selTipoInforme = new javax.swing.JComboBox<>();
+        javax.swing.JComboBox<String> selTipo = selTipoInforme;
+        selTipo.setName("selTipoInforme");
+        for (com.restaurante.shared.dto.TipoInforme tipo : com.restaurante.shared.dto.TipoInforme.values()) {
+            selTipo.addItem(tipo.titulo());
+        }
+        agregarFilaInforme(pnl, "Informe:", selTipo);
+
+        selPeriodoInforme = new javax.swing.JComboBox<>(
+                new String[]{"Hoy", "Ayer", "Últimos 7 días", "Últimos 30 días", "Personalizado"});
+        javax.swing.JComboBox<String> selPeriodo = selPeriodoInforme;
+        selPeriodo.setName("selPeriodoInforme");
+        agregarFilaInforme(pnl, "Período:", selPeriodo);
+
+        String hoyIso = java.time.LocalDate.now().toString();
+        txtDesdeInforme = new javax.swing.JTextField(hoyIso, 12);
+        javax.swing.JTextField txtDesde = txtDesdeInforme;
+        txtDesde.setName("txtDesdeInforme");
+        txtDesde.setEnabled(false);
+        agregarFilaInforme(pnl, "Desde (AAAA-MM-DD):", txtDesde);
+        txtHastaInforme = new javax.swing.JTextField(hoyIso, 12);
+        javax.swing.JTextField txtHasta = txtHastaInforme;
+        txtHasta.setName("txtHastaInforme");
+        txtHasta.setEnabled(false);
+        agregarFilaInforme(pnl, "Hasta (AAAA-MM-DD):", txtHasta);
+        selPeriodo.addActionListener(e -> {
+            boolean personalizado = selPeriodo.getSelectedIndex() == 4;
+            txtDesde.setEnabled(personalizado);
+            txtHasta.setEnabled(personalizado);
+        });
+
+        selFormatoInforme = new javax.swing.JComboBox<>(new String[]{"CSV (Excel)", "PDF"});
+        javax.swing.JComboBox<String> selFormato = selFormatoInforme;
+        selFormato.setName("selFormatoInforme");
+        agregarFilaInforme(pnl, "Formato:", selFormato);
+
+        selImpresoraInforme = new javax.swing.JComboBox<>();
+        javax.swing.JComboBox<String> selImpresora = selImpresoraInforme;
+        selImpresora.setName("selImpresoraInforme");
+        try {
+            for (String impresora : Servicio.ServicioImpresionTicket.listarImpresorasDisponibles()) {
+                selImpresora.addItem(impresora);
+            }
+        } catch (RuntimeException ignored) {
+            // Sin impresoras detectadas: imprimir caerá al diálogo de guardar.
+        }
+        agregarFilaInforme(pnl, "Impresora (PDF):", selImpresora);
+
+        btnDescargarInforme = new javax.swing.JButton("Descargar informe");
+        javax.swing.JButton btnDescargar = btnDescargarInforme;
+        btnDescargar.setName("btnDescargarInforme");
+        btnDescargar.addActionListener(e -> emitirInformeSwing(false, selTipo, selPeriodo,
+                txtDesde, txtHasta, selFormato, selImpresora, btnDescargar));
+        pnl.add(btnDescargar);
+        pnl.add(javax.swing.Box.createVerticalStrut(8));
+
+        btnImprimirInforme = new javax.swing.JButton("Imprimir PDF");
+        javax.swing.JButton btnImprimir = btnImprimirInforme;
+        btnImprimir.setName("btnImprimirInforme");
+        btnImprimir.addActionListener(e -> emitirInformeSwing(true, selTipo, selPeriodo,
+                txtDesde, txtHasta, selFormato, selImpresora, btnImprimir));
+        pnl.add(btnImprimir);
+        return pnl;
+    }
+
+    private static void agregarFilaInforme(javax.swing.JPanel pnl, String etiqueta, javax.swing.JComponent campo) {
+        javax.swing.JPanel fila = new javax.swing.JPanel(new java.awt.BorderLayout(8, 0));
+        fila.setMaximumSize(new java.awt.Dimension(560, 34));
+        javax.swing.JLabel lbl = new javax.swing.JLabel(etiqueta);
+        lbl.setPreferredSize(new java.awt.Dimension(170, 28));
+        fila.add(lbl, java.awt.BorderLayout.WEST);
+        fila.add(campo, java.awt.BorderLayout.CENTER);
+        pnl.add(fila);
+        pnl.add(javax.swing.Box.createVerticalStrut(8));
+    }
+
+    private void emitirInformeSwing(boolean imprimir,
+            javax.swing.JComboBox<String> selTipo, javax.swing.JComboBox<String> selPeriodo,
+            javax.swing.JTextField txtDesde, javax.swing.JTextField txtHasta,
+            javax.swing.JComboBox<String> selFormato, javax.swing.JComboBox<String> selImpresora,
+            javax.swing.JButton boton) {
+        if (adaptadorOperacionHttp == null) {
+            JOptionPane.showMessageDialog(this, "Los informes se emiten desde el backend (modo remoto).",
+                    "Informes", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        com.restaurante.shared.dto.TipoInforme tipo = com.restaurante.shared.dto.TipoInforme.values()[selTipo.getSelectedIndex()];
+        java.time.LocalDate hoy = java.time.LocalDate.now();
+        java.time.LocalDate desde;
+        java.time.LocalDate hasta;
+        try {
+            switch (selPeriodo.getSelectedIndex()) {
+                case 1 -> { desde = hoy.minusDays(1); hasta = desde; }
+                case 2 -> { desde = hoy.minusDays(6); hasta = hoy; }
+                case 3 -> { desde = hoy.minusDays(29); hasta = hoy; }
+                case 4 -> {
+                    desde = java.time.LocalDate.parse(txtDesde.getText().trim());
+                    hasta = java.time.LocalDate.parse(txtHasta.getText().trim());
+                }
+                default -> { desde = hoy; hasta = hoy; }
+            }
+        } catch (RuntimeException ex) {
+            JOptionPane.showMessageDialog(this, "Fechas inválidas (use AAAA-MM-DD).",
+                    "Informes", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        com.restaurante.shared.dto.FormatoInforme formato = imprimir
+                ? com.restaurante.shared.dto.FormatoInforme.PDF
+                : (selFormato.getSelectedIndex() == 1
+                        ? com.restaurante.shared.dto.FormatoInforme.PDF
+                        : com.restaurante.shared.dto.FormatoInforme.CSV);
+        com.restaurante.shared.dto.SolicitudInformeDto solicitud;
+        try {
+            solicitud = new com.restaurante.shared.dto.SolicitudInformeDto(tipo, desde, hasta, formato);
+        } catch (RuntimeException ex) {
+            JOptionPane.showMessageDialog(this, mensajeError(ex), "Informes", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        java.nio.file.Path destino = null;
+        if (!imprimir) {
+            javax.swing.JFileChooser chooser = new javax.swing.JFileChooser();
+            chooser.setDialogTitle("Guardar informe");
+            chooser.setSelectedFile(new java.io.File(solicitud.nombreArchivo()));
+            if (chooser.showSaveDialog(this) != javax.swing.JFileChooser.APPROVE_OPTION) {
+                return;
+            }
+            destino = chooser.getSelectedFile().toPath();
+        }
+        String impresora = selImpresora.getSelectedItem() == null ? null : selImpresora.getSelectedItem().toString();
+        boton.setEnabled(false);
+        final java.nio.file.Path destinoFinal = destino;
+        Servicio.ConcurrenciaServicio.ejecutarAsync(
+                () -> {
+                    try {
+                        var informe = adaptadorOperacionHttp.descargarInforme(solicitud);
+                        java.nio.file.Path temporal = null;
+                        if (imprimir) {
+                            temporal = java.nio.file.Files.createTempFile("informe-", ".pdf");
+                            java.nio.file.Files.write(temporal, informe.contenido());
+                            boolean impreso = impresora != null && !impresora.isBlank()
+                                    && Servicio.ServicioImpresionTicket.imprimirDirectoJavaSpooler(temporal, impresora);
+                            return new Object[]{temporal, impreso};
+                        }
+                        java.nio.file.Files.write(destinoFinal, informe.contenido());
+                        return new Object[]{destinoFinal, true};
+                    } catch (java.io.IOException ex) {
+                        throw new java.io.UncheckedIOException("No se pudo escribir el informe", ex);
+                    }
+                },
+                resultado -> {
+                    boton.setEnabled(true);
+                    java.nio.file.Path ruta = (java.nio.file.Path) resultado[0];
+                    boolean ok = (Boolean) resultado[1];
+                    if (imprimir && !ok) {
+                        JOptionPane.showMessageDialog(this,
+                                "La impresora no aceptó el PDF. Puede abrir el archivo generado:\n" + ruta.toAbsolutePath(),
+                                "Informes", JOptionPane.WARNING_MESSAGE);
+                        abrirPdfOEnvolver(ruta);
+                    } else {
+                        mostrarAvisoEnBanda("Informe generado: " + ruta.getFileName());
+                        JOptionPane.showMessageDialog(this, "Informe generado en:\n" + ruta.toAbsolutePath(),
+                                "Informes", JOptionPane.INFORMATION_MESSAGE);
+                    }
+                },
+                ex -> {
+                    boton.setEnabled(true);
+                    JOptionPane.showMessageDialog(this, "No se pudo emitir el informe: " + mensajeError(ex),
+                            "Informes", JOptionPane.ERROR_MESSAGE);
                 }
         );
     }

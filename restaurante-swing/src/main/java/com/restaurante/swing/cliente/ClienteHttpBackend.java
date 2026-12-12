@@ -29,6 +29,7 @@ import com.restaurante.shared.dto.SolicitudGuardarGrupoVarianteDto;
 import com.restaurante.shared.dto.SolicitudGuardarOpcionVarianteDto;
 import com.restaurante.shared.dto.SolicitudGuardarPlatoDto;
 import com.restaurante.shared.dto.SolicitudGuardarSalaDto;
+import com.restaurante.shared.dto.SolicitudInformeDto;
 import com.restaurante.shared.dto.SolicitudLoginDto;
 import com.restaurante.shared.dto.SolicitudReasignarCategoriaDto;
 import com.restaurante.shared.dto.ArqueoCajaDto;
@@ -175,6 +176,55 @@ public final class ClienteHttpBackend implements AutoCloseable {
         if (idPedido <= 0) throw new IllegalArgumentException("El pedido debe ser positivo.");
         return List.of(ejecutarJsonConBearer("GET", "api/v1/pedidos/" + idPedido + "/comandas", null,
                 bearerToken, ComandaEnviadaDto[].class));
+    }
+
+    /** Contenido binario de un informe gerencial y su nombre de archivo (del servidor). */
+    public record InformeDescargado(byte[] contenido, String nombreArchivo) {
+    }
+
+    /** Descarga un informe gerencial (CSV/PDF) ya generado por el backend; nunca genera en el cliente. */
+    public InformeDescargado descargarInforme(String bearerToken, SolicitudInformeDto solicitud) {
+        Objects.requireNonNull(solicitud, "solicitud es obligatoria");
+        String ruta = "api/v1/informes/" + solicitud.tipo().name()
+                + "?desde=" + codificar(solicitud.desde().toString())
+                + "&hasta=" + codificar(solicitud.hasta().toString())
+                + "&formato=" + codificar(solicitud.formato().name().toLowerCase());
+        URI destino = baseUriNormalizada.resolve(ruta);
+        HttpRequest request = HttpRequest.newBuilder(destino)
+                .timeout(timeout)
+                .header("Authorization", "Bearer " + validarBearer(bearerToken))
+                .header("Accept", solicitud.formato().name().equals("PDF") ? "application/pdf" : "text/csv")
+                .GET()
+                .build();
+        HttpResponse<byte[]> response;
+        try {
+            response = httpClient.send(request, HttpResponse.BodyHandlers.ofByteArray());
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            throw new ExcepcionApi(CodigoErrorApi.SERVICIO_NO_DISPONIBLE, "Descarga de informe interrumpida", Map.of(), ex);
+        } catch (IOException ex) {
+            throw new ExcepcionApi(CodigoErrorApi.SERVICIO_NO_DISPONIBLE, "No hay conexión con el servidor backend", Map.of(), ex);
+        }
+        if (response.statusCode() != 200) {
+            throw traducirErrorHttp(response.statusCode(),
+                    response.body() == null ? "" : new String(response.body(), StandardCharsets.UTF_8));
+        }
+        String nombre = extraerNombreArchivo(response, solicitud.nombreArchivo());
+        return new InformeDescargado(response.body() == null ? new byte[0] : response.body(), nombre);
+    }
+
+    private static String extraerNombreArchivo(HttpResponse<?> response, String porDefecto) {
+        Optional<String> disp = response.headers().firstValue("Content-Disposition");
+        if (disp.isPresent()) {
+            var m = java.util.regex.Pattern.compile("filename=\"?([^\";]+)\"?").matcher(disp.get());
+            if (m.find()) {
+                String nombre = m.group(1).trim().replace('\\', '/');
+                int barra = nombre.lastIndexOf('/');
+                if (barra >= 0) nombre = nombre.substring(barra + 1);
+                if (!nombre.isBlank()) return nombre;
+            }
+        }
+        return porDefecto;
     }
 
     public ResultadoComandaDto registrarComanda(String bearerToken, String idempotencyKey,

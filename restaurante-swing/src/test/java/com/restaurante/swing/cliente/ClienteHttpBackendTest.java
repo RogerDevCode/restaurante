@@ -6,6 +6,9 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.restaurante.shared.dto.ErrorApiDto;
 import com.restaurante.shared.dto.RespuestaLoginDto;
 import com.restaurante.shared.dto.RespuestaSaludDto;
+import com.restaurante.shared.dto.FormatoInforme;
+import com.restaurante.shared.dto.SolicitudInformeDto;
+import com.restaurante.shared.dto.TipoInforme;
 import com.restaurante.shared.dto.SolicitudComandaDto;
 import com.restaurante.shared.dto.ItemComandaDto;
 import com.restaurante.shared.dto.ResultadoComandaDto;
@@ -24,6 +27,7 @@ import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
@@ -367,6 +371,48 @@ class ClienteHttpBackendTest {
                 .isInstanceOf(IllegalArgumentException.class);
         try (ClienteHttpBackend cliente = new ClienteHttpBackend(baseUri, Duration.ofSeconds(1))) {
             assertThatThrownBy(() -> cliente.iniciarSesion(null)).isInstanceOf(NullPointerException.class);
+        }
+    }
+
+    @Test
+    void descargarInformeDevuelveBytesYNombreDelServidorSaneado() {
+        AtomicReference<String> autorizacion = new AtomicReference<>();
+        AtomicReference<String> consulta = new AtomicReference<>();
+        servidor.createContext("/api/v1/informes/VENTAS", exchange -> {
+            autorizacion.set(exchange.getRequestHeaders().getFirst("Authorization"));
+            consulta.set(exchange.getRequestURI().getRawQuery());
+            byte[] cuerpo = "﻿Fecha;Total\r\n2026-12-01;30.00\r\n".getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "text/csv; charset=UTF-8");
+            exchange.getResponseHeaders().add("Content-Disposition",
+                    "attachment; filename=\"../informe-ventas-2026-12-01-2026-12-01.csv\"");
+            exchange.sendResponseHeaders(200, cuerpo.length);
+            try (OutputStream os = exchange.getResponseBody()) {
+                os.write(cuerpo);
+            }
+        });
+
+        try (ClienteHttpBackend cliente = new ClienteHttpBackend(baseUri, Duration.ofSeconds(2))) {
+            var solicitud = new SolicitudInformeDto(TipoInforme.VENTAS,
+                    LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 1), FormatoInforme.CSV);
+            var informe = cliente.descargarInforme("token-xyz", solicitud);
+            assertThat(informe.nombreArchivo()).isEqualTo("informe-ventas-2026-12-01-2026-12-01.csv");
+            assertThat(new String(informe.contenido(), StandardCharsets.UTF_8)).contains("30.00");
+            assertThat(informe.contenido()[0]).isEqualTo((byte) 0xEF);
+            assertThat(autorizacion.get()).isEqualTo("Bearer token-xyz");
+            assertThat(consulta.get()).contains("desde=2026-12-01").contains("hasta=2026-12-01").contains("formato=csv");
+        }
+    }
+
+    @Test
+    void descargarInformePropagaErrorSinDevolverArchivoParcial() {
+        registrarTexto("/api/v1/informes/VENTAS", 403, "application/json",
+                "{\"codigo\":\"NO_AUTORIZADO\",\"mensaje\":\"Sin permiso de historial\",\"detalles\":{}}");
+
+        try (ClienteHttpBackend cliente = new ClienteHttpBackend(baseUri, Duration.ofSeconds(2))) {
+            var solicitud = new SolicitudInformeDto(TipoInforme.VENTAS,
+                    LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 1), FormatoInforme.PDF);
+            assertThatThrownBy(() -> cliente.descargarInforme("token-xyz", solicitud))
+                    .isInstanceOf(ExcepcionApi.class);
         }
     }
 
