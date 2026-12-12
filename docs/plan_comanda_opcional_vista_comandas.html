@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan — Comanda opcional por ítem y vista de comandas por mesa</title>
+<style>
+  :root { --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --bg:#f8fafc; --accent:#0f766e; --danger:#b91c1c; --warn:#b45309; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:2rem 1rem; background:var(--bg); color:var(--ink);
+         font:15px/1.6 "Segoe UI",system-ui,-apple-system,sans-serif; }
+  main { max-width:1080px; margin:0 auto; }
+  h1 { font-size:1.7rem; margin:0 0 .25rem; }
+  h2 { font-size:1.15rem; margin:2rem 0 .6rem; padding-bottom:.35rem; border-bottom:2px solid var(--line); }
+  h3 { font-size:1rem; margin:1.2rem 0 .35rem; }
+  p, li { color:#334155; }
+  code { background:#eef2f7; padding:.1rem .35rem; border-radius:4px; font:13px/1.4 ui-monospace,Consolas,monospace; }
+  pre { background:#0f172a; color:#e2e8f0; padding:1rem; border-radius:10px; overflow-x:auto; font:13px/1.5 ui-monospace,Consolas,monospace; }
+  table { width:100%; border-collapse:collapse; background:#fff; font-size:13.5px; }
+  th, td { text-align:left; padding:.55rem .7rem; border:1px solid var(--line); vertical-align:top; }
+  th { background:#f1f5f9; }
+  tbody tr:nth-child(even) { background:#f8fafc; }
+  .badge { display:inline-block; padding:.12rem .5rem; border-radius:999px; font-size:.72rem; font-weight:700; }
+  .b-block { background:#fee2e2; color:var(--danger); }
+  .b-alto { background:#ffedd5; color:var(--warn); }
+  .b-ok { background:#ccfbf1; color:var(--accent); }
+  .note { border-left:4px solid var(--accent); background:#f0fdfa; padding:.75rem 1rem; border-radius:0 8px 8px 0; }
+  .warn { border-left:4px solid var(--warn); background:#fffbeb; padding:.75rem 1rem; border-radius:0 8px 8px 0; }
+  .meta { color:var(--muted); font-size:.9rem; }
+  @media (max-width:700px) { body { padding:1rem .5rem; } table { font-size:12px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Plan — Comanda opcional por ítem y vista de comandas por mesa</h1>
+  <p class="meta">12/12/2026 · <span class="badge b-ok">DECIDIDO — pendiente redteam</span></p>
+
+  <div class="note"><strong>Pedido:</strong> que el mesonero pueda elegir no enviar un producto a cocina
+  (p. ej. bebidas) y que pueda ver las comandas ya enviadas a cada mesa para no repetir envíos.
+  <strong>Decisiones del dueño:</strong> granularidad <em>ambos</em> (toggle global del envío + toggle por ítem);
+  el stock descuenta <em>al registrar el pedido</em> igual que hoy; anti-duplicado <em>solo visibilidad</em>
+  (sin avisos ni bloqueos); alcance <em>PWA + Swing</em> con backend y legacy a la par.</div>
+
+  <h2>1. Estado actual (evidencia)</h2>
+  <table>
+    <thead><tr><th>Pieza</th><th>Hoy</th><th>Referencia</th></tr></thead>
+    <tbody>
+      <tr><td>Envío PWA</td><td><code>enviarComanda()</code> manda <code>imprimirComanda:true</code> siempre y limpia todo el carrito al éxito. No distingue ítems ya comandados.</td>
+          <td><code>pwa.html:798-867</code> (y copia legacy)</td></tr>
+      <tr><td>Registro backend</td><td>Todo ítem entra a <code>detalle_pedidos</code>, descuenta stock (<code>SALIDA_COMANDA</code>, solo <code>controla_stock=1</code>) y genera movimientos <code>PREPARAR/RETIRAR</code> comparando lo preparado (marchas) vs el total. Sin separación cocina/barra.</td>
+          <td><code>RepositorioPedidosJdbc.java:798-871,836,1429-1475</code>; <code>ComandaMarcha.java:95-106</code></td></tr>
+      <tr><td>Legacy</td><td>Mismo modelo: <code>PedidosDao</code> + <code>ComandaMarcha.componerEstadoEnviado/calcularDiferencias</code>; descuento en <code>PedidosDao:2464,2493-2523</code>.</td>
+          <td><code>src/Modelo/PedidosDao.java</code>, <code>src/Modelo/ComandaMarcha.java</code></td></tr>
+      <tr><td>Swing</td><td><code>enviarPedidoCocina</code> arma la lista completa del carrito; ya existe columna oculta de ids de variantes (N2) como patrón reutilizable.</td>
+          <td><code>src/Vista/PanelAtencionMesasSplit.java:1988-2115</code></td></tr>
+      <tr><td>Vista de lo enviado</td><td>No hay endpoint de marchas por pedido para el mesonero. Lo enviado solo se deriva de <code>comandas_marchas_detalle</code>. La pantalla de cocina (KDS) sí lista marchas, pero es de cocina/gerencia, no del flujo de mesa.</td>
+          <td><code>ControladorPedidosHttp.java:30-41</code>; <code>dto/MovimientoComandaDto.java</code></td></tr>
+    </tbody>
+  </table>
+
+  <h2>2. Diseño</h2>
+
+  <h3>2.1 Semántica</h3>
+  <pre>enviarACocinaEfectivo(item) = toggleGlobal AND toggleItem      (ambos por defecto: encendido)</pre>
+  <ul>
+    <li><strong>Ítem con efectivo = false:</strong> se registra en <code>detalle_pedidos</code> (cuenta, totales, IVA),
+      descuenta stock al registrar como hoy, pero <strong>no</strong> genera movimiento de marcha, <strong>no</strong> se
+      imprime en la comanda de cocina y no aparece en KDS. El mesonero lo entrega directo (refrigerador/barra).</li>
+    <li><strong>Ítem con efectivo = true:</strong> comportamiento actual, sin cambios.</li>
+    <li><strong>Toggle global apagado:</strong> equivale al <code>imprimirComanda:false</code> que ya existe (ningún ítem
+      genera marcha en ese envío), ahora expuesto también en la UI como interruptor visible.</li>
+  </ul>
+
+  <h3>2.2 Persistencia (V25 — necesaria, no opcional)</h3>
+  <p>La ausencia en <code>comandas_marchas_detalle</code> es ambigua (ítem aún no enviado vs ítem que nunca debe ir).
+  Sin persistir el destino, el próximo ajuste de comanda vería el ítem «no preparado» y lo imprimiría como
+  <code>PREPARAR</code> contra la voluntad del mesonero. Por eso:</p>
+  <pre>ALTER detalle_pedidos ADD enviar_cocina TINYINT(1) NOT NULL DEFAULT 1;   -- esquema V25</pre>
+  <ul>
+    <li>El conjunto «total a cocina» de un pedido = líneas con <code>enviar_cocina=1</code>; el conjunto «preparado» sigue
+      saliendo de las marchas. Las diferencias solo se calculan sobre líneas de cocina. Quitar/editar una línea
+      sin cocina nunca genera <code>RETIRAR</code>; encender <code>enviar_cocina</code> en una línea existente sí genera su
+      <code>PREPARAR</code> en el siguiente envío/ajuste (comportamiento deseado y visible).</li>
+    <li>DTOs: <code>ItemComandaDto.enviarACocina</code> (boolean, ctor legado <code>true</code>),
+      <code>LineaPedidoSolicitadaDto.enviarACocina</code> (Boolean nullable: <code>null</code> = conservar persistido),
+      <code>DetallePedidoDto.enviarCocina</code> (ctor legado <code>true</code>) para que las UIs puedan pintar el estado.</li>
+    <li>Hash de idempotencia incluye el flag por ítem (mismo payload con distinto destino ≠ misma solicitud).</li>
+  </ul>
+
+  <h3>2.3 Vista «Comandas enviadas» por mesa</h3>
+  <ul>
+    <li>Nuevo endpoint solo lectura <code>GET /api/v1/pedidos/{id}/comandas</code> (token de mesonero, rol
+      <code>PEDIDOS_HIBRIDO</code>): lista de marchas del pedido (número/tipo <code>INICIAL|INCREMENTO|AJUSTE</code>, hora,
+      movimientos <code>PREPARAR/RETIRAR</code> con cantidad, nombre, nota y variantes) + resumen por línea si aplica.
+      En legacy, mismo endpoint en <code>ServidorRestTablets</code> (token mesonero, mismo patrón).</li>
+    <li>PWA: en el detalle de la mesa, sección «Comandas en cocina» con las marchas (hora y movimientos) y marca por
+      línea de la cuenta: <em>En cocina</em> (línea de cocina ya comandada), <em>Sin comanda</em> (registrada sin enviar).
+      Sin avisos ni bloqueos al agregar (decisión: solo visibilidad).</li>
+    <li>Swing: misma vista desde el panel de mesas (diálogo/lista de marchas del pedido abierto).</li>
+  </ul>
+
+  <h3>2.4 UI</h3>
+  <table>
+    <thead><tr><th>Frente</th><th>Cambio</th></tr></thead>
+    <tbody>
+      <tr><td>PWA (×2)</td><td>Interruptor global «Enviar a cocina» junto al botón de envío (encendido por defecto);
+          interruptor por ítem en el modal del ítem («Enviar a cocina», encendido; se recuerda por ítem del carrito,
+          no global). El resumen del carrito marca los ítems sin cocina. Sección de comandas enviadas en el detalle de mesa.</td></tr>
+      <tr><td>Swing</td><td>Checkbox global «Enviar a cocina» en la barra de envío de
+          <code>PanelAtencionMesasSplit</code> + columna oculta por ítem (patrón N2) y editor mínimo (doble clic/columna
+          visible pequeña) para apagar por ítem; botón/diálogo «Comandas enviadas» del pedido.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>3. Tareas</h2>
+  <table>
+    <thead><tr><th>#</th><th>Tarea</th><th>Terminado cuando…</th></tr></thead>
+    <tbody>
+      <tr><td>C1</td><td>Shared: campos <code>enviarACocina</code> + DTO de vista de comandas (TDD).</td>
+          <td>Tests de compatibilidad (JSON sin el campo ⇒ cocina) en verde.</td></tr>
+      <tr><td>C2</td><td>DDL V25 en <code>MigradorEsquemaJdbc</code> (versión/checksum/postcondición) + <code>BD.sql</code>,
+          <code>actualizar_bd.sql</code> ≡ copia, <code>db/e2e/001-esquema.sql</code>, salud mínima V25, docs de esquema.
+          Scripts operativos sin cambio de truncates (solo columna con default).</td>
+          <td><code>cmp</code> idéntico; paridad e2e OK; BD real migrada a V25 al cierre.</td></tr>
+      <tr><td>C3</td><td>Backend: <code>registrarComanda</code>/<code>ajustarComanda</code> excluyen no-cocina de movimientos,
+          preparado y hash; endpoint de comandas por pedido (TDD).</td>
+          <td>Tests: ítem sin cocina no imprime/no va a KDS pero sí descuenta stock y suma a la cuenta;
+          ajuste posterior no lo reenvía; reenvío idempotente con flag distinto no colisiona.</td></tr>
+      <tr><td>C4</td><td>Legacy: <code>DetallePedido.enviarCocina</code>, <code>PedidosDao</code>, <code>ComandaMarcha</code>,
+          endpoint en <code>ServidorRestTablets</code> (parser tolerante: campo ausente ⇒ true).</td>
+          <td><code>ant -q compile</code> + test-single de marcha en verde.</td></tr>
+      <tr><td>C5</td><td>PWA ×2: toggles + vista de comandas + bump de caché SW.</td><td>Sin constante ni regresión en envío normal; offline conserva flags en cola.</td></tr>
+      <tr><td>C6</td><td>Swing: toggles + vista de comandas (dual remoto/local).</td><td>Flujo de mesas intacto; <code>ant compile</code> OK.</td></tr>
+      <tr><td>C7</td><td>Gates + bitácora + migrar BD real a V25 + commits a <code>main</code>.</td><td>mvn/ant/integration/E2E en verde o salvedad documentada.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>4. Riesgos / redteam</h2>
+  <table>
+    <thead><tr><th>Riesgo</th><th>Severidad</th><th>Mitigación</th></tr></thead>
+    <tbody>
+      <tr><td>Reenvío accidental a cocina de un ítem «sin cocina» en un ajuste posterior</td>
+          <td><span class="badge b-block">BLOQUEANTE</span></td>
+          <td>Columna persistida <code>enviar_cocina</code> (V25); conjuntos de cocina calculados solo sobre líneas=1; test de ajuste explícito.</td></tr>
+      <tr><td>Stock de bebidas sin comanda queda sin descontar o se descuenta doble</td>
+          <td><span class="badge b-block">BLOQUEANTE</span></td>
+          <td>Descuento al registrar (decisión del dueño) en el mismo punto actual (<code>aplicarDeltasLineas</code> sobre líneas nuevas, sea cocina o no); reversión solo vía ajuste/anulación existente. Test de movimiento único.</td></tr>
+      <tr><td>Mismo payload idempotente con flags distintos colisiona o se ignora</td>
+          <td><span class="badge b-alto">ALTO</span></td>
+          <td>Incluir <code>enviarACocina</code> por ítem en el hash canónico (backend y legacy).</td></tr>
+      <tr><td>Cola offline de la PWA envía flags viejos/ausentes</td>
+          <td><span class="badge b-alto">ALTO</span></td>
+          <td>Ausente ⇒ <code>true</code> (compat hacia atrás); la cola serializa el payload completo con flags nuevos. SW bump v3→v4.</td></tr>
+      <tr><td>Mesonero omite cocina en platos que sí deben elaborarse (error operativo)</td>
+          <td><span class="badge b-alto">ALTO</span></td>
+          <td>Es la funcionalidad pedida; visibilidad en la cuenta («Sin comanda») para corrección en ajustes. Sin precio afectado.</td></tr>
+      <tr><td>RETIRAR fantasma al quitar un ítem sin cocina</td>
+          <td><span class="badge b-med">MEDIO</span></td>
+          <td>Diferencias solo contra líneas=1; test de quitar línea sin cocina no genera movimiento.</td></tr>
+      <tr><td>Desfase BD↔Java en V25 (scripts/fixture/salud)</td>
+          <td><span class="badge b-med">MEDIO</span></td>
+          <td>Lista cerrada C2 + <code>cmp</code> + paridad + migración de la BD real verificada al cierre.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>5. Resultado del redteam (12/12/2026) — ajustes incorporados</h2>
+  <ul>
+    <li><strong>Hash sí, clave de marcha no:</strong> el flag entra en el hash de idempotencia, pero <em>no</em> en la
+      clave de línea (<code>plato|var|nota</code>): la identidad no cambia al voltear el destino; con la clave actual,
+      pasar una línea de cocina a sin-cocina (ya preparada) genera su <code>RETIRAR</code> y viceversa <code>PREPARAR</code>,
+      que es el comportamiento correcto. La agregación en servidor sí separa por flag al resolver líneas repetidas.</li>
+    <li><strong>Stock:</strong> se mantiene la decisión del dueño — descuenta al registrar también las líneas sin cocina
+      (la venta existe); al anular/retirar la línea, la reversión existente (<code>REVERSION_ANULACION</code>) cuadra
+      porque el descuento fue al registrar. No se descuenta doble: los deltas solo corren sobre líneas nuevas/al cambiar cantidades.</li>
+    <li><strong>KDS:</strong> el handler de pantalla de cocina que hoy lee líneas del detalle debe filtrar
+      <code>enviar_cocina=1</code> (o leer de marchas); si no, lo sin-cocina aparecería en cocina.</li>
+    <li><strong>Impresor:</strong> el fallback que imprime desde la solicitud cuando no hay marcha también debe filtrar por flag.</li>
+    <li><strong>Legacy:</strong> el parser manual de <code>ServidorRestTablets</code> debe leer <code>enviarACocina</code> por ítem
+      (ausente ⇒ <code>true</code>) y el proxy al backend debe preservar el toggle global del cliente, no forzar <code>true</code>.</li>
+    <li><strong>Vista de comandas:</strong> el endpoint sigue la misma autorización que ver un pedido (token de mesonero);
+      no se inventa scoping nuevo por mesa.</li>
+    <li><strong>Bug preexistente detectado (no de esta feature):</strong> en <code>PanelAtencionMesasSplit</code> la columna 5
+      «Comentario» se sobreescribe con los ids de variantes al agregar y al enviar esos ids viajan como comentario
+      (nunca se llama <code>setIdsOpcionesVariantes</code>). Corrección obligatoria en el slice Swing: columnas ocultas separadas
+      para comentario, variantes y enviar-cocina.</li>
+    <li>El fixture <code>BD-test.sql</code> es data-only (INSERTs sin la columna nueva ⇒ aplica <code>DEFAULT 1</code>); no requiere regeneración por esta columna.</li>
+  </ul>
+
+  <p class="warn"><strong>Estado:</strong> plan redteameado con los ajustes de §5; se implanta por tareas C1–C7
+  con TDD y se commitea directo a <code>main</code>. Sin cambio de precio/IVA/caja: el monto de la cuenta es idéntico
+  con o sin comanda.</p>
+</main>
+</body>
+</html>
