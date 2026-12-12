@@ -370,7 +370,8 @@ public class Restaurante {
                     nuevo.esModoRemoto() ? () -> nuevo.verificarVigenciaUsuario(usuario) : null,
                     nuevo.esModoRemoto() ? nuevo::close : null,
                     adaptadorConfig,
-                    nuevo.adaptadorOperacion().orElse(null));
+                    nuevo.adaptadorOperacion().orElse(null),
+                    nuevo.adaptadorVariantes().orElse(null));
         };
         SwingUtilities.invokeLater(() -> {
             FrmLogin iniciar = new FrmLogin(controlador, crearSistema);

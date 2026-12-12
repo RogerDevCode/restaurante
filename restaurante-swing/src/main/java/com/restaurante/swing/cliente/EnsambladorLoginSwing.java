@@ -26,6 +26,7 @@ public final class EnsambladorLoginSwing implements AutoCloseable {
     private final AdaptadorAutenticacionHttp adaptadorHttp;
     private final AdaptadorConfiguracionHttp adaptadorConfiguracion;
     private final AdaptadorCatalogoHttp adaptadorCatalogo;
+    private final AdaptadorVariantesHttp adaptadorVariantes;
     private final AdaptadorOperacionHttp adaptadorOperacion;
     private final LoginDao loginDaoLocal;
     private final LoginControlador controlador;
@@ -35,6 +36,7 @@ public final class EnsambladorLoginSwing implements AutoCloseable {
             AdaptadorAutenticacionHttp adaptadorHttp,
             AdaptadorConfiguracionHttp adaptadorConfiguracion,
             AdaptadorCatalogoHttp adaptadorCatalogo,
+            AdaptadorVariantesHttp adaptadorVariantes,
             LoginDao loginDaoLocal,
             LoginControlador controlador
     ) {
@@ -42,6 +44,7 @@ public final class EnsambladorLoginSwing implements AutoCloseable {
         this.adaptadorHttp = adaptadorHttp;
         this.adaptadorConfiguracion = adaptadorConfiguracion;
         this.adaptadorCatalogo = adaptadorCatalogo;
+        this.adaptadorVariantes = adaptadorVariantes;
         this.adaptadorOperacion = (clienteHttp != null && adaptadorHttp != null)
                 ? new AdaptadorOperacionHttp(clienteHttp, adaptadorHttp)
                 : null;
@@ -74,7 +77,7 @@ public final class EnsambladorLoginSwing implements AutoCloseable {
         if (urlApi == null) {
             LoginDao loginDao = new LoginDao();
             LoginControlador local = new LoginControlador(new AutenticacionServicio(loginDao));
-            return new EnsambladorLoginSwing(null, null, null, null, loginDao, local);
+            return new EnsambladorLoginSwing(null, null, null, null, null, loginDao, local);
         }
 
         URI uri = URI.create(urlApi);
@@ -83,8 +86,9 @@ public final class EnsambladorLoginSwing implements AutoCloseable {
         AdaptadorAutenticacionHttp adaptador = new AdaptadorAutenticacionHttp(cliente, nombreCaja != null ? nombreCaja : "");
         AdaptadorConfiguracionHttp adaptadorConfig = new AdaptadorConfiguracionHttp(cliente, adaptador::tokenActual);
         AdaptadorCatalogoHttp adaptadorCat = new AdaptadorCatalogoHttp(cliente, adaptador::tokenActual);
+        AdaptadorVariantesHttp adaptadorVar = new AdaptadorVariantesHttp(cliente, adaptador::tokenActual);
         LoginControlador remoto = new LoginControlador(adaptador, adaptador::desvincularParaCierre);
-        return new EnsambladorLoginSwing(cliente, adaptador, adaptadorConfig, adaptadorCat, null, remoto);
+        return new EnsambladorLoginSwing(cliente, adaptador, adaptadorConfig, adaptadorCat, adaptadorVar, null, remoto);
     }
 
     public boolean esModoRemoto() {
@@ -97,6 +101,10 @@ public final class EnsambladorLoginSwing implements AutoCloseable {
 
     public java.util.Optional<AdaptadorCatalogoHttp> adaptadorCatalogo() {
         return java.util.Optional.ofNullable(adaptadorCatalogo);
+    }
+
+    public java.util.Optional<AdaptadorVariantesHttp> adaptadorVariantes() {
+        return java.util.Optional.ofNullable(adaptadorVariantes);
     }
 
     public java.util.Optional<AdaptadorOperacionHttp> adaptadorOperacion() {

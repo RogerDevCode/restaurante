@@ -9,14 +9,19 @@ import Modelo.Mesonero;
 import Modelo.MesoneroDao;
 import Modelo.Pedidos;
 import Modelo.Platos;
+import Modelo.VariantesPlatoDao;
 import Servicio.PoliticaAcceso;
 import Modelo.Salas;
 import Servicio.ServicioMesa;
 import Servicio.ServicioMesoneroNombre;
 import Servicio.CalculoMonetarioPedido;
 
+import com.restaurante.shared.dto.GrupoVarianteDto;
+import com.restaurante.shared.dto.OpcionVarianteDto;
+
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
@@ -39,7 +44,9 @@ import java.util.Map;
 import javax.swing.AbstractAction;
 import javax.swing.ActionMap;
 import javax.swing.BorderFactory;
+import javax.swing.Box;
 import javax.swing.BoxLayout;
+import javax.swing.ButtonGroup;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.ImageIcon;
 import javax.swing.InputMap;
@@ -51,6 +58,7 @@ import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JProgressBar;
+import javax.swing.JRadioButton;
 import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
 import javax.swing.JTable;
@@ -1570,8 +1578,15 @@ public class PanelAtencionMesasSplit extends JPanel {
             sistema.mostrarAvisoEnBanda("El producto '" + platoObj.getNombre() + "' no está clasificado con moneda/IVA.");
             JOptionPane.showMessageDialog(this,
                     "El producto '" + platoObj.getNombre() + "' no tiene moneda base ni condición de IVA clasificadas.\n" +
-                    "Debe editarse y guardarse en el catálogo de platos antes de poder agregarse a pedidos.",
+                            "Debe editarse y guardarse en el catálogo de platos antes de poder agregarse a pedidos.",
                     "Producto sin clasificar", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        // N2: Verificar si el plato tiene variantes y mostrar diálogo de selección
+        List<Integer> idsOpcionesVariante = mostrarDialogoSeleccionVariantes(idPlato, platoObj);
+        if (idsOpcionesVariante == null) {
+            // Usuario canceló el diálogo
             return;
         }
 
@@ -1597,32 +1612,42 @@ public class PanelAtencionMesasSplit extends JPanel {
         precio = precio.setScale(2, RoundingMode.HALF_UP);
 
         BigDecimal tasa = sistema.getTasaActual();
-        // Si ya existe en el carrito, sumar 1
+        // Si ya existe en el carrito, sumar 1 (pero solo si las variantes coinciden)
         for (int i = 0; i < modeloCarrito.getRowCount(); i++) {
             int idFila = (int) modeloCarrito.getValueAt(i, 0);
             if (idFila == idPlato) {
-                int cantActual = (int) modeloCarrito.getValueAt(i, 2);
-                int nuevaCant = cantActual + 1;
-                modeloCarrito.setValueAt(nuevaCant, i, 2);
-                BigDecimal sub = precio.multiply(BigDecimal.valueOf(nuevaCant)).setScale(2, RoundingMode.HALF_UP);
-                modeloCarrito.setValueAt(Sistema.formatearMontoCelda(sub, moneda, tasa), i, 4);
-                tblCarrito.setRowSelectionInterval(i, i);
-                asegurarVisibilidadFilaCarrito(i);
-                txtCantManual.setText(String.valueOf(nuevaCant));
-                recalcularTotales();
-                autoLimpiarFiltroSplitTrasAgregar(idPlato);
-                return;
+                // Verificar si las variantes coinciden (columna 5 = idsOpcionesVariante)
+                String variantesExistentes = (String) modeloCarrito.getValueAt(i, 5);
+                String variantesNuevas = (idsOpcionesVariante != null && !idsOpcionesVariante.isEmpty())
+                        ? idsOpcionesVariante.toString().replace("[", "").replace("]", "").replace(" ", "")
+                        : "";
+                if (variantesExistentes.equals(variantesNuevas)) {
+                    int cantActual = (int) modeloCarrito.getValueAt(i, 2);
+                    int nuevaCant = cantActual + 1;
+                    modeloCarrito.setValueAt(nuevaCant, i, 2);
+                    BigDecimal sub = precio.multiply(BigDecimal.valueOf(nuevaCant)).setScale(2, RoundingMode.HALF_UP);
+                    modeloCarrito.setValueAt(Sistema.formatearMontoCelda(sub, moneda, tasa), i, 4);
+                    tblCarrito.setRowSelectionInterval(i, i);
+                    asegurarVisibilidadFilaCarrito(i);
+                    txtCantManual.setText(String.valueOf(nuevaCant));
+                    recalcularTotales();
+                    autoLimpiarFiltroSplitTrasAgregar(idPlato);
+                    return;
+                }
             }
         }
 
         // Si no existe, agregar nueva fila con cantidad 1
+        String variantesStr = (idsOpcionesVariante != null && !idsOpcionesVariante.isEmpty())
+                ? idsOpcionesVariante.toString().replace("[", "").replace("]", "").replace(" ", "")
+                : "";
         modeloCarrito.addRow(new Object[]{
                 idPlato,
                 nombre,
                 1,
                 Sistema.formatearMontoCelda(precio, moneda, tasa),
                 Sistema.formatearMontoCelda(precio, moneda, tasa),
-                ""
+                variantesStr  // Columna 5: IDs de opciones de variantes seleccionadas
         });
         int indexNuevo = modeloCarrito.getRowCount() - 1;
         tblCarrito.setRowSelectionInterval(indexNuevo, indexNuevo);
@@ -1630,6 +1655,121 @@ public class PanelAtencionMesasSplit extends JPanel {
         txtCantManual.setText("1");
         recalcularTotales();
         autoLimpiarFiltroSplitTrasAgregar(idPlato);
+    }
+
+    /**
+     * Muestra un diálogo para seleccionar las variantes del plato.
+     * Retorna lista de IDs de opciones seleccionadas, o null si el usuario cancela.
+     */
+    private List<Integer> mostrarDialogoSeleccionVariantes(int idPlato, Platos platoObj) {
+        // Cargar variantes del plato desde BD
+        List<GrupoVarianteDto> grupos;
+        try {
+            grupos = new VariantesPlatoDao().listarActivosPorPlato(idPlato);
+        } catch (Exception ex) {
+            sistema.mostrarAvisoEnBanda("No se pudieron cargar las variantes: " + ex.getMessage());
+            return List.of(); // Sin variantes, continuar sin selección
+        }
+        if (grupos == null || grupos.isEmpty()) {
+            return List.of(); // Plato sin variantes, continuar normal
+        }
+
+        // Construir diálogo con un panel por grupo de variantes
+        JPanel panelPrincipal = new JPanel();
+        panelPrincipal.setLayout(new BoxLayout(panelPrincipal, BoxLayout.Y_AXIS));
+        panelPrincipal.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+
+        JLabel lblTitulo = new JLabel("Seleccione las variantes para: " + (platoObj != null ? platoObj.getNombre() : "Plato #" + idPlato));
+        lblTitulo.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        lblTitulo.setAlignmentX(Component.LEFT_ALIGNMENT);
+        panelPrincipal.add(lblTitulo);
+        panelPrincipal.add(Box.createVerticalStrut(10));
+
+        Map<Integer, JComponent> selectoresPorGrupo = new HashMap<>();
+        Map<Integer, GrupoVarianteDto.Seleccion> tipoPorGrupo = new HashMap<>();
+
+        for (GrupoVarianteDto grupo : grupos) {
+            List<OpcionVarianteDto> opciones = grupo.opciones();
+            if (opciones == null || opciones.isEmpty()) continue;
+
+            JPanel panelGrupo = new JPanel();
+            panelGrupo.setLayout(new BoxLayout(panelGrupo, BoxLayout.Y_AXIS));
+            panelGrupo.setBorder(BorderFactory.createTitledBorder(
+                    BorderFactory.createLineBorder(new Color(180, 180, 180)),
+                    grupo.nombre() + (grupo.seleccion() == GrupoVarianteDto.Seleccion.UNICA ? " (selección única)" : " (múltiple)"),
+                    TitledBorder.LEFT, TitledBorder.TOP,
+                    new Font("Segoe UI", Font.BOLD, 12),
+                    new Color(80, 80, 80)));
+            panelGrupo.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+            tipoPorGrupo.put(grupo.id(), grupo.seleccion());
+
+            if (grupo.seleccion() == GrupoVarianteDto.Seleccion.UNICA) {
+                // Radio buttons para selección única
+                ButtonGroup bg = new ButtonGroup();
+                for (OpcionVarianteDto opcion : opciones) {
+                    JRadioButton rb = new JRadioButton(opcion.nombre());
+                    rb.putClientProperty("opcionId", opcion.id());
+                    rb.putClientProperty("grupoId", grupo.id());
+                    bg.add(rb);
+                    panelGrupo.add(rb);
+                    // Seleccionar la primera por defecto
+                    if (opciones.indexOf(opcion) == 0) {
+                        rb.setSelected(true);
+                    }
+                }
+                selectoresPorGrupo.put(grupo.id(), panelGrupo);
+            } else {
+                // Checkboxes para selección múltiple
+                for (OpcionVarianteDto opcion : opciones) {
+                    JCheckBox cb = new JCheckBox(opcion.nombre());
+                    cb.putClientProperty("opcionId", opcion.id());
+                    cb.putClientProperty("grupoId", grupo.id());
+                    panelGrupo.add(cb);
+                }
+                selectoresPorGrupo.put(grupo.id(), panelGrupo);
+            }
+            panelPrincipal.add(panelGrupo);
+            panelPrincipal.add(Box.createVerticalStrut(8));
+        }
+
+        JScrollPane scrollPane = new JScrollPane(panelPrincipal);
+        scrollPane.setPreferredSize(new Dimension(400, 350));
+
+        int resultado = JOptionPane.showConfirmDialog(this, scrollPane,
+                "Variantes del plato", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+        if (resultado != JOptionPane.OK_OPTION) {
+            return null; // Usuario canceló
+        }
+
+        // Recopilar opciones seleccionadas
+        List<Integer> idsSeleccionados = new ArrayList<>();
+        for (Map.Entry<Integer, JComponent> entry : selectoresPorGrupo.entrySet()) {
+            int grupoId = entry.getKey();
+            JComponent panel = entry.getValue();
+            GrupoVarianteDto.Seleccion tipo = tipoPorGrupo.get(grupoId);
+
+            if (tipo == GrupoVarianteDto.Seleccion.UNICA) {
+                // Buscar el JRadioButton seleccionado
+                for (Component comp : panel.getComponents()) {
+                    if (comp instanceof JRadioButton rb && rb.isSelected()) {
+                        Integer opcionId = (Integer) rb.getClientProperty("opcionId");
+                        if (opcionId != null) idsSeleccionados.add(opcionId);
+                        break;
+                    }
+                }
+            } else {
+                // Recopilar todos los JCheckBox seleccionados
+                for (Component comp : panel.getComponents()) {
+                    if (comp instanceof JCheckBox cb && cb.isSelected()) {
+                        Integer opcionId = (Integer) cb.getClientProperty("opcionId");
+                        if (opcionId != null) idsSeleccionados.add(opcionId);
+                    }
+                }
+            }
+        }
+
+        return idsSeleccionados;
     }
 
     /**

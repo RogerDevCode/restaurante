@@ -24,6 +24,8 @@ import com.restaurante.shared.dto.SolicitudAsignarCategoriaPlatoDto;
 import com.restaurante.shared.dto.SolicitudCambiarEstadoCategoriaDto;
 import com.restaurante.shared.dto.SolicitudFavoritoDto;
 import com.restaurante.shared.dto.SolicitudGuardarCategoriaDto;
+import com.restaurante.shared.dto.SolicitudGuardarGrupoVarianteDto;
+import com.restaurante.shared.dto.SolicitudGuardarOpcionVarianteDto;
 import com.restaurante.shared.dto.SolicitudGuardarPlatoDto;
 import com.restaurante.shared.dto.SolicitudGuardarSalaDto;
 import com.restaurante.shared.dto.SolicitudLoginDto;
@@ -33,12 +35,14 @@ import com.restaurante.shared.dto.AuditoriaPedidoDto;
 import com.restaurante.shared.dto.ClienteResumenDto;
 import com.restaurante.shared.dto.DashboardGerencialDto;
 import com.restaurante.shared.dto.FacturaClienteDto;
+import com.restaurante.shared.dto.GrupoVarianteDto;
 import com.restaurante.shared.dto.ItemInventarioDto;
 import com.restaurante.shared.dto.LibroVentasDto;
 import com.restaurante.shared.dto.MatrizPermisosRolDto;
 import com.restaurante.shared.dto.MesoneroDetalleDto;
 import com.restaurante.shared.dto.MesoneroResumenDto;
 import com.restaurante.shared.dto.MovimientoInventarioDto;
+import com.restaurante.shared.dto.OpcionVarianteDto;
 import com.restaurante.shared.dto.PreferenciaTablaDto;
 import com.restaurante.shared.dto.ResumenVentasDto;
 import com.restaurante.shared.dto.SolicitudCambiarContrasenaDto;
@@ -389,6 +393,40 @@ public final class ClienteHttpBackend implements AutoCloseable {
     public void marcarFavorito(String bearerToken, SolicitudFavoritoDto solicitud) {
         Objects.requireNonNull(solicitud, "solicitud es obligatoria");
         ejecutarSinCuerpoConBearer("PUT", "api/v1/favoritos", solicitud, bearerToken);
+    }
+
+    // --- Fase 8 N2: Variantes de plato (grupos y opciones) ---
+    public List<GrupoVarianteDto> listarVariantesDePlato(String bearerToken, int idPlato) {
+        return List.of(ejecutarJsonConBearer("GET", "api/v1/platos/" + idPlato + "/variantes",
+                null, bearerToken, GrupoVarianteDto[].class));
+    }
+
+    public GrupoVarianteDto registrarGrupoVariante(String bearerToken, SolicitudGuardarGrupoVarianteDto solicitud) {
+        Objects.requireNonNull(solicitud, "solicitud es obligatoria");
+        return ejecutarJsonConBearer("POST", "api/v1/grupos-variantes", solicitud, bearerToken, GrupoVarianteDto.class);
+    }
+
+    public GrupoVarianteDto modificarGrupoVariante(String bearerToken, int id, SolicitudGuardarGrupoVarianteDto solicitud) {
+        Objects.requireNonNull(solicitud, "solicitud es obligatoria");
+        return ejecutarJsonConBearer("PUT", "api/v1/grupos-variantes/" + id, solicitud, bearerToken, GrupoVarianteDto.class);
+    }
+
+    public void eliminarGrupoVariante(String bearerToken, int id) {
+        ejecutarSinCuerpoConBearer("DELETE", "api/v1/grupos-variantes/" + id, null, bearerToken);
+    }
+
+    public OpcionVarianteDto registrarOpcionVariante(String bearerToken, SolicitudGuardarOpcionVarianteDto solicitud) {
+        Objects.requireNonNull(solicitud, "solicitud es obligatoria");
+        return ejecutarJsonConBearer("POST", "api/v1/opciones-variantes", solicitud, bearerToken, OpcionVarianteDto.class);
+    }
+
+    public OpcionVarianteDto modificarOpcionVariante(String bearerToken, int id, SolicitudGuardarOpcionVarianteDto solicitud) {
+        Objects.requireNonNull(solicitud, "solicitud es obligatoria");
+        return ejecutarJsonConBearer("PUT", "api/v1/opciones-variantes/" + id, solicitud, bearerToken, OpcionVarianteDto.class);
+    }
+
+    public void eliminarOpcionVariante(String bearerToken, int id) {
+        ejecutarSinCuerpoConBearer("DELETE", "api/v1/opciones-variantes/" + id, null, bearerToken);
     }
 
     // --- Fase 7: Clientes, Usuarios/Roles, Dashboard, Libro de Ventas y Auditoría ---

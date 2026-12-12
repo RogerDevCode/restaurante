@@ -2004,7 +2004,7 @@ public final class ServidorRestTablets {
 
     private static String generarServiceWorkerJs() {
         return """
-            const CACHE_NAME = 'comandera-v2-offline-cache';
+            const CACHE_NAME = 'comandera-v3-offline-cache';
             const ASSETS = [
               '/',
               '/manifest.json'
@@ -2310,11 +2310,10 @@ public final class ServidorRestTablets {
                   carrito: [],
                   idMesonero: 1,
                   nombreMesonero: 'Mesonero 1',
-                  mesaOcupadaDetalle: null
+                  mesaOcupadaDetalle: null,
+                  indicaciones: ["Término medio", "Bien cocido", "Sin cebolla", "Bien fría", "Salsa aparte", "Hielo aparte", "Para llevar"],
+                  variantesCache: new Map()
                 };
-
-                // Modificadores rápidos estándar para gastronomía
-                const MODIFICADORES = ["Término medio", "Bien cocido", "Sin cebolla", "Bien fría", "Salsa aparte", "Hielo aparte", "Para llevar"];
 
                 async function authFetch(url, options = {}) {
                   options.headers = options.headers || {};
@@ -2343,6 +2342,7 @@ public final class ServidorRestTablets {
                   if (savedMes && savedToken) {
                     state.idMesonero = parseInt(savedMes);
                     state.nombreMesonero = localStorage.getItem('mesonero_nombre') || 'Mesonero ' + savedMes;
+                    await cargarIndicaciones();
                   } else {
                     abrirPinPad();
                   }
@@ -2350,6 +2350,8 @@ public final class ServidorRestTablets {
 
                   await cargarSalas();
                   await cargarPlatos();
+
+                  setupChipsDelegation();
 
                   setInterval(sincronizarColaOffline, 8000);
                   setInterval(() => { if (state.salaActual) renderMesas(); }, 12000);
@@ -2367,6 +2369,21 @@ public final class ServidorRestTablets {
                     b.className = 'status-badge status-offline';
                     b.textContent = '🟡 Sin Wi-Fi';
                     banner.style.display = 'flex';
+                  }
+                }
+
+                async function cargarIndicaciones() {
+                  if (!localStorage.getItem('auth_token')) return;
+                  try {
+                    const res = await authFetch('/api/v1/configuracion/indicaciones-cocina');
+                    if (res.ok) {
+                      const data = await res.json();
+                      if (Array.isArray(data.indicaciones)) {
+                        state.indicaciones = data.indicaciones;
+                      }
+                    }
+                  } catch (e) {
+                    console.warn('No se pudieron cargar indicaciones, se usan las por defecto', e);
                   }
                 }
 
@@ -2396,7 +2413,7 @@ public final class ServidorRestTablets {
                 async function confirmarPin() {
                   if (!pinActual) return;
                   try {
-                    const res = await fetch('/api/v1/auth/login', {
+                    const res = await fetch('/api/v1/auth/mesonero-pin', {
                       method: 'POST',
                       headers: { 'Content-Type': 'application/json' },
                       body: JSON.stringify({ codigo: pinActual.trim() })
@@ -2410,8 +2427,11 @@ public final class ServidorRestTablets {
                       localStorage.setItem('auth_token', json.token);
                       document.getElementById('txtMesonero').textContent = json.nombre;
                       cerrarModal('modalPin');
+                      await cargarIndicaciones();
+                      await cargarSalas();
+                      await cargarPlatos();
                     } else {
-                      alert('Error: ' + (json.error || 'Código incorrecto'));
+                      alert('Error: ' + (json.mensaje || json.error || 'Código incorrecto (en Demo use 1 al 6)'));
                       limpiarPin();
                     }
                   } catch (e) {
@@ -2451,14 +2471,27 @@ public final class ServidorRestTablets {
 
                 async function renderMesas() {
                   const grid = document.getElementById('mesasGrid');
-                  let mesasOcupadas = [];
+                  let listaMesas = [];
                   try {
-                    const res = await authFetch('/api/v1/mesas?id_sala=' + state.salaActual.id);
-                    mesasOcupadas = await res.json();
+                    const res = await authFetch('/api/v1/mesas?idSala=' + state.salaActual.id);
+                    if (res.ok) listaMesas = await res.json();
                   } catch (e) {}
 
                   const mapaOcupadas = new Map();
-                  mesasOcupadas.forEach(m => mapaOcupadas.set(m.num_mesa, m));
+                  (Array.isArray(listaMesas) ? listaMesas : []).forEach(m => {
+                    const num = m.numMesa ?? m.num_mesa;
+                    const estaOcupada = (m.ocupada !== undefined) ? Boolean(m.ocupada) : true;
+                    if (num && estaOcupada) {
+                      mapaOcupadas.set(num, {
+                        num_mesa: num,
+                        idPedidoPendiente: m.idPedidoPendiente ?? m.id_pedido ?? null,
+                        mesonero: m.mesoneroNombre ?? m.mesonero ?? 'Mesa',
+                        minutos_activa: m.minutos_activa ?? 0,
+                        total: m.total ?? null,
+                        precuenta: Boolean(m.precuenta)
+                      });
+                    }
+                  });
 
                   grid.innerHTML = '';
                   for (let i = 1; i <= state.salaActual.mesas; i++) {
@@ -2473,8 +2506,8 @@ public final class ServidorRestTablets {
 
                     btn.innerHTML = `
                       <div class="mesa-num">#${i}</div>
-                      <div class="mesa-sub">${oc ? (esPrecuenta ? '🧾 Pre-cuenta' : (oc.minutos_activa || 0) + ' min · ' + (oc.mesonero || 'Mesa')) : 'Libre'}</div>
-                      ${oc ? '<div class="mesa-monto">$' + (oc.total ? oc.total.toFixed(2) : '0.00') + '</div>' : ''}
+                      <div class="mesa-sub">${oc ? (esPrecuenta ? '🧾 Pre-cuenta' : (oc.mesonero || 'Ocupada')) : 'Libre'}</div>
+                      ${oc && oc.total !== null ? '<div class="mesa-monto">$' + Number(oc.total).toFixed(2) + '</div>' : ''}
                     `;
                     grid.appendChild(btn);
                   }
@@ -2618,6 +2651,127 @@ public final class ServidorRestTablets {
                   `).join('');
                 }
 
+                // ---------------- VARIANTES (N2) ----------------
+                async function cargarVariantes(idPlato) {
+                  if (state.variantesCache.has(idPlato)) {
+                    return state.variantesCache.get(idPlato);
+                  }
+                  try {
+                    const res = await authFetch('/api/v1/platos/' + idPlato + '/variantes');
+                    if (res.ok) {
+                      const data = await res.json();
+                      const grupos = Array.isArray(data) ? data : (data.grupos || []);
+                      state.variantesCache.set(idPlato, grupos);
+                      return grupos;
+                    }
+                  } catch (e) {
+                    console.warn('No se pudieron cargar variantes para plato', idPlato, e);
+                  }
+                  return [];
+                }
+
+                function construirChipsVariantes(item, container) {
+                  cargarVariantes(item.id).then(grupos => {
+                    if (!grupos.length) return;
+                    const wrap = container.querySelector('.variantes-wrap');
+                    if (!wrap) return;
+                    wrap.innerHTML = grupos.map(g => `
+                      <div class="chip-group" data-grupo-id="${g.id}" data-seleccion="${g.seleccion || 'UNICA'}">
+                        <span class="chip-group-label">${g.nombre}</span>
+                        <div class="chips-wrap" data-grupo-id="${g.id}">
+                          ${g.opciones.filter(o => o.activo).sort((a,b) => (a.orden||0)-(b.orden||0)).map(o => `
+                            <span class="chip" data-opcion-id="${o.id}" data-grupo-id="${g.id}">${o.nombre}</span>
+                          `).join('')}
+                        </div>
+                      </div>
+                    `).join('');
+                    const idsSel = item.idsVariantes || [];
+                    wrap.querySelectorAll('.chip').forEach(chip => {
+                      if (idsSel.includes(parseInt(chip.dataset.opcionId))) {
+                        chip.classList.add('active');
+                      }
+                    });
+                    actualizarResumenVariantes(item, container);
+                  });
+                }
+
+                function actualizarResumenVariantes(item, container) {
+                  const resumen = container.querySelector('.chips-summary');
+                  if (!resumen) return;
+                  const grupos = state.variantesCache.get(item.id) || [];
+                  if (!grupos.length) { resumen.textContent = ''; return; }
+                  const sel = item.idsVariantes || [];
+                  const textos = [];
+                  grupos.forEach(g => {
+                    const opt = g.opciones.find(o => sel.includes(o.id));
+                    if (opt) textos.push(g.nombre + ': ' + opt.nombre);
+                  });
+                  resumen.textContent = textos.length ? textos.join(' · ') : '';
+                }
+
+                function setupChipsDelegation() {
+                  document.addEventListener('click', e => {
+                    // Handle variant chips (data-opcion-id)
+                    const variantChip = e.target.closest('.chip[data-opcion-id]');
+                    if (variantChip) {
+                      const grupoId = variantChip.dataset.grupoId;
+                      const opcionId = parseInt(variantChip.dataset.opcionId);
+                      const grupoEl = variantChip.closest('.chip-group');
+                      if (!grupoEl) return;
+                      const seleccion = grupoEl.dataset.seleccion;
+                      const itemEl = variantChip.closest('[data-item-id]');
+                      if (!itemEl) return;
+                      const itemId = parseInt(itemEl.dataset.itemId);
+                      const item = state.carrito.find(it => it.id === itemId);
+                      if (!item) return;
+                      if (!item.idsVariantes) item.idsVariantes = [];
+
+                      if (seleccion === 'UNICA') {
+                        const chipsGrupo = grupoEl.querySelectorAll('.chip[data-grupo-id="' + grupoId + '"]');
+                        chipsGrupo.forEach(c => c.classList.remove('active'));
+                        const idsDelGrupo = (state.variantesCache.get(item.id) || [])
+                          .filter(g => g.id == grupoId)
+                          .flatMap(g => g.opciones.map(o => o.id));
+                        item.idsVariantes = item.idsVariantes.filter(id => !idsDelGrupo.includes(id));
+                        const yaEstaba = variantChip.classList.contains('active');
+                        if (!yaEstaba) {
+                          variantChip.classList.add('active');
+                          item.idsVariantes.push(opcionId);
+                        }
+                      } else {
+                        const idx = item.idsVariantes.indexOf(opcionId);
+                        if (idx >= 0) {
+                          item.idsVariantes.splice(idx, 1);
+                          variantChip.classList.remove('active');
+                        } else {
+                          item.idsVariantes.push(opcionId);
+                          variantChip.classList.add('active');
+                        }
+                      }
+                      actualizarResumenVariantes(item, itemEl);
+                      return;
+                    }
+
+                    // Handle global modificador chips (data-indicacion)
+                    const modChip = e.target.closest('.chip[data-indicacion]');
+                    if (modChip) {
+                      const indicacion = modChip.dataset.indicacion;
+                      const itemEl = modChip.closest('[data-item-id]');
+                      if (!itemEl) return;
+                      const itemId = parseInt(itemEl.dataset.itemId);
+                      const item = state.carrito.find(it => it.id === itemId);
+                      if (!item) return;
+                      if (item.notas) {
+                        item.notas += ', ' + indicacion;
+                      } else {
+                        item.notas = indicacion;
+                      }
+                      renderModalCarritoItems();
+                      return;
+                    }
+                  });
+                }
+
                 // ---------------- CARRITO Y COMANDA ----------------
                 function agregarAlCarrito(idPlato) {
                   const plato = state.platos.find(p => p.id === idPlato);
@@ -2626,7 +2780,7 @@ public final class ServidorRestTablets {
                   if (item) {
                     item.cantidad++;
                   } else {
-                    state.carrito.push({ id: plato.id, nombre: plato.nombre, precio: plato.precio_usd, cantidad: 1, notas: '' });
+                    state.carrito.push({ id: plato.id, nombre: plato.nombre, precio: plato.precio_usd, cantidad: 1, notas: '', idsVariantes: [] });
                   }
                   actualizarCarritoUI();
                 }
@@ -2681,7 +2835,7 @@ public final class ServidorRestTablets {
                     return;
                   }
                   container.innerHTML = state.carrito.map(it => `
-                    <div style="border-bottom:1px solid #1f2937; padding:10px 0;">
+                    <div style="border-bottom:1px solid #1f2937; padding:10px 0;" data-item-id="${it.id}">
                       <div style="display:flex; justify-content:space-between; align-items:center;">
                         <span style="font-weight:700; font-size:0.9rem;">${it.nombre}</span>
                         <div style="display:flex; align-items:center; gap:8px;">
@@ -2690,76 +2844,20 @@ public final class ServidorRestTablets {
                           <button class="keypad-btn action" style="padding:4px 10px; font-size:0.9rem;" onclick="cambiarCantidad(${it.id}, 1)">+</button>
                         </div>
                       </div>
-                      <input type="text" placeholder="Instrucción de cocina..." value="${it.notas || ''}"
+                      <input type="text" placeholder="Instrucción de cocina..." value="${(it.notas || '').replace(/"/g, '&quot;')}"
                              oninput="actualizarNotas(${it.id}, this.value)"
                              style="background:none; border:none; border-bottom:1px dashed var(--muted); color:#38bdf8; font-size:0.8rem; width:100%; outline:none; margin-top:6px;">
-                      <div class="mod-chips">
-                        ${MODIFICADORES.map(m => `<span class="mod-chip" onclick="agregarModificador(${it.id}, '${m}')">${m}</span>`).join('')}
+                      <div class="variantes-wrap" style="margin-top:6px;"></div>
+                      <div class="chips-summary"></div>
+                      <div class="chips-wrap" style="margin-top:6px;">
+                        ${state.indicaciones.map(m => `<span class="chip" data-indicacion="${m.replace(/"/g, '&quot;')}">${m}</span>`).join('')}
                       </div>
                     </div>
                   `).join('');
-                }
-
-                function actualizarNotas(id, notas) {
-                  const it = state.carrito.find(x => x.id === id);
-                  if (it) it.notas = notas;
-                }
-
-                function cerrarModal(id) {
-                  document.getElementById(id).classList.remove('open');
-                }
-
-                // ---------------- ENVÍO Y RESILIENCIA OFFLINE ----------------
-                async function enviarComanda() {
-                  if (!state.mesaSeleccionada || state.carrito.length === 0) return;
-                  const btn = document.getElementById('btnEnviar');
-                  btn.disabled = true;
-                  btn.textContent = 'Enviando...';
-
-                  const payload = {
-                    id_sala: state.salaActual.id,
-                    num_mesa: state.mesaSeleccionada,
-                    id_mesonero: state.idMesonero,
-                    mesonero_nombre: state.nombreMesonero,
-                    items: state.carrito.map(it => ({
-                      id_plato: it.id,
-                      cantidad: it.cantidad,
-                      notas: it.notas || ''
-                    }))
-                  };
-
-                  const idempKey = 'comanda_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9);
-
-                  if (!navigator.onLine) {
-                    guardarEnColaOffline(payload, idempKey);
-                    finalizarEnvioLocal();
-                    return;
-                  }
-
-                  try {
-                    const res = await authFetch('/api/v1/comandas', {
-                      method: 'POST',
-                      headers: {
-                        'Content-Type': 'application/json',
-                        'Idempotency-Key': idempKey
-                      },
-                      body: JSON.stringify(payload)
-                    });
-
-                    const json = await res.json();
-                    if (res.ok && json.ok) {
-                      alert('🚀 ¡Comanda #' + json.id_pedido + ' enviada a cocina exitosamente!');
-                      finalizarEnvioLocal();
-                    } else {
-                      alert('Aviso del servidor: ' + (json.error || 'No se pudo enviar comanda'));
-                    }
-                  } catch (e) {
-                    guardarEnColaOffline(payload, idempKey);
-                    finalizarEnvioLocal();
-                  } finally {
-                    btn.textContent = '🚀 Enviar';
-                    actualizarBotonEnviar();
-                  }
+                  state.carrito.forEach(it => {
+                    const itemEl = container.querySelector('[data-item-id="' + it.id + '"]');
+                    if (itemEl) construirChipsVariantes(it, itemEl);
+                  });
                 }
 
                 function finalizarEnvioLocal() {

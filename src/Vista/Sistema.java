@@ -71,6 +71,12 @@ import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.JTableHeader;
 
+// Shared DTOs para variantes (N2)
+import com.restaurante.shared.dto.GrupoVarianteDto;
+import com.restaurante.shared.dto.OpcionVarianteDto;
+import com.restaurante.shared.dto.SolicitudGuardarGrupoVarianteDto;
+import com.restaurante.shared.dto.SolicitudGuardarOpcionVarianteDto;
+
 public final class Sistema extends javax.swing.JFrame {
 
     private static final java.util.logging.Logger LOGGER = java.util.logging.Logger.getLogger(Sistema.class.getName());
@@ -198,6 +204,7 @@ public final class Sistema extends javax.swing.JFrame {
     private final Runnable alCerrarSesion;
     private final com.restaurante.swing.cliente.AdaptadorConfiguracionHttp adaptadorConfigHttp;
     private final com.restaurante.swing.cliente.AdaptadorOperacionHttp adaptadorOperacionHttp;
+    private final com.restaurante.swing.cliente.AdaptadorVariantesHttp adaptadorVariantesHttp;
     private final Modelo.ClienteRepositorio clienteRepositorioRemoto;
     private java.util.Set<PoliticaAcceso.Accion> ultimosPermisosAplicados = java.util.Set.of();
     private javax.swing.JLabel lblLogoPreview;
@@ -207,6 +214,7 @@ public final class Sistema extends javax.swing.JFrame {
     private javax.swing.JCheckBox chkImprimirLogoTicket;
     private javax.swing.JCheckBox chkImprimirComandaCocina;
     private javax.swing.JCheckBox chkPantallaCocina;
+    private javax.swing.JTextArea txtIndicacionesCocina;
     private javax.swing.JComboBox<String> cbImpresorasConfig;
     private javax.swing.JComboBox<Modelo.ModoSalidaTicket> cbModoSalidaConfig;
     private javax.swing.JComboBox<Modelo.ModoSalidaTicket> cbModoSalidaFinalizar;
@@ -396,7 +404,7 @@ public final class Sistema extends javax.swing.JFrame {
             com.restaurante.swing.cliente.AdaptadorConfiguracionHttp adaptadorConfigHttp) {
         this(priv, salasControlador, platosControlador, pedidosControlador,
                 categoriaControlador, favoritoControlador, loginDao,
-                verificadorVigenciaRemota, alCerrarSesion, adaptadorConfigHttp, null);
+                verificadorVigenciaRemota, alCerrarSesion, adaptadorConfigHttp, null, null);
     }
 
     public Sistema(Usuario priv, SalasControlador salasControlador, PlatosControlador platosControlador,
@@ -405,7 +413,8 @@ public final class Sistema extends javax.swing.JFrame {
             java.util.function.BooleanSupplier verificadorVigenciaRemota,
             Runnable alCerrarSesion,
             com.restaurante.swing.cliente.AdaptadorConfiguracionHttp adaptadorConfigHttp,
-            com.restaurante.swing.cliente.AdaptadorOperacionHttp adaptadorOperacionHttp) {
+            com.restaurante.swing.cliente.AdaptadorOperacionHttp adaptadorOperacionHttp,
+            com.restaurante.swing.cliente.AdaptadorVariantesHttp adaptadorVariantesHttp) {
         if (salasControlador == null || platosControlador == null || pedidosControlador == null) {
             throw ErrorAplicacionException.validacion("Los controladores de salas, platos y pedidos son obligatorios.");
         }
@@ -413,6 +422,7 @@ public final class Sistema extends javax.swing.JFrame {
         this.alCerrarSesion = alCerrarSesion;
         this.adaptadorConfigHttp = adaptadorConfigHttp;
         this.adaptadorOperacionHttp = adaptadorOperacionHttp;
+        this.adaptadorVariantesHttp = adaptadorVariantesHttp;
         this.clienteRepositorioRemoto = adaptadorOperacionHttp != null ? crearClienteRepositorioRemoto(adaptadorOperacionHttp) : null;
         this.configServicio = adaptadorConfigHttp != null
                 ? new Servicio.ConfiguracionServicio(
@@ -1073,9 +1083,29 @@ public final class Sistema extends javax.swing.JFrame {
         chkPantallaCocina.setBounds(30, 216, 440, 26);
         panelImpresionConfig.add(chkPantallaCocina);
 
+        javax.swing.JLabel lblIndicacionesCocina = new javax.swing.JLabel("Indicaciones rápidas de cocina (una por línea, máx. 20):");
+        lblIndicacionesCocina.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
+        lblIndicacionesCocina.setBounds(30, 250, 480, 20);
+        panelImpresionConfig.add(lblIndicacionesCocina);
+
+        txtIndicacionesCocina = new javax.swing.JTextArea();
+        txtIndicacionesCocina.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 12));
+        txtIndicacionesCocina.setLineWrap(true);
+        txtIndicacionesCocina.setWrapStyleWord(true);
+        txtIndicacionesCocina.setBackground(COLOR_TIFFANY);
+        txtIndicacionesCocina.setForeground(COLOR_TEXTO_INPUT);
+        txtIndicacionesCocina.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new java.awt.Color(180, 180, 180)),
+                BorderFactory.createEmptyBorder(4, 6, 4, 6)));
+        javax.swing.JScrollPane scrollIndicaciones = new javax.swing.JScrollPane(txtIndicacionesCocina);
+        scrollIndicaciones.setBounds(30, 272, 480, 120);
+        scrollIndicaciones.setVerticalScrollBarPolicy(javax.swing.ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED);
+        scrollIndicaciones.setHorizontalScrollBarPolicy(javax.swing.ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        panelImpresionConfig.add(scrollIndicaciones);
+
         btnProbarImpresion = new javax.swing.JButton("Probar Impresión de Ticket");
         btnProbarImpresion.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
-        btnProbarImpresion.setBounds(30, 248, 230, 32);
+        btnProbarImpresion.setBounds(30, 400, 230, 32);
         btnProbarImpresion.setToolTipText("Enviar un ticket de prueba usando la impresora y modo seleccionados");
         btnProbarImpresion.addActionListener(e -> probarImpresionTicket());
         panelImpresionConfig.add(btnProbarImpresion);
@@ -1091,7 +1121,7 @@ public final class Sistema extends javax.swing.JFrame {
                 + "• Archivo PDF: Genera el ticket y abre el visor predeterminado para guardar/ver.\n"
                 + "• PDF24 Creator: Envía a la impresora virtual PDF24 o abre su asistente para enviar por WhatsApp, correo o guardar con calidad.\n"
                 + "Nota: Si 'PDF24' no está instalado en este equipo, el sistema abrirá automáticamente el visor PDF estándar.");
-        txtInfoModos.setBounds(30, 285, 480, 110);
+        txtInfoModos.setBounds(30, 440, 480, 110);
         panelImpresionConfig.add(txtInfoModos);
 
         tabConfigDerecha = new javax.swing.JTabbedPane();
@@ -4991,6 +5021,17 @@ public final class Sistema extends javax.swing.JFrame {
             flags.put(Modelo.ConfigClaves.PANTALLA_COCINA_HABILITADA,
                     chkPantallaCocina.isSelected() ? "1" : "0");
         }
+        if (txtIndicacionesCocina != null) {
+            String valorCrudo = txtIndicacionesCocina.getText();
+            try {
+                String normalizado = com.restaurante.shared.config.CatalogoConfiguracionOperativa.validarYNormalizarEntrada(
+                        Modelo.ConfigClaves.INDICACIONES_COCINA, valorCrudo);
+                flags.put(Modelo.ConfigClaves.INDICACIONES_COCINA, normalizado);
+            } catch (Modelo.ErrorAplicacionException ex) {
+                // Validación previa para feedback en UI; el backend también valida
+                throw ex;
+            }
+        }
         return flags;
     }
 
@@ -6947,6 +6988,8 @@ public final class Sistema extends javax.swing.JFrame {
         if (idPlato > 0) {
             autoLimpiarFiltroAdminTrasSeleccionar(idPlato);
         }
+        // N2: Cargar variantes del plato si tiene ID
+        cargarVariantesSiHayPlato();
         actualizarEstadoBotonesPlatos();
     }
 
@@ -7127,6 +7170,15 @@ public final class Sistema extends javax.swing.JFrame {
     private javax.swing.JTextField txtTelefonoConfig;
     private javax.swing.JTextField txtTempIdSala;
     private javax.swing.JTextField txtTempNumMesa;
+    // N2: Variantes del plato (solo componentes creados por código, no en .form)
+    private javax.swing.JTable tblGruposVariante;
+    private javax.swing.JTable tblOpcionesVariante;
+    private javax.swing.JButton btnAgregarGrupoVariante;
+    private javax.swing.JButton btnEditarGrupoVariante;
+    private javax.swing.JButton btnEliminarGrupoVariante;
+    private javax.swing.JButton btnAgregarOpcionVariante;
+    private javax.swing.JButton btnEditarOpcionVariante;
+    private javax.swing.JButton btnEliminarOpcionVariante;
     // End of variables declaration//GEN-END:variables
 
     private void TotalPagar(JTable tabla, JLabel label) {
@@ -8099,7 +8151,7 @@ public final class Sistema extends javax.swing.JFrame {
         Servicio.ConcurrenciaServicio.ejecutarAsync(
                 this::cargarConfigEnFondo,
                 carga -> { if (miVersion == versionCargaConfig) mostrarConfigEnPantalla(carga); },
-                ex -> { if (miVersion == versionCargaConfig) mostrarConfigEnPantalla(new CargaConfig(null, java.util.List.of(), true, true, null, true)); });
+                ex -> { if (miVersion == versionCargaConfig) mostrarConfigEnPantalla(new CargaConfig(null, java.util.List.of(), true, true, null, true, null)); });
     }
 
     private static Config nuevoConfigPorDefecto() {
@@ -8145,15 +8197,24 @@ public final class Sistema extends javax.swing.JFrame {
         } catch (Exception ignored) {
         }
         com.restaurante.shared.dto.EstadoTasaCambioDto estadoTasa = null;
+        String valIndicaciones = "";
         if (adaptadorConfigHttp != null) {
             try {
                 estadoTasa = adaptadorConfigHttp.consultarEstadoTasaCambio();
+                Map<String, String> ops = adaptadorConfigHttp.cargarOperativas().valores();
+                valIndicaciones = ops.getOrDefault(Modelo.ConfigClaves.INDICACIONES_COCINA, "");
+            } catch (Exception ignored) {
+            }
+        } else {
+            try {
+                Modelo.ConfiguracionRepositorio repo = obtenerRepositorioConfiguracion();
+                valIndicaciones = repo.obtener(Modelo.ConfigClaves.INDICACIONES_COCINA, "");
             } catch (Exception ignored) {
             }
         }
         boolean cmdCocina = !"0".equals(valComanda) && !"false".equalsIgnoreCase(valComanda);
         boolean kds = !"0".equals(valKds) && !"false".equalsIgnoreCase(valKds);
-        return new CargaConfig(c, impresoras, cmdCocina, kds, estadoTasa, errorCarga);
+        return new CargaConfig(c, impresoras, cmdCocina, kds, estadoTasa, errorCarga, valIndicaciones);
     }
 
     private record CargaConfig(
@@ -8162,7 +8223,8 @@ public final class Sistema extends javax.swing.JFrame {
             boolean imprimirComandaCocina,
             boolean pantallaCocinaHabilitada,
             com.restaurante.shared.dto.EstadoTasaCambioDto estadoTasa,
-            boolean errorCarga) {}
+            boolean errorCarga,
+            String indicacionesCocina) {}
 
     private void mostrarConfigEnPantalla(CargaConfig carga) {
         if (carga.errorCarga() && this.conf != null) {
@@ -8204,6 +8266,9 @@ public final class Sistema extends javax.swing.JFrame {
             }
             if (chkPantallaCocina != null) {
                 chkPantallaCocina.setSelected(carga.pantallaCocinaHabilitada());
+            }
+            if (txtIndicacionesCocina != null) {
+                txtIndicacionesCocina.setText(carga.indicacionesCocina() != null ? carga.indicacionesCocina() : "");
             }
             if (txtClienteDefaultNombre != null) {
                 txtClienteDefaultNombre.setText(conf.getClienteDefaultNombre());
@@ -12169,6 +12234,8 @@ public final class Sistema extends javax.swing.JFrame {
         if (TablePlatos != null) {
             TablePlatos.clearSelection();
         }
+        // N2: Resetear panel de variantes
+        resetearPanelVariantes();
         actualizarEstadoBotonesPlatos();
         actualizarDesgloseFiscalFichaPlato();
     }
@@ -12838,6 +12905,9 @@ public final class Sistema extends javax.swing.JFrame {
                 }
             });
 
+            // N2: Panel de Variantes del Plato (se muestra solo si hay ID de plato)
+            inicializarPanelVariantesPlato();
+
             // Reubicar botones de acción ordenadamente
             if (btnGuardarPlato != null) {
                 jPanel11.remove(btnGuardarPlato);
@@ -13047,6 +13117,605 @@ public final class Sistema extends javax.swing.JFrame {
                 modelMenu.addColumn("IVA");
             }
         }
+    }
+
+    // N2: Variantes del Plato — UI y lógica dual (HTTP remoto / DAO local)
+    private void inicializarPanelVariantesPlato() {
+        if (jPanel11 == null) {
+            return;
+        }
+        // Panel contenedor para variantes (debajo de inventario, encima de botones)
+        javax.swing.JPanel pnlVariantes = new javax.swing.JPanel();
+        pnlVariantes.setName("pnlVariantesPlato");
+        pnlVariantes.setOpaque(false);
+        pnlVariantes.setLayout(new java.awt.BorderLayout(0, 8));
+        pnlVariantes.setBorder(javax.swing.BorderFactory.createTitledBorder(
+                javax.swing.BorderFactory.createLineBorder(new java.awt.Color(180, 180, 180), 1, true),
+                "Variantes del Plato",
+                javax.swing.border.TitledBorder.LEFT,
+                javax.swing.border.TitledBorder.TOP,
+                new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 11),
+                new java.awt.Color(80, 80, 80)));
+
+        // Tabla de grupos de variantes
+        String[] colsGrupos = {"ID", "Nombre", "Selección", "Orden", "Activo"};
+        javax.swing.table.DefaultTableModel modeloGrupos = new javax.swing.table.DefaultTableModel(colsGrupos, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+            @Override
+            public Class<?> getColumnClass(int columnIndex) {
+                return columnIndex == 0 || columnIndex == 3 ? Integer.class : (columnIndex == 4 ? Boolean.class : String.class);
+            }
+        };
+        tblGruposVariante = new javax.swing.JTable(modeloGrupos);
+        tblGruposVariante.setRowHeight(24);
+        tblGruposVariante.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
+        tblGruposVariante.getTableHeader().setReorderingAllowed(false);
+        tblGruposVariante.getColumnModel().getColumn(0).setMinWidth(40);
+        tblGruposVariante.getColumnModel().getColumn(0).setMaxWidth(60);
+        tblGruposVariante.getColumnModel().getColumn(2).setMinWidth(90);
+        tblGruposVariante.getColumnModel().getColumn(2).setMaxWidth(110);
+        tblGruposVariante.getColumnModel().getColumn(3).setMinWidth(50);
+        tblGruposVariante.getColumnModel().getColumn(3).setMaxWidth(70);
+        tblGruposVariante.getColumnModel().getColumn(4).setMinWidth(50);
+        tblGruposVariante.getColumnModel().getColumn(4).setMaxWidth(70);
+
+        javax.swing.JScrollPane scrollGrupos = new javax.swing.JScrollPane(tblGruposVariante);
+        scrollGrupos.setPreferredSize(new java.awt.Dimension(320, 120));
+
+        // Botones CRUD grupos
+        javax.swing.JPanel pnlBtnGrupos = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 4, 2));
+        pnlBtnGrupos.setOpaque(false);
+        btnAgregarGrupoVariante = crearBotonVariante("➕ Grupo", "Agregar grupo de variantes", e -> agregarGrupoVariante());
+        btnEditarGrupoVariante = crearBotonVariante("✏️ Editar", "Editar grupo seleccionado", e -> editarGrupoVariante());
+        btnEliminarGrupoVariante = crearBotonVariante("🗑️ Eliminar", "Eliminar grupo seleccionado", e -> eliminarGrupoVariante());
+        pnlBtnGrupos.add(btnAgregarGrupoVariante);
+        pnlBtnGrupos.add(btnEditarGrupoVariante);
+        pnlBtnGrupos.add(btnEliminarGrupoVariante);
+
+        javax.swing.JPanel pnlSupGrupos = new javax.swing.JPanel(new java.awt.BorderLayout());
+        pnlSupGrupos.setOpaque(false);
+        pnlSupGrupos.add(scrollGrupos, java.awt.BorderLayout.CENTER);
+        pnlSupGrupos.add(pnlBtnGrupos, java.awt.BorderLayout.SOUTH);
+
+        // Tabla de opciones del grupo seleccionado
+        String[] colsOpciones = {"ID", "Nombre", "Orden", "Activo"};
+        javax.swing.table.DefaultTableModel modeloOpciones = new javax.swing.table.DefaultTableModel(colsOpciones, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+            @Override
+            public Class<?> getColumnClass(int columnIndex) {
+                return columnIndex == 0 || columnIndex == 2 ? Integer.class : (columnIndex == 3 ? Boolean.class : String.class);
+            }
+        };
+        tblOpcionesVariante = new javax.swing.JTable(modeloOpciones);
+        tblOpcionesVariante.setRowHeight(24);
+        tblOpcionesVariante.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
+        tblOpcionesVariante.getTableHeader().setReorderingAllowed(false);
+        tblOpcionesVariante.getColumnModel().getColumn(0).setMinWidth(40);
+        tblOpcionesVariante.getColumnModel().getColumn(0).setMaxWidth(60);
+        tblOpcionesVariante.getColumnModel().getColumn(2).setMinWidth(50);
+        tblOpcionesVariante.getColumnModel().getColumn(2).setMaxWidth(70);
+        tblOpcionesVariante.getColumnModel().getColumn(3).setMinWidth(50);
+        tblOpcionesVariante.getColumnModel().getColumn(3).setMaxWidth(70);
+
+        javax.swing.JScrollPane scrollOpciones = new javax.swing.JScrollPane(tblOpcionesVariante);
+        scrollOpciones.setPreferredSize(new java.awt.Dimension(320, 100));
+
+        // Botones CRUD opciones
+        javax.swing.JPanel pnlBtnOpciones = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 4, 2));
+        pnlBtnOpciones.setOpaque(false);
+        btnAgregarOpcionVariante = crearBotonVariante("➕ Opción", "Agregar opción al grupo seleccionado", e -> agregarOpcionVariante());
+        btnEditarOpcionVariante = crearBotonVariante("✏️ Editar", "Editar opción seleccionada", e -> editarOpcionVariante());
+        btnEliminarOpcionVariante = crearBotonVariante("🗑️ Eliminar", "Eliminar opción seleccionada", e -> eliminarOpcionVariante());
+        pnlBtnOpciones.add(btnAgregarOpcionVariante);
+        pnlBtnOpciones.add(btnEditarOpcionVariante);
+        pnlBtnOpciones.add(btnEliminarOpcionVariante);
+
+        javax.swing.JPanel pnlInfOpciones = new javax.swing.JPanel(new java.awt.BorderLayout());
+        pnlInfOpciones.setOpaque(false);
+        pnlInfOpciones.add(new javax.swing.JLabel("Opciones del grupo seleccionado:  "), java.awt.BorderLayout.WEST);
+        pnlInfOpciones.add(scrollOpciones, java.awt.BorderLayout.CENTER);
+        pnlInfOpciones.add(pnlBtnOpciones, java.awt.BorderLayout.SOUTH);
+
+        // Split pane grupos/opciones
+        javax.swing.JSplitPane splitVariantes = new javax.swing.JSplitPane(
+                javax.swing.JSplitPane.VERTICAL_SPLIT, pnlSupGrupos, pnlInfOpciones);
+        splitVariantes.setResizeWeight(0.55);
+        splitVariantes.setDividerLocation(140);
+        splitVariantes.setBorder(null);
+
+        pnlVariantes.add(splitVariantes, java.awt.BorderLayout.CENTER);
+
+        // Insertar panel de variantes en jPanel11 antes de los botones
+        // Usamos AbsoluteConstraints para mantener compatibilidad con el layout existente
+        jPanel11.add(pnlVariantes, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 380, 320, 260));
+
+        // Inicialmente oculto (se muestra al seleccionar plato con ID)
+        pnlVariantes.setVisible(false);
+
+        // Listener: al cambiar selección en grupos, cargar opciones
+        tblGruposVariante.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting()) {
+                cargarOpcionesGrupoSeleccionado();
+            }
+        });
+
+        // Ajustar botones principales más abajo para hacer espacio al panel de variantes
+        if (btnGuardarPlato != null) {
+            jPanel11.add(btnGuardarPlato, new org.netbeans.lib.awtextra.AbsoluteConstraints(12, 650, 150, 42));
+        }
+        if (btnNuevoPlato != null) {
+            jPanel11.add(btnNuevoPlato, new org.netbeans.lib.awtextra.AbsoluteConstraints(174, 650, 150, 42));
+        }
+        if (btnEliminarPlato != null) {
+            jPanel11.add(btnEliminarPlato, new org.netbeans.lib.awtextra.AbsoluteConstraints(12, 700, 150, 36));
+        }
+        if (btnReactivarPlato != null) {
+            jPanel11.add(btnReactivarPlato, new org.netbeans.lib.awtextra.AbsoluteConstraints(174, 700, 150, 36));
+        }
+
+        // Aumentar preferredSize del panel para que quepa todo
+        jPanel11.setPreferredSize(new java.awt.Dimension(340, 750));
+    }
+
+    private javax.swing.JButton crearBotonVariante(String texto, String tooltip, java.awt.event.ActionListener listener) {
+        javax.swing.JButton btn = new javax.swing.JButton(texto);
+        btn.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 11));
+        btn.setFocusable(false);
+        btn.setToolTipText(tooltip);
+        btn.addActionListener(listener);
+        return btn;
+    }
+
+    /**
+     * Carga las variantes del plato en el formulario (llamado desde cargarPlatoEnFormulario).
+     */
+    private void cargarVariantesPlatoEnFormulario(int idPlato) {
+        javax.swing.JPanel pnlVariantes = findPanelVariantes();
+        if (pnlVariantes == null) {
+            return;
+        }
+        if (idPlato <= 0) {
+            pnlVariantes.setVisible(false);
+            limpiarTablasVariantes();
+            return;
+        }
+        Servicio.ConcurrenciaServicio.ejecutarAsync(
+                () -> {
+                    if (adaptadorVariantesHttp != null) {
+                        return adaptadorVariantesHttp.listar(idPlato);
+                    } else {
+                        return new Modelo.VariantesPlatoDao().listarActivosPorPlato(idPlato);
+                    }
+                },
+                grupos -> {
+                    javax.swing.table.DefaultTableModel modeloGrupos = (javax.swing.table.DefaultTableModel) tblGruposVariante.getModel();
+                    modeloGrupos.setRowCount(0);
+                    if (grupos != null) {
+                        for (com.restaurante.shared.dto.GrupoVarianteDto g : grupos) {
+                            modeloGrupos.addRow(new Object[]{
+                                    g.id(), g.nombre(), g.seleccion().name(), g.orden(), g.activo()
+                            });
+                        }
+                    }
+                    pnlVariantes.setVisible(true);
+                    jPanel11.revalidate();
+                    jPanel11.repaint();
+                    // Seleccionar primera fila si hay datos
+                    if (tblGruposVariante.getRowCount() > 0) {
+                        tblGruposVariante.setRowSelectionInterval(0, 0);
+                    } else {
+                        limpiarTablaOpciones();
+                    }
+                },
+                err -> {
+                    javax.swing.SwingUtilities.invokeLater(() -> {
+                        limpiarTablasVariantes();
+                        pnlVariantes.setVisible(false);
+                    });
+                });
+    }
+
+    /**
+     * Obtiene el DAO/Adapter apropiado según el modo (remoto HTTP o local JDBC).
+     */
+    /**
+     * Carga las opciones del grupo seleccionado en la tabla inferior.
+     */
+    private void cargarOpcionesGrupoSeleccionado() {
+        int fila = tblGruposVariante.getSelectedRow();
+        if (fila < 0) {
+            limpiarTablaOpciones();
+            return;
+        }
+        int idGrupo = (Integer) tblGruposVariante.getValueAt(fila, 0);
+        int idPlato = obtenerIdPlatoActual();
+        if (idPlato <= 0) {
+            limpiarTablaOpciones();
+            return;
+        }
+        Servicio.ConcurrenciaServicio.ejecutarAsync(
+                () -> {
+                    if (adaptadorVariantesHttp != null) {
+                        return adaptadorVariantesHttp.listar(idPlato).stream()
+                                .filter(g -> g.id() == idGrupo)
+                                .findFirst()
+                                .map(g -> g.opciones())
+                                .orElse(java.util.List.of());
+                    } else {
+                        return new Modelo.VariantesPlatoDao().listarActivosPorPlato(idPlato).stream()
+                                .filter(g -> g.id() == idGrupo)
+                                .findFirst()
+                                .map(g -> g.opciones())
+                                .orElse(java.util.List.of());
+                    }
+                },
+                opciones -> {
+                    javax.swing.table.DefaultTableModel modeloOpciones = (javax.swing.table.DefaultTableModel) tblOpcionesVariante.getModel();
+                    modeloOpciones.setRowCount(0);
+                    if (opciones != null) {
+                        for (com.restaurante.shared.dto.OpcionVarianteDto o : opciones) {
+                            modeloOpciones.addRow(new Object[]{
+                                    o.id(), o.nombre(), o.orden(), o.activo()
+                            });
+                        }
+                    }
+                },
+                err -> limpiarTablaOpciones());
+    }
+
+    private void limpiarTablaOpciones() {
+        javax.swing.table.DefaultTableModel modeloOpciones = (javax.swing.table.DefaultTableModel) tblOpcionesVariante.getModel();
+        modeloOpciones.setRowCount(0);
+    }
+
+    private void limpiarTablasVariantes() {
+        javax.swing.table.DefaultTableModel modeloGrupos = (javax.swing.table.DefaultTableModel) tblGruposVariante.getModel();
+        modeloGrupos.setRowCount(0);
+        limpiarTablaOpciones();
+    }
+
+    private javax.swing.JPanel findPanelVariantes() {
+        if (jPanel11 == null) {
+            return null;
+        }
+        for (java.awt.Component comp : jPanel11.getComponents()) {
+            if ("pnlVariantesPlato".equals(comp.getName())) {
+                return (javax.swing.JPanel) comp;
+            }
+        }
+        return null;
+    }
+
+    private int obtenerIdPlatoActual() {
+        if (txtIdPlato != null && !txtIdPlato.getText().trim().isEmpty()) {
+            try {
+                return Integer.parseInt(txtIdPlato.getText().trim());
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        return -1;
+    }
+
+    // --- CRUD Grupos de Variantes ---
+
+    private void agregarGrupoVariante() {
+        int idPlato = obtenerIdPlatoActual();
+        if (idPlato <= 0) {
+            mostrarAvisoEnBanda("Primero guarde el plato para agregar variantes.");
+            return;
+        }
+        String nombre = javax.swing.JOptionPane.showInputDialog(this,
+                "Nombre del grupo de variantes:", "Nuevo grupo", javax.swing.JOptionPane.PLAIN_MESSAGE);
+        if (nombre == null || nombre.trim().isEmpty()) {
+            return;
+        }
+        String[] selecciones = {"UNICA", "MULTIPLE"};
+        String seleccion = (String) javax.swing.JOptionPane.showInputDialog(this,
+                "Tipo de selección:", "Selección",
+                javax.swing.JOptionPane.PLAIN_MESSAGE, null, selecciones, "UNICA");
+        if (seleccion == null) {
+            return;
+        }
+        int orden = tblGruposVariante.getRowCount() + 1;
+
+        com.restaurante.shared.dto.SolicitudGuardarGrupoVarianteDto solicitud =
+                new com.restaurante.shared.dto.SolicitudGuardarGrupoVarianteDto(
+                        null, idPlato, nombre.trim(),
+                        com.restaurante.shared.dto.GrupoVarianteDto.Seleccion.valueOf(seleccion),
+                        orden, true);
+
+        Servicio.ConcurrenciaServicio.ejecutarAsync(
+                () -> {
+                    if (adaptadorVariantesHttp != null) {
+                        return adaptadorVariantesHttp.guardarGrupo(solicitud);
+                    } else {
+                        return new Modelo.VariantesPlatoDao().guardarGrupo(solicitud);
+                    }
+                },
+                nuevoId -> {
+                    cargarVariantesPlatoEnFormulario(idPlato);
+                    mostrarAvisoEnBanda("Grupo de variantes creado (ID: " + nuevoId + ")");
+                },
+                err -> JOptionPane.showMessageDialog(this,
+                        "Error al crear grupo: " + mensajeError(err),
+                        "Error", JOptionPane.ERROR_MESSAGE));
+    }
+
+    private void editarGrupoVariante() {
+        int fila = tblGruposVariante.getSelectedRow();
+        if (fila < 0) {
+            mostrarAvisoEnBanda("Seleccione un grupo para editar.");
+            return;
+        }
+        int idGrupo = (Integer) tblGruposVariante.getValueAt(fila, 0);
+        String nombreActual = (String) tblGruposVariante.getValueAt(fila, 1);
+        String seleccionActual = (String) tblGruposVariante.getValueAt(fila, 2);
+        int ordenActual = (Integer) tblGruposVariante.getValueAt(fila, 3);
+        boolean activoActual = (Boolean) tblGruposVariante.getValueAt(fila, 4);
+
+        String nombre = javax.swing.JOptionPane.showInputDialog(this,
+                "Nombre del grupo:", nombreActual);
+        if (nombre == null || nombre.trim().isEmpty()) {
+            return;
+        }
+        String[] selecciones = {"UNICA", "MULTIPLE"};
+        String seleccion = (String) javax.swing.JOptionPane.showInputDialog(this,
+                "Tipo de selección:", "Selección",
+                javax.swing.JOptionPane.PLAIN_MESSAGE, null, selecciones, seleccionActual);
+        if (seleccion == null) {
+            return;
+        }
+        String ordenStr = javax.swing.JOptionPane.showInputDialog(this,
+                "Orden:", String.valueOf(ordenActual));
+        if (ordenStr == null || ordenStr.trim().isEmpty()) {
+            return;
+        }
+        int orden;
+        try {
+            orden = Integer.parseInt(ordenStr.trim());
+        } catch (NumberFormatException ex) {
+            mostrarAvisoEnBanda("Orden inválido.");
+            return;
+        }
+        int confirm = javax.swing.JOptionPane.showConfirmDialog(this,
+                "¿Activo?", "Estado",
+                javax.swing.JOptionPane.YES_NO_OPTION);
+        boolean activo = (confirm == javax.swing.JOptionPane.YES_OPTION);
+
+        int idPlato = obtenerIdPlatoActual();
+        com.restaurante.shared.dto.SolicitudGuardarGrupoVarianteDto solicitud =
+                new com.restaurante.shared.dto.SolicitudGuardarGrupoVarianteDto(
+                        idGrupo, idPlato, nombre.trim(),
+                        com.restaurante.shared.dto.GrupoVarianteDto.Seleccion.valueOf(seleccion),
+                        orden, activo);
+
+        Servicio.ConcurrenciaServicio.ejecutarAsync(
+                () -> {
+                    if (adaptadorVariantesHttp != null) {
+                        return adaptadorVariantesHttp.modificarGrupo(solicitud);
+                    } else {
+                        return new Modelo.VariantesPlatoDao().guardarGrupo(solicitud); // DAO local usa mismo método para insert/update
+                    }
+                },
+                res -> {
+                    cargarVariantesPlatoEnFormulario(idPlato);
+                    mostrarAvisoEnBanda("Grupo de variantes actualizado");
+                },
+                err -> JOptionPane.showMessageDialog(this,
+                        "Error al actualizar grupo: " + mensajeError(err),
+                        "Error", JOptionPane.ERROR_MESSAGE));
+    }
+
+    private void eliminarGrupoVariante() {
+        int fila = tblGruposVariante.getSelectedRow();
+        if (fila < 0) {
+            mostrarAvisoEnBanda("Seleccione un grupo para eliminar.");
+            return;
+        }
+        int idGrupo = (Integer) tblGruposVariante.getValueAt(fila, 0);
+        int confirm = javax.swing.JOptionPane.showConfirmDialog(this,
+                "¿Eliminar grupo de variantes y todas sus opciones?",
+                "Confirmar eliminación",
+                javax.swing.JOptionPane.YES_NO_OPTION,
+                javax.swing.JOptionPane.WARNING_MESSAGE);
+        if (confirm != javax.swing.JOptionPane.YES_OPTION) {
+            return;
+        }
+
+        int idPlato = obtenerIdPlatoActual();
+        Servicio.ConcurrenciaServicio.ejecutarAsync(
+                () -> {
+                    if (adaptadorVariantesHttp != null) {
+                        adaptadorVariantesHttp.eliminarGrupo(idGrupo);
+                        return true;
+                    } else {
+                        return new Modelo.VariantesPlatoDao().eliminarGrupo(idGrupo);
+                    }
+                },
+                ok -> {
+                    if (Boolean.TRUE.equals(ok)) {
+                        cargarVariantesPlatoEnFormulario(idPlato);
+                        mostrarAvisoEnBanda("Grupo de variantes eliminado");
+                    } else {
+                        mostrarAvisoEnBanda("No se pudo eliminar el grupo");
+                    }
+                },
+                err -> JOptionPane.showMessageDialog(this,
+                        "Error al eliminar grupo: " + mensajeError(err),
+                        "Error", JOptionPane.ERROR_MESSAGE));
+    }
+
+    // --- CRUD Opciones de Variantes ---
+
+    private void agregarOpcionVariante() {
+        int filaGrupo = tblGruposVariante.getSelectedRow();
+        if (filaGrupo < 0) {
+            mostrarAvisoEnBanda("Seleccione un grupo primero.");
+            return;
+        }
+        int idGrupo = (Integer) tblGruposVariante.getValueAt(filaGrupo, 0);
+        String nombre = javax.swing.JOptionPane.showInputDialog(this,
+                "Nombre de la opción:", "Nueva opción", javax.swing.JOptionPane.PLAIN_MESSAGE);
+        if (nombre == null || nombre.trim().isEmpty()) {
+            return;
+        }
+        int orden = tblOpcionesVariante.getRowCount() + 1;
+
+        com.restaurante.shared.dto.SolicitudGuardarOpcionVarianteDto solicitud =
+                new com.restaurante.shared.dto.SolicitudGuardarOpcionVarianteDto(
+                        null, idGrupo, nombre.trim(), orden, true);
+
+        Servicio.ConcurrenciaServicio.ejecutarAsync(
+                () -> {
+                    if (adaptadorVariantesHttp != null) {
+                        return adaptadorVariantesHttp.guardarOpcion(solicitud);
+                    } else {
+                        return new Modelo.VariantesPlatoDao().guardarOpcion(solicitud);
+                    }
+                },
+                nuevoId -> {
+                    cargarOpcionesGrupoSeleccionado();
+                    mostrarAvisoEnBanda("Opción creada (ID: " + nuevoId + ")");
+                },
+                err -> JOptionPane.showMessageDialog(this,
+                        "Error al crear opción: " + mensajeError(err),
+                        "Error", JOptionPane.ERROR_MESSAGE));
+    }
+
+    private void editarOpcionVariante() {
+        int filaGrupo = tblGruposVariante.getSelectedRow();
+        if (filaGrupo < 0) {
+            mostrarAvisoEnBanda("Seleccione un grupo primero.");
+            return;
+        }
+        int filaOpcion = tblOpcionesVariante.getSelectedRow();
+        if (filaOpcion < 0) {
+            mostrarAvisoEnBanda("Seleccione una opción para editar.");
+            return;
+        }
+        int idOpcion = (Integer) tblOpcionesVariante.getValueAt(filaOpcion, 0);
+        String nombreActual = (String) tblOpcionesVariante.getValueAt(filaOpcion, 1);
+        int ordenActual = (Integer) tblOpcionesVariante.getValueAt(filaOpcion, 2);
+        boolean activoActual = (Boolean) tblOpcionesVariante.getValueAt(filaOpcion, 3);
+
+        String nombre = javax.swing.JOptionPane.showInputDialog(this,
+                "Nombre de la opción:", nombreActual);
+        if (nombre == null || nombre.trim().isEmpty()) {
+            return;
+        }
+        String ordenStr = javax.swing.JOptionPane.showInputDialog(this,
+                "Orden:", String.valueOf(ordenActual));
+        if (ordenStr == null || ordenStr.trim().isEmpty()) {
+            return;
+        }
+        int orden;
+        try {
+            orden = Integer.parseInt(ordenStr.trim());
+        } catch (NumberFormatException ex) {
+            mostrarAvisoEnBanda("Orden inválido.");
+            return;
+        }
+        int confirm = javax.swing.JOptionPane.showConfirmDialog(this,
+                "¿Activo?", "Estado",
+                javax.swing.JOptionPane.YES_NO_OPTION);
+        boolean activo = (confirm == javax.swing.JOptionPane.YES_OPTION);
+
+        int idGrupo = (Integer) tblGruposVariante.getValueAt(filaGrupo, 0);
+        com.restaurante.shared.dto.SolicitudGuardarOpcionVarianteDto solicitud =
+                new com.restaurante.shared.dto.SolicitudGuardarOpcionVarianteDto(
+                        idOpcion, idGrupo, nombre.trim(), orden, activo);
+
+        Servicio.ConcurrenciaServicio.ejecutarAsync(
+                () -> {
+                    if (adaptadorVariantesHttp != null) {
+                        return adaptadorVariantesHttp.modificarOpcion(solicitud);
+                    } else {
+                        return new Modelo.VariantesPlatoDao().guardarOpcion(solicitud); // DAO local usa mismo método
+                    }
+                },
+                res -> {
+                    cargarOpcionesGrupoSeleccionado();
+                    mostrarAvisoEnBanda("Opción actualizada");
+                },
+                err -> JOptionPane.showMessageDialog(this,
+                        "Error al actualizar opción: " + mensajeError(err),
+                        "Error", JOptionPane.ERROR_MESSAGE));
+    }
+
+    private void eliminarOpcionVariante() {
+        int filaGrupo = tblGruposVariante.getSelectedRow();
+        if (filaGrupo < 0) {
+            mostrarAvisoEnBanda("Seleccione un grupo primero.");
+            return;
+        }
+        int filaOpcion = tblOpcionesVariante.getSelectedRow();
+        if (filaOpcion < 0) {
+            mostrarAvisoEnBanda("Seleccione una opción para eliminar.");
+            return;
+        }
+        int idOpcion = (Integer) tblOpcionesVariante.getValueAt(filaOpcion, 0);
+        int confirm = javax.swing.JOptionPane.showConfirmDialog(this,
+                "¿Eliminar esta opción de variante?",
+                "Confirmar eliminación",
+                javax.swing.JOptionPane.YES_NO_OPTION,
+                javax.swing.JOptionPane.WARNING_MESSAGE);
+        if (confirm != javax.swing.JOptionPane.YES_OPTION) {
+            return;
+        }
+
+        Servicio.ConcurrenciaServicio.ejecutarAsync(
+                () -> {
+                    if (adaptadorVariantesHttp != null) {
+                        adaptadorVariantesHttp.eliminarOpcion(idOpcion);
+                        return true;
+                    } else {
+                        return new Modelo.VariantesPlatoDao().eliminarOpcion(idOpcion);
+                    }
+                },
+                ok -> {
+                    if (Boolean.TRUE.equals(ok)) {
+                        cargarOpcionesGrupoSeleccionado();
+                        mostrarAvisoEnBanda("Opción eliminada");
+                    } else {
+                        mostrarAvisoEnBanda("No se pudo eliminar la opción");
+                    }
+                },
+                err -> JOptionPane.showMessageDialog(this,
+                        "Error al eliminar opción: " + mensajeError(err),
+                        "Error", JOptionPane.ERROR_MESSAGE));
+    }
+
+    /**
+     * Llama a esto desde cargarPlatoEnFormulario tras cargar el plato.
+     */
+    private void cargarVariantesSiHayPlato() {
+        int idPlato = obtenerIdPlatoActual();
+        if (idPlato > 0) {
+            cargarVariantesPlatoEnFormulario(idPlato);
+        } else {
+            javax.swing.JPanel pnl = findPanelVariantes();
+            if (pnl != null) {
+                pnl.setVisible(false);
+            }
+            limpiarTablasVariantes();
+        }
+    }
+
+    /**
+     * Llama a esto desde LimpiarPlatos para resetear el panel de variantes.
+     */
+    private void resetearPanelVariantes() {
+        javax.swing.JPanel pnl = findPanelVariantes();
+        if (pnl != null) {
+            pnl.setVisible(false);
+        }
+        limpiarTablasVariantes();
     }
 
     /**
