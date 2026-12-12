@@ -20,6 +20,10 @@ public class DetallePedido {
     private BigDecimal ivaPorcentaje;
     // NULL identifica detalles históricos cuyo tratamiento fiscal no quedó registrado.
     private Boolean aplicaIva = Boolean.TRUE;
+    // Snapshot legible de variantes elegidas (V24); vacío cuando la línea no eligió ninguna.
+    private String variantes = "";
+    // Solo entrada: ids de opciones elegidas al registrar/actualizar; no se persisten.
+    private java.util.List<Integer> idsOpcionesVariantes = java.util.List.of();
 
     public DetallePedido() {
     }
@@ -121,6 +125,24 @@ public class DetallePedido {
 
     public Boolean getAplicaIva() {
         return aplicaIva;
+    }
+
+    public String getVariantes() {
+        return variantes;
+    }
+
+    public void setVariantes(String variantes) {
+        this.variantes = variantes == null ? "" : variantes;
+    }
+
+    public java.util.List<Integer> getIdsOpcionesVariantes() {
+        return idsOpcionesVariantes;
+    }
+
+    public void setIdsOpcionesVariantes(java.util.List<Integer> idsOpcionesVariantes) {
+        this.idsOpcionesVariantes = idsOpcionesVariantes == null
+                ? java.util.List.of()
+                : java.util.List.copyOf(idsOpcionesVariantes);
     }
 
     public void setAplicaIva(Boolean aplicaIva) {

@@ -58,6 +58,36 @@ class ImpresorComandaBackendTest {
     }
 
     @Test
+    void imprimeVariantesEnNotaJuntoAlComentario() {
+        MovimientoComandaDto movimiento = new MovimientoComandaDto("PREPARAR", 3, "Pollo asado", 2,
+                "sin cebolla", 12, "USD", new BigDecimal("9.50"), true, false, new BigDecimal("16.00"),
+                "Término: Medio");
+        ResultadoComandaDto resultado = new ResultadoComandaDto(41, 2, 7, 2, 98, 4, 6, false,
+                new ComandaDto(98, 41, 4, "INCREMENTO", List.of(movimiento)));
+        SolicitudComandaDto solicitud = new SolicitudComandaDto(2, 7,
+                List.of(new ItemComandaDto(12, 2, "sin cebolla", List.of(31))), 5);
+
+        String texto = new String(ImpresorComandaBackend.formato(solicitud, resultado, "Ana"), StandardCharsets.UTF_8);
+
+        assertThat(texto).contains("NOTA: Término: Medio | sin cebolla");
+    }
+
+    @Test
+    void imprimeVariantesEnNotaSinComentario() {
+        MovimientoComandaDto movimiento = new MovimientoComandaDto("PREPARAR", 3, "Pollo asado", 1,
+                "", 12, "USD", new BigDecimal("9.50"), true, false, new BigDecimal("16.00"),
+                "Término: Medio | Extras: Sin cebolla");
+        ResultadoComandaDto resultado = new ResultadoComandaDto(41, 2, 7, 1, 98, 4, 6, false,
+                new ComandaDto(98, 41, 4, "INICIAL", List.of(movimiento)));
+        SolicitudComandaDto solicitud = new SolicitudComandaDto(2, 7,
+                List.of(new ItemComandaDto(12, 1, "", List.of(31, 41))), 5);
+
+        String texto = new String(ImpresorComandaBackend.formato(solicitud, resultado, "Ana"), StandardCharsets.UTF_8);
+
+        assertThat(texto).contains("NOTA: Término: Medio | Extras: Sin cebolla\n");
+    }
+
+    @Test
     void identificaPedidoRapidoSinSalaNiMesa() {
         ResultadoComandaDto resultado = new ResultadoComandaDto(41, 0, 0, 1, 98, 4, 1, false,
                 new ComandaDto(98, 41, 4, "INICIAL", List.of()));

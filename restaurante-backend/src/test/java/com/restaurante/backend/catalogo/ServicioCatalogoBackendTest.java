@@ -1,12 +1,16 @@
 package com.restaurante.backend.catalogo;
 
 import com.restaurante.shared.dto.CategoriaDto;
+import com.restaurante.shared.dto.GrupoVarianteDto;
 import com.restaurante.shared.dto.MesaDto;
+import com.restaurante.shared.dto.OpcionVarianteDto;
 import com.restaurante.shared.dto.PlatoDto;
 import com.restaurante.shared.dto.ResultadoActualizacionPreciosPlatoDto;
 import com.restaurante.shared.dto.SalaDto;
 import com.restaurante.shared.dto.SolicitudAsignarCategoriaPlatoDto;
 import com.restaurante.shared.dto.SolicitudGuardarCategoriaDto;
+import com.restaurante.shared.dto.SolicitudGuardarGrupoVarianteDto;
+import com.restaurante.shared.dto.SolicitudGuardarOpcionVarianteDto;
 import com.restaurante.shared.dto.SolicitudGuardarPlatoDto;
 import com.restaurante.shared.dto.SolicitudGuardarSalaDto;
 import com.restaurante.shared.error.CodigoErrorApi;
@@ -65,6 +69,17 @@ class ServicioCatalogoBackendTest {
             @Override public boolean reactivarPlato(int id) { return id == 1; }
             @Override public int contarPedidosAbiertosConPlato(int id) { return 0; }
             @Override public boolean marcarFavorito(String n, boolean f) { return true; }
+            @Override public List<GrupoVarianteDto> listarGruposVariantesDePlato(int idPlato, boolean soloActivos) {
+                return List.of();
+            }
+            @Override public GrupoVarianteDto guardarGrupoVariante(SolicitudGuardarGrupoVarianteDto solicitud) {
+                return new GrupoVarianteDto(1, solicitud.idPlato(), solicitud.nombre(), solicitud.seleccion(), solicitud.orden(), solicitud.activo(), List.of());
+            }
+            @Override public void eliminarGrupoVariante(int id) { }
+            @Override public OpcionVarianteDto guardarOpcionVariante(SolicitudGuardarOpcionVarianteDto solicitud) {
+                return new OpcionVarianteDto(1, solicitud.idGrupo(), solicitud.nombre(), solicitud.orden(), solicitud.activo());
+            }
+            @Override public void eliminarOpcionVariante(int id) { }
         };
     }
 
@@ -115,6 +130,130 @@ class ServicioCatalogoBackendTest {
 
         assertCodigo(CodigoErrorApi.CONFLICTO, () -> svc.modificarPlato(9,
                 new SolicitudGuardarPlatoDto("  pizza ", "USD", BigDecimal.TEN, "2026-12-03", false, false, null)));
+    }
+
+    @Test
+    void variantesListarGruposConYSinFiltrarInactivos() {
+        GrupoVarianteDto grupoActivo = new GrupoVarianteDto(1, 10, "Término", GrupoVarianteDto.Seleccion.UNICA, 1, true, List.of());
+        GrupoVarianteDto grupoInactivo = new GrupoVarianteDto(2, 10, "Extras", GrupoVarianteDto.Seleccion.MULTIPLE, 2, false, List.of());
+
+        RepositorioCatalogoBackend repo = new RepositorioCatalogoBackend() {
+            @Override public List<SalaDto> listarSalas() { return List.of(); }
+            @Override public SalaDto registrarSala(SolicitudGuardarSalaDto s) { return null; }
+            @Override public SalaDto modificarSala(int id, SolicitudGuardarSalaDto s) { return null; }
+            @Override public void eliminarSala(int id) { }
+            @Override public List<MesaDto> listarMesas(Integer idSala) { return List.of(); }
+            @Override public List<CategoriaDto> listarCategorias(boolean incluirInactivas) { return List.of(); }
+            @Override public Optional<CategoriaDto> buscarCategoria(int id) { return Optional.empty(); }
+            @Override public Optional<CategoriaDto> buscarCategoriaPorNombre(String nombre) { return Optional.empty(); }
+            @Override public CategoriaDto obtenerCategoriaGeneral() { return null; }
+            @Override public CategoriaDto registrarCategoria(SolicitudGuardarCategoriaDto s) { return null; }
+            @Override public CategoriaDto modificarCategoria(int id, SolicitudGuardarCategoriaDto s) { return null; }
+            @Override public void eliminarCategoria(int id) { }
+            @Override public boolean cambiarEstadoCategoria(int id, boolean activo) { return true; }
+            @Override public boolean desactivarCategoriaConReasignacion(int o, int d) { return true; }
+            @Override public boolean asignarCategoriaPlato(String n, Integer id) { return true; }
+            @Override public List<PlatoDto> listarPlatos(String n, String f, boolean soloVenta) { return List.of(); }
+            @Override public List<PlatoDto> listarPlatosInactivos() { return List.of(); }
+            @Override public Optional<PlatoDto> buscarPlatoActivoPorNombre(String n) { return Optional.empty(); }
+            @Override public PlatoDto registrarPlato(SolicitudGuardarPlatoDto s) { return null; }
+            @Override public PlatoDto modificarPlato(int id, SolicitudGuardarPlatoDto s) { return null; }
+            @Override public ResultadoActualizacionPreciosPlatoDto modificarPlatoYRecalcularPendientes(
+                    int id, SolicitudGuardarPlatoDto s, String actor) { return null; }
+            @Override public boolean desactivarPlato(int id) { return false; }
+            @Override public boolean reactivarPlato(int id) { return false; }
+            @Override public int contarPedidosAbiertosConPlato(int id) { return 0; }
+            @Override public boolean marcarFavorito(String n, boolean f) { return true; }
+            @Override public List<GrupoVarianteDto> listarGruposVariantesDePlato(int idPlato, boolean soloActivos) {
+                if (soloActivos) return List.of(grupoActivo);
+                return List.of(grupoActivo, grupoInactivo);
+            }
+            @Override public GrupoVarianteDto guardarGrupoVariante(SolicitudGuardarGrupoVarianteDto solicitud) { return null; }
+            @Override public void eliminarGrupoVariante(int id) { }
+            @Override public OpcionVarianteDto guardarOpcionVariante(SolicitudGuardarOpcionVarianteDto solicitud) { return null; }
+            @Override public void eliminarOpcionVariante(int id) { }
+        };
+
+        ServicioCatalogoBackend svc = new ServicioCatalogoBackend(repo, clock, ZoneOffset.UTC);
+
+        assertThat(svc.listarGruposVariantesDePlato(10, true)).hasSize(1);
+        assertThat(svc.listarGruposVariantesDePlato(10, true).get(0).nombre()).isEqualTo("Término");
+        assertThat(svc.listarGruposVariantesDePlato(10, false)).hasSize(2);
+    }
+
+    @Test
+    void variantesValidaIdPlatoPositivoEnGuardarGrupo() {
+        ServicioCatalogoBackend svc = new ServicioCatalogoBackend(repoStubConPlatos(List.of()), clock, ZoneOffset.UTC);
+        assertCodigo(CodigoErrorApi.VALIDACION, () -> svc.guardarGrupoVariante(
+                new SolicitudGuardarGrupoVarianteDto(null, 0, "Término", GrupoVarianteDto.Seleccion.UNICA, 1, true)));
+    }
+
+    @Test
+    void variantesValidaIdGrupoPositivoEnGuardarOpcion() {
+        ServicioCatalogoBackend svc = new ServicioCatalogoBackend(repoStubConPlatos(List.of()), clock, ZoneOffset.UTC);
+        assertCodigo(CodigoErrorApi.VALIDACION, () -> svc.guardarOpcionVariante(
+                new SolicitudGuardarOpcionVarianteDto(null, 0, "Medio", 1, true)));
+    }
+
+    @Test
+    void variantesValidaIdPositivoEnEliminar() {
+        ServicioCatalogoBackend svc = new ServicioCatalogoBackend(repoStubConPlatos(List.of()), clock, ZoneOffset.UTC);
+        assertCodigo(CodigoErrorApi.VALIDACION, () -> svc.eliminarGrupoVariante(0));
+        assertCodigo(CodigoErrorApi.VALIDACION, () -> svc.eliminarOpcionVariante(-1));
+    }
+
+    @Test
+    void variantesGuardaGrupoYOpcionDelegaAlRepositorio() {
+        RepositorioCatalogoBackend repo = new RepositorioCatalogoBackend() {
+            @Override public List<SalaDto> listarSalas() { return List.of(); }
+            @Override public SalaDto registrarSala(SolicitudGuardarSalaDto s) { return null; }
+            @Override public SalaDto modificarSala(int id, SolicitudGuardarSalaDto s) { return null; }
+            @Override public void eliminarSala(int id) { }
+            @Override public List<MesaDto> listarMesas(Integer idSala) { return List.of(); }
+            @Override public List<CategoriaDto> listarCategorias(boolean incluirInactivas) { return List.of(); }
+            @Override public Optional<CategoriaDto> buscarCategoria(int id) { return Optional.empty(); }
+            @Override public Optional<CategoriaDto> buscarCategoriaPorNombre(String nombre) { return Optional.empty(); }
+            @Override public CategoriaDto obtenerCategoriaGeneral() { return null; }
+            @Override public CategoriaDto registrarCategoria(SolicitudGuardarCategoriaDto s) { return null; }
+            @Override public CategoriaDto modificarCategoria(int id, SolicitudGuardarCategoriaDto s) { return null; }
+            @Override public void eliminarCategoria(int id) { }
+            @Override public boolean cambiarEstadoCategoria(int id, boolean activo) { return true; }
+            @Override public boolean desactivarCategoriaConReasignacion(int o, int d) { return true; }
+            @Override public boolean asignarCategoriaPlato(String n, Integer id) { return true; }
+            @Override public List<PlatoDto> listarPlatos(String n, String f, boolean soloVenta) { return List.of(); }
+            @Override public List<PlatoDto> listarPlatosInactivos() { return List.of(); }
+            @Override public Optional<PlatoDto> buscarPlatoActivoPorNombre(String n) { return Optional.empty(); }
+            @Override public PlatoDto registrarPlato(SolicitudGuardarPlatoDto s) { return null; }
+            @Override public PlatoDto modificarPlato(int id, SolicitudGuardarPlatoDto s) { return null; }
+            @Override public ResultadoActualizacionPreciosPlatoDto modificarPlatoYRecalcularPendientes(
+                    int id, SolicitudGuardarPlatoDto s, String actor) { return null; }
+            @Override public boolean desactivarPlato(int id) { return false; }
+            @Override public boolean reactivarPlato(int id) { return false; }
+            @Override public int contarPedidosAbiertosConPlato(int id) { return 0; }
+            @Override public boolean marcarFavorito(String n, boolean f) { return true; }
+            @Override public List<GrupoVarianteDto> listarGruposVariantesDePlato(int idPlato, boolean soloActivos) { return List.of(); }
+            @Override public GrupoVarianteDto guardarGrupoVariante(SolicitudGuardarGrupoVarianteDto solicitud) {
+                return new GrupoVarianteDto(42, solicitud.idPlato(), solicitud.nombre(), solicitud.seleccion(), solicitud.orden(), solicitud.activo(), List.of());
+            }
+            @Override public void eliminarGrupoVariante(int id) { }
+            @Override public OpcionVarianteDto guardarOpcionVariante(SolicitudGuardarOpcionVarianteDto solicitud) {
+                return new OpcionVarianteDto(101, solicitud.idGrupo(), solicitud.nombre(), solicitud.orden(), solicitud.activo());
+            }
+            @Override public void eliminarOpcionVariante(int id) { }
+        };
+
+        ServicioCatalogoBackend svc = new ServicioCatalogoBackend(repo, clock, ZoneOffset.UTC);
+
+        GrupoVarianteDto grupo = svc.guardarGrupoVariante(new SolicitudGuardarGrupoVarianteDto(
+                null, 10, "Término", GrupoVarianteDto.Seleccion.UNICA, 1, true));
+        assertThat(grupo.id()).isEqualTo(42);
+        assertThat(grupo.nombre()).isEqualTo("Término");
+        assertThat(grupo.seleccion()).isEqualTo(GrupoVarianteDto.Seleccion.UNICA);
+
+        OpcionVarianteDto opcion = svc.guardarOpcionVariante(new SolicitudGuardarOpcionVarianteDto(
+                null, 42, "Medio", 1, true));
+        assertThat(opcion.id()).isEqualTo(101);
+        assertThat(opcion.nombre()).isEqualTo("Medio");
     }
 
     private static void assertCodigo(CodigoErrorApi esperado, org.assertj.core.api.ThrowableAssert.ThrowingCallable op) {

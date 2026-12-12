@@ -18,8 +18,26 @@ public record MovimientoComandaDto(
         BigDecimal precio,
         Boolean aplicaIva,
         Boolean precioIncluyeIva,
-        BigDecimal ivaPorcentaje
+        BigDecimal ivaPorcentaje,
+        String variantes
 ) {
+    public MovimientoComandaDto(
+            String accion,
+            long id,
+            String nombre,
+            int cantidad,
+            String comentario,
+            Integer idPlato,
+            String monedaBase,
+            BigDecimal precio,
+            Boolean aplicaIva,
+            Boolean precioIncluyeIva,
+            BigDecimal ivaPorcentaje
+    ) {
+        this(accion, id, nombre, cantidad, comentario, idPlato, monedaBase, precio,
+                aplicaIva, precioIncluyeIva, ivaPorcentaje, "");
+    }
+
     public MovimientoComandaDto {
         if (!"PREPARAR".equals(accion) && !"RETIRAR".equals(accion)) {
             throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "La acción de comanda debe ser PREPARAR o RETIRAR.");
@@ -29,5 +47,6 @@ public record MovimientoComandaDto(
         }
         CalculadoraMonetariaPedido.validarCantidad(cantidad);
         comentario = comentario == null ? "" : comentario;
+        variantes = variantes == null ? "" : variantes;
     }
 }

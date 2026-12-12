@@ -136,7 +136,8 @@ public final class ImpresorComandaBackend implements DespachadorImpresionComanda
                 } else {
                     ticket.append(movimiento.cantidad()).append(" x ").append(textoImprimible(movimiento.nombre())).append('\n');
                 }
-                if (!movimiento.comentario().isBlank()) ticket.append("  NOTA: ").append(textoImprimible(movimiento.comentario())).append('\n');
+                String nota = notaImprimible(movimiento);
+                if (!nota.isBlank()) ticket.append("  NOTA: ").append(textoImprimible(nota)).append('\n');
             }
         } else {
             for (ItemComandaDto item : solicitud.items()) {
@@ -145,6 +146,13 @@ public final class ImpresorComandaBackend implements DespachadorImpresionComanda
             }
         }
         return ticket.append('\n').toString().getBytes(StandardCharsets.UTF_8);
+    }
+
+    private static String notaImprimible(MovimientoComandaDto movimiento) {
+        String variantes = movimiento.variantes() == null ? "" : movimiento.variantes().trim();
+        String comentario = movimiento.comentario() == null ? "" : movimiento.comentario();
+        if (variantes.isBlank()) return comentario;
+        return comentario.isBlank() ? variantes : variantes + " | " + comentario;
     }
 
     private static String valor(String clave, String respaldo) {

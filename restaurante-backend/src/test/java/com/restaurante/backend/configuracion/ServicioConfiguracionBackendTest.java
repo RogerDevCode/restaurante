@@ -1,7 +1,9 @@
 package com.restaurante.backend.configuracion;
 
+import com.restaurante.shared.config.CatalogoConfiguracionOperativa;
 import com.restaurante.shared.dto.ConfiguracionOperativaDto;
 import com.restaurante.shared.dto.EmpresaConfigDto;
+import com.restaurante.shared.dto.IndicacionesCocinaDto;
 import com.restaurante.shared.dto.EstadoTasaCambioDto;
 import com.restaurante.shared.dto.ResultadoTasaCambioDto;
 import com.restaurante.shared.dto.SolicitudActualizarConfiguracionDto;
@@ -136,5 +138,30 @@ class ServicioConfiguracionBackendTest {
                 new SolicitudActualizarTasaDto(new BigDecimal("45.00"), "id-1"), "   ");
         assertThat(res).isEqualTo(esperado);
         verify(repo).actualizarTasaYRecalcularPendientes(any(), eq("Sistema"));
+    }
+
+    @Test
+    void obtenerIndicacionesCocinaDevuelveConfiguradasDefectoSiFaltaYVaciaSiValorVacio() {
+        RepositorioConfiguracionBackend repo = mock(RepositorioConfiguracionBackend.class);
+        ServicioConfiguracionBackend servicio = new ServicioConfiguracionBackend(
+                repo, Clock.fixed(MEDIODIA_HOY, ZoneOffset.UTC), ZoneOffset.UTC);
+
+        when(repo.consultarConfiguracionOperativa()).thenReturn(new ConfiguracionOperativaDto(
+                Map.of("indicaciones_cocina", "Sin cebolla\nBien fría\nPara llevar", "modo_atencion", "OPCION_B"),
+                Map.of()));
+        IndicacionesCocinaDto configuradas = servicio.obtenerIndicacionesCocina();
+        assertThat(configuradas.indicaciones()).containsExactly("Sin cebolla", "Bien fría", "Para llevar");
+
+        when(repo.consultarConfiguracionOperativa()).thenReturn(new ConfiguracionOperativaDto(
+                Map.of("modo_atencion", "OPCION_B"), Map.of()));
+        IndicacionesCocinaDto porDefecto = servicio.obtenerIndicacionesCocina();
+        assertThat(porDefecto.indicaciones())
+                .containsExactlyElementsOf(CatalogoConfiguracionOperativa.INDICACIONES_COCINA_DEFECTO);
+        assertThat(porDefecto.indicaciones()).hasSize(7);
+
+        when(repo.consultarConfiguracionOperativa()).thenReturn(new ConfiguracionOperativaDto(
+                Map.of("indicaciones_cocina", ""), Map.of()));
+        IndicacionesCocinaDto vacia = servicio.obtenerIndicacionesCocina();
+        assertThat(vacia.indicaciones()).isEmpty();
     }
 }

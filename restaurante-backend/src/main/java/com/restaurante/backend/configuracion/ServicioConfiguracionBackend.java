@@ -3,6 +3,7 @@ package com.restaurante.backend.configuracion;
 import com.restaurante.shared.config.CatalogoConfiguracionOperativa;
 import com.restaurante.shared.dto.ConfiguracionOperativaDto;
 import com.restaurante.shared.dto.EmpresaConfigDto;
+import com.restaurante.shared.dto.IndicacionesCocinaDto;
 import com.restaurante.shared.dto.EstadoTasaCambioDto;
 import com.restaurante.shared.dto.ResultadoTasaCambioDto;
 import com.restaurante.shared.dto.SolicitudActualizarConfiguracionDto;
@@ -52,6 +53,13 @@ public final class ServicioConfiguracionBackend {
     public ConfiguracionOperativaDto consultarConfiguracionOperativa() {
         ConfiguracionOperativaDto cruda = repositorio.consultarConfiguracionOperativa();
         return aislarClavesVisibles(cruda);
+    }
+
+    public IndicacionesCocinaDto obtenerIndicacionesCocina() {
+        String valorCrudo = repositorio.consultarConfiguracionOperativa().valores()
+                .get(CatalogoConfiguracionOperativa.INDICACIONES_COCINA);
+        return new IndicacionesCocinaDto(
+                CatalogoConfiguracionOperativa.indicacionesCocinaComoLista(valorCrudo));
     }
 
     public ConfiguracionOperativaDto actualizarConfiguracionOperativa(SolicitudActualizarConfiguracionDto solicitud) {

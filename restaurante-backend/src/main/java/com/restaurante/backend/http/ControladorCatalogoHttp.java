@@ -1,12 +1,16 @@
 package com.restaurante.backend.http;
 
 import com.restaurante.backend.catalogo.ServicioCatalogoBackend;
+import com.restaurante.shared.dto.GrupoVarianteDto;
+import com.restaurante.shared.dto.OpcionVarianteDto;
 import com.restaurante.shared.dto.PlatoDto;
 import com.restaurante.shared.dto.SalaDto;
 import com.restaurante.shared.dto.SolicitudAsignarCategoriaPlatoDto;
 import com.restaurante.shared.dto.SolicitudCambiarEstadoCategoriaDto;
 import com.restaurante.shared.dto.SolicitudFavoritoDto;
 import com.restaurante.shared.dto.SolicitudGuardarCategoriaDto;
+import com.restaurante.shared.dto.SolicitudGuardarGrupoVarianteDto;
+import com.restaurante.shared.dto.SolicitudGuardarOpcionVarianteDto;
 import com.restaurante.shared.dto.SolicitudGuardarPlatoDto;
 import com.restaurante.shared.dto.SolicitudGuardarSalaDto;
 import com.restaurante.shared.dto.SolicitudReasignarCategoriaDto;
@@ -19,7 +23,7 @@ import io.javalin.router.JavalinDefaultRoutingApi;
 import java.util.Map;
 import java.util.Optional;
 
-/** Endpoints REST del catálogo del restaurante: salas, categorías, platos y favoritos. */
+/** Endpoints REST del catálogo del restaurante: salas, categorías, platos, favoritos y variantes (N2). */
 public final class ControladorCatalogoHttp {
 
     private final ServicioCatalogoBackend servicioCatalogo;
@@ -61,6 +65,16 @@ public final class ControladorCatalogoHttp {
         routes.post("/api/v1/platos/{id}/reactivar", this::reactivarPlato, RolRuta.GESTIONAR_PLATOS);
 
         routes.put("/api/v1/favoritos", this::marcarFavorito, RolRuta.GESTIONAR_PLATOS);
+
+        // N2: Variantes de plato (grupos y opciones)
+        routes.get("/api/v1/platos/{id}/variantes", this::listarVariantesDePlato,
+                RolRuta.PEDIDOS_HIBRIDO, RolRuta.CONSULTAR_PLATOS);
+        routes.post("/api/v1/grupos-variantes", this::registrarGrupoVariante, RolRuta.GESTIONAR_PLATOS);
+        routes.put("/api/v1/grupos-variantes/{id}", this::modificarGrupoVariante, RolRuta.GESTIONAR_PLATOS);
+        routes.delete("/api/v1/grupos-variantes/{id}", this::eliminarGrupoVariante, RolRuta.GESTIONAR_PLATOS);
+        routes.post("/api/v1/opciones-variantes", this::registrarOpcionVariante, RolRuta.GESTIONAR_PLATOS);
+        routes.put("/api/v1/opciones-variantes/{id}", this::modificarOpcionVariante, RolRuta.GESTIONAR_PLATOS);
+        routes.delete("/api/v1/opciones-variantes/{id}", this::eliminarOpcionVariante, RolRuta.GESTIONAR_PLATOS);
     }
 
     private void listarSalas(Context ctx) {
@@ -235,6 +249,58 @@ public final class ControladorCatalogoHttp {
         SolicitudFavoritoDto sol = leerBody(ctx, SolicitudFavoritoDto.class,
                 "El cuerpo JSON de favorito es obligatorio.");
         servicio.marcarFavorito(sol);
+        ctx.status(204);
+    }
+
+    // N2: Variantes de plato
+    private void listarVariantesDePlato(Context ctx) {
+        int idPlato = leerIdPath(ctx);
+        ctx.status(200).json(requerirServicio().listarGruposVariantesDePlato(idPlato, true));
+    }
+
+    private void registrarGrupoVariante(Context ctx) {
+        ServicioCatalogoBackend servicio = requerirServicio();
+        SolicitudGuardarGrupoVarianteDto sol = leerBody(ctx, SolicitudGuardarGrupoVarianteDto.class,
+                "El cuerpo JSON de grupo de variantes es obligatorio.");
+        GrupoVarianteDto creado = servicio.guardarGrupoVariante(sol);
+        ctx.status(201).json(creado);
+    }
+
+    private void modificarGrupoVariante(Context ctx) {
+        ServicioCatalogoBackend servicio = requerirServicio();
+        int id = leerIdPath(ctx);
+        SolicitudGuardarGrupoVarianteDto sol = leerBody(ctx, SolicitudGuardarGrupoVarianteDto.class,
+                "El cuerpo JSON de grupo de variantes es obligatorio.");
+        GrupoVarianteDto actualizado = servicio.guardarGrupoVariante(new SolicitudGuardarGrupoVarianteDto(
+                id, sol.idPlato(), sol.nombre(), sol.seleccion(), sol.orden(), sol.activo()));
+        ctx.status(200).json(actualizado);
+    }
+
+    private void eliminarGrupoVariante(Context ctx) {
+        requerirServicio().eliminarGrupoVariante(leerIdPath(ctx));
+        ctx.status(204);
+    }
+
+    private void registrarOpcionVariante(Context ctx) {
+        ServicioCatalogoBackend servicio = requerirServicio();
+        SolicitudGuardarOpcionVarianteDto sol = leerBody(ctx, SolicitudGuardarOpcionVarianteDto.class,
+                "El cuerpo JSON de opción de variante es obligatorio.");
+        OpcionVarianteDto creado = servicio.guardarOpcionVariante(sol);
+        ctx.status(201).json(creado);
+    }
+
+    private void modificarOpcionVariante(Context ctx) {
+        ServicioCatalogoBackend servicio = requerirServicio();
+        int id = leerIdPath(ctx);
+        SolicitudGuardarOpcionVarianteDto sol = leerBody(ctx, SolicitudGuardarOpcionVarianteDto.class,
+                "El cuerpo JSON de opción de variante es obligatorio.");
+        OpcionVarianteDto actualizado = servicio.guardarOpcionVariante(new SolicitudGuardarOpcionVarianteDto(
+                id, sol.idGrupo(), sol.nombre(), sol.orden(), sol.activo()));
+        ctx.status(200).json(actualizado);
+    }
+
+    private void eliminarOpcionVariante(Context ctx) {
+        requerirServicio().eliminarOpcionVariante(leerIdPath(ctx));
         ctx.status(204);
     }
 

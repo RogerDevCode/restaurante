@@ -2,7 +2,9 @@ package com.restaurante.backend.http;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.restaurante.backend.auth.RepositorioAutenticacion;
+import com.restaurante.backend.auth.RepositorioSesionMesoneroBackend;
 import com.restaurante.backend.auth.ServicioAutenticacion;
+import com.restaurante.backend.auth.ServicioSesionMesoneroBackend;
 import com.restaurante.backend.auth.ServicioTokensSesion;
 import com.restaurante.backend.configuracion.RepositorioConfiguracionBackend;
 import com.restaurante.backend.configuracion.ServicioConfiguracionBackend;
@@ -11,6 +13,7 @@ import com.restaurante.shared.dto.ConfiguracionOperativaDto;
 import com.restaurante.shared.dto.EmpresaConfigDto;
 import com.restaurante.shared.dto.ErrorApiDto;
 import com.restaurante.shared.dto.EstadoTasaCambioDto;
+import com.restaurante.shared.dto.IndicacionesCocinaDto;
 import com.restaurante.shared.dto.RespuestaLoginDto;
 import com.restaurante.shared.dto.ResultadoTasaCambioDto;
 import com.restaurante.shared.dto.SolicitudActualizarConfiguracionDto;
@@ -24,12 +27,16 @@ import io.javalin.Javalin;
 import io.javalin.testtools.JavalinTest;
 import org.junit.jupiter.api.Test;
 
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Base64;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -43,6 +50,8 @@ class ManejadorAccesoHttpYConfiguracionEndpointsTest {
 
     private static final Instant INSTANTE = Instant.parse("2026-12-02T15:00:00Z");
     private static final byte[] SECRETO = "0123456789abcdef0123456789abcdef".getBytes(StandardCharsets.UTF_8);
+    private static final String CLAVE_MESONERO_HEX =
+            "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 
     private final Clock reloj = Clock.fixed(INSTANTE, ZoneOffset.UTC);
     private final ObjectMapper mapper = AplicacionBackend.crearObjectMapper();
@@ -406,5 +415,60 @@ class ManejadorAccesoHttpYConfiguracionEndpointsTest {
             assertThat(client.get("/test/autenticado-mas-editar",
                     req -> req.header("Authorization", "Bearer " + tokenCajero)).code()).isEqualTo(401);
         });
+    }
+
+    @Test
+    void indicacionesCocinaConTokenMesoneroDevuelveSoloIndicacionesYSinToken401() {
+        EstadoRepoMemoria repo = new EstadoRepoMemoria();
+        repo.kv.put("indicaciones_cocina", "Sin cebolla\nBien fría\nPara llevar");
+        AtomicReference<Set<String>> permisosCajero = new AtomicReference<>(Set.of("COBRAR_PEDIDOS"));
+        ServicioAutenticacion auth = crearAuth(permisosCajero);
+        ServicioSesionMesoneroBackend sesiones = new ServicioSesionMesoneroBackend(
+                new RepositorioSesionMesoneroBackend() {
+                    @Override
+                    public Optional<String> claveActualHex() {
+                        return Optional.of(CLAVE_MESONERO_HEX);
+                    }
+
+                    @Override
+                    public Optional<String> nombreMesoneroActivo(int idMesonero) {
+                        return idMesonero == 12 ? Optional.of("Ana Pérez") : Optional.empty();
+                    }
+                }, mapper, reloj);
+        ServicioSaludBackend salud = new ServicioSaludBackend(() -> true, reloj, "restaurante-backend", "dev");
+        ServicioConfiguracionBackend srvConfig = new ServicioConfiguracionBackend(repo, reloj, ZoneOffset.UTC);
+        Javalin app = new AplicacionBackend(salud, auth, srvConfig, null, null, sesiones, reloj).crearApp();
+        String tokenMesonero = tokenMesoneroPwa();
+
+        JavalinTest.test(app, (server, client) -> {
+            assertThat(client.get("/api/v1/configuracion/indicaciones-cocina").code()).isEqualTo(401);
+
+            var resp = client.get("/api/v1/configuracion/indicaciones-cocina",
+                    req -> req.header("Authorization", "Bearer " + tokenMesonero));
+            assertThat(resp.code()).isEqualTo(200);
+            String body = resp.body().string();
+            IndicacionesCocinaDto dto = mapper.readValue(body, IndicacionesCocinaDto.class);
+            assertThat(dto.indicaciones()).containsExactly("Sin cebolla", "Bien fría", "Para llevar");
+            assertThat(body)
+                    .doesNotContain("modo_atencion")
+                    .doesNotContain("pantalla_cocina_token")
+                    .doesNotContain("SECRETO-NO-EXPONER")
+                    .doesNotContain("valores");
+        });
+    }
+
+    private String tokenMesoneroPwa() {
+        try {
+            String json = "{\"sub\":12,\"cedula\":\"V-12\",\"nombre\":\"Ana Pérez\",\"rol\":\"MESONERO\",\"iat\":"
+                    + reloj.millis() + ",\"exp\":" + (reloj.millis() + Duration.ofHours(2).toMillis())
+                    + ",\"nonce\":\"fase5\"}";
+            String payload = Base64.getUrlEncoder().withoutPadding()
+                    .encodeToString(json.getBytes(StandardCharsets.UTF_8));
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(HexFormat.of().parseHex(CLAVE_MESONERO_HEX), "HmacSHA256"));
+            return payload + "." + HexFormat.of().formatHex(mac.doFinal(payload.getBytes(StandardCharsets.UTF_8)));
+        } catch (Exception ex) {
+            throw new IllegalStateException(ex);
+        }
     }
 }

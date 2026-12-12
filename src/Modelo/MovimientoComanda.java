@@ -13,7 +13,23 @@ public record MovimientoComanda(
         BigDecimal precio,
         Boolean aplicaIva,
         Boolean precioIncluyeIva,
-        BigDecimal ivaPorcentaje) {
+        BigDecimal ivaPorcentaje,
+        String variantes) {
+
+    public MovimientoComanda(
+            Accion accion,
+            String nombre,
+            int cantidad,
+            String comentario,
+            Integer idPlato,
+            String monedaBase,
+            BigDecimal precio,
+            Boolean aplicaIva,
+            Boolean precioIncluyeIva,
+            BigDecimal ivaPorcentaje) {
+        this(accion, nombre, cantidad, comentario, idPlato, monedaBase, precio,
+                aplicaIva, precioIncluyeIva, ivaPorcentaje, "");
+    }
 
     public enum Accion {
         PREPARAR,
@@ -25,6 +41,7 @@ public record MovimientoComanda(
             throw ErrorAplicacionException.validacion("El movimiento de comanda debe tener acción, plato y cantidad positiva.");
         }
         comentario = comentario == null ? "" : comentario;
+        variantes = variantes == null ? "" : variantes;
         precio = precio == null ? BigDecimal.ZERO.setScale(2) : precio.setScale(2, java.math.RoundingMode.HALF_UP);
     }
 
@@ -34,7 +51,7 @@ public record MovimientoComanda(
         }
         return new MovimientoComanda(accion, detalle.getNombre(), cantidad, detalle.getComentario(),
                 detalle.getIdPlato(), detalle.getMonedaBase(), detalle.getPrecioDecimal(), detalle.getAplicaIva(),
-                detalle.getPrecioIncluyeIva(), detalle.getIvaPorcentaje());
+                detalle.getPrecioIncluyeIva(), detalle.getIvaPorcentaje(), detalle.getVariantes());
     }
 
     public DetallePedido convertirADetalle(int cantidadNueva) {
@@ -48,6 +65,7 @@ public record MovimientoComanda(
         detalle.setAplicaIva(aplicaIva);
         detalle.setPrecioIncluyeIva(precioIncluyeIva);
         detalle.setIvaPorcentaje(ivaPorcentaje);
+        detalle.setVariantes(variantes);
         return detalle;
     }
 }

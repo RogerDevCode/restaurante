@@ -3,7 +3,9 @@ package com.restaurante.backend.pedidos;
 import com.restaurante.backend.persistencia.ErroresJdbcBackend;
 import com.restaurante.shared.dto.ComandaDto;
 import com.restaurante.shared.dto.DetallePedidoDto;
+import com.restaurante.shared.dto.GrupoVarianteDto;
 import com.restaurante.shared.dto.ItemComandaDto;
+import com.restaurante.shared.dto.OpcionVarianteDto;
 import com.restaurante.shared.dto.MovimientoComandaDto;
 import com.restaurante.shared.dto.PedidoDto;
 import com.restaurante.shared.dto.ResultadoComandaDto;
@@ -23,6 +25,7 @@ import com.restaurante.shared.error.CodigoErrorApi;
 import com.restaurante.shared.error.ExcepcionApi;
 import com.restaurante.shared.finanzas.CalculadoraMonetariaPedido;
 import com.restaurante.shared.finanzas.LineaPedidoCalculo;
+import com.restaurante.shared.variantes.CompositorVariantesPlato;
 
 import javax.sql.DataSource;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -38,6 +41,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Types;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Objects;
@@ -70,8 +74,13 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
             String moneda,
             Boolean aplicaIva,
             Boolean incluyeIva,
-            BigDecimal iva
-    ) { }
+            BigDecimal iva,
+            String variantes
+    ) {
+        private Linea {
+            variantes = variantes == null ? "" : variantes;
+        }
+    }
     private record ClaveEncontrada(String hash, ResultadoComandaDto resultado) { }
     private record PedidoMesa(int id, int version) { }
 
@@ -632,7 +641,7 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
 
     private List<Linea> leerEstadoPreparado(Connection con, int idPedido) throws SQLException {
         Map<String, Linea> estado = new LinkedHashMap<>();
-        String sql = "SELECT md.accion,md.id_plato,md.nombre,md.precio,md.cantidad,md.comentario,md.moneda_base,md.aplica_iva,md.precio_incluye_iva,md.iva_porcentaje FROM comandas_marchas m JOIN comandas_marchas_detalle md ON md.id_marcha=m.id WHERE m.id_pedido=? ORDER BY m.secuencia,md.id";
+        String sql = "SELECT md.accion,md.id_plato,md.nombre,md.precio,md.cantidad,md.comentario,md.moneda_base,md.aplica_iva,md.precio_incluye_iva,md.iva_porcentaje,md.variantes FROM comandas_marchas m JOIN comandas_marchas_detalle md ON md.id_marcha=m.id WHERE m.id_pedido=? ORDER BY m.secuencia,md.id";
         try (PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setInt(1, idPedido);
             try (ResultSet rs = ps.executeQuery()) {
@@ -642,7 +651,8 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
                     String comentario = rs.getString("comentario");
                     Linea movimiento = new Linea(idPlato, rs.getString("nombre"), rs.getBigDecimal("precio"),
                             rs.getInt("cantidad"), comentario, rs.getString("moneda_base"),
-                            rs.getBoolean("aplica_iva"), rs.getBoolean("precio_incluye_iva"), rs.getBigDecimal("iva_porcentaje"));
+                            rs.getBoolean("aplica_iva"), rs.getBoolean("precio_incluye_iva"), rs.getBigDecimal("iva_porcentaje"),
+                            rs.getString("variantes"));
                     String key = claveLinea(movimiento);
                     Linea anterior = estado.get(key);
                     int cantidadAnterior = anterior == null ? 0 : anterior.cantidad();
@@ -652,7 +662,7 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
                     if (cantidadNueva == 0) estado.remove(key);
                     else estado.put(key, new Linea(movimiento.idPlato(), movimiento.nombre(), movimiento.precio(),
                             cantidadNueva, movimiento.comentario(), movimiento.moneda(), movimiento.aplicaIva(),
-                            movimiento.incluyeIva(), movimiento.iva()));
+                            movimiento.incluyeIva(), movimiento.iva(), movimiento.variantes()));
                 }
             }
         }
@@ -692,14 +702,18 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
             Linea previa = resultado.get(key);
             resultado.put(key, previa == null ? linea : new Linea(previa.idPlato(), previa.nombre(), previa.precio(),
                     previa.cantidad() + linea.cantidad(), previa.comentario(), previa.moneda(), previa.aplicaIva(),
-                    previa.incluyeIva(), previa.iva()));
+                    previa.incluyeIva(), previa.iva(), previa.variantes()));
         }
         return resultado;
     }
 
     private static String claveLinea(Linea linea) {
-        String plato = linea.idPlato() > 0 ? "id:" + linea.idPlato() : "nombre:" + normalizarComanda(linea.nombre());
-        return plato + "|nota:" + normalizarComanda(linea.comentario());
+        return claveLinea(linea.idPlato(), linea.nombre(), linea.variantes(), linea.comentario());
+    }
+
+    static String claveLinea(int idPlato, String nombre, String variantes, String comentario) {
+        String plato = idPlato > 0 ? "id:" + idPlato : "nombre:" + normalizarComanda(nombre);
+        return plato + "|var:" + normalizarComanda(variantes) + "|nota:" + normalizarComanda(comentario);
     }
 
     private static String normalizarComanda(String texto) {
@@ -709,7 +723,7 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
     private static com.restaurante.shared.dto.MovimientoComandaDto aMovimiento(String accion, Linea linea, int cantidad) {
         return new com.restaurante.shared.dto.MovimientoComandaDto(accion, 1, linea.nombre(), cantidad,
                 linea.comentario(), linea.idPlato() > 0 ? linea.idPlato() : null, linea.moneda(), linea.precio(),
-                linea.aplicaIva(), linea.incluyeIva(), linea.iva());
+                linea.aplicaIva(), linea.incluyeIva(), linea.iva(), linea.variantes());
     }
 
     private long insertarMarchaConMovimientos(Connection con, int idPedido, String actor,
@@ -727,7 +741,7 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
             ps.executeUpdate();
             try (ResultSet rs = ps.getGeneratedKeys()) { if (!rs.next()) throw new SQLException("MySQL no devolvió el ID de marcha."); id = rs.getLong(1); }
         }
-        String sql = "INSERT INTO comandas_marchas_detalle(id_marcha,accion,nombre,cantidad,comentario,id_plato,moneda_base,precio,aplica_iva,precio_incluye_iva,iva_porcentaje) VALUES(?,?,?,?,?,?,?,?,?,?,?)";
+        String sql = "INSERT INTO comandas_marchas_detalle(id_marcha,accion,nombre,cantidad,comentario,id_plato,moneda_base,precio,aplica_iva,precio_incluye_iva,iva_porcentaje,variantes) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)";
         try (PreparedStatement ps = con.prepareStatement(sql)) {
             for (var movimiento : movimientos) {
                 ps.setLong(1, id); ps.setString(2, movimiento.accion()); ps.setString(3, movimiento.nombre());
@@ -737,6 +751,7 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
                 if (movimiento.aplicaIva() == null) ps.setNull(9, Types.TINYINT); else ps.setBoolean(9, movimiento.aplicaIva());
                 if (movimiento.precioIncluyeIva() == null) ps.setNull(10, Types.TINYINT); else ps.setBoolean(10, movimiento.precioIncluyeIva());
                 if (movimiento.ivaPorcentaje() == null) ps.setNull(11, Types.DECIMAL); else ps.setBigDecimal(11, movimiento.ivaPorcentaje());
+                ps.setString(12, movimiento.variantes());
                 ps.addBatch();
             }
             ps.executeBatch();
@@ -757,7 +772,7 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
                 if(!rs.next()) throw new ExcepcionApi(CodigoErrorApi.NO_ENCONTRADO,
                         (soloPendiente ? "Pedido pendiente no encontrado: #" : "Documento no encontrado: #")+idPedido);
                 List<DetallePedidoDto> detalles=new ArrayList<>();
-                try(PreparedStatement pd=con.prepareStatement("SELECT id,id_plato,nombre,precio,cantidad,comentario,moneda_base,aplica_iva,precio_incluye_iva,iva_porcentaje,precio_congelado FROM detalle_pedidos WHERE id_pedido=? ORDER BY id")) {
+                try(PreparedStatement pd=con.prepareStatement("SELECT id,id_plato,nombre,precio,cantidad,comentario,moneda_base,aplica_iva,precio_incluye_iva,iva_porcentaje,precio_congelado,variantes FROM detalle_pedidos WHERE id_pedido=? ORDER BY id")) {
                     pd.setInt(1,idPedido);
                     try(ResultSet rd=pd.executeQuery()) {
                         while(rd.next()) {
@@ -766,7 +781,7 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
                             boolean rawIncluye=rd.getBoolean("precio_incluye_iva"); Boolean incluye=rd.wasNull()?null:rawIncluye;
                             detalles.add(new DetallePedidoDto(rd.getInt("id"),idPlato,rd.getString("nombre"),rd.getBigDecimal("precio"),
                                     rd.getInt("cantidad"),rd.getString("comentario"),rd.getString("moneda_base"),aplica,incluye,
-                                    rd.getBigDecimal("iva_porcentaje"),rd.getBoolean("precio_congelado")));
+                                    rd.getBigDecimal("iva_porcentaje"),rd.getBoolean("precio_congelado"),rd.getString("variantes")));
                         }
                     }
                 }
@@ -927,21 +942,93 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
         try (PreparedStatement ps = con.prepareStatement(sql)) {
             for (ItemComandaDto item : items) {
                 ps.setInt(1, item.idPlato());
+                String nombre;
+                String moneda;
+                BigDecimal precio;
+                Boolean aplica;
+                boolean incluye;
                 try (ResultSet rs = ps.executeQuery()) {
                     if (!rs.next()) throw new ExcepcionApi(CodigoErrorApi.NO_ENCONTRADO, "Plato activo no encontrado: #" + item.idPlato());
                     if (!rs.getBoolean("precio_clasificado")) throw new ExcepcionApi(CodigoErrorApi.CONFLICTO,
                             "El plato '" + rs.getString("nombre") + "' requiere clasificar moneda e IVA antes de venderse.");
-                    String moneda = rs.getString("moneda_base");
-                    BigDecimal precio = "VES".equalsIgnoreCase(moneda) ? rs.getBigDecimal("precio_ves") : rs.getBigDecimal("precio_usd");
-                    Boolean aplica = rs.getBoolean("aplica_iva");
-                    boolean incluye = rs.getBoolean("precio_incluye_iva");
+                    nombre = rs.getString("nombre");
+                    moneda = rs.getString("moneda_base");
+                    precio = "VES".equalsIgnoreCase(moneda) ? rs.getBigDecimal("precio_ves") : rs.getBigDecimal("precio_usd");
+                    aplica = rs.getBoolean("aplica_iva");
+                    incluye = rs.getBoolean("precio_incluye_iva");
                     if (rs.wasNull()) throw new ExcepcionApi(CodigoErrorApi.CONFLICTO, "El plato no tiene clasificación de IVA completa.");
-                    lineas.add(new Linea(item.idPlato(), rs.getString("nombre"), precio, item.cantidad(), item.comentario(),
-                            moneda, aplica, incluye, iva));
                 }
+                String variantes = componerVariantesDesdeBd(con, item.idPlato(), item.idsOpcionesVariantes());
+                lineas.add(new Linea(item.idPlato(), nombre, precio, item.cantidad(), item.comentario(),
+                        moneda, aplica, incluye, iva, variantes));
             }
         }
         return lineas;
+    }
+
+    private String componerVariantesDesdeBd(Connection con, int idPlato, List<Integer> idsOpciones) throws SQLException {
+        if (idsOpciones == null || idsOpciones.isEmpty()) return "";
+        return componerVariantes(cargarGruposVariantesActivos(con, idPlato), idsOpciones);
+    }
+
+    static String componerVariantes(List<GrupoVarianteDto> grupos, List<Integer> idsOpciones) {
+        if (idsOpciones == null || idsOpciones.isEmpty()) return "";
+        Map<Integer, Integer> grupoDeOpcion = new HashMap<>();
+        if (grupos != null) {
+            for (GrupoVarianteDto grupo : grupos) {
+                for (OpcionVarianteDto opcion : grupo.opciones()) {
+                    grupoDeOpcion.put(opcion.id(), grupo.id());
+                }
+            }
+        }
+        Map<Integer, List<Integer>> porGrupo = new LinkedHashMap<>();
+        for (Integer idOpcion : idsOpciones) {
+            Integer idGrupo = idOpcion == null ? null : grupoDeOpcion.get(idOpcion);
+            if (idGrupo == null) {
+                throw new ExcepcionApi(CodigoErrorApi.VALIDACION,
+                        "La opción de variante " + idOpcion + " no existe, está inactiva o no pertenece al plato.");
+            }
+            porGrupo.computeIfAbsent(idGrupo, clave -> new ArrayList<>()).add(idOpcion);
+        }
+        return CompositorVariantesPlato.componer(grupos == null ? List.of() : grupos, porGrupo);
+    }
+
+    private List<GrupoVarianteDto> cargarGruposVariantesActivos(Connection con, int idPlato) throws SQLException {
+        Map<Integer, GrupoVarianteDto> grupos = new LinkedHashMap<>();
+        try (PreparedStatement ps = con.prepareStatement(
+                "SELECT id,nombre,seleccion,orden FROM plato_grupo_variantes WHERE id_plato=? AND activo=1 ORDER BY orden,id")) {
+            ps.setInt(1, idPlato);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    int idGrupo = rs.getInt("id");
+                    grupos.put(idGrupo, new GrupoVarianteDto(idGrupo, idPlato, rs.getString("nombre"),
+                            GrupoVarianteDto.Seleccion.valueOf(rs.getString("seleccion").trim()),
+                            rs.getInt("orden"), true, List.of()));
+                }
+            }
+        }
+        if (grupos.isEmpty()) return List.of();
+        Map<Integer, List<OpcionVarianteDto>> opcionesPorGrupo = new LinkedHashMap<>();
+        try (PreparedStatement ps = con.prepareStatement(
+                "SELECT o.id,o.id_grupo,o.nombre,o.orden FROM plato_variante_opcion o "
+                        + "JOIN plato_grupo_variantes g ON g.id=o.id_grupo "
+                        + "WHERE g.id_plato=? AND g.activo=1 AND o.activo=1 ORDER BY o.id_grupo,o.orden,o.id")) {
+            ps.setInt(1, idPlato);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    int idGrupo = rs.getInt("id_grupo");
+                    opcionesPorGrupo.computeIfAbsent(idGrupo, clave -> new ArrayList<>())
+                            .add(new OpcionVarianteDto(rs.getInt("id"), idGrupo, rs.getString("nombre"),
+                                    rs.getInt("orden"), true));
+                }
+            }
+        }
+        List<GrupoVarianteDto> resultado = new ArrayList<>();
+        for (GrupoVarianteDto grupo : grupos.values()) {
+            resultado.add(new GrupoVarianteDto(grupo.id(), grupo.idPlato(), grupo.nombre(), grupo.seleccion(),
+                    grupo.orden(), true, opcionesPorGrupo.getOrDefault(grupo.id(), List.of())));
+        }
+        return List.copyOf(resultado);
     }
 
     private List<Linea> resolverAjustePlatos(Connection con, List<ItemComandaDto> items, BigDecimal iva,
@@ -949,16 +1036,31 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
         List<Linea> disponibles = new ArrayList<>(actuales);
         List<Linea> resultado = new ArrayList<>();
         for (ItemComandaDto item : items) {
-            Linea coincidente = disponibles.stream().filter(l -> l.idPlato() == item.idPlato()
-                    && normalizarComanda(l.comentario()).equals(normalizarComanda(item.comentario())))
-                    .findFirst().orElse(null);
+            boolean traeVariantes = item.idsOpcionesVariantes() != null && !item.idsOpcionesVariantes().isEmpty();
+            String variantesDestino = traeVariantes
+                    ? componerVariantesDesdeBd(con, item.idPlato(), item.idsOpcionesVariantes())
+                    : null;
+            Linea coincidente = null;
+            if (traeVariantes) {
+                String variantesNormalizadas = normalizarComanda(variantesDestino);
+                coincidente = disponibles.stream().filter(l -> l.idPlato() == item.idPlato()
+                        && normalizarComanda(l.comentario()).equals(normalizarComanda(item.comentario()))
+                        && normalizarComanda(l.variantes()).equals(variantesNormalizadas))
+                        .findFirst().orElse(null);
+            }
+            if (coincidente == null) {
+                coincidente = disponibles.stream().filter(l -> l.idPlato() == item.idPlato()
+                        && normalizarComanda(l.comentario()).equals(normalizarComanda(item.comentario())))
+                        .findFirst().orElse(null);
+            }
             if (coincidente == null) {
                 coincidente = disponibles.stream().filter(l -> l.idPlato() == item.idPlato()).findFirst().orElse(null);
             }
             if (coincidente != null) {
                 disponibles.remove(coincidente);
                 resultado.add(new Linea(coincidente.idPlato(), coincidente.nombre(), coincidente.precio(), item.cantidad(),
-                        item.comentario(), coincidente.moneda(), coincidente.aplicaIva(), coincidente.incluyeIva(), coincidente.iva()));
+                        item.comentario(), coincidente.moneda(), coincidente.aplicaIva(), coincidente.incluyeIva(), coincidente.iva(),
+                        traeVariantes ? variantesDestino : coincidente.variantes()));
             } else {
                 resultado.addAll(resolverPlatos(con, List.of(item), iva));
             }
@@ -968,7 +1070,7 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
 
     private List<Linea> leerDetalles(Connection con, int pedido, BigDecimal iva) throws SQLException {
         List<Linea> lineas = new ArrayList<>();
-        String sql = "SELECT id_plato,nombre,precio,cantidad,comentario,COALESCE(moneda_base,'USD') moneda_base,aplica_iva,COALESCE(precio_incluye_iva,0) precio_incluye_iva,COALESCE(iva_porcentaje,?) iva_porcentaje FROM detalle_pedidos WHERE id_pedido=? ORDER BY id FOR UPDATE";
+        String sql = "SELECT id_plato,nombre,precio,cantidad,comentario,COALESCE(moneda_base,'USD') moneda_base,aplica_iva,COALESCE(precio_incluye_iva,0) precio_incluye_iva,COALESCE(iva_porcentaje,?) iva_porcentaje,variantes FROM detalle_pedidos WHERE id_pedido=? ORDER BY id FOR UPDATE";
         try (PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setBigDecimal(1, iva); ps.setInt(2, pedido);
             try (ResultSet rs = ps.executeQuery()) {
@@ -976,7 +1078,7 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
                     int id = rs.getInt("id_plato"); Integer idPlato = rs.wasNull() ? 0 : id;
                     lineas.add(new Linea(idPlato, rs.getString("nombre"), rs.getBigDecimal("precio"), rs.getInt("cantidad"),
                             rs.getString("comentario"), rs.getString("moneda_base"), rs.getBoolean("aplica_iva"),
-                            rs.getBoolean("precio_incluye_iva"), rs.getBigDecimal("iva_porcentaje")));
+                            rs.getBoolean("precio_incluye_iva"), rs.getBigDecimal("iva_porcentaje"), rs.getString("variantes")));
                 }
             }
         }
@@ -1000,13 +1102,14 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
     }
 
     private void insertarDetalles(Connection con, int pedido, List<Linea> lineas) throws SQLException {
-        String sql = "INSERT INTO detalle_pedidos(nombre,precio,cantidad,comentario,id_pedido,aplica_iva,id_plato,moneda_base,precio_incluye_iva,iva_porcentaje) VALUES(?,?,?,?,?,?,?,?,?,?)";
+        String sql = "INSERT INTO detalle_pedidos(nombre,precio,cantidad,comentario,id_pedido,aplica_iva,id_plato,moneda_base,precio_incluye_iva,iva_porcentaje,variantes) VALUES(?,?,?,?,?,?,?,?,?,?,?)";
         try (PreparedStatement ps = con.prepareStatement(sql)) {
             for (Linea l : lineas) {
                 ps.setString(1,l.nombre()); ps.setBigDecimal(2,l.precio()); ps.setInt(3,l.cantidad()); ps.setString(4,l.comentario());
                 ps.setInt(5,pedido); ps.setBoolean(6,Boolean.TRUE.equals(l.aplicaIva()));
                 if (l.idPlato() > 0) ps.setInt(7,l.idPlato()); else ps.setNull(7,Types.INTEGER);
-                ps.setString(8,l.moneda()); ps.setBoolean(9,Boolean.TRUE.equals(l.incluyeIva())); ps.setBigDecimal(10,l.iva()); ps.addBatch();
+                ps.setString(8,l.moneda()); ps.setBoolean(9,Boolean.TRUE.equals(l.incluyeIva())); ps.setBigDecimal(10,l.iva());
+                ps.setString(11,l.variantes()); ps.addBatch();
             }
             ps.executeBatch();
         }
@@ -1039,7 +1142,7 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
     private ResultadoComandaDto resultadoComanda(Connection con, int pedido, int sala, int mesa, long marcha,
             int secuencia, int version, boolean repetida) throws SQLException {
         List<MovimientoComandaDto> movimientos = new ArrayList<>();
-        String sql = "SELECT id,accion,nombre,cantidad,comentario,id_plato,moneda_base,precio,aplica_iva,precio_incluye_iva,iva_porcentaje FROM comandas_marchas_detalle WHERE id_marcha=? ORDER BY id";
+        String sql = "SELECT id,accion,nombre,cantidad,comentario,id_plato,moneda_base,precio,aplica_iva,precio_incluye_iva,iva_porcentaje,variantes FROM comandas_marchas_detalle WHERE id_marcha=? ORDER BY id";
         try (PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setLong(1, marcha);
             try (ResultSet rs = ps.executeQuery()) {
@@ -1053,7 +1156,7 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
                     movimientos.add(new MovimientoComandaDto(
                             rs.getString("accion"), rs.getLong("id"), rs.getString("nombre"), rs.getInt("cantidad"),
                             rs.getString("comentario"), idPlato, rs.getString("moneda_base"), rs.getBigDecimal("precio"),
-                            aplica, incluye, rs.getBigDecimal("iva_porcentaje")));
+                            aplica, incluye, rs.getBigDecimal("iva_porcentaje"), rs.getString("variantes")));
                 }
             }
         }
@@ -1254,7 +1357,8 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
                 .append(solicitud.numeroMesa()).append('|').append(solicitud.tipoPedido()).append('|')
                 .append(solicitud.imprimirComanda());
         for (ItemComandaDto item : solicitud.items()) {
-            canonico.append('|').append(item.idPlato()).append(':').append(item.cantidad()).append(':').append(item.comentario());
+            canonico.append('|').append(item.idPlato()).append(':').append(item.cantidad()).append(':').append(item.comentario())
+                    .append(":var=").append(item.idsOpcionesVariantes());
         }
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256")
@@ -1269,7 +1373,8 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
         StringBuilder canonico = new StringBuilder().append(idPedido).append('|').append(solicitud.versionEsperada()).append('|')
                 .append(solicitud.motivo()).append('|').append(solicitud.imprimirComanda());
         for (ItemComandaDto item : solicitud.items()) {
-            canonico.append('|').append(item.idPlato()).append(':').append(item.cantidad()).append(':').append(item.comentario());
+            canonico.append('|').append(item.idPlato()).append(':').append(item.cantidad()).append(':').append(item.comentario())
+                    .append(":var=").append(item.idsOpcionesVariantes());
         }
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256")

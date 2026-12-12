@@ -1,18 +1,22 @@
 package com.restaurante.backend.catalogo;
 
 import com.restaurante.shared.dto.CategoriaDto;
+import com.restaurante.shared.dto.GrupoVarianteDto;
 import com.restaurante.shared.dto.MesaDto;
+import com.restaurante.shared.dto.OpcionVarianteDto;
 import com.restaurante.shared.dto.PlatoDto;
 import com.restaurante.shared.dto.ResultadoActualizacionPreciosPlatoDto;
 import com.restaurante.shared.dto.SalaDto;
 import com.restaurante.shared.dto.SolicitudGuardarCategoriaDto;
+import com.restaurante.shared.dto.SolicitudGuardarGrupoVarianteDto;
+import com.restaurante.shared.dto.SolicitudGuardarOpcionVarianteDto;
 import com.restaurante.shared.dto.SolicitudGuardarPlatoDto;
 import com.restaurante.shared.dto.SolicitudGuardarSalaDto;
 
 import java.util.List;
 import java.util.Optional;
 
-/** Puerto de persistencia transaccional del backend para Salas, Categorías, Platos y Favoritos. */
+/** Puerto de persistencia transaccional del backend para Salas, Categorías, Platos, Favoritos y Variantes. */
 public interface RepositorioCatalogoBackend {
 
     List<SalaDto> listarSalas();
@@ -68,4 +72,15 @@ public interface RepositorioCatalogoBackend {
     int contarPedidosAbiertosConPlato(int idPlato);
 
     boolean marcarFavorito(String nombrePlato, boolean favorito);
+
+    // N2: Variantes de plato (grupos y opciones)
+    List<GrupoVarianteDto> listarGruposVariantesDePlato(int idPlato, boolean soloActivos);
+
+    GrupoVarianteDto guardarGrupoVariante(SolicitudGuardarGrupoVarianteDto solicitud);
+
+    void eliminarGrupoVariante(int id);
+
+    OpcionVarianteDto guardarOpcionVariante(SolicitudGuardarOpcionVarianteDto solicitud);
+
+    void eliminarOpcionVariante(int id);
 }

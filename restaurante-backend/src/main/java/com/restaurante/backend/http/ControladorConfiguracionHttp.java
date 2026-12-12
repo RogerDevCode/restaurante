@@ -25,6 +25,8 @@ public final class ControladorConfiguracionHttp {
 
         routes.get("/api/v1/configuracion", this::consultarConfiguracion, RolRuta.AUTENTICADO);
         routes.put("/api/v1/configuracion", this::actualizarConfiguracion, RolRuta.EDITAR_CONFIGURACION);
+        routes.get("/api/v1/configuracion/indicaciones-cocina", this::consultarIndicacionesCocina,
+                RolRuta.PEDIDOS_HIBRIDO);
 
         routes.get("/api/v1/tasa-cambio", this::consultarTasa, RolRuta.AUTENTICADO);
         routes.put("/api/v1/tasa-cambio", this::actualizarTasa, RolRuta.EDITAR_CONFIGURACION);
@@ -43,6 +45,10 @@ public final class ControladorConfiguracionHttp {
 
     private void consultarConfiguracion(Context ctx) {
         ctx.status(200).json(requerirServicio().consultarConfiguracionOperativa());
+    }
+
+    private void consultarIndicacionesCocina(Context ctx) {
+        ctx.status(200).json(requerirServicio().obtenerIndicacionesCocina());
     }
 
     private void actualizarConfiguracion(Context ctx) {

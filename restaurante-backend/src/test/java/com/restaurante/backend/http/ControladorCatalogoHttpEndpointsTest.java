@@ -11,7 +11,9 @@ import com.restaurante.shared.catalogo.ReglasCatalogo;
 import com.restaurante.shared.dto.CategoriaDto;
 import com.restaurante.shared.dto.ConteoPedidosPlatoDto;
 import com.restaurante.shared.dto.ErrorApiDto;
+import com.restaurante.shared.dto.GrupoVarianteDto;
 import com.restaurante.shared.dto.MesaDto;
+import com.restaurante.shared.dto.OpcionVarianteDto;
 import com.restaurante.shared.dto.PlatoDto;
 import com.restaurante.shared.dto.RespuestaLoginDto;
 import com.restaurante.shared.dto.ResultadoActualizacionPreciosPlatoDto;
@@ -20,6 +22,8 @@ import com.restaurante.shared.dto.SolicitudAsignarCategoriaPlatoDto;
 import com.restaurante.shared.dto.SolicitudCambiarEstadoCategoriaDto;
 import com.restaurante.shared.dto.SolicitudFavoritoDto;
 import com.restaurante.shared.dto.SolicitudGuardarCategoriaDto;
+import com.restaurante.shared.dto.SolicitudGuardarGrupoVarianteDto;
+import com.restaurante.shared.dto.SolicitudGuardarOpcionVarianteDto;
 import com.restaurante.shared.dto.SolicitudGuardarPlatoDto;
 import com.restaurante.shared.dto.SolicitudGuardarSalaDto;
 import com.restaurante.shared.dto.SolicitudLoginDto;
@@ -62,9 +66,14 @@ class ControladorCatalogoHttpEndpointsTest {
         final Map<String, Integer> platoCategoria = new HashMap<>();
         final Set<String> favoritos = new HashSet<>();
         final Set<Integer> salasConPedidos = new HashSet<>();
+        // N2: Variantes
+        final Map<Integer, GrupoVarianteDto> gruposVariantes = new LinkedHashMap<>();
+        final Map<Integer, OpcionVarianteDto> opcionesVariantes = new LinkedHashMap<>();
         int seqSala = 10;
         int seqCat = 10;
         int seqPlato = 10;
+        int seqGrupoVar = 10;
+        int seqOpcionVar = 10;
         String ultimoActorRecalculo;
 
         CatalogoRepoMemoria() {
@@ -79,6 +88,20 @@ class ControladorCatalogoHttpEndpointsTest {
                     null, null, true, null, false, true,
                     null, 0, null, null, false, null));
             platoCategoria.put("arepa", 2);
+
+            // Datos de prueba para variantes
+            GrupoVarianteDto grupoTermino = new GrupoVarianteDto(1, 1, "Término", GrupoVarianteDto.Seleccion.UNICA, 1, true,
+                    List.of(new OpcionVarianteDto(1, 1, "Medio", 1, true),
+                            new OpcionVarianteDto(2, 1, "Bien cocido", 2, true)));
+            GrupoVarianteDto grupoExtras = new GrupoVarianteDto(2, 1, "Extras", GrupoVarianteDto.Seleccion.MULTIPLE, 2, true,
+                    List.of(new OpcionVarianteDto(3, 2, "Sin cebolla", 1, true),
+                            new OpcionVarianteDto(4, 2, "Salsa aparte", 2, true)));
+            gruposVariantes.put(1, grupoTermino);
+            gruposVariantes.put(2, grupoExtras);
+            opcionesVariantes.put(1, new OpcionVarianteDto(1, 1, "Medio", 1, true));
+            opcionesVariantes.put(2, new OpcionVarianteDto(2, 1, "Bien cocido", 2, true));
+            opcionesVariantes.put(3, new OpcionVarianteDto(3, 2, "Sin cebolla", 1, true));
+            opcionesVariantes.put(4, new OpcionVarianteDto(4, 2, "Salsa aparte", 2, true));
         }
 
         @Override
@@ -298,6 +321,65 @@ class ControladorCatalogoHttpEndpointsTest {
             if (favorito) favoritos.add(k);
             else favoritos.remove(k);
             return true;
+        }
+
+        // N2: Variantes
+        @Override
+        public List<GrupoVarianteDto> listarGruposVariantesDePlato(int idPlato, boolean soloActivos) {
+            return gruposVariantes.values().stream()
+                    .filter(g -> g.idPlato() == idPlato)
+                    .filter(g -> !soloActivos || g.activo())
+                    .sorted((a, b) -> {
+                        int cmp = Integer.compare(a.orden(), b.orden());
+                        return cmp != 0 ? cmp : Integer.compare(a.id(), b.id());
+                    })
+                    .map(g -> {
+                        List<OpcionVarianteDto> ops = opcionesVariantes.values().stream()
+                                .filter(o -> o.idGrupo() == g.id())
+                                .filter(o -> !soloActivos || o.activo())
+                                .sorted((a, b) -> {
+                                    int cmp = Integer.compare(a.orden(), b.orden());
+                                    return cmp != 0 ? cmp : Integer.compare(a.id(), b.id());
+                                })
+                                .toList();
+                        return new GrupoVarianteDto(g.id(), g.idPlato(), g.nombre(), g.seleccion(), g.orden(), g.activo(), ops);
+                    })
+                    .toList();
+        }
+
+        @Override
+        public GrupoVarianteDto guardarGrupoVariante(SolicitudGuardarGrupoVarianteDto solicitud) {
+            int id = solicitud.id() != null && solicitud.id() > 0 ? solicitud.id() : ++seqGrupoVar;
+            GrupoVarianteDto dto = new GrupoVarianteDto(id, solicitud.idPlato(), solicitud.nombre(),
+                    solicitud.seleccion(), solicitud.orden(), solicitud.activo(), List.of());
+            gruposVariantes.put(id, dto);
+            return dto;
+        }
+
+        @Override
+        public void eliminarGrupoVariante(int id) {
+            if (!gruposVariantes.containsKey(id)) {
+                throw new ExcepcionApi(CodigoErrorApi.NO_ENCONTRADO, "Grupo de variantes no encontrado: #" + id);
+            }
+            gruposVariantes.remove(id);
+            opcionesVariantes.values().removeIf(o -> o.idGrupo() == id);
+        }
+
+        @Override
+        public OpcionVarianteDto guardarOpcionVariante(SolicitudGuardarOpcionVarianteDto solicitud) {
+            int id = solicitud.id() != null && solicitud.id() > 0 ? solicitud.id() : ++seqOpcionVar;
+            OpcionVarianteDto dto = new OpcionVarianteDto(id, solicitud.idGrupo(), solicitud.nombre(),
+                    solicitud.orden(), solicitud.activo());
+            opcionesVariantes.put(id, dto);
+            return dto;
+        }
+
+        @Override
+        public void eliminarOpcionVariante(int id) {
+            if (!opcionesVariantes.containsKey(id)) {
+                throw new ExcepcionApi(CodigoErrorApi.NO_ENCONTRADO, "Opción de variante no encontrada: #" + id);
+            }
+            opcionesVariantes.remove(id);
         }
 
         private CategoriaDto conConteo(CategoriaDto c) {
@@ -528,6 +610,100 @@ class ControladorCatalogoHttpEndpointsTest {
                     r -> r.header("Authorization", "Bearer " + tokenAdmin)).code()).isEqualTo(400);
             assertThat(client.post("/api/v1/salas", "null",
                     r -> r.header("Authorization", "Bearer " + tokenAdmin)).code()).isEqualTo(400);
+        });
+    }
+
+    @Test
+    void variantesGetConRolLecturaOkYPostSinPermisoGestionarPlatos403() {
+        CatalogoRepoMemoria repo = new CatalogoRepoMemoria();
+        JavalinTest.test(crearApp(repo), (server, client) -> {
+            String tokenMesero = login(client, "mesero@local", "mesero");
+            String tokenAdmin = login(client, "admin@local", "admin");
+
+            // GET /api/v1/platos/{id}/variantes con rol CONSULTAR_PLATOS (mesero) -> 200
+            var getVar = client.get("/api/v1/platos/1/variantes",
+                    r -> r.header("Authorization", "Bearer " + tokenMesero));
+            assertThat(getVar.code()).isEqualTo(200);
+            List<GrupoVarianteDto> lista = List.of(mapper.readValue(getVar.body().string(), GrupoVarianteDto[].class));
+            assertThat(lista).hasSize(2);
+            assertThat(lista.get(0).nombre()).isEqualTo("Término");
+            assertThat(lista.get(0).opciones()).hasSize(2);
+            assertThat(lista.get(1).nombre()).isEqualTo("Extras");
+            assertThat(lista.get(1).opciones()).hasSize(2);
+
+            // POST /api/v1/grupos-variantes sin permiso GESTIONAR_PLATOS (mesero) -> 403
+            var postGrupo = client.post("/api/v1/grupos-variantes",
+                    new SolicitudGuardarGrupoVarianteDto(null, 1, "Nuevo", GrupoVarianteDto.Seleccion.UNICA, 3, true),
+                    r -> r.header("Authorization", "Bearer " + tokenMesero));
+            assertThat(postGrupo.code()).isEqualTo(403);
+
+            // POST con admin -> 201
+            String jsonBody = """
+                    {
+                        "id": null,
+                        "idPlato": 1,
+                        "nombre": "Nuevo Grupo",
+                        "seleccion": "UNICA",
+                        "orden": 3,
+                        "activo": true
+                    }
+                    """;
+            var postGrupoAdmin = client.post("/api/v1/grupos-variantes",
+                    jsonBody,
+                    r -> r.header("Authorization", "Bearer " + tokenAdmin)
+                         .header("Content-Type", "application/json"));
+            assertThat(postGrupoAdmin.code()).isEqualTo(201);
+            GrupoVarianteDto creado = mapper.readValue(postGrupoAdmin.body().string(), GrupoVarianteDto.class);
+            assertThat(creado.id()).isGreaterThan(0);
+            assertThat(creado.nombre()).isEqualTo("Nuevo Grupo");
+
+            // PUT /api/v1/grupos-variantes/{id} con admin -> 200
+            var putGrupo = client.put("/api/v1/grupos-variantes/" + creado.id(),
+                    new SolicitudGuardarGrupoVarianteDto(creado.id(), 1, "Grupo Modificado", GrupoVarianteDto.Seleccion.MULTIPLE, 4, true),
+                    r -> r.header("Authorization", "Bearer " + tokenAdmin));
+            assertThat(putGrupo.code()).isEqualTo(200);
+            GrupoVarianteDto modificado = mapper.readValue(putGrupo.body().string(), GrupoVarianteDto.class);
+            assertThat(modificado.nombre()).isEqualTo("Grupo Modificado");
+            assertThat(modificado.seleccion()).isEqualTo(GrupoVarianteDto.Seleccion.MULTIPLE);
+
+            // DELETE /api/v1/grupos-variantes/{id} con admin -> 204
+            var delGrupo = client.delete("/api/v1/grupos-variantes/" + creado.id(), null,
+                    r -> r.header("Authorization", "Bearer " + tokenAdmin));
+            assertThat(delGrupo.code()).isEqualTo(204);
+
+            // Opciones: POST /api/v1/opciones-variantes con admin -> 201
+            var postOpcion = client.post("/api/v1/opciones-variantes",
+                    new SolicitudGuardarOpcionVarianteDto(null, 1, "Nueva Opcion", 3, true),
+                    r -> r.header("Authorization", "Bearer " + tokenAdmin));
+            assertThat(postOpcion.code()).isEqualTo(201);
+            OpcionVarianteDto opcionCreada = mapper.readValue(postOpcion.body().string(), OpcionVarianteDto.class);
+            assertThat(opcionCreada.id()).isGreaterThan(0);
+            assertThat(opcionCreada.nombre()).isEqualTo("Nueva Opcion");
+
+            // PUT /api/v1/opciones-variantes/{id} con admin -> 200
+            var putOpcion = client.put("/api/v1/opciones-variantes/" + opcionCreada.id(),
+                    new SolicitudGuardarOpcionVarianteDto(opcionCreada.id(), 1, "Opcion Modificada", 4, false),
+                    r -> r.header("Authorization", "Bearer " + tokenAdmin));
+            assertThat(putOpcion.code()).isEqualTo(200);
+            OpcionVarianteDto opcionMod = mapper.readValue(putOpcion.body().string(), OpcionVarianteDto.class);
+            assertThat(opcionMod.nombre()).isEqualTo("Opcion Modificada");
+            assertThat(opcionMod.activo()).isFalse();
+
+            // DELETE /api/v1/opciones-variantes/{id} con admin -> 204
+            var delOpcion = client.delete("/api/v1/opciones-variantes/" + opcionCreada.id(), null,
+                    r -> r.header("Authorization", "Bearer " + tokenAdmin));
+            assertThat(delOpcion.code()).isEqualTo(204);
+
+            // GET variantes filtra inactivos (soloActivos=true por defecto en el endpoint)
+            var getVarFiltrado = client.get("/api/v1/platos/1/variantes",
+                    r -> r.header("Authorization", "Bearer " + tokenMesero));
+            assertThat(getVarFiltrado.code()).isEqualTo(200);
+            List<GrupoVarianteDto> listaFiltrada = List.of(mapper.readValue(getVarFiltrado.body().string(), GrupoVarianteDto[].class));
+            // Solo grupos y opciones activos
+            assertThat(listaFiltrada).allSatisfy(g -> {
+                assertThat(g.activo()).isTrue();
+                assertThat(g.opciones()).allSatisfy(o -> assertThat(o.activo()).isTrue());
+            });
         });
     }
 

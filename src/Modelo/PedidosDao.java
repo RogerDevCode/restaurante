@@ -83,8 +83,8 @@ public class PedidosDao implements PedidosRepositorio {
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
             """;
         String sqlDetalle = """
-            INSERT INTO detalle_pedidos (nombre, precio, cantidad, comentario, id_pedido, aplica_iva, id_plato, moneda_base, precio_incluye_iva, iva_porcentaje)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO detalle_pedidos (nombre, precio, cantidad, comentario, id_pedido, aplica_iva, id_plato, moneda_base, precio_incluye_iva, iva_porcentaje, variantes)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """;
 
         try (Connection conexion = conexiones.getConnection()) {
@@ -92,6 +92,7 @@ public class PedidosDao implements PedidosRepositorio {
             try {
                 conexion.setAutoCommit(false);
                 calcularYConsolidarSnapshot(conexion, pedido, detalles);
+                componerVariantesSiHayIds(conexion, detalles);
 
                 int idPedido;
                 try (PreparedStatement sentenciaPedido = conexion.prepareStatement(sqlPedido, Statement.RETURN_GENERATED_KEYS)) {
@@ -158,6 +159,7 @@ public class PedidosDao implements PedidosRepositorio {
                         } else {
                             sentenciaDetalle.setNull(10, java.sql.Types.DECIMAL);
                         }
+                        sentenciaDetalle.setString(11, detalle.getVariantes());
                         if (sentenciaDetalle.executeUpdate() != 1) {
                             throw new SQLException("No se pudo insertar uno de los detalles del pedido.");
                         }
@@ -232,8 +234,8 @@ public class PedidosDao implements PedidosRepositorio {
             """;
         String sqlDeleteDetalles = "DELETE FROM detalle_pedidos WHERE id_pedido = ?";
         String sqlInsertDetalle = """
-            INSERT INTO detalle_pedidos (nombre, precio, cantidad, comentario, id_pedido, aplica_iva, id_plato, moneda_base, precio_incluye_iva, iva_porcentaje)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO detalle_pedidos (nombre, precio, cantidad, comentario, id_pedido, aplica_iva, id_plato, moneda_base, precio_incluye_iva, iva_porcentaje, variantes)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """;
         
         try (Connection conexion = conexiones.getConnection()) {
@@ -244,6 +246,7 @@ public class PedidosDao implements PedidosRepositorio {
             try {
                 bloquearPedidoPendiente(conexion, idPedido);
                 calcularYConsolidarSnapshot(conexion, pedidoModificado, detallesNuevos);
+                componerVariantesSiHayIds(conexion, detallesNuevos);
                 List<MovimientoComanda> historial = leerMovimientosComanda(conexion, idPedido);
                 primeraMarcha = historial.isEmpty();
                 List<DetallePedido> enviados = ComandaMarcha.componerEstadoEnviado(historial);
@@ -316,6 +319,7 @@ public class PedidosDao implements PedidosRepositorio {
                     } else {
                         insDetalle.setNull(10, java.sql.Types.DECIMAL);
                     }
+                    insDetalle.setString(11, det.getVariantes());
                     insDetalle.addBatch();
                 }
                 insDetalle.executeBatch();
@@ -589,6 +593,21 @@ public class PedidosDao implements PedidosRepositorio {
         return resultado;
     }
 
+    private static void componerVariantesSiHayIds(Connection conexion, List<DetallePedido> detalles)
+            throws SQLException {
+        for (DetallePedido detalle : detalles) {
+            if (detalle.getIdsOpcionesVariantes() == null || detalle.getIdsOpcionesVariantes().isEmpty()) {
+                continue;
+            }
+            if (detalle.getIdPlato() == null || detalle.getIdPlato() <= 0) {
+                throw ErrorAplicacionException.validacion("La línea '" + detalle.getNombre()
+                        + "' indica opciones de variantes sin plato asociado.");
+            }
+            detalle.setVariantes(VariantesPlatoDao.componerSnapshot(
+                    conexion, detalle.getIdPlato(), detalle.getIdsOpcionesVariantes()));
+        }
+    }
+
     private BigDecimal importePersistible(BigDecimal importe, String campo) {
         if (importe == null || importe.signum() < 0 || importe.scale() > 2
                 || importe.precision() - importe.scale() > 8) {
@@ -609,7 +628,7 @@ public class PedidosDao implements PedidosRepositorio {
         String sql = """
             SELECT d.id, d.nombre, d.precio, d.cantidad, d.comentario, d.id_pedido, d.aplica_iva,
                    d.id_plato, d.moneda_base, d.precio_incluye_iva, d.iva_porcentaje,
-                   d.precio_congelado, d.congelado_motivo, d.congelado_por, d.congelado_en
+                   d.precio_congelado, d.congelado_motivo, d.congelado_por, d.congelado_en, d.variantes
             FROM pedidos p
             INNER JOIN detalle_pedidos d ON p.id = d.id_pedido
             WHERE p.id = ?
@@ -641,6 +660,7 @@ public class PedidosDao implements PedidosRepositorio {
                     if (tsCong != null) {
                         det.setCongeladoEn(tsCong.toLocalDateTime());
                     }
+                    det.setVariantes(resultados.getString("variantes"));
                     lista.add(det);
                 }
             }
@@ -674,7 +694,7 @@ public class PedidosDao implements PedidosRepositorio {
             throws SQLException {
         String sql = """
             SELECT md.accion,md.nombre,md.cantidad,md.comentario,md.id_plato,md.moneda_base,md.precio,
-                   md.aplica_iva,md.precio_incluye_iva,md.iva_porcentaje
+                   md.aplica_iva,md.precio_incluye_iva,md.iva_porcentaje,md.variantes
             FROM comandas_marchas m
             JOIN comandas_marchas_detalle md ON md.id_marcha=m.id
             WHERE m.id_pedido=? ORDER BY m.secuencia,md.id
@@ -694,7 +714,7 @@ public class PedidosDao implements PedidosRepositorio {
                             MovimientoComanda.Accion.valueOf(rs.getString("accion")), rs.getString("nombre"),
                             rs.getInt("cantidad"), rs.getString("comentario"), plato,
                             rs.getString("moneda_base"), rs.getBigDecimal("precio"),
-                            aplicaIva, precioIncluye, rs.getBigDecimal("iva_porcentaje")));
+                            aplicaIva, precioIncluye, rs.getBigDecimal("iva_porcentaje"), rs.getString("variantes")));
                 }
             }
         }
@@ -728,8 +748,8 @@ public class PedidosDao implements PedidosRepositorio {
         }
         String sql = """
             INSERT INTO comandas_marchas_detalle
-                (id_marcha,accion,nombre,cantidad,comentario,id_plato,moneda_base,precio,aplica_iva,precio_incluye_iva,iva_porcentaje)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?)
+                (id_marcha,accion,nombre,cantidad,comentario,id_plato,moneda_base,precio,aplica_iva,precio_incluye_iva,iva_porcentaje,variantes)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
             """;
         try (PreparedStatement ps = conexion.prepareStatement(sql)) {
             for (MovimientoComanda movimiento : movimientos) {
@@ -744,6 +764,7 @@ public class PedidosDao implements PedidosRepositorio {
                 if (movimiento.aplicaIva() == null) ps.setNull(9, Types.TINYINT); else ps.setBoolean(9, movimiento.aplicaIva());
                 if (movimiento.precioIncluyeIva() == null) ps.setNull(10, Types.TINYINT); else ps.setBoolean(10, movimiento.precioIncluyeIva());
                 if (movimiento.ivaPorcentaje() == null) ps.setNull(11, Types.DECIMAL); else ps.setBigDecimal(11, movimiento.ivaPorcentaje());
+                ps.setString(12, movimiento.variantes());
                 ps.addBatch();
             }
             ps.executeBatch();
@@ -756,7 +777,7 @@ public class PedidosDao implements PedidosRepositorio {
         if (idMarcha <= 0) throw ErrorAplicacionException.validacion("El identificador de marcha debe ser válido.");
         String sqlCabecera = "SELECT id,id_pedido,secuencia,tipo FROM comandas_marchas WHERE id=?";
         String sqlDetalle = """
-            SELECT accion,nombre,cantidad,comentario,id_plato,moneda_base,precio,aplica_iva,precio_incluye_iva,iva_porcentaje
+            SELECT accion,nombre,cantidad,comentario,id_plato,moneda_base,precio,aplica_iva,precio_incluye_iva,iva_porcentaje,variantes
             FROM comandas_marchas_detalle WHERE id_marcha=? ORDER BY id
             """;
         try (Connection conexion = conexiones.getConnection();
@@ -782,7 +803,7 @@ public class PedidosDao implements PedidosRepositorio {
                                 MovimientoComanda.Accion.valueOf(dr.getString("accion")), dr.getString("nombre"),
                                 dr.getInt("cantidad"), dr.getString("comentario"), plato,
                                 dr.getString("moneda_base"), dr.getBigDecimal("precio"), aplicaIva,
-                                precioIncluyeIva, dr.getBigDecimal("iva_porcentaje")));
+                                precioIncluyeIva, dr.getBigDecimal("iva_porcentaje"), dr.getString("variantes")));
                     }
                 }
                 return new ComandaMarcha(idMarcha, idPedido, secuencia, tipo, movimientos);
@@ -1765,7 +1786,7 @@ public class PedidosDao implements PedidosRepositorio {
                     List<DetallePedido> detalles = new ArrayList<>();
                     try (PreparedStatement psDet = con.prepareStatement(
                             "SELECT id, id_plato, nombre, cantidad, precio, moneda_base, aplica_iva, precio_incluye_iva, " +
-                            "iva_porcentaje, precio_congelado FROM detalle_pedidos WHERE id_pedido = ? ORDER BY id ASC FOR UPDATE")) {
+                            "iva_porcentaje, precio_congelado, variantes FROM detalle_pedidos WHERE id_pedido = ? ORDER BY id ASC FOR UPDATE")) {
                         psDet.setInt(1, idPedido);
                         try (ResultSet rsDet = psDet.executeQuery()) {
                             while (rsDet.next()) {
@@ -1783,6 +1804,7 @@ public class PedidosDao implements PedidosRepositorio {
                                 d.setPrecioIncluyeIva(rsDet.wasNull() ? null : (inc != 0));
                                 d.setIvaPorcentaje(rsDet.getBigDecimal("iva_porcentaje"));
                                 d.setPrecioCongelado(rsDet.getInt("precio_congelado") != 0);
+                                d.setVariantes(rsDet.getString("variantes"));
                                 detalles.add(d);
                             }
                         }

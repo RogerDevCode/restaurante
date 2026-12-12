@@ -1,6 +1,7 @@
 package infraestructura.api;
 
 import Modelo.*;
+import com.restaurante.shared.config.CatalogoConfiguracionOperativa;
 import Servicio.CalculoMonetarioPedido;
 import Servicio.ConfiguracionServicio;
 import Servicio.ServicioComandaCocina;
@@ -95,6 +96,7 @@ public final class ServidorRestTablets {
             servidorHttp.createContext("/api/v1/mesas", new MesasHandler());
             servidorHttp.createContext("/api/v1/platos", new PlatosHandler());
             servidorHttp.createContext("/api/v1/comandas", new ComandasHandler());
+            servidorHttp.createContext("/api/v1/configuracion/indicaciones-cocina", new IndicacionesCocinaHandler());
             servidorHttp.createContext("/api/v1/telemetria/resumen", new TelemetriaHandler());
             servidorHttp.createContext("/api/v1/cocina/comandas", new CocinaComandasHandler());
             servidorHttp.createContext("/api/v1/cocina/despachar", new CocinaDespacharHandler());
@@ -646,6 +648,50 @@ public final class ServidorRestTablets {
                 }
             } catch (Exception ex) {
                 enviarError(exchange, 500, "Error consultando platos: " + ex.getMessage());
+            }
+        }
+    }
+
+    private static class IndicacionesCocinaHandler implements HttpHandler {
+        @Override
+        public void handle(HttpExchange exchange) throws IOException {
+            if ("OPTIONS".equalsIgnoreCase(exchange.getRequestMethod())) {
+                enviarCorsOk(exchange);
+                return;
+            }
+            if (!"GET".equalsIgnoreCase(exchange.getRequestMethod())) {
+                enviarError(exchange, 405, "Método no permitido. Use GET.");
+                return;
+            }
+            GestorTokensApi.SesionMesonero sesion = autenticarMesonero(exchange);
+            if (sesion == null) {
+                enviarError(exchange, 401, "No autorizado. Token de mesonero requerido.");
+                return;
+            }
+            try {
+                if (!DB_THROTTLE.tryAcquire(5, TimeUnit.SECONDS)) {
+                    enviarError(exchange, 503, "Servidor ocupado.");
+                    return;
+                }
+                try {
+                    String valor = new ConfiguracionSistemaDao(new ProveedorConexionJdbc())
+                            .obtener(CatalogoConfiguracionOperativa.INDICACIONES_COCINA, null);
+                    List<String> indicaciones = CatalogoConfiguracionOperativa.indicacionesCocinaComoLista(valor);
+                    StringBuilder sb = new StringBuilder("{\"indicaciones\":[");
+                    for (int i = 0; i < indicaciones.size(); i++) {
+                        if (i > 0) sb.append(",");
+                        sb.append("\"").append(escaparJson(indicaciones.get(i))).append("\"");
+                    }
+                    sb.append("]}");
+                    enviarJson(exchange, 200, sb.toString());
+                } finally {
+                    DB_THROTTLE.release();
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                enviarError(exchange, 503, "Operación interrumpida.");
+            } catch (Exception ex) {
+                enviarError(exchange, 500, "Error al consultar las indicaciones de cocina: " + ex.getMessage());
             }
         }
     }

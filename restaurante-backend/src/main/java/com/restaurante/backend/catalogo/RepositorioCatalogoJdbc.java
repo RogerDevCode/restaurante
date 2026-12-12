@@ -4,11 +4,15 @@ import com.restaurante.backend.persistencia.ErroresJdbcBackend;
 import com.restaurante.shared.catalogo.ReglasCatalogo;
 import com.restaurante.shared.config.CatalogoConfiguracionOperativa;
 import com.restaurante.shared.dto.CategoriaDto;
+import com.restaurante.shared.dto.GrupoVarianteDto;
 import com.restaurante.shared.dto.MesaDto;
+import com.restaurante.shared.dto.OpcionVarianteDto;
 import com.restaurante.shared.dto.PlatoDto;
 import com.restaurante.shared.dto.ResultadoActualizacionPreciosPlatoDto;
 import com.restaurante.shared.dto.SalaDto;
 import com.restaurante.shared.dto.SolicitudGuardarCategoriaDto;
+import com.restaurante.shared.dto.SolicitudGuardarGrupoVarianteDto;
+import com.restaurante.shared.dto.SolicitudGuardarOpcionVarianteDto;
 import com.restaurante.shared.dto.SolicitudGuardarPlatoDto;
 import com.restaurante.shared.dto.SolicitudGuardarSalaDto;
 import com.restaurante.shared.error.CodigoErrorApi;
@@ -16,6 +20,7 @@ import com.restaurante.shared.error.ExcepcionApi;
 import com.restaurante.shared.finanzas.CalculadoraMonetariaPedido;
 import com.restaurante.shared.finanzas.LineaPedidoCalculo;
 import com.restaurante.shared.finanzas.ResultadoContraparteCatalogo;
+import com.restaurante.shared.variantes.ValidadorVariantesPlato;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -1578,5 +1583,337 @@ public final class RepositorioCatalogoJdbc implements RepositorioCatalogoBackend
             return false;
         }
         return plato.aplicaIva() || !Boolean.TRUE.equals(plato.precioIncluyeIva());
+    }
+
+    @Override
+    public List<GrupoVarianteDto> listarGruposVariantesDePlato(int idPlato, boolean soloActivos) {
+        StringBuilder sql = new StringBuilder("""
+                SELECT id, id_plato, nombre, seleccion, orden, activo
+                FROM plato_grupo_variantes
+                WHERE id_plato = ?
+                """);
+        if (soloActivos) {
+            sql.append("  AND activo = 1\n");
+        }
+        sql.append("ORDER BY orden ASC, id ASC");
+
+        try (Connection con = dataSource.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql.toString())) {
+            ps.setInt(1, idPlato);
+            try (ResultSet rs = ps.executeQuery()) {
+                List<GrupoVarianteDto> grupos = new ArrayList<>();
+                while (rs.next()) {
+                    int idGrupo = rs.getInt("id");
+                    List<OpcionVarianteDto> opciones = obtenerOpcionesDeGrupo(con, idGrupo, soloActivos);
+                    grupos.add(mapearGrupoVariante(rs, opciones));
+                }
+                return List.copyOf(grupos);
+            }
+        } catch (SQLException ex) {
+            throw ErroresJdbcBackend.traducirErrorSql("Error listando grupos de variantes del plato #" + idPlato, ex);
+        }
+    }
+
+    private List<OpcionVarianteDto> obtenerOpcionesDeGrupo(Connection con, int idGrupo, boolean soloActivos) throws SQLException {
+        StringBuilder sql = new StringBuilder("""
+                SELECT id, id_grupo, nombre, orden, activo
+                FROM plato_variante_opcion
+                WHERE id_grupo = ?
+                """);
+        if (soloActivos) {
+            sql.append("  AND activo = 1\n");
+        }
+        sql.append("ORDER BY orden ASC, id ASC");
+
+        try (PreparedStatement ps = con.prepareStatement(sql.toString())) {
+            ps.setInt(1, idGrupo);
+            try (ResultSet rs = ps.executeQuery()) {
+                List<OpcionVarianteDto> opciones = new ArrayList<>();
+                while (rs.next()) {
+                    opciones.add(mapearOpcionVariante(rs));
+                }
+                return List.copyOf(opciones);
+            }
+        }
+    }
+
+    @Override
+    public GrupoVarianteDto guardarGrupoVariante(SolicitudGuardarGrupoVarianteDto solicitud) {
+        Objects.requireNonNull(solicitud, "solicitud de grupo de variantes es obligatoria");
+        String nombre = ValidadorVariantesPlato.validarNombre(solicitud.nombre());
+        GrupoVarianteDto.Seleccion seleccion = Objects.requireNonNull(solicitud.seleccion(), "selección es obligatoria");
+
+        if (solicitud.id() == null || solicitud.id() <= 0) {
+            return insertarGrupoVariante(solicitud.idPlato(), nombre, seleccion, solicitud.orden(), solicitud.activo());
+        } else {
+            return actualizarGrupoVariante(solicitud.id(), solicitud.idPlato(), nombre, seleccion, solicitud.orden(), solicitud.activo());
+        }
+    }
+
+    private GrupoVarianteDto insertarGrupoVariante(int idPlato, String nombre, GrupoVarianteDto.Seleccion seleccion, int orden, boolean activo) {
+        String sqlUniq = "SELECT 1 FROM plato_grupo_variantes WHERE id_plato = ? AND activo = 1 AND nombre_clave = ?";
+        String sqlInsert = "INSERT INTO plato_grupo_variantes (id_plato, nombre, seleccion, orden, activo) VALUES (?, ?, ?, ?, ?)";
+
+        try (Connection con = dataSource.getConnection()) {
+            con.setAutoCommit(false);
+            try {
+                try (PreparedStatement psUniq = con.prepareStatement(sqlUniq)) {
+                    psUniq.setInt(1, idPlato);
+                    psUniq.setString(2, nombre.toLowerCase().trim());
+                    try (ResultSet rs = psUniq.executeQuery()) {
+                        if (rs.next()) {
+                            throw new ExcepcionApi(CodigoErrorApi.VALIDACION,
+                                    "Ya existe un grupo de variantes con el nombre '" + nombre + "' para este plato.");
+                        }
+                    }
+                }
+
+                try (PreparedStatement ps = con.prepareStatement(sqlInsert, Statement.RETURN_GENERATED_KEYS)) {
+                    ps.setInt(1, idPlato);
+                    ps.setString(2, nombre);
+                    ps.setString(3, seleccion.name());
+                    ps.setInt(4, orden);
+                    ps.setInt(5, activo ? 1 : 0);
+                    ps.executeUpdate();
+                    try (ResultSet keys = ps.getGeneratedKeys()) {
+                        if (!keys.next()) {
+                            throw new IllegalStateException("MySQL no devolvió ID al insertar grupo de variantes");
+                        }
+                        int id = keys.getInt(1);
+                        con.commit();
+                        return buscarGrupoVariantePorId(id);
+                    }
+                }
+            } catch (SQLException | RuntimeException ex) {
+                rollbackSeguro(con, ex);
+                throw ex;
+            }
+        } catch (SQLException ex) {
+            throw ErroresJdbcBackend.traducirErrorSql("Error insertando grupo de variantes para plato #" + idPlato, ex);
+        }
+    }
+
+    private GrupoVarianteDto actualizarGrupoVariante(int id, int idPlato, String nombre, GrupoVarianteDto.Seleccion seleccion, int orden, boolean activo) {
+        String sqlUniq = "SELECT 1 FROM plato_grupo_variantes WHERE id_plato = ? AND activo = 1 AND nombre_clave = ? AND id <> ?";
+        String sqlUpdate = "UPDATE plato_grupo_variantes SET nombre = ?, seleccion = ?, orden = ?, activo = ? WHERE id = ?";
+
+        try (Connection con = dataSource.getConnection()) {
+            con.setAutoCommit(false);
+            try {
+                try (PreparedStatement psUniq = con.prepareStatement(sqlUniq)) {
+                    psUniq.setInt(1, idPlato);
+                    psUniq.setString(2, nombre.toLowerCase().trim());
+                    psUniq.setInt(3, id);
+                    try (ResultSet rs = psUniq.executeQuery()) {
+                        if (rs.next()) {
+                            throw new ExcepcionApi(CodigoErrorApi.VALIDACION,
+                                    "Ya existe otro grupo de variantes con el nombre '" + nombre + "' para este plato.");
+                        }
+                    }
+                }
+
+                try (PreparedStatement ps = con.prepareStatement(sqlUpdate)) {
+                    ps.setString(1, nombre);
+                    ps.setString(2, seleccion.name());
+                    ps.setInt(3, orden);
+                    ps.setInt(4, activo ? 1 : 0);
+                    ps.setInt(5, id);
+                    if (ps.executeUpdate() == 0) {
+                        throw new ExcepcionApi(CodigoErrorApi.NO_ENCONTRADO, "Grupo de variantes no encontrado: #" + id);
+                    }
+                    con.commit();
+                    return buscarGrupoVariantePorId(id);
+                }
+            } catch (SQLException | RuntimeException ex) {
+                rollbackSeguro(con, ex);
+                throw ex;
+            }
+        } catch (SQLException ex) {
+            throw ErroresJdbcBackend.traducirErrorSql("Error actualizando grupo de variantes #" + id, ex);
+        }
+    }
+
+    private GrupoVarianteDto buscarGrupoVariantePorId(int id) {
+        String sql = """
+                SELECT id, id_plato, nombre, seleccion, orden, activo
+                FROM plato_grupo_variantes
+                WHERE id = ?
+                """;
+        try (Connection con = dataSource.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    throw new IllegalStateException("Grupo de variantes insertado no encontrado: #" + id);
+                }
+                List<OpcionVarianteDto> opciones = obtenerOpcionesDeGrupo(con, id, false);
+                return mapearGrupoVariante(rs, opciones);
+            }
+        } catch (SQLException ex) {
+            throw ErroresJdbcBackend.traducirErrorSql("Error buscando grupo de variantes #" + id, ex);
+        }
+    }
+
+    @Override
+    public OpcionVarianteDto guardarOpcionVariante(SolicitudGuardarOpcionVarianteDto solicitud) {
+        Objects.requireNonNull(solicitud, "solicitud de opción de variante es obligatoria");
+        String nombre = ValidadorVariantesPlato.validarNombre(solicitud.nombre());
+
+        if (solicitud.id() == null || solicitud.id() <= 0) {
+            return insertarOpcionVariante(solicitud.idGrupo(), nombre, solicitud.orden(), solicitud.activo());
+        } else {
+            return actualizarOpcionVariante(solicitud.id(), solicitud.idGrupo(), nombre, solicitud.orden(), solicitud.activo());
+        }
+    }
+
+    private OpcionVarianteDto insertarOpcionVariante(int idGrupo, String nombre, int orden, boolean activo) {
+        String sqlUniq = "SELECT 1 FROM plato_variante_opcion WHERE id_grupo = ? AND activo = 1 AND nombre_clave = ?";
+        String sqlInsert = "INSERT INTO plato_variante_opcion (id_grupo, nombre, orden, activo) VALUES (?, ?, ?, ?)";
+
+        try (Connection con = dataSource.getConnection()) {
+            con.setAutoCommit(false);
+            try {
+                try (PreparedStatement psUniq = con.prepareStatement(sqlUniq)) {
+                    psUniq.setInt(1, idGrupo);
+                    psUniq.setString(2, nombre.toLowerCase().trim());
+                    try (ResultSet rs = psUniq.executeQuery()) {
+                        if (rs.next()) {
+                            throw new ExcepcionApi(CodigoErrorApi.VALIDACION,
+                                    "Ya existe una opción con el nombre '" + nombre + "' en este grupo de variantes.");
+                        }
+                    }
+                }
+
+                try (PreparedStatement ps = con.prepareStatement(sqlInsert, Statement.RETURN_GENERATED_KEYS)) {
+                    ps.setInt(1, idGrupo);
+                    ps.setString(2, nombre);
+                    ps.setInt(3, orden);
+                    ps.setInt(4, activo ? 1 : 0);
+                    ps.executeUpdate();
+                    try (ResultSet keys = ps.getGeneratedKeys()) {
+                        if (!keys.next()) {
+                            throw new IllegalStateException("MySQL no devolvió ID al insertar opción de variante");
+                        }
+                        int id = keys.getInt(1);
+                        con.commit();
+                        return buscarOpcionVariantePorId(id);
+                    }
+                }
+            } catch (SQLException | RuntimeException ex) {
+                rollbackSeguro(con, ex);
+                throw ex;
+            }
+        } catch (SQLException ex) {
+            throw ErroresJdbcBackend.traducirErrorSql("Error insertando opción de variante para grupo #" + idGrupo, ex);
+        }
+    }
+
+    private OpcionVarianteDto actualizarOpcionVariante(int id, int idGrupo, String nombre, int orden, boolean activo) {
+        String sqlUniq = "SELECT 1 FROM plato_variante_opcion WHERE id_grupo = ? AND activo = 1 AND nombre_clave = ? AND id <> ?";
+        String sqlUpdate = "UPDATE plato_variante_opcion SET nombre = ?, orden = ?, activo = ? WHERE id = ?";
+
+        try (Connection con = dataSource.getConnection()) {
+            con.setAutoCommit(false);
+            try {
+                try (PreparedStatement psUniq = con.prepareStatement(sqlUniq)) {
+                    psUniq.setInt(1, idGrupo);
+                    psUniq.setString(2, nombre.toLowerCase().trim());
+                    psUniq.setInt(3, id);
+                    try (ResultSet rs = psUniq.executeQuery()) {
+                        if (rs.next()) {
+                            throw new ExcepcionApi(CodigoErrorApi.VALIDACION,
+                                    "Ya existe otra opción con el nombre '" + nombre + "' en este grupo de variantes.");
+                        }
+                    }
+                }
+
+                try (PreparedStatement ps = con.prepareStatement(sqlUpdate)) {
+                    ps.setString(1, nombre);
+                    ps.setInt(2, orden);
+                    ps.setInt(3, activo ? 1 : 0);
+                    ps.setInt(4, id);
+                    if (ps.executeUpdate() == 0) {
+                        throw new ExcepcionApi(CodigoErrorApi.NO_ENCONTRADO, "Opción de variante no encontrada: #" + id);
+                    }
+                    con.commit();
+                    return buscarOpcionVariantePorId(id);
+                }
+            } catch (SQLException | RuntimeException ex) {
+                rollbackSeguro(con, ex);
+                throw ex;
+            }
+        } catch (SQLException ex) {
+            throw ErroresJdbcBackend.traducirErrorSql("Error actualizando opción de variante #" + id, ex);
+        }
+    }
+
+    private OpcionVarianteDto buscarOpcionVariantePorId(int id) {
+        String sql = """
+                SELECT id, id_grupo, nombre, orden, activo
+                FROM plato_variante_opcion
+                WHERE id = ?
+                """;
+        try (Connection con = dataSource.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    throw new IllegalStateException("Opción de variante insertada no encontrada: #" + id);
+                }
+                return mapearOpcionVariante(rs);
+            }
+        } catch (SQLException ex) {
+            throw ErroresJdbcBackend.traducirErrorSql("Error buscando opción de variante #" + id, ex);
+        }
+    }
+
+    @Override
+    public void eliminarGrupoVariante(int id) {
+        String sql = "DELETE FROM plato_grupo_variantes WHERE id = ?";
+        try (Connection con = dataSource.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, id);
+            if (ps.executeUpdate() == 0) {
+                throw new ExcepcionApi(CodigoErrorApi.NO_ENCONTRADO, "Grupo de variantes no encontrado: #" + id);
+            }
+        } catch (SQLException ex) {
+            throw ErroresJdbcBackend.traducirErrorSql("Error eliminando grupo de variantes #" + id, ex);
+        }
+    }
+
+    @Override
+    public void eliminarOpcionVariante(int id) {
+        String sql = "DELETE FROM plato_variante_opcion WHERE id = ?";
+        try (Connection con = dataSource.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, id);
+            if (ps.executeUpdate() == 0) {
+                throw new ExcepcionApi(CodigoErrorApi.NO_ENCONTRADO, "Opción de variante no encontrada: #" + id);
+            }
+        } catch (SQLException ex) {
+            throw ErroresJdbcBackend.traducirErrorSql("Error eliminando opción de variante #" + id, ex);
+        }
+    }
+
+    private static GrupoVarianteDto mapearGrupoVariante(ResultSet rs, List<OpcionVarianteDto> opciones) throws SQLException {
+        return new GrupoVarianteDto(
+                rs.getInt("id"),
+                rs.getInt("id_plato"),
+                rs.getString("nombre"),
+                GrupoVarianteDto.Seleccion.valueOf(rs.getString("seleccion")),
+                rs.getInt("orden"),
+                rs.getInt("activo") != 0,
+                opciones
+        );
+    }
+
+    private static OpcionVarianteDto mapearOpcionVariante(ResultSet rs) throws SQLException {
+        return new OpcionVarianteDto(
+                rs.getInt("id"),
+                rs.getInt("id_grupo"),
+                rs.getString("nombre"),
+                rs.getInt("orden"),
+                rs.getInt("activo") != 0
+        );
     }
 }

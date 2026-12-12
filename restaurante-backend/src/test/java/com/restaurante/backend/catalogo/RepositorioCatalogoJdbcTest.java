@@ -1,6 +1,10 @@
 package com.restaurante.backend.catalogo;
 
+import com.restaurante.shared.dto.GrupoVarianteDto;
+import com.restaurante.shared.dto.OpcionVarianteDto;
 import com.restaurante.shared.dto.ResultadoActualizacionPreciosPlatoDto;
+import com.restaurante.shared.dto.SolicitudGuardarGrupoVarianteDto;
+import com.restaurante.shared.dto.SolicitudGuardarOpcionVarianteDto;
 import com.restaurante.shared.dto.SolicitudGuardarPlatoDto;
 import com.restaurante.shared.dto.SolicitudGuardarSalaDto;
 import com.restaurante.shared.error.CodigoErrorApi;
@@ -15,11 +19,18 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.SQLTransientConnectionException;
+import java.sql.Statement;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.matches;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -267,5 +278,258 @@ class RepositorioCatalogoJdbcTest {
                 .satisfies(ex -> assertThat(((ExcepcionApi) ex).getCodigo()).isEqualTo(CodigoErrorApi.CONFLICTO));
         verify(con).rollback();
         verify(con, never()).commit();
+    }
+
+    @Test
+    void listarGruposVariantesDePlatoFiltraInactivosYSoloActivos() throws Exception {
+        DataSource ds = mock(DataSource.class);
+        
+        // First call (soloActivos=true) - separate connection mock
+        Connection con1 = mock(Connection.class);
+        PreparedStatement psGruposActivos = mock(PreparedStatement.class);
+        PreparedStatement psOpciones1 = mock(PreparedStatement.class);
+        ResultSet rsGruposActivos = mock(ResultSet.class);
+        ResultSet rsOpciones1 = mock(ResultSet.class);
+        
+        when(con1.prepareStatement(anyString())).thenReturn(psGruposActivos);
+        when(psGruposActivos.executeQuery()).thenReturn(rsGruposActivos);
+        when(rsGruposActivos.next()).thenReturn(true, false);
+        when(rsGruposActivos.getInt("id")).thenReturn(1);
+        when(rsGruposActivos.getInt("id_plato")).thenReturn(10);
+        when(rsGruposActivos.getString("nombre")).thenReturn("Término");
+        when(rsGruposActivos.getString("seleccion")).thenReturn("UNICA");
+        when(rsGruposActivos.getInt("orden")).thenReturn(1);
+        when(rsGruposActivos.getInt("activo")).thenReturn(1);
+        when(con1.prepareStatement(contains("plato_variante_opcion"))).thenReturn(psOpciones1);
+        when(psOpciones1.executeQuery()).thenReturn(rsOpciones1);
+        when(rsOpciones1.next()).thenReturn(false);
+        
+        // Second call (soloActivos=false) - separate connection mock
+        Connection con2 = mock(Connection.class);
+        PreparedStatement psGruposTodos = mock(PreparedStatement.class);
+        PreparedStatement psOpciones2 = mock(PreparedStatement.class);
+        ResultSet rsGruposTodos = mock(ResultSet.class);
+        ResultSet rsOpciones2 = mock(ResultSet.class);
+        
+        when(con2.prepareStatement(anyString())).thenReturn(psGruposTodos);
+        when(psGruposTodos.executeQuery()).thenReturn(rsGruposTodos);
+        when(rsGruposTodos.next()).thenReturn(true, true, false);
+        when(rsGruposTodos.getInt("id")).thenReturn(1, 2);
+        when(rsGruposTodos.getInt("id_plato")).thenReturn(10, 10);
+        when(rsGruposTodos.getString("nombre")).thenReturn("Término", "Extras");
+        when(rsGruposTodos.getString("seleccion")).thenReturn("UNICA", "MULTIPLE");
+        when(rsGruposTodos.getInt("orden")).thenReturn(1, 2);
+        when(rsGruposTodos.getInt("activo")).thenReturn(1, 0);
+        when(con2.prepareStatement(contains("plato_variante_opcion"))).thenReturn(psOpciones2);
+        when(psOpciones2.executeQuery()).thenReturn(rsOpciones2);
+        when(rsOpciones2.next()).thenReturn(false);
+        
+        // DataSource returns different connections for each call
+        when(ds.getConnection()).thenReturn(con1, con2);
+
+        RepositorioCatalogoJdbc repo = new RepositorioCatalogoJdbc(ds);
+
+        List<GrupoVarianteDto> soloActivos = repo.listarGruposVariantesDePlato(10, true);
+        assertThat(soloActivos).hasSize(1);
+        assertThat(soloActivos.get(0).nombre()).isEqualTo("Término");
+        assertThat(soloActivos.get(0).seleccion()).isEqualTo(GrupoVarianteDto.Seleccion.UNICA);
+        assertThat(soloActivos.get(0).activo()).isTrue();
+
+        List<GrupoVarianteDto> todos = repo.listarGruposVariantesDePlato(10, false);
+        assertThat(todos).hasSize(2);
+        assertThat(todos.get(0).nombre()).isEqualTo("Término");
+        assertThat(todos.get(1).nombre()).isEqualTo("Extras");
+        assertThat(todos.get(1).activo()).isFalse();
+    }
+
+    @Test
+    void guardarGrupoVarianteAltaYEdicionConValidacionNombreYUnicidadNombreClave() throws Exception {
+        DataSource ds = mock(DataSource.class);
+        Connection con = mock(Connection.class);
+        PreparedStatement psUniq = mock(PreparedStatement.class);
+        ResultSet rsUniq = mock(ResultSet.class);
+        PreparedStatement psInsert = mock(PreparedStatement.class);
+        ResultSet rsKeys = mock(ResultSet.class);
+        PreparedStatement psSelect = mock(PreparedStatement.class);
+        ResultSet rsSelect = mock(ResultSet.class);
+        PreparedStatement psOpciones = mock(PreparedStatement.class);
+        ResultSet rsOpciones = mock(ResultSet.class);
+
+        when(ds.getConnection()).thenReturn(con);
+        when(con.getAutoCommit()).thenReturn(true);
+        
+        // Uniqueness check
+        when(con.prepareStatement(matches("(?s).*id_plato = \\? AND activo = 1 AND nombre_clave.*"))).thenReturn(psUniq);
+        when(psUniq.executeQuery()).thenReturn(rsUniq);
+        when(rsUniq.next()).thenReturn(false);
+        
+        // INSERT with RETURN_GENERATED_KEYS
+        when(con.prepareStatement(matches("(?s).*INSERT INTO plato_grupo_variantes.*"), eq(Statement.RETURN_GENERATED_KEYS))).thenReturn(psInsert);
+        when(psInsert.executeUpdate()).thenReturn(1);
+        when(psInsert.getGeneratedKeys()).thenReturn(rsKeys);
+        when(rsKeys.next()).thenReturn(true);
+        when(rsKeys.getInt(1)).thenReturn(42);
+        
+        // buscarGrupoVariantePorId
+        when(con.prepareStatement(matches("(?s).*plato_grupo_variantes.*WHERE id = \\?.*"))).thenReturn(psSelect);
+        when(psSelect.executeQuery()).thenReturn(rsSelect);
+        when(rsSelect.next()).thenReturn(true);
+        when(rsSelect.getInt("id")).thenReturn(42);
+        when(rsSelect.getInt("id_plato")).thenReturn(10);
+        when(rsSelect.getString("nombre")).thenReturn("Término");
+        when(rsSelect.getString("seleccion")).thenReturn("UNICA");
+        when(rsSelect.getInt("orden")).thenReturn(1);
+        when(rsSelect.getInt("activo")).thenReturn(1);
+        
+        // obtenerOpcionesDeGrupo (called by buscarGrupoVariantePorId)
+        when(con.prepareStatement(matches("(?s).*plato_variante_opcion.*WHERE id_grupo.*"))).thenReturn(psOpciones);
+        when(psOpciones.executeQuery()).thenReturn(rsOpciones);
+        when(rsOpciones.next()).thenReturn(false);
+
+        RepositorioCatalogoJdbc repo = new RepositorioCatalogoJdbc(ds);
+        GrupoVarianteDto creado = repo.guardarGrupoVariante(new SolicitudGuardarGrupoVarianteDto(
+                null, 10, "Término", GrupoVarianteDto.Seleccion.UNICA, 1, true));
+        assertThat(creado.id()).isEqualTo(42);
+        assertThat(creado.idPlato()).isEqualTo(10);
+        assertThat(creado.nombre()).isEqualTo("Término");
+        assertThat(creado.seleccion()).isEqualTo(GrupoVarianteDto.Seleccion.UNICA);
+    }
+
+    @Test
+    void guardarGrupoVarianteRechazaNombreInvalido() throws Exception {
+        DataSource ds = mock(DataSource.class);
+        RepositorioCatalogoJdbc repo = new RepositorioCatalogoJdbc(ds);
+
+        assertThatThrownBy(() -> repo.guardarGrupoVariante(new SolicitudGuardarGrupoVarianteDto(
+                null, 10, "   ", GrupoVarianteDto.Seleccion.UNICA, 1, true)))
+                .isInstanceOf(ExcepcionApi.class)
+                .satisfies(ex -> assertThat(((ExcepcionApi) ex).getCodigo()).isEqualTo(CodigoErrorApi.VALIDACION));
+    }
+
+    @Test
+    void guardarGrupoVarianteRechazaDuplicadoNombreClavePorPlato() throws Exception {
+        DataSource ds = mock(DataSource.class);
+        Connection con = mock(Connection.class);
+        PreparedStatement psUniq = mock(PreparedStatement.class);
+        ResultSet rsUniq = mock(ResultSet.class);
+
+        when(ds.getConnection()).thenReturn(con);
+        when(con.getAutoCommit()).thenReturn(true);
+        when(con.prepareStatement(contains("id_plato = ? AND activo = 1 AND nombre_clave"))).thenReturn(psUniq);
+        when(psUniq.executeQuery()).thenReturn(rsUniq);
+        when(rsUniq.next()).thenReturn(true);
+
+        RepositorioCatalogoJdbc repo = new RepositorioCatalogoJdbc(ds);
+        assertThatThrownBy(() -> repo.guardarGrupoVariante(new SolicitudGuardarGrupoVarianteDto(
+                null, 10, "Término", GrupoVarianteDto.Seleccion.UNICA, 1, true)))
+                .isInstanceOf(ExcepcionApi.class)
+                .satisfies(ex -> assertThat(((ExcepcionApi) ex).getCodigo()).isEqualTo(CodigoErrorApi.VALIDACION));
+    }
+
+    @Test
+    void eliminarGrupoVarianteNoEncontradoLanzaExcepcion() throws Exception {
+        DataSource ds = mock(DataSource.class);
+        Connection con = mock(Connection.class);
+        PreparedStatement ps = mock(PreparedStatement.class);
+
+        when(ds.getConnection()).thenReturn(con);
+        when(con.prepareStatement(contains("DELETE FROM plato_grupo_variantes"))).thenReturn(ps);
+        when(ps.executeUpdate()).thenReturn(0);
+
+        RepositorioCatalogoJdbc repo = new RepositorioCatalogoJdbc(ds);
+        assertThatThrownBy(() -> repo.eliminarGrupoVariante(99))
+                .isInstanceOf(ExcepcionApi.class)
+                .satisfies(ex -> assertThat(((ExcepcionApi) ex).getCodigo()).isEqualTo(CodigoErrorApi.NO_ENCONTRADO));
+    }
+
+    @Test
+    void guardarOpcionVarianteAltaYEdicionConValidacionNombreYUnicidadNombreClave() throws Exception {
+        DataSource ds = mock(DataSource.class);
+        Connection con = mock(Connection.class);
+        PreparedStatement psUniq = mock(PreparedStatement.class);
+        ResultSet rsUniq = mock(ResultSet.class);
+        PreparedStatement psInsert = mock(PreparedStatement.class);
+        ResultSet rsKeys = mock(ResultSet.class);
+        PreparedStatement psSelect = mock(PreparedStatement.class);
+        ResultSet rsSelect = mock(ResultSet.class);
+
+        when(ds.getConnection()).thenReturn(con);
+        when(con.getAutoCommit()).thenReturn(true);
+        
+        // Uniqueness check
+        when(con.prepareStatement(matches("(?s).*id_grupo = \\? AND activo = 1 AND nombre_clave.*"))).thenReturn(psUniq);
+        when(psUniq.executeQuery()).thenReturn(rsUniq);
+        when(rsUniq.next()).thenReturn(false);
+        
+        // INSERT with RETURN_GENERATED_KEYS
+        when(con.prepareStatement(matches("(?s).*INSERT INTO plato_variante_opcion.*"), eq(Statement.RETURN_GENERATED_KEYS))).thenReturn(psInsert);
+        when(psInsert.executeUpdate()).thenReturn(1);
+        when(psInsert.getGeneratedKeys()).thenReturn(rsKeys);
+        when(rsKeys.next()).thenReturn(true);
+        when(rsKeys.getInt(1)).thenReturn(101);
+        
+        // buscarOpcionVariantePorId
+        when(con.prepareStatement(matches("(?s).*plato_variante_opcion.*WHERE id = \\?.*"))).thenReturn(psSelect);
+        when(psSelect.executeQuery()).thenReturn(rsSelect);
+        when(rsSelect.next()).thenReturn(true);
+        when(rsSelect.getInt("id")).thenReturn(101);
+        when(rsSelect.getInt("id_grupo")).thenReturn(10);
+        when(rsSelect.getString("nombre")).thenReturn("Medio");
+        when(rsSelect.getInt("orden")).thenReturn(1);
+        when(rsSelect.getInt("activo")).thenReturn(1);
+
+        RepositorioCatalogoJdbc repo = new RepositorioCatalogoJdbc(ds);
+        OpcionVarianteDto creado = repo.guardarOpcionVariante(new SolicitudGuardarOpcionVarianteDto(
+                null, 10, "Medio", 1, true));
+        assertThat(creado.id()).isEqualTo(101);
+        assertThat(creado.idGrupo()).isEqualTo(10);
+        assertThat(creado.nombre()).isEqualTo("Medio");
+    }
+
+    @Test
+    void guardarOpcionVarianteRechazaNombreInvalido() throws Exception {
+        DataSource ds = mock(DataSource.class);
+        RepositorioCatalogoJdbc repo = new RepositorioCatalogoJdbc(ds);
+
+        assertThatThrownBy(() -> repo.guardarOpcionVariante(new SolicitudGuardarOpcionVarianteDto(
+                null, 10, "   ", 1, true)))
+                .isInstanceOf(ExcepcionApi.class)
+                .satisfies(ex -> assertThat(((ExcepcionApi) ex).getCodigo()).isEqualTo(CodigoErrorApi.VALIDACION));
+    }
+
+    @Test
+    void guardarOpcionVarianteRechazaDuplicadoNombreClavePorGrupo() throws Exception {
+        DataSource ds = mock(DataSource.class);
+        Connection con = mock(Connection.class);
+        PreparedStatement psUniq = mock(PreparedStatement.class);
+        ResultSet rsUniq = mock(ResultSet.class);
+
+        when(ds.getConnection()).thenReturn(con);
+        when(con.getAutoCommit()).thenReturn(true);
+        when(con.prepareStatement(contains("id_grupo = ? AND activo = 1 AND nombre_clave"))).thenReturn(psUniq);
+        when(psUniq.executeQuery()).thenReturn(rsUniq);
+        when(rsUniq.next()).thenReturn(true);
+
+        RepositorioCatalogoJdbc repo = new RepositorioCatalogoJdbc(ds);
+        assertThatThrownBy(() -> repo.guardarOpcionVariante(new SolicitudGuardarOpcionVarianteDto(
+                null, 10, "Medio", 1, true)))
+                .isInstanceOf(ExcepcionApi.class)
+                .satisfies(ex -> assertThat(((ExcepcionApi) ex).getCodigo()).isEqualTo(CodigoErrorApi.VALIDACION));
+    }
+
+    @Test
+    void eliminarOpcionVarianteNoEncontradoLanzaExcepcion() throws Exception {
+        DataSource ds = mock(DataSource.class);
+        Connection con = mock(Connection.class);
+        PreparedStatement ps = mock(PreparedStatement.class);
+
+        when(ds.getConnection()).thenReturn(con);
+        when(con.prepareStatement(contains("DELETE FROM plato_variante_opcion"))).thenReturn(ps);
+        when(ps.executeUpdate()).thenReturn(0);
+
+        RepositorioCatalogoJdbc repo = new RepositorioCatalogoJdbc(ds);
+        assertThatThrownBy(() -> repo.eliminarOpcionVariante(999))
+                .isInstanceOf(ExcepcionApi.class)
+                .satisfies(ex -> assertThat(((ExcepcionApi) ex).getCodigo()).isEqualTo(CodigoErrorApi.NO_ENCONTRADO));
     }
 }

@@ -3,13 +3,17 @@ package com.restaurante.backend.catalogo;
 import com.restaurante.shared.catalogo.ReglasCatalogo;
 import com.restaurante.shared.dto.CategoriaDto;
 import com.restaurante.shared.dto.ConteoPedidosPlatoDto;
+import com.restaurante.shared.dto.GrupoVarianteDto;
 import com.restaurante.shared.dto.MesaDto;
+import com.restaurante.shared.dto.OpcionVarianteDto;
 import com.restaurante.shared.dto.PlatoDto;
 import com.restaurante.shared.dto.ResultadoActualizacionPreciosPlatoDto;
 import com.restaurante.shared.dto.SalaDto;
 import com.restaurante.shared.dto.SolicitudAsignarCategoriaPlatoDto;
 import com.restaurante.shared.dto.SolicitudFavoritoDto;
 import com.restaurante.shared.dto.SolicitudGuardarCategoriaDto;
+import com.restaurante.shared.dto.SolicitudGuardarGrupoVarianteDto;
+import com.restaurante.shared.dto.SolicitudGuardarOpcionVarianteDto;
 import com.restaurante.shared.dto.SolicitudGuardarPlatoDto;
 import com.restaurante.shared.dto.SolicitudGuardarSalaDto;
 import com.restaurante.shared.error.CodigoErrorApi;
@@ -241,6 +245,39 @@ public final class ServicioCatalogoBackend {
     public boolean marcarFavorito(SolicitudFavoritoDto solicitud) {
         Objects.requireNonNull(solicitud, "solicitud de favorito es obligatoria");
         return repositorio.marcarFavorito(solicitud.nombrePlato(), solicitud.favorito());
+    }
+
+    // N2: Variantes de plato (grupos y opciones)
+    public List<GrupoVarianteDto> listarGruposVariantesDePlato(int idPlato, boolean soloActivos) {
+        validarIdPositivo(idPlato, "plato");
+        return repositorio.listarGruposVariantesDePlato(idPlato, soloActivos);
+    }
+
+    public GrupoVarianteDto guardarGrupoVariante(SolicitudGuardarGrupoVarianteDto solicitud) {
+        Objects.requireNonNull(solicitud, "solicitud de grupo de variantes es obligatoria");
+        if (solicitud.idPlato() <= 0) {
+            throw validacion("El identificador del plato debe ser positivo.");
+        }
+        // La integridad referencial (FK plato) se valida en la capa de persistencia
+        return repositorio.guardarGrupoVariante(solicitud);
+    }
+
+    public void eliminarGrupoVariante(int id) {
+        validarIdPositivo(id, "grupo de variantes");
+        repositorio.eliminarGrupoVariante(id);
+    }
+
+    public OpcionVarianteDto guardarOpcionVariante(SolicitudGuardarOpcionVarianteDto solicitud) {
+        Objects.requireNonNull(solicitud, "solicitud de opción de variante es obligatoria");
+        if (solicitud.idGrupo() <= 0) {
+            throw validacion("El identificador del grupo de variantes debe ser positivo.");
+        }
+        return repositorio.guardarOpcionVariante(solicitud);
+    }
+
+    public void eliminarOpcionVariante(int id) {
+        validarIdPositivo(id, "opción de variante");
+        repositorio.eliminarOpcionVariante(id);
     }
 
     private void verificarColorUnico(String colorHex, int idIgnorar) {

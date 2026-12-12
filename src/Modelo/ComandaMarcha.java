@@ -96,14 +96,14 @@ public record ComandaMarcha(
         String identidadPlato = detalle.getIdPlato() != null && detalle.getIdPlato() > 0
                 ? "id:" + detalle.getIdPlato()
                 : "nombre:" + normalizar(detalle.getNombre());
-        return identidadPlato + "|nota:" + normalizar(detalle.getComentario());
+        return identidadPlato + "|var:" + normalizar(detalle.getVariantes()) + "|nota:" + normalizar(detalle.getComentario());
     }
 
     private static String clave(MovimientoComanda movimiento) {
         String identidadPlato = movimiento.idPlato() != null && movimiento.idPlato() > 0
                 ? "id:" + movimiento.idPlato()
                 : "nombre:" + normalizar(movimiento.nombre());
-        return identidadPlato + "|nota:" + normalizar(movimiento.comentario());
+        return identidadPlato + "|var:" + normalizar(movimiento.variantes()) + "|nota:" + normalizar(movimiento.comentario());
     }
 
     private static String normalizar(String texto) {
