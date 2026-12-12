@@ -80,6 +80,8 @@ comparativo entre períodos, envío por correo.</p>
 <li><strong>Sin DDL:</strong> V1 no agrega tablas ni columnas (todo sale de tablas existentes); si la auditoría de emisión necesita tabla, se evalúa KV/auditoría existente antes que DDL (§AGENTS esquema vs clave/valor).</li>
 </ul>
 
-<p class="warn"><strong>Estado:</strong> plan redteameado con los ajustes de §5. Implantación por slices S0→S5 con TDD
-(test rojo → verde por slice), commit directo a <code>main</code> al cierre de cada gate.</p>
+<p class="warn"><strong>Estado:</strong> S0→S5 implantados y gates en verde el 12/12/2026 (275 tests Maven,
+<code>ant compile</code>, <code>ant integration-test</code>, IT de los 8 informes y E2E remoto de la pestaña
+Swing). La pestaña «Informes» opera en modo remoto con el backend generando el archivo; en monolito sigue
+vigente la exportación PDF del dashboard. Evidencia en <code>bitacora-contexto-produccion.md</code> (snapshot 12/12/2026 12:00).</p>
 </body></html>

@@ -1,5 +1,20 @@
 # Bitácora de continuidad — preparación para producción
 
+snapshot 12/12/2026 12:00
+
+## Informes gerenciales CSV/PDF (S0–S5) — cierre
+
+| Comando | Evidencia | Resultado |
+|---|---|---|
+| `./mvnw test` | 275 tests (surefire, 3 módulos), 0 fallos/errores | PASS |
+| `ant -q compile` | BUILD SUCCESSFUL | PASS |
+| `ant integration-test` | BUILD SUCCESSFUL contra MySQL efímero :3307 | PASS |
+| IT `RepositorioInformesJdbcIT` (Maven, fixture 3307) | Tests run: 2, 0 fallos — Ventas + resto (Inventario, Dashboard, Caja, Platos, Mesoneros, Anulados/Cortesías, Ocupación) con totales USD/Bs sembrados | PASS |
+| Backend en vivo + `curl` login/descarga | CSV 200 con BOM y `Content-Disposition` del servidor; sin token 401; PDF `%PDF`; rango inválido 400; emisión en log `INFORME_EMITIDO` | PASS |
+| `./e2e_fase6_remota_virtual.sh Vista.InformesRemotaE2EVirtual` | `INFORMES_REMOTA_E2E_OK`: login remoto admin → Dashboard/Informes → JFileChooser → CSV en disco con BOM y totales | PASS |
+
+Notas del snapshot: sin DDL (V1 sale de tablas existentes); el archivo lo genera siempre el backend y el cliente solo elige destino. La pestaña Swing «Informes» está en modo remoto (adaptador HTTP inyectado) y solo para administrador, consistente con el patrón `repositorioClientesActivo`; en monolito sigue vigente la exportación PDF del dashboard. Auditoría adversarial BD↔Java: detectado y corregido en S2 el join de categoría (`plato_categoria` es por `nombre_clave`, no `id_plato`); cortesía persistida como método `CORTESIA`. Verificado además: BD real en V25 (`schema_migrations=25`, `enviar_cocina` presente), cierre de comanda opcional previo.
+
 snapshot 12/12/2026 07:40
 
 ## Comanda opcional por ítem + vista de comandas enviadas (V25) — cierre de slices S1/S2/S3/PWA/Swing
