@@ -1,6 +1,7 @@
 package com.restaurante.backend.pedidos;
 
 import com.restaurante.shared.dto.ResultadoComandaDto;
+import com.restaurante.shared.dto.ComandaEnviadaDto;
 import com.restaurante.shared.dto.SolicitudComandaDto;
 import com.restaurante.shared.dto.SolicitudAjustarComandaDto;
 import com.restaurante.shared.dto.PedidoDto;
@@ -87,6 +88,12 @@ public final class ServicioPedidosBackend {
     public PedidoDto obtenerDocumento(int idPedido) {
         if (idPedido <= 0) throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "El pedido debe ser válido.");
         return repositorio.obtenerDocumento(idPedido);
+    }
+
+    /** Marchas ya enviadas a cocina de un pedido, para la vista anti-duplicado del mesonero. */
+    public List<ComandaEnviadaDto> listarComandasEnviadas(int idPedido) {
+        if (idPedido <= 0) throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "El pedido debe ser válido.");
+        return repositorio.listarComandasEnviadas(idPedido);
     }
 
     /** Devuelve la versión que un cliente debe enviar al mutar una mesa; 0 significa mesa libre. */

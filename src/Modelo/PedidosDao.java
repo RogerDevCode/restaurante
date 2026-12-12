@@ -83,8 +83,8 @@ public class PedidosDao implements PedidosRepositorio {
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
             """;
         String sqlDetalle = """
-            INSERT INTO detalle_pedidos (nombre, precio, cantidad, comentario, id_pedido, aplica_iva, id_plato, moneda_base, precio_incluye_iva, iva_porcentaje, variantes)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO detalle_pedidos (nombre, precio, cantidad, comentario, id_pedido, aplica_iva, id_plato, moneda_base, precio_incluye_iva, iva_porcentaje, variantes, enviar_cocina)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """;
 
         try (Connection conexion = conexiones.getConnection()) {
@@ -160,6 +160,7 @@ public class PedidosDao implements PedidosRepositorio {
                             sentenciaDetalle.setNull(10, java.sql.Types.DECIMAL);
                         }
                         sentenciaDetalle.setString(11, detalle.getVariantes());
+                        sentenciaDetalle.setBoolean(12, detalle.isEnviarCocina());
                         if (sentenciaDetalle.executeUpdate() != 1) {
                             throw new SQLException("No se pudo insertar uno de los detalles del pedido.");
                         }
@@ -171,10 +172,13 @@ public class PedidosDao implements PedidosRepositorio {
                 ComandaMarcha marcha = null;
                 if (imprimirComanda) {
                     List<MovimientoComanda> movimientosIniciales = detalles.stream()
+                            .filter(det -> det.isEnviarCocina())
                             .map(det -> MovimientoComanda.desde(MovimientoComanda.Accion.PREPARAR, det, det.getCantidad()))
                             .toList();
-                    marcha = insertarComandaMarcha(
-                            conexion, idPedido, ComandaMarcha.Tipo.INICIAL, pedido.getUsuario(), movimientosIniciales);
+                    if (!movimientosIniciales.isEmpty()) {
+                        marcha = insertarComandaMarcha(
+                                conexion, idPedido, ComandaMarcha.Tipo.INICIAL, pedido.getUsuario(), movimientosIniciales);
+                    }
                 }
                 conexion.commit();
                 return new ResultadoPedidoComanda(idPedido, true, marcha);
@@ -234,8 +238,8 @@ public class PedidosDao implements PedidosRepositorio {
             """;
         String sqlDeleteDetalles = "DELETE FROM detalle_pedidos WHERE id_pedido = ?";
         String sqlInsertDetalle = """
-            INSERT INTO detalle_pedidos (nombre, precio, cantidad, comentario, id_pedido, aplica_iva, id_plato, moneda_base, precio_incluye_iva, iva_porcentaje, variantes)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO detalle_pedidos (nombre, precio, cantidad, comentario, id_pedido, aplica_iva, id_plato, moneda_base, precio_incluye_iva, iva_porcentaje, variantes, enviar_cocina)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """;
         
         try (Connection conexion = conexiones.getConnection()) {
@@ -320,6 +324,7 @@ public class PedidosDao implements PedidosRepositorio {
                         insDetalle.setNull(10, java.sql.Types.DECIMAL);
                     }
                     insDetalle.setString(11, det.getVariantes());
+                    insDetalle.setBoolean(12, det.isEnviarCocina());
                     insDetalle.addBatch();
                 }
                 insDetalle.executeBatch();
@@ -454,6 +459,7 @@ public class PedidosDao implements PedidosRepositorio {
             clon.setPrecioIncluyeIva(d.getPrecioIncluyeIva());
             clon.setIvaPorcentaje(d.getIvaPorcentaje() != null ? d.getIvaPorcentaje()
                     : (Boolean.TRUE.equals(clon.getAplicaIva()) ? ivaPedido : BigDecimal.ZERO.setScale(2)));
+            clon.setEnviarCocina(d.isEnviarCocina());
             detallesNormalizados.add(clon);
         }
 
@@ -628,7 +634,7 @@ public class PedidosDao implements PedidosRepositorio {
         String sql = """
             SELECT d.id, d.nombre, d.precio, d.cantidad, d.comentario, d.id_pedido, d.aplica_iva,
                    d.id_plato, d.moneda_base, d.precio_incluye_iva, d.iva_porcentaje,
-                   d.precio_congelado, d.congelado_motivo, d.congelado_por, d.congelado_en, d.variantes
+                   d.precio_congelado, d.congelado_motivo, d.congelado_por, d.congelado_en, d.variantes, d.enviar_cocina
             FROM pedidos p
             INNER JOIN detalle_pedidos d ON p.id = d.id_pedido
             WHERE p.id = ?
@@ -661,6 +667,8 @@ public class PedidosDao implements PedidosRepositorio {
                         det.setCongeladoEn(tsCong.toLocalDateTime());
                     }
                     det.setVariantes(resultados.getString("variantes"));
+                    boolean enviarCocina = resultados.getBoolean("enviar_cocina");
+                    det.setEnviarCocina(resultados.wasNull() ? true : enviarCocina);
                     lista.add(det);
                 }
             }
@@ -1786,7 +1794,7 @@ public class PedidosDao implements PedidosRepositorio {
                     List<DetallePedido> detalles = new ArrayList<>();
                     try (PreparedStatement psDet = con.prepareStatement(
                             "SELECT id, id_plato, nombre, cantidad, precio, moneda_base, aplica_iva, precio_incluye_iva, " +
-                            "iva_porcentaje, precio_congelado, variantes FROM detalle_pedidos WHERE id_pedido = ? ORDER BY id ASC FOR UPDATE")) {
+                            "iva_porcentaje, precio_congelado, variantes, enviar_cocina FROM detalle_pedidos WHERE id_pedido = ? ORDER BY id ASC FOR UPDATE")) {
                         psDet.setInt(1, idPedido);
                         try (ResultSet rsDet = psDet.executeQuery()) {
                             while (rsDet.next()) {
@@ -1805,6 +1813,8 @@ public class PedidosDao implements PedidosRepositorio {
                                 d.setIvaPorcentaje(rsDet.getBigDecimal("iva_porcentaje"));
                                 d.setPrecioCongelado(rsDet.getInt("precio_congelado") != 0);
                                 d.setVariantes(rsDet.getString("variantes"));
+                                boolean enviarCocina = rsDet.getBoolean("enviar_cocina");
+                                d.setEnviarCocina(rsDet.wasNull() ? true : enviarCocina);
                                 detalles.add(d);
                             }
                         }

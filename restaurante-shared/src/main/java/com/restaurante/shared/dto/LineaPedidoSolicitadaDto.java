@@ -10,10 +10,15 @@ public record LineaPedidoSolicitadaDto(
         Integer idPlato,
         int cantidad,
         String comentario,
-        java.util.List<Integer> idsOpcionesVariantes
+        java.util.List<Integer> idsOpcionesVariantes,
+        Boolean enviarACocina
 ) {
     public LineaPedidoSolicitadaDto(int idDetalle, Integer idPlato, int cantidad, String comentario) {
-        this(idDetalle, idPlato, cantidad, comentario, java.util.List.of());
+        this(idDetalle, idPlato, cantidad, comentario, java.util.List.of(), null);
+    }
+
+    public LineaPedidoSolicitadaDto(int idDetalle, Integer idPlato, int cantidad, String comentario, java.util.List<Integer> idsOpcionesVariantes) {
+        this(idDetalle, idPlato, cantidad, comentario, idsOpcionesVariantes, null);
     }
 
     public LineaPedidoSolicitadaDto {

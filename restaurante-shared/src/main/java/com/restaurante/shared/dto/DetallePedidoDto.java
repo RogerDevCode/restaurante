@@ -15,8 +15,18 @@ public record DetallePedidoDto(
         Boolean precioIncluyeIva,
         BigDecimal ivaPorcentaje,
         boolean precioCongelado,
-        String variantes
+        String variantes,
+        boolean enviarCocina
 ) {
+    public DetallePedidoDto(
+            int id, Integer idPlato, String nombre, BigDecimal precio, int cantidad, String comentario,
+            String monedaBase, Boolean aplicaIva, Boolean precioIncluyeIva, BigDecimal ivaPorcentaje,
+            boolean precioCongelado, String variantes
+    ) {
+        this(id, idPlato, nombre, precio, cantidad, comentario, monedaBase, aplicaIva,
+                precioIncluyeIva, ivaPorcentaje, precioCongelado, variantes, true);
+    }
+
     public DetallePedidoDto(
             int id, Integer idPlato, String nombre, BigDecimal precio, int cantidad, String comentario,
             String monedaBase, Boolean aplicaIva, Boolean precioIncluyeIva, BigDecimal ivaPorcentaje,

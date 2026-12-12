@@ -31,7 +31,7 @@
 
 ## Base de datos
 
-- Esquema oficial `VERSION_ESQUEMA = 24` (`src/infraestructura/MigradorEsquemaJdbc.java`): **29 tablas**, incluidas `inventario_movimientos` (V23) y `plato_grupo_variantes`/`plato_variante_opcion` (V24). La migración se valida con `CHECKSUM_MIGRACION_V24` (no V23).
+- Esquema oficial `VERSION_ESQUEMA = 25` (`src/infraestructura/MigradorEsquemaJdbc.java`): **29 tablas**, incluidas `inventario_movimientos` (V23) y `plato_grupo_variantes`/`plato_variante_opcion` (V24). La migración se valida con `CHECKSUM_MIGRACION_V25` (no V24).
 - `./inicio_fresco.sh [--forzar]`: **destructivo** — backup → vacía 25 tablas (incl. `inventario_movimientos`) → siembra maestra/demos (probar con `MYSQL_DB=restaurante_prueba ... --forzar`).
 - `./limpiar_para_comenzar_hoy.sh` / `.bat`: limpieza operativa de pedidos/pagos/cierres para iniciar servicio (backup previo; preserva maestros).
 - `BD.sql` + `actualizar_bd.sql` + `db/migrations/actualizar_bd.sql` — los dos últimos **deben ser byte-idénticos** (lo exige `InstaladoresSeguridadTest`). Todo cambio de esquema debe reflejarse además en `inicio_fresco.sh`, `limpiar_para_comenzar_hoy.sql`, `eliminar_ventas_y_tickets.sql` y en el fixture `BD-test.sql`/`db/e2e/`.

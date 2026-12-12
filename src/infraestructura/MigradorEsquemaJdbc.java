@@ -27,7 +27,7 @@ import java.util.logging.Logger;
 public final class MigradorEsquemaJdbc {
 
     private static final Logger LOGGER = Logger.getLogger(MigradorEsquemaJdbc.class.getName());
-    private static final int VERSION_ESQUEMA = 24;
+    private static final int VERSION_ESQUEMA = 25;
     private static final String DEFINICION_MIGRACION_V1 = "v1:clients,pedidos,config,platos,indices,config-kv,auditoria,cierres,generated-pending,unique-email,config-ruc30-phone30-userpass255";
     private static final String CHECKSUM_MIGRACION_V1 = calcularChecksum(DEFINICION_MIGRACION_V1);
     private static final String DEFINICION_MIGRACION_V2 = "v2:mesoneros,pedidos_mesonero";
@@ -72,7 +72,9 @@ public final class MigradorEsquemaJdbc {
     private static final String CHECKSUM_MIGRACION_V23 = calcularChecksum(DEFINICION_MIGRACION_V23);
     private static final String DEFINICION_MIGRACION_V24 = "v24:variantes_por_plato_grupos_opciones_snapshot,indicaciones_cocina_kv";
     private static final String CHECKSUM_MIGRACION_V24 = calcularChecksum(DEFINICION_MIGRACION_V24);
-    private static final String NOMBRE_MIGRACION = "sincronizacion_esquema_v24";
+    private static final String DEFINICION_MIGRACION_V25 = "v25:detalle_pedidos_enviar_cocina";
+    private static final String CHECKSUM_MIGRACION_V25 = calcularChecksum(DEFINICION_MIGRACION_V25);
+    private static final String NOMBRE_MIGRACION = "sincronizacion_esquema_v25";
     private static final String LOCK_MIGRACION = "restaurante_schema_migration";
 
     public static int versionEsquemaActual() { return VERSION_ESQUEMA; }
@@ -210,7 +212,7 @@ public final class MigradorEsquemaJdbc {
             if (!rs.next()) return false;
             String checksum = rs.getString("checksum");
             String estado = rs.getString("estado");
-            if (!CHECKSUM_MIGRACION_V24.equals(checksum)) {
+            if (!CHECKSUM_MIGRACION_V25.equals(checksum)) {
                 throw new SQLException("El checksum de la migración aplicada no coincide. No se modificará el historial; se requiere una nueva migración.");
             }
             return "APLICADA".equalsIgnoreCase(estado);
@@ -247,7 +249,7 @@ public final class MigradorEsquemaJdbc {
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8
                 """);
             st.executeUpdate("INSERT INTO schema_migrations (version,nombre,checksum,estado,paso_actual) VALUES ("
-                    + VERSION_ESQUEMA + ", '" + NOMBRE_MIGRACION + "', '" + CHECKSUM_MIGRACION_V24 + "', 'EN_CURSO', 'asegurar_esquema') "
+                    + VERSION_ESQUEMA + ", '" + NOMBRE_MIGRACION + "', '" + CHECKSUM_MIGRACION_V25 + "', 'EN_CURSO', 'asegurar_esquema') "
                     + "ON DUPLICATE KEY UPDATE checksum=VALUES(checksum), estado='EN_CURSO', paso_actual='asegurar_esquema', iniciada_en=CURRENT_TIMESTAMP");
         }
     }
@@ -313,6 +315,7 @@ public final class MigradorEsquemaJdbc {
                 ,{"platos", "stock_actual"}
                 ,{"platos", "stock_minimo"}
                 ,{"detalle_pedidos", "variantes"}
+                ,{"detalle_pedidos", "enviar_cocina"}
                 ,{"comandas_marchas_detalle", "variantes"}
         }) {
             if (!columnaExiste(meta, catalogo, par[0], par[1])) {
@@ -702,6 +705,7 @@ public final class MigradorEsquemaJdbc {
         asegurarIndice(con, meta, catalogo, "platos", "idx_platos_controla_stock", "(controla_stock, activo)");
         asegurarTablaInventarioMovimientos(con);
         asegurarColumna(con, meta, catalogo, "detalle_pedidos", "variantes", "VARCHAR(500) NULL DEFAULT NULL");
+        asegurarColumna(con, meta, catalogo, "detalle_pedidos", "enviar_cocina", "TINYINT(1) NOT NULL DEFAULT 1");
         asegurarColumna(con, meta, catalogo, "comandas_marchas_detalle", "variantes", "VARCHAR(500) NULL DEFAULT NULL");
         asegurarTablasVariantesPlato(con);
     }

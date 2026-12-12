@@ -141,6 +141,7 @@ public final class ImpresorComandaBackend implements DespachadorImpresionComanda
             }
         } else {
             for (ItemComandaDto item : solicitud.items()) {
+                if (!item.enviarACocina()) continue;
                 ticket.append(item.cantidad()).append(" x Plato #").append(item.idPlato()).append('\n');
                 if (!item.comentario().isBlank()) ticket.append("  NOTA: ").append(textoImprimible(item.comentario())).append('\n');
             }

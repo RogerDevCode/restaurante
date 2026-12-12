@@ -31,6 +31,7 @@ public final class ControladorPedidosHttp {
         routes.get("/api/v1/pedidos/historial", this::listarHistorial, RolRuta.CONSULTAR_PEDIDOS, RolRuta.CONSULTAR_HISTORIAL);
         routes.get("/api/v1/pedidos/version-mesa", this::versionMesa, RolRuta.PEDIDOS_HIBRIDO, RolRuta.CONSULTAR_PEDIDOS);
         routes.get("/api/v1/pedidos/{id}", this::obtenerPendiente, RolRuta.PEDIDOS_HIBRIDO, RolRuta.CONSULTAR_PEDIDOS);
+        routes.get("/api/v1/pedidos/{id}/comandas", this::listarComandas, RolRuta.PEDIDOS_HIBRIDO, RolRuta.CONSULTAR_PEDIDOS);
         routes.get("/api/v1/pedidos/{id}/documento", this::obtenerDocumento, RolRuta.CONSULTAR_HISTORIAL);
         routes.post("/api/v1/comandas", this::registrarComanda, RolRuta.PEDIDOS_HIBRIDO, RolRuta.REGISTRAR_PEDIDOS);
         routes.post("/api/v1/pedidos/{id}/anular-fuga", this::anularFuga, RolRuta.CANCELAR_CUENTA_PENDIENTE);
@@ -79,6 +80,12 @@ public final class ControladorPedidosHttp {
         requerirServicio();
         int id = enteroRequerido(ctx.pathParam("id"), "id");
         ctx.status(200).json(servicio.obtenerDocumento(id));
+    }
+
+    private void listarComandas(Context ctx) {
+        requerirServicio();
+        int id = enteroRequerido(ctx.pathParam("id"), "id");
+        ctx.status(200).json(servicio.listarComandasEnviadas(id));
     }
 
     private void versionMesa(Context ctx) {

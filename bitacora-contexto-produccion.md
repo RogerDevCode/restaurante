@@ -1,5 +1,21 @@
 # Bitácora de continuidad — preparación para producción
 
+snapshot 12/12/2026 07:40
+
+## Comanda opcional por ítem + vista de comandas enviadas (V25) — cierre de slices S1/S2/S3/PWA/Swing
+
+| Comando | Evidencia | Resultado |
+|---|---|---|
+| `java -cp "Restaurante.jar:lib/*" restaurante.Restaurante --migrate-db` (classpath completo en `Restaurante_Ejecutable/`, `.env` cargado) | `Migración de base de datos validada correctamente`; BD viva `restaurante`: `schema_migrations=25`, `detalle_pedidos.enviar_cocina TINYINT(1) NOT NULL DEFAULT 1`, 0 filas históricas en 0 (retrocompatible) | PASS |
+| `./mvnw test` | BUILD SUCCESS en los 3 módulos (shared, backend, swing 54 tests); incluye tests nuevos de hash con flag (registro/ajuste) y conjuntos de `calcularAjuste` (sin-cocina no PREPARAR, volteo→RETIRAR) | PASS |
+| `ant -q compile` + `ant -q jar && cp dist/Restaurante.jar Restaurante_Ejecutable/Restaurante.jar` | BUILD SUCCESSFUL; jar monolítico desplegado | PASS |
+| `ant integration-test` | BUILD SUCCESSFUL contra MySQL efímero `restaurante_test` :3307 (compose levanta/baja solo) | PASS |
+| `cmp actualizar_bd.sql db/migrations/actualizar_bd.sql` | Sin diferencias (paridad byte-idéntica exigida por `InstaladoresSeguridadTest`) | PASS |
+| `./e2e_virtual.sh` (Xvfb :99, BD desechable :3307, UI real: login → mesa 1 → 3 pollos → reapertura → liberación) | `E2E_OK` | PASS |
+| `./e2e_fase6_remota_virtual.sh` (backend Javalin + Swing HTTP, exige cliente sin `com/mysql/`) | `FASE6_REMOTA_E2E_OK` (facturas, anulación F8, Cierre Z, PDFs) | PASS |
+
+Notas del snapshot: auditoría adversarial BD↔Java de `enviar_cocina` conforme (rutas productivas la incluyen; semillas/fixture/limpieza aplican DEFAULT 1). En la PWA legacy inline se restauraron funciones ausentes (`enviarComanda`, `cerrarModal`, `actualizarNotas`, `generarUuidV4`). Bug Swing columna 5 corregido (comentario, variantes y flag Cocina en columnas separadas).
+
 snapshot 11/11/2026 20:42
 
 ## Reporte Completo de Tickets Anulados (Filtros Multicriterio, Impresión Directa y PDF/HTML)

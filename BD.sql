@@ -484,6 +484,7 @@ CREATE TABLE `detalle_pedidos` (
   `cantidad` int(11) NOT NULL,
   `comentario` text COLLATE utf8_spanish_ci DEFAULT NULL,
   `variantes` varchar(500) COLLATE utf8_spanish_ci DEFAULT NULL,
+  `enviar_cocina` tinyint(1) NOT NULL DEFAULT 1,
   `id_pedido` int(11) NOT NULL,
   `aplica_iva` tinyint(1) NOT NULL DEFAULT 1,
   `nombre_clave` varchar(200) GENERATED ALWAYS AS (lower(trim(`nombre`))) STORED,

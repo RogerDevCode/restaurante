@@ -123,7 +123,7 @@ MySQL 8.4 en Docker (`docker-compose.yml`, contenedor `restaurante-db-1`), volum
 `restaurante_mysql_data`, con `BD.sql` como esquema base (dump MariaDB adaptado,
 **29 tablas**). `actualizar_bd.sql` y `db/migrations/actualizar_bd.sql` (byte-idénticos,
 verificados por `InstaladoresSeguridadTest`) contienen migraciones idempotentes hasta
-**V24**; `MigradorEsquemaJdbc.VERSION_ESQUEMA = 24` y valida `CHECKSUM_MIGRACION_V24`.
+**V25**; `MigradorEsquemaJdbc.VERSION_ESQUEMA = 25` y valida `CHECKSUM_MIGRACION_V25`.
 
 Tablas en `BD.sql`: `config`, `pedidos`, `pedido_liquidaciones`,
 `pedido_saldos_movimientos`, `auditoria_cambios_precio`, `pedido_pagos`, `clientes`,

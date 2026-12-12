@@ -96,6 +96,7 @@ public final class ServidorRestTablets {
             servidorHttp.createContext("/api/v1/mesas", new MesasHandler());
             servidorHttp.createContext("/api/v1/platos", new PlatosHandler());
             servidorHttp.createContext("/api/v1/comandas", new ComandasHandler());
+            servidorHttp.createContext("/api/v1/pedidos/", new PedidoComandasHandler());
             servidorHttp.createContext("/api/v1/configuracion/indicaciones-cocina", new IndicacionesCocinaHandler());
             servidorHttp.createContext("/api/v1/telemetria/resumen", new TelemetriaHandler());
             servidorHttp.createContext("/api/v1/cocina/comandas", new CocinaComandasHandler());
@@ -812,7 +813,8 @@ public final class ServidorRestTablets {
                     ConfiguracionServicio configServicio = new ConfiguracionServicio();
                     BigDecimal tasa = configServicio.getDecimal(ConfigClaves.TASA_DOLAR, BigDecimal.ONE);
                     BigDecimal ivaPorcentaje = configServicio.getDecimal(ConfigClaves.IVA_PORCENTAJE, BigDecimal.valueOf(16.00));
-                    boolean imprimirComanda = configServicio.getBoolean(ConfigClaves.IMPRIMIR_COMANDA_COCINA, true);
+                    boolean imprimirComanda = configServicio.getBoolean(ConfigClaves.IMPRIMIR_COMANDA_COCINA, true)
+                            && comanda.imprimirComanda;
 
                     // Cargar y validar cada ítem contra el catálogo oficial de la BD
                     List<DetallePedido> itemsNuevos = new ArrayList<>();
@@ -838,6 +840,7 @@ public final class ServidorRestTablets {
                                     det.setPrecioIncluyeIva(rs.getInt("precio_incluye_iva") == 1);
                                     det.setIvaPorcentaje(det.getAplicaIva() ? ivaPorcentaje : BigDecimal.ZERO.setScale(2));
                                     det.setComentario(it.notas != null ? it.notas.trim() : "");
+                                    det.setEnviarCocina(it.enviarACocina);
                                     itemsNuevos.add(det);
                                 }
                             }
@@ -951,13 +954,15 @@ public final class ServidorRestTablets {
                 int versionEsperada = extraerInt(versionResponse.body(), "version");
                 StringBuilder json = new StringBuilder("{\"idSala\":").append(comanda.idSala)
                         .append(",\"numeroMesa\":").append(comanda.numMesa).append(",\"versionEsperada\":")
-                        .append(versionEsperada).append(",\"imprimirComanda\":true,\"items\":[");
+                        .append(versionEsperada).append(",\"imprimirComanda\":").append(comanda.imprimirComanda)
+                        .append(",\"items\":[");
                 for (int i = 0; i < comanda.items.size(); i++) {
                     ItemComandaDto item = comanda.items.get(i);
                     if (i > 0) json.append(',');
                     json.append("{\"idPlato\":").append(item.idPlato).append(",\"cantidad\":")
                             .append(item.cantidad).append(",\"comentario\":\"")
-                            .append(escaparJson(item.notas)).append("\"}");
+                            .append(escaparJson(item.notas)).append("\",\"enviarACocina\":")
+                            .append(item.enviarACocina).append("}");
                 }
                 json.append("]}");
                 String claveOriginal = idempotencyKey == null || idempotencyKey.isBlank()
@@ -991,6 +996,121 @@ public final class ServidorRestTablets {
             String mensaje = extraerString(body, "mensaje");
             if (mensaje.isBlank()) mensaje = extraerString(body, "error");
             return mensaje.isBlank() ? "El backend rechazó la operación." : mensaje;
+        }
+    }
+
+    private static class PedidoComandasHandler implements HttpHandler {
+        @Override
+        public void handle(HttpExchange exchange) throws IOException {
+            if ("OPTIONS".equalsIgnoreCase(exchange.getRequestMethod())) {
+                enviarCorsOk(exchange);
+                return;
+            }
+            if (!"GET".equalsIgnoreCase(exchange.getRequestMethod())) {
+                enviarError(exchange, 405, "Método no permitido. Use GET.");
+                return;
+            }
+
+            GestorTokensApi.SesionMesonero sesion = autenticarMesonero(exchange);
+            if (sesion == null) {
+                enviarError(exchange, 401, "No autorizado. Token de mesonero requerido.");
+                return;
+            }
+
+            int idPedido = extraerIdPedidoComandas(exchange.getRequestURI().getPath());
+            if (idPedido <= 0) {
+                enviarError(exchange, 400, "Identificador de pedido inválido.");
+                return;
+            }
+
+            try {
+                if (!DB_THROTTLE.tryAcquire(5, TimeUnit.SECONDS)) {
+                    enviarError(exchange, 503, "Servidor ocupado.");
+                    return;
+                }
+                try {
+                    ProveedorConexionJdbc proveedor = new ProveedorConexionJdbc();
+                    boolean existe;
+                    Map<Long, String> creadoEnPorMarcha = new HashMap<>();
+                    try (Connection con = proveedor.getConnection();
+                         PreparedStatement psExiste = con.prepareStatement("SELECT id FROM pedidos WHERE id = ?");
+                         PreparedStatement psCreado = con.prepareStatement(
+                                 "SELECT id, creado_en FROM comandas_marchas WHERE id_pedido = ?")) {
+                        psExiste.setInt(1, idPedido);
+                        try (ResultSet rs = psExiste.executeQuery()) {
+                            existe = rs.next();
+                        }
+                        if (existe) {
+                            psCreado.setInt(1, idPedido);
+                            try (ResultSet rs = psCreado.executeQuery()) {
+                                while (rs.next()) {
+                                    java.sql.Timestamp creadoEn = rs.getTimestamp("creado_en");
+                                    creadoEnPorMarcha.put(rs.getLong("id"),
+                                            creadoEn == null ? null : creadoEn.toLocalDateTime().toString());
+                                }
+                            }
+                        }
+                    }
+                    if (!existe) {
+                        enviarError(exchange, 404, "No existe el pedido " + idPedido + ".");
+                        return;
+                    }
+
+                    List<ComandaMarcha> marchas = new PedidosDao(proveedor).listarComandasMarchas(idPedido);
+                    StringBuilder sb = new StringBuilder("{\"ok\":true,\"id_pedido\":").append(idPedido)
+                            .append(",\"comandas\":[");
+                    boolean primeraMarcha = true;
+                    for (ComandaMarcha marcha : marchas) {
+                        if (!primeraMarcha) sb.append(",");
+                        primeraMarcha = false;
+                        String creadoEn = creadoEnPorMarcha.get(marcha.id());
+                        sb.append("{\"numeroMarcha\":").append(marcha.secuencia())
+                                .append(",\"tipo\":\"").append(escaparJson(marcha.tipo().name())).append("\"")
+                                .append(",\"creadoEn\":");
+                        if (creadoEn == null) sb.append("null");
+                        else sb.append("\"").append(escaparJson(creadoEn)).append("\"");
+                        sb.append(",\"movimientos\":[");
+                        boolean primerMovimiento = true;
+                        for (MovimientoComanda movimiento : marcha.movimientos()) {
+                            if (!primerMovimiento) sb.append(",");
+                            primerMovimiento = false;
+                            sb.append("{\"accion\":\"").append(escaparJson(movimiento.accion().name())).append("\"")
+                                    .append(",\"cantidad\":").append(movimiento.cantidad())
+                                    .append(",\"nombre\":\"").append(escaparJson(movimiento.nombre())).append("\"")
+                                    .append(",\"comentario\":\"")
+                                    .append(escaparJson(movimiento.comentario() != null ? movimiento.comentario() : ""))
+                                    .append("\"")
+                                    .append(",\"variantes\":\"")
+                                    .append(escaparJson(movimiento.variantes() != null ? movimiento.variantes() : ""))
+                                    .append("\"}");
+                        }
+                        sb.append("]}");
+                    }
+                    sb.append("]}");
+                    enviarJson(exchange, 200, sb.toString());
+                } finally {
+                    DB_THROTTLE.release();
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                enviarError(exchange, 503, "Operación interrumpida.");
+            } catch (Exception ex) {
+                enviarError(exchange, 500, "Error consultando comandas del pedido: " + ex.getMessage());
+            }
+        }
+
+        private int extraerIdPedidoComandas(String path) {
+            if (path == null) return 0;
+            String[] partes = path.split("/");
+            if (partes.length != 6 || !"api".equals(partes[1]) || !"v1".equals(partes[2])
+                    || !"pedidos".equals(partes[3]) || !"comandas".equals(partes[5])) {
+                return 0;
+            }
+            try {
+                return Integer.parseInt(partes[4]);
+            } catch (NumberFormatException ex) {
+                return 0;
+            }
         }
     }
 
@@ -1411,7 +1531,7 @@ public final class ServidorRestTablets {
                     String sqlItems = """
                         SELECT d.id, d.nombre, d.cantidad, d.comentario, d.id_plato
                         FROM detalle_pedidos d
-                        WHERE d.id_pedido = ?
+                        WHERE d.id_pedido = ? AND d.enviar_cocina = 1
                         ORDER BY d.id ASC
                     """;
 
@@ -2004,7 +2124,7 @@ public final class ServidorRestTablets {
 
     private static String generarServiceWorkerJs() {
         return """
-            const CACHE_NAME = 'comandera-v3-offline-cache';
+            const CACHE_NAME = 'comandera-v4-offline-cache';
             const ASSETS = [
               '/',
               '/manifest.json'
@@ -2264,8 +2384,10 @@ public final class ServidorRestTablets {
                     <span id="modalTitulo">Comanda para Mesa</span>
                     <button onclick="cerrarModal('modalCarrito')" style="background:none; border:none; color:white; font-size:1.4rem; cursor:pointer;">✕</button>
                   </div>
+                  <div id="comandasEnviadas" style="padding:8px 14px; font-size:0.8rem; color:var(--muted);"></div>
                   <div class="modal-body" id="modalCartItems"></div>
                   <div style="padding:14px; border-top:1px solid var(--border);">
+                    <label style="display:block; margin-bottom:8px; font-size:0.85rem;"><input type="checkbox" id="chkImprimirComanda" checked> Imprimir comanda en cocina</label>
                     <button class="btn-enviar" style="width:100%; justify-content:center;" onclick="enviarComanda()">🚀 Confirmar y Despachar a Cocina</button>
                   </div>
                 </div>
@@ -2312,7 +2434,8 @@ public final class ServidorRestTablets {
                   nombreMesonero: 'Mesonero 1',
                   mesaOcupadaDetalle: null,
                   indicaciones: ["Término medio", "Bien cocido", "Sin cebolla", "Bien fría", "Salsa aparte", "Hielo aparte", "Para llevar"],
-                  variantesCache: new Map()
+                  variantesCache: new Map(),
+                  comandasEnviadas: []
                 };
 
                 async function authFetch(url, options = {}) {
@@ -2780,7 +2903,7 @@ public final class ServidorRestTablets {
                   if (item) {
                     item.cantidad++;
                   } else {
-                    state.carrito.push({ id: plato.id, nombre: plato.nombre, precio: plato.precio_usd, cantidad: 1, notas: '', idsVariantes: [] });
+                    state.carrito.push({ id: plato.id, nombre: plato.nombre, precio: plato.precio_usd, cantidad: 1, notas: '', idsVariantes: [], enviarCocina: true });
                   }
                   actualizarCarritoUI();
                 }
@@ -2825,7 +2948,69 @@ public final class ServidorRestTablets {
                   }
                   document.getElementById('modalTitulo').textContent = state.salaActual.nombre + ' — Ronda Mesa #' + state.mesaSeleccionada;
                   renderModalCarritoItems();
+                  cargarComandasEnviadas();
                   document.getElementById('modalCarrito').classList.add('open');
+                }
+
+                function escHtml(s) {
+                  return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+                }
+
+                async function cargarComandasEnviadas() {
+                  const cont = document.getElementById('comandasEnviadas');
+                  state.comandasEnviadas = [];
+                  if (!state.salaActual) { cont.innerHTML = '<div style="color:var(--muted);">Sin comandas enviadas todavía en esta mesa.</div>'; return; }
+                  let idPed = null;
+                  try {
+                    const res = await authFetch('/api/v1/mesas?idSala=' + state.salaActual.id);
+                    if (res.ok) {
+                      const lista = await res.json();
+                      (Array.isArray(lista) ? lista : []).forEach(m => {
+                        const num = m.numMesa ?? m.num_mesa;
+                        if (num === state.mesaSeleccionada) {
+                          idPed = m.idPedidoPendiente ?? m.id_pedido ?? null;
+                        }
+                      });
+                    }
+                  } catch (e) {}
+                  if (!idPed) {
+                    cont.innerHTML = '<div style="color:var(--muted);">Sin comandas enviadas todavía en esta mesa.</div>';
+                    renderModalCarritoItems();
+                    return;
+                  }
+                  try {
+                    const res = await authFetch(`/api/v1/pedidos/${idPed}/comandas`);
+                    if (res.ok) {
+                      const json = await res.json();
+                      const arr = Array.isArray(json) ? json : (json.comandas || []);
+                      state.comandasEnviadas = arr;
+                    }
+                  } catch (e) {}
+                  renderComandasEnviadas();
+                  renderModalCarritoItems();
+                }
+
+                function renderComandasEnviadas() {
+                  const cont = document.getElementById('comandasEnviadas');
+                  if (!state.comandasEnviadas || state.comandasEnviadas.length === 0) {
+                    cont.innerHTML = '<div style="color:var(--muted);">Sin comandas enviadas todavía en esta mesa.</div>';
+                    return;
+                  }
+                  let html = '';
+                  state.comandasEnviadas.forEach((c, idx) => {
+                    const movs = c.movimientos || c.items || [];
+                    html += `<div style="margin-bottom:8px;"><strong>Comanda #${c.numeroMarcha ?? c.id ?? (idx+1)}</strong> · ${escHtml(c.tipo || '')} · ${escHtml(c.creadoEn || c.creado_en || '')}</div>`;
+                    movs.forEach(mv => {
+                      const partes = [];
+                      if (mv.accion) partes.push(escHtml(mv.accion));
+                      if (mv.cantidad) partes.push(escHtml(mv.cantidad) + '×');
+                      if (mv.nombre) partes.push(escHtml(mv.nombre));
+                      if (mv.variantes) partes.push('(' + escHtml(mv.variantes) + ')');
+                      if (mv.comentario) partes.push("'" + escHtml(mv.comentario) + "'");
+                      html += `<div style="margin-left:12px; color:var(--muted);">${partes.join(' ')}</div>`;
+                    });
+                  });
+                  cont.innerHTML = html || '<div style="color:var(--muted);">Sin comandas enviadas todavía en esta mesa.</div>';
                 }
 
                 function renderModalCarritoItems() {
@@ -2844,6 +3029,22 @@ public final class ServidorRestTablets {
                           <button class="keypad-btn action" style="padding:4px 10px; font-size:0.9rem;" onclick="cambiarCantidad(${it.id}, 1)">+</button>
                         </div>
                       </div>
+                      <div style="margin-top:6px; font-size:0.8rem;">
+                        <label><input type="checkbox" onchange="actualizarEnviarCocina(${it.id}, this.checked)" ${it.enviarCocina === false ? '' : 'checked'}> Enviar a cocina</label>
+                      </div>
+                      ${(() => {
+                        const norm = (s) => String(s||'').trim().toLowerCase();
+                        const itName = norm(it.nombre);
+                        let found = null;
+                        (state.comandasEnviadas||[]).forEach(c => {
+                          const movs = c.movimientos || c.items || [];
+                          movs.forEach(mv => {
+                            if (!found && norm(mv.nombre) === itName) found = { n: c.numeroMarcha ?? c.id };
+                          });
+                        });
+                        if (found) return `<div style="color:#f59e0b; font-size:0.78rem; margin-top:4px;">⚠️ Este plato ya se envió en la comanda #${found.n ?? ''}</div>`;
+                        return '';
+                      })()}
                       <input type="text" placeholder="Instrucción de cocina..." value="${(it.notas || '').replace(/"/g, '&quot;')}"
                              oninput="actualizarNotas(${it.id}, this.value)"
                              style="background:none; border:none; border-bottom:1px dashed var(--muted); color:#38bdf8; font-size:0.8rem; width:100%; outline:none; margin-top:6px;">
@@ -2860,8 +3061,100 @@ public final class ServidorRestTablets {
                   });
                 }
 
+                function cerrarModal(id) {
+                  document.getElementById(id).classList.remove('open');
+                }
+
+                function actualizarNotas(id, notas) {
+                  const it = state.carrito.find(x => x.id === id);
+                  if (it) it.notas = notas;
+                }
+
+                function actualizarEnviarCocina(id, checked) {
+                  const it = state.carrito.find(x => x.id === id);
+                  if (it) it.enviarCocina = checked;
+                }
+
+                function generarUuidV4() {
+                  if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+                    return window.crypto.randomUUID();
+                  }
+                  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+                    const r = Math.random() * 16 | 0;
+                    const v = c === 'x' ? r : (r & 0x3 | 0x8);
+                    return v.toString(16);
+                  });
+                }
+
+                async function enviarComanda() {
+                  if (!state.mesaSeleccionada || state.carrito.length === 0) return;
+                  const btn = document.getElementById('btnEnviar');
+                  btn.disabled = true;
+                  btn.textContent = 'Enviando...';
+
+                  let versionEsperada = null;
+                  try {
+                    const vRes = await authFetch(`/api/v1/pedidos/version-mesa?idSala=${state.salaActual.id}&numeroMesa=${state.mesaSeleccionada}`);
+                    if (vRes.ok) {
+                      const vJson = await vRes.json();
+                      if (typeof vJson.version === 'number') versionEsperada = vJson.version;
+                    }
+                  } catch (e) {}
+
+                  const payload = {
+                    idSala: state.salaActual.id,
+                    numeroMesa: state.mesaSeleccionada,
+                    versionEsperada: versionEsperada,
+                    imprimirComanda: (document.getElementById('chkImprimirComanda')?.checked ?? true),
+                    tipoPedido: 'MESA',
+                    items: state.carrito.map(it => ({
+                      idPlato: it.id,
+                      cantidad: it.cantidad,
+                      comentario: it.notas || '',
+                      enviarACocina: it.enviarCocina !== false,
+                      idsOpcionesVariantes: (it.idsVariantes && it.idsVariantes.length) ? it.idsVariantes : undefined
+                    }))
+                  };
+
+                  const idempKey = generarUuidV4();
+
+                  if (!navigator.onLine) {
+                    guardarEnColaOffline(payload, idempKey);
+                    finalizarEnvioLocal();
+                    return;
+                  }
+
+                  try {
+                    const res = await authFetch('/api/v1/comandas', {
+                      method: 'POST',
+                      headers: {
+                        'Content-Type': 'application/json',
+                        'Idempotency-Key': idempKey
+                      },
+                      body: JSON.stringify(payload)
+                    });
+
+                    const json = await res.json();
+                    const idPed = json.pedido ? json.pedido.id : (json.id_pedido || '');
+                    if (res.ok && json.ok !== false) {
+                      alert('🚀 ¡Comanda #' + idPed + ' enviada a cocina exitosamente!');
+                      finalizarEnvioLocal();
+                    } else {
+                      alert('Aviso del servidor: ' + (json.mensaje || json.error || 'No se pudo enviar comanda'));
+                    }
+                  } catch (e) {
+                    guardarEnColaOffline(payload, idempKey);
+                    finalizarEnvioLocal();
+                  } finally {
+                    btn.textContent = '🚀 Enviar';
+                    actualizarBotonEnviar();
+                  }
+                }
+
                 function finalizarEnvioLocal() {
                   state.carrito = [];
+                  const chk = document.getElementById('chkImprimirComanda');
+                  if (chk) chk.checked = true;
                   actualizarCarritoUI();
                   cerrarModal('modalCarrito');
                   renderMesas();
@@ -3138,6 +3431,7 @@ public final class ServidorRestTablets {
             p.numMesa = extraerInt(json, "num_mesa");
             p.idMesonero = extraerInt(json, "id_mesonero");
             p.mesoneroNombre = extraerString(json, "mesonero_nombre");
+            p.imprimirComanda = extraerBoolean(json, "imprimirComanda", true);
 
             int idxItems = json.indexOf("\"items\"");
             if (idxItems > 0) {
@@ -3156,6 +3450,11 @@ public final class ServidorRestTablets {
                             it.idPlato = idPlato;
                             it.cantidad = cantidad;
                             it.notas = notas;
+                            it.enviarACocina = extraerBoolean(obj, "enviarACocina", true);
+                            if (!obj.contains("\"enviarACocina\"")) {
+                                it.enviarACocina = extraerBoolean(obj, "enviar_cocina",
+                                        extraerBoolean(obj, "enviarCocina", true));
+                            }
                             p.items.add(it);
                         }
                     }
@@ -3179,6 +3478,21 @@ public final class ServidorRestTablets {
             }
         }
         return 0;
+    }
+
+    private static boolean extraerBoolean(String json, String key, boolean defecto) {
+        try {
+            int idx = json.indexOf("\"" + key + "\"");
+            if (idx < 0) return defecto;
+            int colon = json.indexOf(":", idx);
+            if (colon < 0) return defecto;
+            String valor = json.substring(colon + 1).trim().toLowerCase(java.util.Locale.ROOT);
+            if (valor.startsWith("false")) return false;
+            if (valor.startsWith("true")) return true;
+            return defecto;
+        } catch (Exception e) {
+            return defecto;
+        }
     }
 
     private static int extraerInt(String json, String key) {
@@ -3214,6 +3528,7 @@ public final class ServidorRestTablets {
         public int idPlato;
         public int cantidad;
         public String notas = "";
+        public boolean enviarACocina = true;
     }
 
     public static class ComandaPayload {
@@ -3221,6 +3536,7 @@ public final class ServidorRestTablets {
         public int numMesa;
         public int idMesonero;
         public String mesoneroNombre = "Mesonero";
+        public boolean imprimirComanda = true;
         public List<ItemComandaDto> items = new ArrayList<>();
     }
 

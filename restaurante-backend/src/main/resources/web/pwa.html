@@ -167,8 +167,10 @@
         <span id="modalTitulo">Comanda para Mesa</span>
         <button onclick="cerrarModal('modalCarrito')" style="background:none; border:none; color:white; font-size:1.4rem; cursor:pointer;">✕</button>
       </div>
+      <div id="comandasEnviadas" style="padding:8px 14px; font-size:0.8rem; color:var(--muted);"></div>
       <div class="modal-body" id="modalCartItems"></div>
       <div style="padding:14px; border-top:1px solid var(--border);">
+        <label style="display:block; margin-bottom:8px; font-size:0.85rem;"><input type="checkbox" id="chkImprimirComanda" checked> Imprimir comanda en cocina</label>
         <button class="btn-enviar" style="width:100%; justify-content:center;" onclick="enviarComanda()">🚀 Confirmar y Despachar a Cocina</button>
       </div>
     </div>
@@ -215,7 +217,8 @@
       nombreMesonero: 'Mesonero 1',
       mesaOcupadaDetalle: null,
       indicaciones: ["Término medio", "Bien cocido", "Sin cebolla", "Bien fría", "Salsa aparte", "Hielo aparte", "Para llevar"],
-      variantesCache: new Map()
+      variantesCache: new Map(),
+      comandasEnviadas: []
     };
 
     async function authFetch(url, options = {}) {
@@ -693,7 +696,7 @@
       if (item) {
         item.cantidad++;
       } else {
-        state.carrito.push({ id: plato.id, nombre: plato.nombre, precio: plato.precio_usd, cantidad: 1, notas: '', idsVariantes: [] });
+        state.carrito.push({ id: plato.id, nombre: plato.nombre, precio: plato.precio_usd, cantidad: 1, notas: '', idsVariantes: [], enviarCocina: true });
       }
       actualizarCarritoUI();
     }
@@ -738,7 +741,70 @@
       }
       document.getElementById('modalTitulo').textContent = state.salaActual.nombre + ' — Ronda Mesa #' + state.mesaSeleccionada;
       renderModalCarritoItems();
+      cargarComandasEnviadas();
       document.getElementById('modalCarrito').classList.add('open');
+    }
+
+    function escHtml(s) {
+      return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    async function cargarComandasEnviadas() {
+      const cont = document.getElementById('comandasEnviadas');
+      state.comandasEnviadas = [];
+      if (!state.salaActual) { cont.innerHTML = '<div style="color:var(--muted);">Sin comandas enviadas todavía en esta mesa.</div>'; return; }
+      // find idPedidoPendiente
+      let idPed = null;
+      try {
+        const res = await authFetch('/api/v1/mesas?idSala=' + state.salaActual.id);
+        if (res.ok) {
+          const lista = await res.json();
+          (Array.isArray(lista) ? lista : []).forEach(m => {
+            const num = m.numMesa ?? m.num_mesa;
+            if (num === state.mesaSeleccionada) {
+              idPed = m.idPedidoPendiente ?? m.id_pedido ?? null;
+            }
+          });
+        }
+      } catch (e) {}
+      if (!idPed) {
+        cont.innerHTML = '<div style="color:var(--muted);">Sin comandas enviadas todavía en esta mesa.</div>';
+        renderModalCarritoItems();
+        return;
+      }
+      try {
+        const res = await authFetch(`/api/v1/pedidos/${idPed}/comandas`);
+        if (res.ok) {
+          const json = await res.json();
+          const arr = Array.isArray(json) ? json : (json.comandas || []);
+          state.comandasEnviadas = arr;
+        }
+      } catch (e) {}
+      renderComandasEnviadas();
+      renderModalCarritoItems();
+    }
+
+    function renderComandasEnviadas() {
+      const cont = document.getElementById('comandasEnviadas');
+      if (!state.comandasEnviadas || state.comandasEnviadas.length === 0) {
+        cont.innerHTML = '<div style="color:var(--muted);">Sin comandas enviadas todavía en esta mesa.</div>';
+        return;
+      }
+      let html = '';
+      state.comandasEnviadas.forEach((c, idx) => {
+        const movs = c.movimientos || c.items || [];
+        html += `<div style="margin-bottom:8px;"><strong>Comanda #${c.numeroMarcha ?? c.id ?? (idx+1)}</strong> · ${escHtml(c.tipo || '')} · ${escHtml(c.creadoEn || c.creado_en || '')}</div>`;
+        movs.forEach(mv => {
+          const partes = [];
+          if (mv.accion) partes.push(escHtml(mv.accion));
+          if (mv.cantidad) partes.push(escHtml(mv.cantidad) + '×');
+          if (mv.nombre) partes.push(escHtml(mv.nombre));
+          if (mv.variantes) partes.push('(' + escHtml(mv.variantes) + ')');
+          if (mv.comentario) partes.push("'" + escHtml(mv.comentario) + "'");
+          html += `<div style="margin-left:12px; color:var(--muted);">${partes.join(' ')}</div>`;
+        });
+      });
+      cont.innerHTML = html || '<div style="color:var(--muted);">Sin comandas enviadas todavía en esta mesa.</div>';
     }
 
     function renderModalCarritoItems() {
@@ -757,6 +823,22 @@
               <button class="keypad-btn action" style="padding:4px 10px; font-size:0.9rem;" onclick="cambiarCantidad(${it.id}, 1)">+</button>
             </div>
           </div>
+          <div style="margin-top:6px; font-size:0.8rem;">
+            <label><input type="checkbox" onchange="actualizarEnviarCocina(${it.id}, this.checked)" ${it.enviarCocina === false ? '' : 'checked'}> Enviar a cocina</label>
+          </div>
+          ${(() => {
+            const norm = (s) => String(s||'').trim().toLowerCase();
+            const itName = norm(it.nombre);
+            let found = null;
+            (state.comandasEnviadas||[]).forEach(c => {
+              const movs = c.movimientos || c.items || [];
+              movs.forEach(mv => {
+                if (!found && norm(mv.nombre) === itName) found = { n: c.numeroMarcha ?? c.id };
+              });
+            });
+            if (found) return `<div style="color:#f59e0b; font-size:0.78rem; margin-top:4px;">⚠️ Este plato ya se envió en la comanda #${found.n ?? ''}</div>`;
+            return '';
+          })()}
           <input type="text" placeholder="Instrucción de cocina..." value="${(it.notas || '').replace(/"/g, '&quot;')}"
                  oninput="actualizarNotas(${it.id}, this.value)"
                  style="background:none; border:none; border-bottom:1px dashed var(--muted); color:#38bdf8; font-size:0.8rem; width:100%; outline:none; margin-top:6px;">
@@ -777,6 +859,11 @@
     function actualizarNotas(id, notas) {
       const it = state.carrito.find(x => x.id === id);
       if (it) it.notas = notas;
+    }
+
+    function actualizarEnviarCocina(id, checked) {
+      const it = state.carrito.find(x => x.id === id);
+      if (it) it.enviarCocina = checked;
     }
 
     function cerrarModal(id) {
@@ -814,12 +901,13 @@
         idSala: state.salaActual.id,
         numeroMesa: state.mesaSeleccionada,
         versionEsperada: versionEsperada,
-        imprimirComanda: true,
+        imprimirComanda: (document.getElementById('chkImprimirComanda')?.checked ?? true),
         tipoPedido: 'MESA',
         items: state.carrito.map(it => ({
           idPlato: it.id,
           cantidad: it.cantidad,
           comentario: it.notas || '',
+          enviarACocina: it.enviarCocina !== false,
           idsOpcionesVariantes: (it.idsVariantes && it.idsVariantes.length) ? it.idsVariantes : undefined
         }))
       };
@@ -861,6 +949,8 @@
 
     function finalizarEnvioLocal() {
       state.carrito = [];
+      const chk = document.getElementById('chkImprimirComanda');
+      if (chk) chk.checked = true;
       actualizarCarritoUI();
       cerrarModal('modalCarrito');
       renderMesas();

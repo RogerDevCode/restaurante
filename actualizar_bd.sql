@@ -1221,6 +1221,14 @@ BEGIN
         UNIQUE KEY uq_var_opcion_grupo_nombre (id_grupo, nombre_clave),
         CONSTRAINT fk_var_opcion_grupo FOREIGN KEY (id_grupo) REFERENCES plato_grupo_variantes (id) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_spanish_ci;
+    -- 57. Comanda opcional por item (v25): flag enviar_cocina en detalle_pedidos
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = DATABASE() AND table_name = 'detalle_pedidos' AND column_name = 'enviar_cocina'
+    ) THEN
+        ALTER TABLE detalle_pedidos ADD COLUMN enviar_cocina TINYINT(1) NOT NULL DEFAULT 1 COMMENT 'Indica si la linea se envia a cocina';
+    END IF;
+
 END$$
 DELIMITER ;
 

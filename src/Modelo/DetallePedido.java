@@ -22,6 +22,7 @@ public class DetallePedido {
     private Boolean aplicaIva = Boolean.TRUE;
     // Snapshot legible de variantes elegidas (V24); vacío cuando la línea no eligió ninguna.
     private String variantes = "";
+    private boolean enviarCocina = true;
     // Solo entrada: ids de opciones elegidas al registrar/actualizar; no se persisten.
     private java.util.List<Integer> idsOpcionesVariantes = java.util.List.of();
 
@@ -133,6 +134,18 @@ public class DetallePedido {
 
     public void setVariantes(String variantes) {
         this.variantes = variantes == null ? "" : variantes;
+    }
+
+    public boolean isEnviarCocina() {
+        return enviarCocina;
+    }
+
+    public boolean getEnviarCocina() {
+        return enviarCocina;
+    }
+
+    public void setEnviarCocina(boolean enviarCocina) {
+        this.enviarCocina = enviarCocina;
     }
 
     public java.util.List<Integer> getIdsOpcionesVariantes() {

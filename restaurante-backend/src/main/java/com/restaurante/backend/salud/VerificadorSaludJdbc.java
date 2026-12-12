@@ -15,7 +15,7 @@ import java.util.function.BooleanSupplier;
 public final class VerificadorSaludJdbc implements BooleanSupplier {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(VerificadorSaludJdbc.class);
-    public static final int VERSION_ESQUEMA_MINIMA = 24;
+    public static final int VERSION_ESQUEMA_MINIMA = 25;
 
     private final DataSource dataSource;
     private final int timeoutSegundos;
@@ -28,7 +28,7 @@ public final class VerificadorSaludJdbc implements BooleanSupplier {
         this.timeoutSegundos = timeoutSegundos;
     }
 
-    /** Verifica al arranque que la BD tenga al menos esquema v24 (por schema_migrations o marcadores DDL v24). */
+    /** Verifica al arranque que la BD tenga al menos esquema v25 (por schema_migrations o marcadores DDL v25). */
     public static void verificarEsquemaCompatible(DataSource dataSource) {
         if (dataSource == null) {
             return;
@@ -74,12 +74,13 @@ public final class VerificadorSaludJdbc implements BooleanSupplier {
                     SELECT COUNT(*) FROM information_schema.columns
                     WHERE table_schema = DATABASE()
                       AND ((table_name = 'detalle_pedidos' AND column_name = 'variantes')
-                        OR (table_name = 'comandas_marchas_detalle' AND column_name = 'variantes'))
+                        OR (table_name = 'comandas_marchas_detalle' AND column_name = 'variantes')
+                        OR (table_name = 'detalle_pedidos' AND column_name = 'enviar_cocina'))
                 )
                 """;
         try (PreparedStatement ps = con.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
-            return rs.next() && rs.getInt(1) >= 4;
+            return rs.next() && rs.getInt(1) >= 5;
         }
     }
 

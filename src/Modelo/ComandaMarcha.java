@@ -80,7 +80,7 @@ public record ComandaMarcha(
         Map<String, Acumulado> resultado = new LinkedHashMap<>();
         if (detalles == null) return resultado;
         for (DetallePedido detalle : detalles) {
-            if (detalle == null || detalle.getCantidad() <= 0) continue;
+            if (detalle == null || detalle.getCantidad() <= 0 || !detalle.isEnviarCocina()) continue;
             String clave = clave(detalle);
             Acumulado existente = resultado.get(clave);
             if (existente == null) {

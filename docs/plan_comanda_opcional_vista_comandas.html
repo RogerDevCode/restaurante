@@ -186,9 +186,36 @@
     <li>El fixture <code>BD-test.sql</code> es data-only (INSERTs sin la columna nueva ⇒ aplica <code>DEFAULT 1</code>); no requiere regeneración por esta columna.</li>
   </ul>
 
-  <p class="warn"><strong>Estado:</strong> plan redteameado con los ajustes de §5; se implanta por tareas C1–C7
-  con TDD y se commitea directo a <code>main</code>. Sin cambio de precio/IVA/caja: el monto de la cuenta es idéntico
-  con o sin comanda.</p>
+  <h2>6. Implementación cerrada (12/12/2026) — alcance real y evidencia</h2>
+  <ul>
+    <li><strong>Contrato shared:</strong> <code>ItemComandaDto.enviarACocina</code>, <code>DetallePedidoDto.enviarCocina</code>,
+      <code>LineaPedidoSolicitadaDto.enviarACocina</code> (nullable; constructores legados ⇒ <code>true</code>) y nuevo
+      <code>ComandaEnviadaDto(numeroMarcha, tipo, creadoEn, movimientos)</code>.</li>
+    <li><strong>BD V25:</strong> <code>detalle_pedidos.enviar_cocina TINYINT(1) NOT NULL DEFAULT 1</code>; BD real migrada y verificada
+      (<code>schema_migrations=25</code>). Auditoría de sincronización: rutas productivas incluyen la columna; semillas,
+      fixture y scripts de limpieza no la listan y aplican el DEFAULT (correcto: líneas demo/de prueba van a cocina).</li>
+    <li><strong>Backend:</strong> el conjunto destino de <code>calcularAjuste</code> se filtra a líneas con cocina (voltear flag tras
+      preparada ⇒ <code>RETIRAR</code>/<code>PREPARAR</code>); el hash de idempotencia incluye el flag por ítem; el stock descuenta al
+      registrar también las líneas sin cocina; el impresor con fallback filtra por flag; nuevo
+      <code>GET /api/v1/pedidos/{id}/comandas</code> con la misma autorización que ver un pedido (404 si no existe).</li>
+    <li><strong>Legacy monolito:</strong> parser lee <code>enviarACocina</code> (ausente ⇒ <code>true</code>), el proxy preserva el toggle
+      global del cliente, el KDS filtra <code>enviar_cocina=1</code> y existe el endpoint de vista con el mismo contrato JSON.</li>
+    <li><strong>PWA ×2:</strong> toggle global «Imprimir comanda en cocina» + toggle por ítem «Enviar a cocina», vista de comandas
+      enviadas por mesa con aviso informativo de posible duplicado, caché del service worker v3→v4. En la copia legacy además se
+      restauraron funciones ausentes (<code>enviarComanda</code>, <code>cerrarModal</code>, <code>actualizarNotas</code>,
+      <code>generarUuidV4</code>) sin las cuales sus botones no ejecutaban ninguna acción.</li>
+    <li><strong>Swing:</strong> corrección del bug de la columna 5 (comentario ahora separado de variantes: columna oculta de ids y
+      columna visible «Cocina» por ítem; al enviar se llaman <code>setIdsOpcionesVariantes</code> y <code>setEnviarCocina</code>) y
+      botón «Comandas enviadas» con consulta en <code>SwingWorker</code> (sin bloquear el EDT). El adaptador HTTP mapea el flag en
+      <code>aItem</code>/<code>aDetalle</code>/huellas y resuelve <code>listarComandasMarchas</code> contra el endpoint nuevo.</li>
+    <li><strong>Gates:</strong> <code>./mvnw test</code> PASS (3 módulos; swing 54 tests), <code>ant -q compile</code> PASS,
+      <code>ant integration-test</code> PASS, paridad <code>actualizar_bd.sql</code> byte-idéntica, E2E por UI real Xvfb
+      <code>E2E_OK</code> y <code>FASE6_REMOTA_E2E_OK</code> (modo separado, cliente sin driver MySQL). Tests nuevos: hash con/sin flag
+      (registro y ajuste) y conjuntos de <code>calcularAjuste</code> (sin-cocina no genera PREPARAR, volteo genera RETIRAR, mixto).</li>
+  </ul>
+
+  <p class="warn"><strong>Estado:</strong> implementado y verificado según §6; sin cambio de precio/IVA/caja: el monto de la cuenta
+  es idéntico con o sin comanda.</p>
 </main>
 </body>
 </html>

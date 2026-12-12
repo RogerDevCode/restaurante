@@ -1,6 +1,7 @@
 package com.restaurante.backend.pedidos;
 
 import com.restaurante.shared.dto.ResultadoComandaDto;
+import com.restaurante.shared.dto.ComandaEnviadaDto;
 import com.restaurante.shared.dto.SolicitudComandaDto;
 import com.restaurante.shared.dto.SolicitudAjustarComandaDto;
 import com.restaurante.shared.dto.PedidoDto;
@@ -33,6 +34,9 @@ public interface RepositorioPedidosBackend {
     boolean anularFuga(int idPedido, int versionEsperada, String motivo, String actor);
     ResultadoComandaDto ajustarComanda(int idPedido, SolicitudAjustarComandaDto solicitud,
             String claveIdempotencia, String actor, Integer idMesonero);
+    default List<ComandaEnviadaDto> listarComandasEnviadas(int idPedido) {
+        throw new ExcepcionApi(CodigoErrorApi.SERVICIO_NO_DISPONIBLE, "La consulta de comandas enviadas no está implementada en este repositorio.");
+    }
 
     default ResultadoCobroDto cobrar(int idPedido, SolicitudCobroDto solicitud, String claveIdempotencia, String actor) {
         throw new ExcepcionApi(CodigoErrorApi.SERVICIO_NO_DISPONIBLE, "El cobro remoto no está implementado en este repositorio.");

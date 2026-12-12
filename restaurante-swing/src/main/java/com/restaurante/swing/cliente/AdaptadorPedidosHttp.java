@@ -2,6 +2,7 @@ package com.restaurante.swing.cliente;
 
 import Modelo.ComandaMarcha;
 import Modelo.DetallePedido;
+import Modelo.MovimientoComanda;
 import Modelo.Pedidos;
 import Modelo.PedidosRepositorio;
 import Modelo.ResultadoPedidoComanda;
@@ -86,6 +87,8 @@ public final class AdaptadorPedidosHttp implements PedidosRepositorio {
                 if (guardado == null) throw conflictoEdicion();
                 cambio |= guardado.cantidad() != detalle.getCantidad()
                         || !Objects.equals(guardado.idPlato(), detalle.getIdPlato())
+                        || guardado.enviarCocina() != detalle.isEnviarCocina()
+                        || (detalle.getIdsOpcionesVariantes() != null && !detalle.getIdsOpcionesVariantes().isEmpty())
                         || !Objects.equals(normalizar(guardado.comentario()), normalizar(detalle.getComentario()));
             } else {
                 cambio = true;
@@ -114,7 +117,8 @@ public final class AdaptadorPedidosHttp implements PedidosRepositorio {
                 .append(solicitud.imprimirComanda()).append('|');
         for (ItemComandaDto item : solicitud.items()) {
             valor.append(item.idPlato()).append(':').append(item.cantidad()).append(':')
-                    .append(item.comentario()).append('|');
+                    .append(item.comentario()).append(":var=").append(item.idsOpcionesVariantes())
+                    .append(":cocina=").append(item.enviarACocina() ? 1 : 0).append('|');
         }
         return valor.toString();
     }
@@ -124,7 +128,8 @@ public final class AdaptadorPedidosHttp implements PedidosRepositorio {
                 .append(solicitud.motivo()).append('|').append(solicitud.imprimirComanda());
         for (ItemComandaDto item : solicitud.items()) {
             valor.append('|').append(item.idPlato()).append(':').append(item.cantidad()).append(':')
-                    .append(item.comentario());
+                    .append(item.comentario()).append(":var=").append(item.idsOpcionesVariantes())
+                    .append(":cocina=").append(item.enviarACocina() ? 1 : 0);
         }
         return valor.toString();
     }
@@ -139,7 +144,8 @@ public final class AdaptadorPedidosHttp implements PedidosRepositorio {
         if (detalle == null || detalle.getIdPlato() == null || detalle.getIdPlato() <= 0) {
             throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "Cada línea nueva debe identificar un plato del catálogo.");
         }
-        return new ItemComandaDto(detalle.getIdPlato(), detalle.getCantidad(), detalle.getComentario());
+        return new ItemComandaDto(detalle.getIdPlato(), detalle.getCantidad(), detalle.getComentario(),
+                detalle.getIdsOpcionesVariantes(), detalle.isEnviarCocina());
     }
 
     private static String normalizar(String valor) { return valor == null ? "" : valor.trim(); }
@@ -174,6 +180,7 @@ public final class AdaptadorPedidosHttp implements PedidosRepositorio {
         detalle.setPrecioIncluyeIva(dto.precioIncluyeIva());
         detalle.setIvaPorcentaje(dto.ivaPorcentaje());
         detalle.setPrecioCongelado(dto.precioCongelado());
+        detalle.setEnviarCocina(dto.enviarCocina());
         return detalle;
     }
 
@@ -224,7 +231,24 @@ public final class AdaptadorPedidosHttp implements PedidosRepositorio {
                 .toList();
     }
     @Override public ComandaMarcha obtenerComandaMarcha(long idMarcha) { return legado.obtenerComandaMarcha(idMarcha); }
-    @Override public List<ComandaMarcha> listarComandasMarchas(int idPedido) { return legado.listarComandasMarchas(idPedido); }
+    @Override public List<ComandaMarcha> listarComandasMarchas(int idPedido) {
+        try {
+            return cliente.consultarComandasEnviadas(tokenActual(), idPedido).stream()
+                    .map(dto -> new ComandaMarcha(dto.numeroMarcha(), idPedido, dto.numeroMarcha(),
+                            ComandaMarcha.Tipo.valueOf(dto.tipo()),
+                            dto.movimientos().stream()
+                                    .map(mov -> new MovimientoComanda(
+                                            MovimientoComanda.Accion.valueOf(mov.accion()), mov.nombre(),
+                                            mov.cantidad(), mov.comentario(), mov.idPlato(), mov.monedaBase(),
+                                            mov.precio(), mov.aplicaIva(), mov.precioIncluyeIva(),
+                                            mov.ivaPorcentaje(), mov.variantes()))
+                                    .toList()))
+                    .toList();
+        } catch (ExcepcionApi ex) {
+            if (ex.getCodigo() == CodigoErrorApi.NO_ENCONTRADO) return List.of();
+            throw ex;
+        }
+    }
 
     @Override
     public Map<Integer, Integer> contarMesasOcupadasPorSala() {

@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.restaurante.shared.dto.CategoriaDto;
+import com.restaurante.shared.dto.ComandaEnviadaDto;
 import com.restaurante.shared.dto.ConfiguracionOperativaDto;
 import com.restaurante.shared.dto.ConteoPedidosPlatoDto;
 import com.restaurante.shared.dto.EmpresaConfigDto;
@@ -167,6 +168,13 @@ public final class ClienteHttpBackend implements AutoCloseable {
         if (idPedido <= 0) throw new IllegalArgumentException("El pedido debe ser positivo.");
         return ejecutarJsonConBearer("GET", "api/v1/pedidos/" + idPedido + "/documento", null,
                 bearerToken, PedidoDto.class);
+    }
+
+    /** Marchas ya enviadas a cocina de un pedido (vista anti-duplicado del mesonero). */
+    public List<ComandaEnviadaDto> consultarComandasEnviadas(String bearerToken, int idPedido) {
+        if (idPedido <= 0) throw new IllegalArgumentException("El pedido debe ser positivo.");
+        return List.of(ejecutarJsonConBearer("GET", "api/v1/pedidos/" + idPedido + "/comandas", null,
+                bearerToken, ComandaEnviadaDto[].class));
     }
 
     public ResultadoComandaDto registrarComanda(String bearerToken, String idempotencyKey,

@@ -8,10 +8,15 @@ public record ItemComandaDto(
         int idPlato,
         int cantidad,
         String comentario,
-        java.util.List<Integer> idsOpcionesVariantes
+        java.util.List<Integer> idsOpcionesVariantes,
+        boolean enviarACocina
 ) {
     public ItemComandaDto(int idPlato, int cantidad, String comentario) {
-        this(idPlato, cantidad, comentario, java.util.List.of());
+        this(idPlato, cantidad, comentario, java.util.List.of(), true);
+    }
+
+    public ItemComandaDto(int idPlato, int cantidad, String comentario, java.util.List<Integer> idsOpcionesVariantes) {
+        this(idPlato, cantidad, comentario, idsOpcionesVariantes, true);
     }
 
     public ItemComandaDto {

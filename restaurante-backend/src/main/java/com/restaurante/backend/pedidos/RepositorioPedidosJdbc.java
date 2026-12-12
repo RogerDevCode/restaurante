@@ -2,6 +2,7 @@ package com.restaurante.backend.pedidos;
 
 import com.restaurante.backend.persistencia.ErroresJdbcBackend;
 import com.restaurante.shared.dto.ComandaDto;
+import com.restaurante.shared.dto.ComandaEnviadaDto;
 import com.restaurante.shared.dto.DetallePedidoDto;
 import com.restaurante.shared.dto.GrupoVarianteDto;
 import com.restaurante.shared.dto.ItemComandaDto;
@@ -65,7 +66,7 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
     private static final String EPOCH_LEDGER_DEV = "DEV-GENESIS-KEY";
     private static final byte[] SALT_LEDGER = "CAPIP_LEDGER_FISCAL_SALT_2026".getBytes(StandardCharsets.UTF_8);
 
-    private record Linea(
+    record Linea(
             int idPlato,
             String nombre,
             BigDecimal precio,
@@ -75,9 +76,10 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
             Boolean aplicaIva,
             Boolean incluyeIva,
             BigDecimal iva,
-            String variantes
+            String variantes,
+            boolean enviarCocina
     ) {
-        private Linea {
+        Linea {
             variantes = variantes == null ? "" : variantes;
         }
     }
@@ -599,7 +601,7 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
                 List<Linea> actuales = leerDetalles(con, idPedido, iva);
                 List<Linea> destino = resolverAjustePlatos(con, solicitud.items(), iva, actuales);
                 List<com.restaurante.shared.dto.MovimientoComandaDto> cambios = calcularAjuste(leerEstadoPreparado(con, idPedido), destino);
-                if (cambios.isEmpty()) {
+                if (cambios.isEmpty() && !hayCambiosCuenta(actuales, destino)) {
                     throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "La cuenta no tiene cambios de preparación para aplicar.");
                 }
                 try (PreparedStatement ps = con.prepareStatement("DELETE FROM detalle_pedidos WHERE id_pedido=?")) {
@@ -652,7 +654,7 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
                     Linea movimiento = new Linea(idPlato, rs.getString("nombre"), rs.getBigDecimal("precio"),
                             rs.getInt("cantidad"), comentario, rs.getString("moneda_base"),
                             rs.getBoolean("aplica_iva"), rs.getBoolean("precio_incluye_iva"), rs.getBigDecimal("iva_porcentaje"),
-                            rs.getString("variantes"));
+                            rs.getString("variantes"), true);
                     String key = claveLinea(movimiento);
                     Linea anterior = estado.get(key);
                     int cantidadAnterior = anterior == null ? 0 : anterior.cantidad();
@@ -662,7 +664,7 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
                     if (cantidadNueva == 0) estado.remove(key);
                     else estado.put(key, new Linea(movimiento.idPlato(), movimiento.nombre(), movimiento.precio(),
                             cantidadNueva, movimiento.comentario(), movimiento.moneda(), movimiento.aplicaIva(),
-                            movimiento.incluyeIva(), movimiento.iva(), movimiento.variantes()));
+                            movimiento.incluyeIva(), movimiento.iva(), movimiento.variantes(), movimiento.enviarCocina()));
                 }
             }
         }
@@ -677,10 +679,10 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
         }
     }
 
-    private static List<com.restaurante.shared.dto.MovimientoComandaDto> calcularAjuste(
+    static List<com.restaurante.shared.dto.MovimientoComandaDto> calcularAjuste(
             List<Linea> preparados, List<Linea> destino) {
         Map<String, Linea> enviados = acumular(preparados);
-        Map<String, Linea> actuales = acumular(destino);
+        Map<String, Linea> actuales = acumular(destino.stream().filter(Linea::enviarCocina).toList());
         List<com.restaurante.shared.dto.MovimientoComandaDto> movimientos = new ArrayList<>();
         for (Map.Entry<String, Linea> entry : actuales.entrySet()) {
             Linea preparado = enviados.get(entry.getKey());
@@ -702,7 +704,23 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
             Linea previa = resultado.get(key);
             resultado.put(key, previa == null ? linea : new Linea(previa.idPlato(), previa.nombre(), previa.precio(),
                     previa.cantidad() + linea.cantidad(), previa.comentario(), previa.moneda(), previa.aplicaIva(),
-                    previa.incluyeIva(), previa.iva(), previa.variantes()));
+                    previa.incluyeIva(), previa.iva(), previa.variantes(), previa.enviarCocina()));
+        }
+        return resultado;
+    }
+
+    private static boolean hayCambiosCuenta(List<Linea> actuales, List<Linea> destino) {
+        return !acumularPorClaveConFlag(actuales).equals(acumularPorClaveConFlag(destino));
+    }
+
+    private static Map<String, Linea> acumularPorClaveConFlag(List<Linea> lineas) {
+        Map<String, Linea> resultado = new LinkedHashMap<>();
+        for (Linea linea : lineas) {
+            String key = claveLinea(linea) + "|cocina=" + (linea.enviarCocina() ? 1 : 0);
+            Linea previa = resultado.get(key);
+            resultado.put(key, previa == null ? linea : new Linea(previa.idPlato(), previa.nombre(), previa.precio(),
+                    previa.cantidad() + linea.cantidad(), previa.comentario(), previa.moneda(), previa.aplicaIva(),
+                    previa.incluyeIva(), previa.iva(), previa.variantes(), previa.enviarCocina()));
         }
         return resultado;
     }
@@ -772,16 +790,17 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
                 if(!rs.next()) throw new ExcepcionApi(CodigoErrorApi.NO_ENCONTRADO,
                         (soloPendiente ? "Pedido pendiente no encontrado: #" : "Documento no encontrado: #")+idPedido);
                 List<DetallePedidoDto> detalles=new ArrayList<>();
-                try(PreparedStatement pd=con.prepareStatement("SELECT id,id_plato,nombre,precio,cantidad,comentario,moneda_base,aplica_iva,precio_incluye_iva,iva_porcentaje,precio_congelado,variantes FROM detalle_pedidos WHERE id_pedido=? ORDER BY id")) {
+                try(PreparedStatement pd=con.prepareStatement("SELECT id,id_plato,nombre,precio,cantidad,comentario,moneda_base,aplica_iva,precio_incluye_iva,iva_porcentaje,precio_congelado,variantes,enviar_cocina FROM detalle_pedidos WHERE id_pedido=? ORDER BY id")) {
                     pd.setInt(1,idPedido);
                     try(ResultSet rd=pd.executeQuery()) {
                         while(rd.next()) {
                             int rawIdPlato=rd.getInt("id_plato"); Integer idPlato=rd.wasNull()?null:rawIdPlato;
                             boolean rawAplica=rd.getBoolean("aplica_iva"); Boolean aplica=rd.wasNull()?null:rawAplica;
                             boolean rawIncluye=rd.getBoolean("precio_incluye_iva"); Boolean incluye=rd.wasNull()?null:rawIncluye;
+                            boolean rawCocina=rd.getBoolean("enviar_cocina"); boolean cocina=rd.wasNull()?true:rawCocina;
                             detalles.add(new DetallePedidoDto(rd.getInt("id"),idPlato,rd.getString("nombre"),rd.getBigDecimal("precio"),
                                     rd.getInt("cantidad"),rd.getString("comentario"),rd.getString("moneda_base"),aplica,incluye,
-                                    rd.getBigDecimal("iva_porcentaje"),rd.getBoolean("precio_congelado"),rd.getString("variantes")));
+                                    rd.getBigDecimal("iva_porcentaje"),rd.getBoolean("precio_congelado"),rd.getString("variantes"),cocina));
                         }
                     }
                 }
@@ -960,7 +979,7 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
                 }
                 String variantes = componerVariantesDesdeBd(con, item.idPlato(), item.idsOpcionesVariantes());
                 lineas.add(new Linea(item.idPlato(), nombre, precio, item.cantidad(), item.comentario(),
-                        moneda, aplica, incluye, iva, variantes));
+                        moneda, aplica, incluye, iva, variantes, item.enviarACocina()));
             }
         }
         return lineas;
@@ -1060,7 +1079,7 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
                 disponibles.remove(coincidente);
                 resultado.add(new Linea(coincidente.idPlato(), coincidente.nombre(), coincidente.precio(), item.cantidad(),
                         item.comentario(), coincidente.moneda(), coincidente.aplicaIva(), coincidente.incluyeIva(), coincidente.iva(),
-                        traeVariantes ? variantesDestino : coincidente.variantes()));
+                        traeVariantes ? variantesDestino : coincidente.variantes(), item.enviarACocina()));
             } else {
                 resultado.addAll(resolverPlatos(con, List.of(item), iva));
             }
@@ -1070,15 +1089,17 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
 
     private List<Linea> leerDetalles(Connection con, int pedido, BigDecimal iva) throws SQLException {
         List<Linea> lineas = new ArrayList<>();
-        String sql = "SELECT id_plato,nombre,precio,cantidad,comentario,COALESCE(moneda_base,'USD') moneda_base,aplica_iva,COALESCE(precio_incluye_iva,0) precio_incluye_iva,COALESCE(iva_porcentaje,?) iva_porcentaje,variantes FROM detalle_pedidos WHERE id_pedido=? ORDER BY id FOR UPDATE";
+        String sql = "SELECT id_plato,nombre,precio,cantidad,comentario,COALESCE(moneda_base,'USD') moneda_base,aplica_iva,COALESCE(precio_incluye_iva,0) precio_incluye_iva,COALESCE(iva_porcentaje,?) iva_porcentaje,variantes,enviar_cocina FROM detalle_pedidos WHERE id_pedido=? ORDER BY id FOR UPDATE";
         try (PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setBigDecimal(1, iva); ps.setInt(2, pedido);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     int id = rs.getInt("id_plato"); Integer idPlato = rs.wasNull() ? 0 : id;
+                    boolean rawCocina = rs.getBoolean("enviar_cocina");
+                    boolean cocina = rs.wasNull() ? true : rawCocina;
                     lineas.add(new Linea(idPlato, rs.getString("nombre"), rs.getBigDecimal("precio"), rs.getInt("cantidad"),
                             rs.getString("comentario"), rs.getString("moneda_base"), rs.getBoolean("aplica_iva"),
-                            rs.getBoolean("precio_incluye_iva"), rs.getBigDecimal("iva_porcentaje"), rs.getString("variantes")));
+                            rs.getBoolean("precio_incluye_iva"), rs.getBigDecimal("iva_porcentaje"), rs.getString("variantes"), cocina));
                 }
             }
         }
@@ -1102,14 +1123,14 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
     }
 
     private void insertarDetalles(Connection con, int pedido, List<Linea> lineas) throws SQLException {
-        String sql = "INSERT INTO detalle_pedidos(nombre,precio,cantidad,comentario,id_pedido,aplica_iva,id_plato,moneda_base,precio_incluye_iva,iva_porcentaje,variantes) VALUES(?,?,?,?,?,?,?,?,?,?,?)";
+        String sql = "INSERT INTO detalle_pedidos(nombre,precio,cantidad,comentario,id_pedido,aplica_iva,id_plato,moneda_base,precio_incluye_iva,iva_porcentaje,variantes,enviar_cocina) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)";
         try (PreparedStatement ps = con.prepareStatement(sql)) {
             for (Linea l : lineas) {
                 ps.setString(1,l.nombre()); ps.setBigDecimal(2,l.precio()); ps.setInt(3,l.cantidad()); ps.setString(4,l.comentario());
                 ps.setInt(5,pedido); ps.setBoolean(6,Boolean.TRUE.equals(l.aplicaIva()));
                 if (l.idPlato() > 0) ps.setInt(7,l.idPlato()); else ps.setNull(7,Types.INTEGER);
                 ps.setString(8,l.moneda()); ps.setBoolean(9,Boolean.TRUE.equals(l.incluyeIva())); ps.setBigDecimal(10,l.iva());
-                ps.setString(11,l.variantes()); ps.addBatch();
+                ps.setString(11,l.variantes()); ps.setBoolean(12,l.enviarCocina()); ps.addBatch();
             }
             ps.executeBatch();
         }
@@ -1139,8 +1160,7 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
         }
     }
 
-    private ResultadoComandaDto resultadoComanda(Connection con, int pedido, int sala, int mesa, long marcha,
-            int secuencia, int version, boolean repetida) throws SQLException {
+    private List<MovimientoComandaDto> leerMovimientosMarcha(Connection con, long marcha) throws SQLException {
         List<MovimientoComandaDto> movimientos = new ArrayList<>();
         String sql = "SELECT id,accion,nombre,cantidad,comentario,id_plato,moneda_base,precio,aplica_iva,precio_incluye_iva,iva_porcentaje,variantes FROM comandas_marchas_detalle WHERE id_marcha=? ORDER BY id";
         try (PreparedStatement ps = con.prepareStatement(sql)) {
@@ -1160,6 +1180,42 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
                 }
             }
         }
+        return movimientos;
+    }
+
+    @Override
+    public List<ComandaEnviadaDto> listarComandasEnviadas(int idPedido) {
+        try (Connection con = dataSource.getConnection()) {
+            try (PreparedStatement ps = con.prepareStatement("SELECT 1 FROM pedidos WHERE id=?")) {
+                ps.setInt(1, idPedido);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (!rs.next()) throw new ExcepcionApi(CodigoErrorApi.NO_ENCONTRADO, "Pedido no encontrado: #" + idPedido);
+                }
+            }
+            List<ComandaEnviadaDto> resultado = new ArrayList<>();
+            String sql = "SELECT id,secuencia,tipo,creado_en FROM comandas_marchas WHERE id_pedido=? AND tipo<>'BASE_LEGADA' ORDER BY secuencia,id";
+            try (PreparedStatement ps = con.prepareStatement(sql)) {
+                ps.setInt(1, idPedido);
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        long idMarcha = rs.getLong("id");
+                        List<MovimientoComandaDto> movimientos = leerMovimientosMarcha(con, idMarcha);
+                        if (movimientos.isEmpty()) continue;
+                        var creadoEn = rs.getTimestamp("creado_en");
+                        resultado.add(new ComandaEnviadaDto(rs.getInt("secuencia"), rs.getString("tipo"),
+                                creadoEn == null ? null : creadoEn.toLocalDateTime(), movimientos));
+                    }
+                }
+            }
+            return List.copyOf(resultado);
+        } catch (SQLException ex) {
+            throw ErroresJdbcBackend.traducirErrorSql("Error consultando comandas enviadas", ex);
+        }
+    }
+
+    private ResultadoComandaDto resultadoComanda(Connection con, int pedido, int sala, int mesa, long marcha,
+            int secuencia, int version, boolean repetida) throws SQLException {
+        List<MovimientoComandaDto> movimientos = leerMovimientosMarcha(con, marcha);
         int cantidad = movimientos.stream().mapToInt(MovimientoComandaDto::cantidad).sum();
         if (cantidad == 0) {
             try (PreparedStatement ps = con.prepareStatement("SELECT COALESCE(SUM(cantidad),0) FROM detalle_pedidos WHERE id_pedido=?")) {
@@ -1358,7 +1414,8 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
                 .append(solicitud.imprimirComanda());
         for (ItemComandaDto item : solicitud.items()) {
             canonico.append('|').append(item.idPlato()).append(':').append(item.cantidad()).append(':').append(item.comentario())
-                    .append(":var=").append(item.idsOpcionesVariantes());
+                    .append(":var=").append(item.idsOpcionesVariantes())
+                    .append(":cocina=").append(item.enviarACocina() ? 1 : 0);
         }
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256")
@@ -1374,7 +1431,8 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
                 .append(solicitud.motivo()).append('|').append(solicitud.imprimirComanda());
         for (ItemComandaDto item : solicitud.items()) {
             canonico.append('|').append(item.idPlato()).append(':').append(item.cantidad()).append(':').append(item.comentario())
-                    .append(":var=").append(item.idsOpcionesVariantes());
+                    .append(":var=").append(item.idsOpcionesVariantes())
+                    .append(":cocina=").append(item.enviarACocina() ? 1 : 0);
         }
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256")
