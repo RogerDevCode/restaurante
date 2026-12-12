@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plan — Informes gerenciales CSV/PDF (Swing + /gerencia)</title>
+<style>
+body{font-family:Segoe UI,system-ui,sans-serif;max-width:1080px;margin:24px auto;padding:0 18px;color:#17202a;line-height:1.5}
+h1{border-bottom:3px solid #0f766e;padding-bottom:8px} h2{color:#0f766e;margin-top:28px}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:.92rem}
+th,td{border:1px solid #cbd5e1;padding:7px 9px;text-align:left;vertical-align:top} th{background:#f1f5f9}
+code{background:#f1f5f9;padding:1px 5px;border-radius:4px}
+.warn{background:#fff7ed;border:1px solid #fdba74;padding:10px 14px;border-radius:8px}
+.ok{background:#ecfdf5;border:1px solid #6ee7b7;padding:10px 14px;border-radius:8px}
+.tag{display:inline-block;background:#0f766e;color:#fff;border-radius:99px;padding:1px 9px;font-size:.75rem;margin-right:4px}
+</style></head><body>
+<h1>Plan — Informes gerenciales CSV y PDF</h1>
+<p><strong>Objetivo:</strong> emitir informes gerenciales típicos de restaurante en dos formatos independientes
+(CSV y PDF), desde una pestaña «Informes» en la ventana del dashboard Swing y desde la web <code>/gerencia</code>
+(tablet/móvil). Cada emisión elige formato y destino: archivo (CSV o PDF) y, para el PDF en escritorio, también
+impresión con selector de impresora.</p>
+
+<h2>1. Decisiones cerradas (12/12/2026)</h2>
+<table>
+<tr><th>Tema</th><th>Decisión</th></tr>
+<tr><td>Catálogo V1</td><td>Los 8 típicos de una vez (§2). Libro de Ventas SENIAT ya existe y queda fuera (no se duplica).</td></tr>
+<tr><td>Formatos</td><td>CSV y PDF independientes por emisión. Ambos se guardan como archivo; el PDF en Swing también puede imprimirse (selector de impresora).</td></tr>
+<tr><td>Períodos</td><td>Atajos Hoy / Ayer / Últimos 7 días / Últimos 30 días + rango personalizado desde/hasta.</td></tr>
+<tr><td>Moneda</td><td>USD y Bs en paralelo, usando la tasa snapshot persistida por pedido (nunca la tasa de hoy).</td></tr>
+<tr><td>Web /gerencia</td><td>Descarga de CSV y PDF al dispositivo (sin impresión local en móvil).</td></tr>
+<tr><td>Permisos</td><td>Administrador + rol gerencial (backend: <code>CONSULTAR_HISTORIAL</code>; Swing: política de acceso equivalente).</td></tr>
+</table>
+
+<h2>2. Catálogo de informes (V1)</h2>
+<table>
+<tr><th>#</th><th>Informe</th><th>Contenido mínimo</th><th>Fuente de datos</th></tr>
+<tr><td>1</td><td><strong>Ventas</strong></td><td>Detalle por factura: fecha de cierre, n.º correlativo, mesa/sala, mesonero, cliente, subtotal, IVA, IGTF, total USD y Bs, método(s) de pago, estado. Cierre: conteo, ticket promedio y totales por método de pago.</td><td><code>pedidos</code> FINALIZADO + <code>pedido_pagos</code> (patrón de <code>obtenerResumenVentas</code>)</td></tr>
+<tr><td>2</td><td><strong>Inventario</strong></td><td>(a) Existencia: plato, unidad, stock actual, mínimo, estado (bajo stock). (b) Movimientos del período: fecha, plato, tipo (ENTRADA/SALIDA_COMANDA/AJUSTE/REVERSION_ANULACION), cantidad, motivo, usuario, pedido.</td><td><code>platos.controla_stock</code> + <code>inventario_movimientos</code> (V23)</td></tr>
+<tr><td>3</td><td><strong>Dashboard gerencial</strong></td><td>KPIs del período: ventas USD/Bs, n.º de operaciones, ticket promedio, anuladas, cortesías, mesas ocupadas, top de platos/salas/mesoneros y pagos por método (mismos campos que <code>DashboardGerencialDto</code>, pero del período elegido, no solo «hoy»).</td><td>Extender consultas de <code>obtenerDashboardGerencial</code> / <code>ClienteDao</code> con rango</td></tr>
+<tr><td>4</td><td><strong>Caja / Cierre Z</strong></td><td>Por jornada: ventas por método (USD/Bs), IGTF, n.º de facturas, anuladas del día y montos del cierre emitido; arqueo declarado/esperado cuando exista registro.</td><td><code>pedido_pagos</code> + cierres de caja persistidos</td></tr>
+<tr><td>5</td><td><strong>Platos más vendidos</strong></td><td>Ranking: plato, categoría, cantidad, importe USD/Bs, % sobre el total, ticket de aparición.</td><td><code>detalle_pedidos</code> de pedidos FINALIZADO</td></tr>
+<tr><td>6</td><td><strong>Mesoneros</strong></td><td>Por mesonero: n.º de cuentas/facturas, importe USD/Bs, ticket promedio, anulaciones atribuibles (base para comisiones).</td><td><code>pedidos.id_mesonero/mesonero_nombre</code></td></tr>
+<tr><td>7</td><td><strong>Anulados y cortesías</strong></td><td>Facturas anuladas (nota de crédito, motivo, usuario), anulaciones de cuenta sin pagar y cortesías (<code>motivo_cortesia</code> no vacío), con montos revertidos.</td><td><code>pedido_liquidaciones</code>, <code>pedidos</code>, <code>auditoria_pedidos</code></td></tr>
+<tr><td>8</td><td><strong>Ocupación / horas pico</strong></td><td>Por franja horaria: n.º de pedidos abiertos/finalizados, importe; mesa más ocupada por tiempo si el dato lo soporta.</td><td><code>pedidos.fecha/cerrada_en</code> agrupado por hora</td></tr>
+</table>
+<p>Roadmap (fuera de V1): compras/proveedores, mermas por plato, quincena de comisiones con porcentaje configurable,
+comparativo entre períodos, envío por correo.</p>
+
+<h2>3. Arquitectura por slices (TDD, sin atajos)</h2>
+<table>
+<tr><th>Slice</th><th>Entrega</th><th>Criterio de aceptación</th></tr>
+<tr><td><span class="tag">S0</span> Contrato shared</td><td><code>TipoInforme</code> (8 valores), <code>SolicitudInformeDto</code> (tipo, desde, hasta, formato), validaciones de rango (desde ≤ hasta, máximo 366 días), enums para destino.</td><td>Tests de validación en shared en verde.</td></tr>
+<tr><td><span class="tag">S1</span> Backend: framework + generadores</td><td><code>GET /api/v1/informes/{tipo}?desde=&hasta=&formato=csv|pdf</code> (rol <code>CONSULTAR_HISTORIAL</code>) que devuelve el archivo con <code>Content-Disposition</code>. Generador CSV sin dependencias y generador PDF con iText 5 (ya usado por cierre/libro). Consultas agregadas en SQL.</td><td>Tests unitarios de cada generador (contenido exacto CSV; PDF no vacío con cabecera) + test HTTP de rol y rango inválido.</td></tr>
+<tr><td><span class="tag">S2</span> Backend: los 8 informes</td><td>Un <code>GeneradorInforme</code> por tipo consumiendo el repositorio de operación; registro de emisión (tipo, rango, usuario) en log/auditoría.</td><td>Test por informe con fixture JDBC/idéntico patrón IT existente; totales USD/Bs cuadrados contra datos semilla.</td></tr>
+<tr><td><span class="tag">S3</span> Swing: pestaña Informes</td><td>Nueva pestaña en el panel del dashboard (<code>Sistema</code>): selector de informe, atajos de período + rango, formato CSV/PDF, chooser de destino, selector de impresora (<code>ServicioImpresionTicket.listarImpresorasDisponibles</code>) cuando es PDF+imprimir. Generación en <code>SwingWorker</code> (nunca bloquear el EDT); solo visible si el rol puede emitir.</td><td>Compila; E2E por UI real emite un CSV y un PDF de ventas y verifica archivos en disco.</td></tr>
+<tr><td><span class="tag">S4</span> Web /gerencia</td><td>Sección «Informes» en <code>gerencia.html</code>: mismos selectores; descarga vía blob con el filename del backend. Bump de caché del SW y de la PWA legacy si aplica.</td><td>Descarga verificable en E2E remoto o prueba manual con backend levantado; ruta exige sesión.</td></tr>
+<tr><td><span class="tag">S5</span> Cierre</td><td>Gates completos (<code>mvnw test</code>, <code>ant compile</code>, <code>ant integration-test</code>, E2E), auditoría BD↔Java si hay consultas nuevas, bitácora y commit.<br>Regeneración de ejecutable/zip.</td><td>Todo PASS con evidencia nueva en bitácora.</td></tr>
+</table>
+
+<h2>4. Reglas de formato (ambos clientes, un solo origen)</h2>
+<ul>
+<li>El archivo lo genera <strong>siempre el backend</strong> (mismo contenido en Swing y web); los clientes solo eligen destino.</li>
+<li><strong>CSV:</strong> UTF-8 con BOM (Excel en español), separador <code>;</code>, punto decimal, celdas entrecomilladas con escape estándar §7, y neutralización de <em>formula injection</em> (prefijo <code>'</code> si la celda empieza con <code>= + - @</code> o tabulador).</li>
+<li><strong>PDF:</strong> iText 5 como cierre/libro; título, período, fecha de emisión, usuario emisor, tabla paginada y línea de totales; montos a 2 decimales.</li>
+<li><strong>Moneda:</strong> columnas USD y Bs usando los campos persistidos (<code>total</code>/<code>total_bs</code>) por fila; prohibido recalcular con la tasa actual.</li>
+<li><strong>Filename:</strong> <code>informe-&lt;tipo&gt;-&lt;desde&gt;-&lt;hasta&gt;.&lt;csv|pdf&gt;</code> generado en servidor.</li>
+<li><strong>Impresión (solo Swing):</strong> selector poblado con <code>PrintServiceLookup</code>; envío del PDF como <code>application/pdf</code> al servicio elegido, con respaldo a diálogo del SO si el servicio no acepta PDF (a validar en E2E con <code>lp</code> falso).</li>
+</ul>
+
+<h2>5. Resultado del redteam (12/12/2026) — ajustes incorporados</h2>
+<ul>
+<li><strong>Autorización:</strong> los informes exponen clientes/documentos y totales: rol <code>CONSULTAR_HISTORIAL</code> en backend (el mismo de dashboard/libro); en Swing la pestaña se oculta sin permiso y en <code>/gerencia</code> exige sesión. Sin permiso ⇒ 403, nunca archivo parcial.</li>
+<li><strong>Emisión auditable:</strong> cada descarga/impresión registra tipo, rango, formato y usuario (log de auditoría existente); un informe es movimiento sensible de datos fiscales.</li>
+<li><strong>CSV injection:</strong> neutralizar celdas que empiecen con <code>=</code>, <code>+</code>, <code>-</code>, <code>@</code>, <code>|</code> o tabulador (nombres de platos/clientes vienen de BD editable).</li>
+<li><strong>CSV encoding:</strong> BOM UTF-8 + separador <code>;</code> para Excel es-VE; sin BOM los acentos se corrompen en silencio.</li>
+<li><strong>Consistencia monetaria:</strong> usar montos persistidos y tasa snapshot; Σ detalle = cabecera por construcción (no recalcular IVA/IGTF).</li>
+<li><strong>Rangos abusivos:</strong> validar desde ≤ hasta y tope de 366 días; detalle de ventas paginado por SQL (<code>LIMIT</code> defensivo con aviso en el propio informe si se trunca).</li>
+<li><strong>Rendimiento:</strong> agregaciones con <code>GROUP BY</code> en SQL; prohibido traer pedidos completos a memoria para luego sumar en Java.</li>
+<li><strong>Zona horaria:</strong> el rango se interpreta por fecha de cierre (<code>cerrada_en</code>) en la zona del servidor, igual que el resumen de ventas existente; documentado en el encabezado del informe.</li>
+<li><strong>EDT:</strong> generar/descargar en <code>SwingWorker</code>; la pestaña muestra progreso y errores sin congelar la UI (regla <code>java-concurrency-edt-audit</code>).</li>
+<li><strong>Impresión PDF:</strong> riesgo de que <code>javax.print</code> sin flavor PDF falle según CUPS/driver ⇒ mitigación: selector + prueba E2E con <code>lp</code> falso y respaldo «guardar PDF» siempre disponible; nunca bloquear la emisión por la impresora.</li>
+<li><strong>Web móvil:</strong> la descarga usa el endpoint autenticado; filename saneado en servidor (sin datos del usuario en la ruta).</li>
+<li><strong>Sin DDL:</strong> V1 no agrega tablas ni columnas (todo sale de tablas existentes); si la auditoría de emisión necesita tabla, se evalúa KV/auditoría existente antes que DDL (§AGENTS esquema vs clave/valor).</li>
+</ul>
+
+<p class="warn"><strong>Estado:</strong> plan redteameado con los ajustes de §5. Implantación por slices S0→S5 con TDD
+(test rojo → verde por slice), commit directo a <code>main</code> al cierre de cada gate.</p>
+</body></html>
