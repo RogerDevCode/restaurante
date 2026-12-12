@@ -13,6 +13,7 @@ import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -31,9 +32,500 @@ public final class RepositorioInformesJdbc implements RepositorioInformesBackend
     public InformeTabla obtener(SolicitudInformeDto solicitud) {
         return switch (solicitud.tipo()) {
             case VENTAS -> ventas(solicitud);
-            default -> throw new ExcepcionApi(CodigoErrorApi.SERVICIO_NO_DISPONIBLE,
-                    "El informe " + solicitud.tipo().titulo() + " aún no está implementado en el servidor.");
+            case INVENTARIO -> inventario(solicitud);
+            case DASHBOARD -> dashboard(solicitud);
+            case CAJA -> caja(solicitud);
+            case PLATOS_MAS_VENDIDOS -> platosMasVendidos(solicitud);
+            case MESONEROS -> mesoneros(solicitud);
+            case ANULADOS -> anulados(solicitud);
+            case OCUPACION -> ocupacion(solicitud);
         };
+    }
+
+    private static final String TOTAL_BS_PEDIDO =
+            "COALESCE(NULLIF(total_bs, 0), CASE WHEN tasa_cambio IS NOT NULL AND tasa_cambio > 0 "
+                    + "THEN ROUND(total * tasa_cambio, 2) ELSE 0.00 END)";
+    private static final String TOTAL_BS_PEDIDO_P =
+            "COALESCE(NULLIF(p.total_bs, 0), CASE WHEN p.tasa_cambio IS NOT NULL AND p.tasa_cambio > 0 "
+                    + "THEN ROUND(p.total * p.tasa_cambio, 2) ELSE 0.00 END)";
+
+    private InformeTabla inventario(SolicitudInformeDto solicitud) {
+        List<String> encabezados = List.of("Fecha", "Plato", "Tipo", "Cantidad", "Stock anterior",
+                "Stock nuevo", "Pedido", "Usuario", "Motivo");
+        List<List<String>> filas = new ArrayList<>();
+        boolean truncado = false;
+        try (Connection con = dataSource.getConnection()) {
+            String sql = """
+                    SELECT DATE(m.creado_en) AS fecha,
+                           p.nombre AS plato,
+                           m.tipo,
+                           m.cantidad_delta,
+                           m.stock_anterior,
+                           m.stock_nuevo,
+                           COALESCE(m.referencia_pedido_id, '') AS pedido,
+                           m.usuario,
+                           COALESCE(m.motivo, '') AS motivo
+                    FROM inventario_movimientos m
+                    INNER JOIN platos p ON p.id = m.id_plato
+                    WHERE DATE(m.creado_en) BETWEEN ? AND ?
+                    ORDER BY m.id ASC
+                    LIMIT ?
+                    """;
+            try (PreparedStatement ps = con.prepareStatement(sql)) {
+                ps.setDate(1, Date.valueOf(solicitud.desde()));
+                ps.setDate(2, Date.valueOf(solicitud.hasta()));
+                ps.setInt(3, MAX_FILAS_DETALLE + 1);
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        if (filas.size() >= MAX_FILAS_DETALLE) {
+                            truncado = true;
+                            break;
+                        }
+                        filas.add(List.of(
+                                texto(rs.getDate("fecha")), texto(rs.getString("plato")), texto(rs.getString("tipo")),
+                                entero(rs.getInt("cantidad_delta")), entero(rs.getInt("stock_anterior")),
+                                entero(rs.getInt("stock_nuevo")), texto(rs.getString("pedido")),
+                                texto(rs.getString("usuario")), texto(rs.getString("motivo"))));
+                    }
+                }
+            }
+            List<String> pie = new ArrayList<>();
+            pie.add("Movimientos en el período: " + filas.size());
+            String sqlBajoStock = """
+                    SELECT nombre, stock_actual, stock_minimo
+                    FROM platos
+                    WHERE controla_stock = 1 AND stock_actual <= stock_minimo
+                    ORDER BY stock_actual ASC, nombre ASC
+                    LIMIT 50
+                    """;
+            try (PreparedStatement ps = con.prepareStatement(sqlBajoStock);
+                 ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    pie.add("BAJO STOCK: " + texto(rs.getString("nombre"))
+                            + " (actual " + rs.getInt("stock_actual") + ", mínimo " + rs.getInt("stock_minimo") + ")");
+                }
+            }
+            if (truncado) pie.add("Nota: el detalle se truncó a " + MAX_FILAS_DETALLE + " filas; reduzca el período.");
+            return new InformeTabla("Informe de Inventario", encabezados, filas, pie);
+        } catch (SQLException ex) {
+            throw ErroresJdbcBackend.traducirErrorSql("Error generando el informe de inventario", ex);
+        }
+    }
+
+    private InformeTabla dashboard(SolicitudInformeDto solicitud) {
+        List<String> encabezados = List.of("Grupo", "Concepto", "Cantidad", "USD", "Bs");
+        List<List<String>> filas = new ArrayList<>();
+        try (Connection con = dataSource.getConnection()) {
+            String sqlResumen = """
+                    SELECT COUNT(id) AS pedidos,
+                           COALESCE(SUM(total), 0) AS total_usd,
+                    """ + "COALESCE(SUM(" + TOTAL_BS_PEDIDO + "), 0) AS total_bs\n"
+                    + """
+                    FROM pedidos
+                    WHERE estado = 'FINALIZADO'
+                      AND DATE(COALESCE(cerrada_en, fecha)) BETWEEN ? AND ?
+                    """;
+            try (PreparedStatement ps = con.prepareStatement(sqlResumen)) {
+                ps.setDate(1, Date.valueOf(solicitud.desde()));
+                ps.setDate(2, Date.valueOf(solicitud.hasta()));
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) {
+                        int pedidos = rs.getInt("pedidos");
+                        BigDecimal usd = rs.getBigDecimal("total_usd");
+                        BigDecimal bs = rs.getBigDecimal("total_bs");
+                        filas.add(List.of("Resumen", "Ventas del período", entero(pedidos), dinero(usd), dinero(bs)));
+                        BigDecimal ticket = pedidos > 0
+                                ? usd.divide(BigDecimal.valueOf(pedidos), 2, RoundingMode.HALF_UP)
+                                : BigDecimal.ZERO.setScale(2);
+                        filas.add(List.of("Resumen", "Ticket promedio USD", "", dinero(ticket), ""));
+                    }
+                }
+            }
+            int anuladas = 0;
+            String sqlAnuladas = """
+                    SELECT COUNT(id) AS cant FROM pedidos
+                    WHERE estado = 'ANULADO'
+                      AND DATE(COALESCE(cerrada_en, fecha)) BETWEEN ? AND ?
+                    """;
+            try (PreparedStatement ps = con.prepareStatement(sqlAnuladas)) {
+                ps.setDate(1, Date.valueOf(solicitud.desde()));
+                ps.setDate(2, Date.valueOf(solicitud.hasta()));
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) anuladas = rs.getInt("cant");
+                }
+            }
+            filas.add(List.of("Resumen", "Facturas anuladas", entero(anuladas), "", ""));
+
+            filas.addAll(consultar(con, """
+                    SELECT pg.metodo_pago AS nombre, COUNT(pg.id) AS cant,
+                           COALESCE(SUM(pg.monto_usd), 0) AS total_usd,
+                           COALESCE(SUM(pg.monto_bs), 0) AS total_bs
+                    FROM pedido_pagos pg
+                    INNER JOIN pedidos p ON p.id = pg.id_pedido
+                    WHERE p.estado = 'FINALIZADO'
+                      AND DATE(COALESCE(p.cerrada_en, p.fecha)) BETWEEN ? AND ?
+                    GROUP BY pg.metodo_pago
+                    ORDER BY total_usd DESC
+                    """, solicitud, rs -> List.of("Pagos por método", texto(rs.getString("nombre")),
+                    entero(rs.getInt("cant")), dinero(rs.getBigDecimal("total_usd")), dinero(rs.getBigDecimal("total_bs")))));
+
+            filas.addAll(consultar(con, """
+                    SELECT dp.nombre AS nombre,
+                           COALESCE(SUM(dp.cantidad), 0) AS cant,
+                           COALESCE(SUM(ROUND(dp.precio * dp.cantidad, 2)), 0) AS total_usd,
+                           COALESCE(SUM(ROUND(dp.precio * dp.cantidad * COALESCE(NULLIF(p.tasa_cambio, 0), 0), 2)), 0) AS total_bs
+                    FROM detalle_pedidos dp
+                    INNER JOIN pedidos p ON p.id = dp.id_pedido
+                    WHERE p.estado = 'FINALIZADO'
+                      AND DATE(COALESCE(p.cerrada_en, p.fecha)) BETWEEN ? AND ?
+                    GROUP BY dp.nombre
+                    ORDER BY cant DESC, total_usd DESC
+                    LIMIT 10
+                    """, solicitud, rs -> List.of("Top platos", texto(rs.getString("nombre")),
+                    entero(rs.getInt("cant")), dinero(rs.getBigDecimal("total_usd")), dinero(rs.getBigDecimal("total_bs")))));
+
+            filas.addAll(consultar(con, """
+                    SELECT COALESCE(s.nombre, 'Pedido rápido') AS nombre,
+                           COUNT(p.id) AS cant,
+                           COALESCE(SUM(p.total), 0) AS total_usd,
+                    """ + "COALESCE(SUM(" + TOTAL_BS_PEDIDO_P + "), 0) AS total_bs\n"
+                    + """
+                    FROM pedidos p
+                    LEFT JOIN salas s ON s.id = p.id_sala
+                    WHERE p.estado = 'FINALIZADO'
+                      AND DATE(COALESCE(p.cerrada_en, p.fecha)) BETWEEN ? AND ?
+                    GROUP BY COALESCE(s.nombre, 'Pedido rápido')
+                    ORDER BY total_usd DESC
+                    LIMIT 10
+                    """, solicitud, rs -> List.of("Top salas", texto(rs.getString("nombre")),
+                    entero(rs.getInt("cant")), dinero(rs.getBigDecimal("total_usd")), dinero(rs.getBigDecimal("total_bs")))));
+
+            filas.addAll(consultar(con, """
+                    SELECT COALESCE(NULLIF(TRIM(p.mesonero_nombre), ''), NULLIF(TRIM(p.usuario), ''), 'Caja') AS nombre,
+                           COUNT(p.id) AS cant,
+                           COALESCE(SUM(p.total), 0) AS total_usd,
+                           COALESCE(SUM(p.total_bs), 0) AS total_bs
+                    FROM pedidos p
+                    WHERE p.estado = 'FINALIZADO'
+                      AND DATE(COALESCE(p.cerrada_en, p.fecha)) BETWEEN ? AND ?
+                    GROUP BY COALESCE(NULLIF(TRIM(p.mesonero_nombre), ''), NULLIF(TRIM(p.usuario), ''), 'Caja')
+                    ORDER BY total_usd DESC
+                    LIMIT 15
+                    """, solicitud, rs -> List.of("Mesoneros", texto(rs.getString("nombre")),
+                    entero(rs.getInt("cant")), dinero(rs.getBigDecimal("total_usd")), dinero(rs.getBigDecimal("total_bs")))));
+
+            int mesasOcupadas = 0;
+            try (Statement st = con.createStatement();
+                 ResultSet rs = st.executeQuery("SELECT COUNT(*) AS cant FROM pedidos WHERE estado = 'PENDIENTE'")) {
+                if (rs.next()) mesasOcupadas = rs.getInt("cant");
+            }
+            filas.add(List.of("Operación", "Mesas ocupadas ahora", entero(mesasOcupadas), "", ""));
+
+            return new InformeTabla("Dashboard gerencial", encabezados, filas, List.of());
+        } catch (SQLException ex) {
+            throw ErroresJdbcBackend.traducirErrorSql("Error generando el dashboard gerencial", ex);
+        }
+    }
+
+    private InformeTabla caja(SolicitudInformeDto solicitud) {
+        List<String> encabezados = List.of("Jornada", "Tipo", "Usuario", "Ventas USD", "Ventas Bs",
+                "Efectivo esp. USD", "Efectivo decl. USD", "Diferencia USD",
+                "Efectivo esp. Bs", "Efectivo decl. Bs", "Diferencia Bs", "Estado conciliación");
+        List<List<String>> filas = new ArrayList<>();
+        try (Connection con = dataSource.getConnection()) {
+            String sql = """
+                    SELECT fecha_jornada, tipo, usuario_emisor,
+                           total_ventas_usd, total_ventas_bs,
+                           efectivo_esperado_usd, COALESCE(efectivo_declarado_usd, 0) AS decl_usd,
+                           COALESCE(diferencia_usd, 0) AS dif_usd,
+                           efectivo_esperado_bs, COALESCE(efectivo_declarado_bs, 0) AS decl_bs,
+                           COALESCE(diferencia_bs, 0) AS dif_bs,
+                           CONCAT(COALESCE(estado_conciliacion_usd, '-'), ' / ', COALESCE(estado_conciliacion_bs, '-')) AS estado
+                    FROM cierres_caja
+                    WHERE fecha_jornada BETWEEN ? AND ?
+                    ORDER BY fecha_jornada, id
+                    """;
+            filas.addAll(consultar(con, sql, solicitud, rs -> List.of(
+                    texto(rs.getDate("fecha_jornada")), texto(rs.getString("tipo")), texto(rs.getString("usuario_emisor")),
+                    dinero(rs.getBigDecimal("total_ventas_usd")), dinero(rs.getBigDecimal("total_ventas_bs")),
+                    dinero(rs.getBigDecimal("efectivo_esperado_usd")), dinero(rs.getBigDecimal("decl_usd")),
+                    dinero(rs.getBigDecimal("dif_usd")),
+                    dinero(rs.getBigDecimal("efectivo_esperado_bs")), dinero(rs.getBigDecimal("decl_bs")),
+                    dinero(rs.getBigDecimal("dif_bs")), texto(rs.getString("estado")))));
+
+            List<String> pie = new ArrayList<>();
+            pie.addAll(consultar(con, """
+                    SELECT pg.metodo_pago AS metodo, COUNT(pg.id) AS cantidad,
+                           COALESCE(SUM(pg.monto_usd), 0) AS total_usd,
+                           COALESCE(SUM(pg.monto_bs), 0) AS total_bs
+                    FROM pedido_pagos pg
+                    INNER JOIN pedidos p ON p.id = pg.id_pedido
+                    WHERE p.estado = 'FINALIZADO'
+                      AND DATE(COALESCE(p.cerrada_en, p.fecha)) BETWEEN ? AND ?
+                    GROUP BY pg.metodo_pago
+                    ORDER BY total_usd DESC
+                    """, solicitud, rs -> List.of("Método " + texto(rs.getString("metodo")) + ": " + rs.getInt("cantidad")
+                    + " pagos | USD " + dinero(rs.getBigDecimal("total_usd")) + " | Bs " + dinero(rs.getBigDecimal("total_bs"))))
+                    .stream().map(f -> f.get(0)).toList());
+            return new InformeTabla("Informe de Caja / Cierre Z", encabezados, filas, pie);
+        } catch (SQLException ex) {
+            throw ErroresJdbcBackend.traducirErrorSql("Error generando el informe de caja", ex);
+        }
+    }
+
+    private InformeTabla platosMasVendidos(SolicitudInformeDto solicitud) {
+        List<String> encabezados = List.of("Plato", "Categoría", "Cantidad", "Importe USD", "Importe Bs", "% s/ventas");
+        List<List<String>> filas = new ArrayList<>();
+        boolean truncado = false;
+        BigDecimal totalVentasUsd = BigDecimal.ZERO;
+        try (Connection con = dataSource.getConnection()) {
+            String sqlTotal = """
+                    SELECT COALESCE(SUM(total), 0) AS total_usd FROM pedidos
+                    WHERE estado = 'FINALIZADO'
+                      AND DATE(COALESCE(cerrada_en, fecha)) BETWEEN ? AND ?
+                    """;
+            try (PreparedStatement ps = con.prepareStatement(sqlTotal)) {
+                ps.setDate(1, Date.valueOf(solicitud.desde()));
+                ps.setDate(2, Date.valueOf(solicitud.hasta()));
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) totalVentasUsd = rs.getBigDecimal("total_usd");
+                }
+            }
+            String sql = """
+                    SELECT dp.nombre AS plato,
+                           COALESCE(cat.nombre, '') AS categoria,
+                           COALESCE(SUM(dp.cantidad), 0) AS cant,
+                           COALESCE(SUM(ROUND(dp.precio * dp.cantidad, 2)), 0) AS total_usd,
+                           COALESCE(SUM(ROUND(dp.precio * dp.cantidad * COALESCE(NULLIF(p.tasa_cambio, 0), 0), 2)), 0) AS total_bs
+                    FROM detalle_pedidos dp
+                    INNER JOIN pedidos p ON p.id = dp.id_pedido
+                    LEFT JOIN (
+                        SELECT pc.nombre_clave, MIN(c.nombre) AS nombre
+                        FROM plato_categoria pc
+                        INNER JOIN categorias c ON c.id = pc.id_categoria
+                        GROUP BY pc.nombre_clave
+                    ) cat ON cat.nombre_clave = dp.nombre_clave
+                    WHERE p.estado = 'FINALIZADO'
+                      AND DATE(COALESCE(p.cerrada_en, p.fecha)) BETWEEN ? AND ?
+                    GROUP BY dp.nombre, cat.nombre
+                    ORDER BY cant DESC, total_usd DESC
+                    LIMIT ?
+                    """;
+            final BigDecimal totalBase = totalVentasUsd;
+            try (PreparedStatement ps = con.prepareStatement(sql)) {
+                ps.setDate(1, Date.valueOf(solicitud.desde()));
+                ps.setDate(2, Date.valueOf(solicitud.hasta()));
+                ps.setInt(3, MAX_FILAS_DETALLE + 1);
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        if (filas.size() >= MAX_FILAS_DETALLE) {
+                            truncado = true;
+                            break;
+                        }
+                        BigDecimal usd = rs.getBigDecimal("total_usd");
+                        String pct = totalBase != null && totalBase.signum() > 0
+                                ? usd.multiply(BigDecimal.valueOf(100)).divide(totalBase, 2, RoundingMode.HALF_UP).toPlainString() + "%"
+                                : "0.00%";
+                        filas.add(List.of(
+                                texto(rs.getString("plato")), texto(rs.getString("categoria")),
+                                entero(rs.getInt("cant")), dinero(usd), dinero(rs.getBigDecimal("total_bs")), pct));
+                    }
+                }
+            }
+            List<String> pie = List.of("TOTAL VENTAS DEL PERÍODO: USD " + dinero(totalVentasUsd));
+            List<String> pieFinal = truncado
+                    ? concat(pie, List.of("Nota: el ranking se truncó a " + MAX_FILAS_DETALLE + " platos."))
+                    : pie;
+            return new InformeTabla("Platos más vendidos", encabezados, filas, pieFinal);
+        } catch (SQLException ex) {
+            throw ErroresJdbcBackend.traducirErrorSql("Error generando el informe de platos más vendidos", ex);
+        }
+    }
+
+    private InformeTabla mesoneros(SolicitudInformeDto solicitud) {
+        List<String> encabezados = List.of("Mesonero", "Facturas", "Anuladas", "Importe USD", "Importe Bs", "Ticket promedio USD");
+        try (Connection con = dataSource.getConnection()) {
+            String sql = """
+                    SELECT COALESCE(NULLIF(TRIM(p.mesonero_nombre), ''), NULLIF(TRIM(p.usuario), ''), 'Caja') AS nombre,
+                           COUNT(p.id) AS cant,
+                           COALESCE(SUM(p.total), 0) AS total_usd,
+                    """ + "COALESCE(SUM(" + TOTAL_BS_PEDIDO_P + "), 0) AS total_bs\n"
+                    + """
+                    FROM pedidos p
+                    WHERE p.estado = 'FINALIZADO'
+                      AND DATE(COALESCE(p.cerrada_en, p.fecha)) BETWEEN ? AND ?
+                    GROUP BY COALESCE(NULLIF(TRIM(p.mesonero_nombre), ''), NULLIF(TRIM(p.usuario), ''), 'Caja')
+                    ORDER BY total_usd DESC
+                    """;
+            List<List<String>> filas = consultar(con, sql, solicitud, rs -> {
+                int cant = rs.getInt("cant");
+                BigDecimal usd = rs.getBigDecimal("total_usd");
+                BigDecimal ticket = cant > 0
+                        ? usd.divide(BigDecimal.valueOf(cant), 2, RoundingMode.HALF_UP)
+                        : BigDecimal.ZERO.setScale(2);
+                return List.of(texto(rs.getString("nombre")), entero(cant), "0",
+                        dinero(usd), dinero(rs.getBigDecimal("total_bs")), dinero(ticket));
+            });
+            // Anuladas atribuibles por mesonero (segunda pasada, índice por nombre).
+            java.util.Map<String, Integer> anuladasPorMesonero = new java.util.HashMap<>();
+            String sqlAnuladas = """
+                    SELECT COALESCE(NULLIF(TRIM(mesonero_nombre), ''), NULLIF(TRIM(usuario), ''), 'Caja') AS nombre,
+                           COUNT(id) AS cant
+                    FROM pedidos
+                    WHERE estado = 'ANULADO'
+                      AND DATE(COALESCE(cerrada_en, fecha)) BETWEEN ? AND ?
+                    GROUP BY COALESCE(NULLIF(TRIM(mesonero_nombre), ''), NULLIF(TRIM(usuario), ''), 'Caja')
+                    """;
+            for (List<String> filaAnulada : consultar(con, sqlAnuladas, solicitud,
+                    rs -> List.of(texto(rs.getString("nombre")), entero(rs.getInt("cant"))))) {
+                anuladasPorMesonero.put(filaAnulada.get(0), Integer.parseInt(filaAnulada.get(1)));
+            }
+            List<List<String>> completas = new ArrayList<>(filas.size());
+            for (List<String> fila : filas) {
+                List<String> copia = new ArrayList<>(fila);
+                copia.set(2, entero(anuladasPorMesonero.getOrDefault(fila.get(0), 0)));
+                completas.add(List.copyOf(copia));
+            }
+            return new InformeTabla("Ventas por mesonero", encabezados, completas, List.of());
+        } catch (SQLException ex) {
+            throw ErroresJdbcBackend.traducirErrorSql("Error generando el informe de mesoneros", ex);
+        }
+    }
+
+    private InformeTabla anulados(SolicitudInformeDto solicitud) {
+        List<String> encabezados = List.of("Fecha", "Tipo", "N.º", "Control", "Cliente", "Usuario", "USD", "Bs", "Detalle");
+        try (Connection con = dataSource.getConnection()) {
+            String sql = """
+                    SELECT fecha, tipo, id, numero_control, cliente, usuario, total_usd, total_bs, detalle
+                    FROM (
+                        SELECT DATE(COALESCE(p.cerrada_en, p.fecha)) AS fecha,
+                               'ANULADA' AS tipo,
+                               p.id AS id,
+                               COALESCE(p.numero_control, '') AS numero_control,
+                               p.cliente_nombre AS cliente,
+                               p.usuario AS usuario,
+                               p.total AS total_usd,
+                               COALESCE(p.total_bs, 0) AS total_bs,
+                               COALESCE(p.tipo_pedido, '') AS detalle
+                        FROM pedidos p
+                        WHERE p.estado = 'ANULADO'
+                          AND DATE(COALESCE(p.cerrada_en, p.fecha)) BETWEEN ? AND ?
+                        UNION ALL
+                        SELECT DATE(COALESCE(p.cerrada_en, p.fecha)) AS fecha,
+                               'CORTESÍA' AS tipo,
+                               p.id AS id,
+                               COALESCE(p.numero_control, '') AS numero_control,
+                               p.cliente_nombre AS cliente,
+                               p.usuario AS usuario,
+                               pg.monto_usd AS total_usd,
+                               pg.monto_bs AS total_bs,
+                               pg.metodo_pago AS detalle
+                        FROM pedido_pagos pg
+                        INNER JOIN pedidos p ON p.id = pg.id_pedido
+                        WHERE pg.metodo_pago = 'CORTESIA'
+                          AND p.estado = 'FINALIZADO'
+                          AND DATE(COALESCE(p.cerrada_en, p.fecha)) BETWEEN ? AND ?
+                    ) eventos
+                    ORDER BY fecha ASC, id ASC
+                    LIMIT ?
+                    """;
+            List<List<String>> filas = new ArrayList<>();
+            boolean truncado = false;
+            try (PreparedStatement ps = con.prepareStatement(sql)) {
+                ps.setDate(1, Date.valueOf(solicitud.desde()));
+                ps.setDate(2, Date.valueOf(solicitud.hasta()));
+                ps.setDate(3, Date.valueOf(solicitud.desde()));
+                ps.setDate(4, Date.valueOf(solicitud.hasta()));
+                ps.setInt(5, MAX_FILAS_DETALLE + 1);
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        if (filas.size() >= MAX_FILAS_DETALLE) {
+                            truncado = true;
+                            break;
+                        }
+                        filas.add(List.of(
+                                texto(rs.getDate("fecha")), texto(rs.getString("tipo")), entero(rs.getInt("id")),
+                                texto(rs.getString("numero_control")), texto(rs.getString("cliente")),
+                                texto(rs.getString("usuario")), dinero(rs.getBigDecimal("total_usd")),
+                                dinero(rs.getBigDecimal("total_bs")), texto(rs.getString("detalle"))));
+                    }
+                }
+            }
+            long cantAnuladas = filas.stream().filter(f -> "ANULADA".equals(f.get(1))).count();
+            long cantCortesias = filas.stream().filter(f -> "CORTESÍA".equals(f.get(1))).count();
+            List<String> pie = new ArrayList<>();
+            pie.add("Anuladas: " + cantAnuladas + " | Cortesías: " + cantCortesias);
+            if (truncado) pie.add("Nota: el detalle se truncó a " + MAX_FILAS_DETALLE + " filas; reduzca el período.");
+            return new InformeTabla("Anulados y cortesías", encabezados, filas, pie);
+        } catch (SQLException ex) {
+            throw ErroresJdbcBackend.traducirErrorSql("Error generando el informe de anulados", ex);
+        }
+    }
+
+    private InformeTabla ocupacion(SolicitudInformeDto solicitud) {
+        List<String> encabezados = List.of("Hora", "Aperturas", "Cierres", "Importe USD", "Importe Bs");
+        java.util.Map<Integer, String[]> porHora = new java.util.TreeMap<>();
+        try (Connection con = dataSource.getConnection()) {
+            for (List<String> fila : consultar(con, """
+                    SELECT HOUR(fecha) AS hora, COUNT(id) AS cant
+                    FROM pedidos
+                    WHERE DATE(fecha) BETWEEN ? AND ?
+                    GROUP BY HOUR(fecha)
+                    """, solicitud, rs -> List.of(entero(rs.getInt("hora")), entero(rs.getInt("cant"))))) {
+                int hora = Integer.parseInt(fila.get(0));
+                porHora.computeIfAbsent(hora, h -> new String[]{"", "0", "", ""})[0] = fila.get(1);
+            }
+            for (List<String> fila : consultar(con, """
+                    SELECT HOUR(cerrada_en) AS hora, COUNT(id) AS cant,
+                           COALESCE(SUM(total), 0) AS total_usd,
+                    """ + "COALESCE(SUM(" + TOTAL_BS_PEDIDO + "), 0) AS total_bs\n"
+                    + """
+                    FROM pedidos
+                    WHERE estado = 'FINALIZADO' AND cerrada_en IS NOT NULL
+                      AND DATE(cerrada_en) BETWEEN ? AND ?
+                    GROUP BY HOUR(cerrada_en)
+                    """, solicitud, rs -> List.of(entero(rs.getInt("hora")), entero(rs.getInt("cant")),
+                    dinero(rs.getBigDecimal("total_usd")), dinero(rs.getBigDecimal("total_bs"))))) {
+                int hora = Integer.parseInt(fila.get(0));
+                String[] valores = porHora.computeIfAbsent(hora, h -> new String[]{"", "0", "", ""});
+                valores[1] = fila.get(1);
+                valores[2] = fila.get(2);
+                valores[3] = fila.get(3);
+            }
+            List<List<String>> filas = new ArrayList<>();
+            porHora.forEach((hora, valores) -> filas.add(List.of(
+                    String.format("%02d:00", hora), valores[0], valores[1], valores[2], valores[3])));
+            return new InformeTabla("Ocupación y horas pico", encabezados, filas, List.of());
+        } catch (SQLException ex) {
+            throw ErroresJdbcBackend.traducirErrorSql("Error generando el informe de ocupación", ex);
+        }
+    }
+
+    private static List<String> concat(List<String> a, List<String> b) {
+        List<String> resultado = new ArrayList<>(a);
+        resultado.addAll(b);
+        return resultado;
+    }
+
+    @FunctionalInterface
+    private interface LectorFila {
+        List<String> leer(ResultSet rs) throws SQLException;
+    }
+
+    /** Ejecuta una consulta con los dos parámetros de fecha del rango y mapea cada fila a celdas de texto. */
+    private static List<List<String>> consultar(Connection con, String sql, SolicitudInformeDto solicitud,
+                                                LectorFila lector) throws SQLException {
+        List<List<String>> filas = new ArrayList<>();
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setDate(1, Date.valueOf(solicitud.desde()));
+            ps.setDate(2, Date.valueOf(solicitud.hasta()));
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    filas.add(lector.leer(rs));
+                }
+            }
+        }
+        return filas;
     }
 
     private InformeTabla ventas(SolicitudInformeDto solicitud) {
