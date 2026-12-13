@@ -970,9 +970,9 @@
         });
 
         const json = await res.json();
-        const idPed = json.pedido ? json.pedido.id : (json.id_pedido || '');
-        if (res.ok) {
-          alert('🚀 ¡Comanda #' + idPed + ' enviada a cocina exitosamente!');
+          const idPed = json.idPedido || (json.pedido ? json.pedido.id : (json.id_pedido || ''));
+          if (res.ok) {
+            alert('🚀 ¡Comanda #' + (json.secuenciaMarcha || idPed) + ' enviada a cocina exitosamente!');
           finalizarEnvioLocal();
         } else {
           alert('Aviso del servidor: ' + (json.mensaje || json.error || 'No se pudo enviar comanda'));
@@ -993,6 +993,7 @@
       actualizarCarritoUI();
       cerrarModal('modalCarrito');
       renderMesas();
+      cargarComandasEnviadas();
     }
 
     function guardarEnColaOffline(payload, idempKey) {
