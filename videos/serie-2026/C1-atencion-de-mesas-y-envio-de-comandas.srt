@@ -45,72 +45,46 @@ La mesa queda ocupada. La cuenta acumulada se cobra cuando el cliente termina.
 Aquí ve el consumo acumulado. El cobro se abre desde esta pantalla.
 
 12
-00:01:41,467 --> 00:01:48,091
-Entra a la estación de caja y ubica el mapa de mesas de la sala. Es la misma vista que usas para cobrar.
-
-13
-00:01:50,000 --> 00:01:58,208
-El mapa muestra el estado de cada mesa. Pulsa una mesa libre para atenderla; si está ocupada, abrirás una
-cuenta que ya existe.
-
-14
-00:01:59,300 --> 00:02:06,452
-La pantalla de toma muestra el catálogo. Pulsa un plato para agregarlo a la cuenta y ajusta la cantidad si hace
-falta.
-
-15
-00:02:08,600 --> 00:02:15,176
-Pulsa Generar Pedido. La comanda sale en cocina y la cuenta queda abierta en la mesa, con su consumo.
-
-16
-00:02:18,333 --> 00:02:24,261
-La mesa queda ocupada. La cuenta no se cobra aquí: se cobra cuando el cliente termina.
-
-17
-00:02:30,200 --> 00:02:36,800
-La cuenta acumulada muestra el consumo de todas las rondas. El cobro se abre desde esa misma pantalla.
-
-18
-00:02:40,333 --> 00:02:48,805
+00:01:41,467 --> 00:01:49,939
 Ojo con este error: Generar el pedido en una mesa que ya tenía cuenta y no revisar el acumulado. Se mezclan
 consumos de dos clientes.
 
-19
-00:02:50,800 --> 00:03:00,208
+13
+00:01:51,933 --> 00:02:01,341
 Antes de generar el pedido, confirma la mesa, los platos y las cantidades. Una comanda enviada a la mesa
 equivocada obliga a anular y repetir el trabajo.
 
-20
-00:03:02,200 --> 00:03:08,248
+14
+00:02:03,333 --> 00:02:09,381
 Atiende una mesa libre, agrega un plato y genera el pedido. Pausa el video y hazlo.
 
-21
-00:03:10,233 --> 00:03:14,865
+15
+00:02:11,367 --> 00:02:15,999
 Pausa el video. Tienes treinta segundos para hacerlo en tu equipo.
 
-22
-00:03:45,467 --> 00:03:49,427
+16
+00:02:46,600 --> 00:02:50,560
 La comanda debe salir en cocina y la mesa debe quedar ocupada.
 
-23
-00:03:51,433 --> 00:04:03,889
+17
+00:02:52,567 --> 00:03:05,023
 Acabas de generar el pedido. ¿La cuenta ya está cobrada? A) Sí. B) No: queda pendiente hasta que el cliente
 termine. C) Solo si imprimiste la comanda.
 
-24
-00:04:05,900 --> 00:04:09,932
+18
+00:03:07,033 --> 00:03:11,065
 Pausa el video y elige. Tienes cinco segundos.
 
-25
-00:04:15,533 --> 00:04:25,013
+19
+00:03:16,667 --> 00:03:26,147
 La respuesta correcta es B) No: queda pendiente hasta que el cliente termine. Generar el pedido envía a cocina y
 abre la cuenta; el cobro es otro paso.
 
-26
-00:04:27,000 --> 00:04:36,600
+20
+00:03:28,133 --> 00:03:37,733
 Resumen. Elige la mesa correcta antes de agregar. Generar Pedido envía a cocina y abre la cuenta. El cobro se
 hace al final.
 
-27
-00:04:38,600 --> 00:04:43,256
+21
+00:03:39,733 --> 00:03:44,389
 Has completado C1. C2 · Cobro simple en dólares

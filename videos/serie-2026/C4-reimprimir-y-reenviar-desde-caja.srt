@@ -61,79 +61,39 @@ Abra Comandas enviadas una vez más e intente reenviar de nuevo. El sistema avis
 Reimprimir es papel. Reenviar es cocina otra vez, una sola vez por comanda.
 
 16
-00:02:37,100 --> 00:02:40,724
-Entra a la estación de caja y ubica la vista de atención.
-
-17
-00:02:45,633 --> 00:02:50,097
-Cambia a la vista dividida. Ahí vive el panel de comandas.
-
-18
-00:02:56,467 --> 00:03:01,123
-Pulsa una mesa libre. El panel derecho muestra su catálogo.
-
-19
-00:03:04,867 --> 00:03:08,131
-Pulsa un plato para agregarlo a la comanda de la mesa.
-
-20
-00:03:14,400 --> 00:03:20,112
-Deja marcado Imprimir comanda y pulsa Enviar a Cocina. La marcha queda registrada.
-
-21
-00:03:26,867 --> 00:03:31,931
-Pulsa Comandas enviadas. El sistema lista las marchas de esa mesa.
-
-22
-00:03:38,567 --> 00:03:44,471
-Selecciona la comanda y pulsa Reimprimir. Solo sale papel; la cuenta no cambia.
-
-23
-00:03:49,067 --> 00:03:55,211
-Abre Comandas enviadas otra vez y pulsa Reenviar a cocina. Cocina recibe una marcha nueva.
-
-24
-00:04:04,200 --> 00:04:09,672
-Intenta reenviar de nuevo. El sistema avisa que ya se reenvió y no duplica.
-
-25
-00:04:19,700 --> 00:04:24,476
-Resumen: reimprimir es papel; reenviar es cocina, una sola vez.
-
-26
-00:04:29,900 --> 00:04:37,868
+00:02:37,100 --> 00:02:45,068
 Ojo con este error: Reenviar por rutina cada vez que se abre Comandas enviadas. Cocina recibe la misma marcha
 varias veces.
 
-27
-00:04:39,867 --> 00:04:46,227
+17
+00:02:47,067 --> 00:02:53,427
 Sobre una comanda ya enviada, reimprime y reenvía una sola vez. Pausa el video y hazlo.
 
-28
-00:04:48,233 --> 00:04:52,865
+18
+00:02:55,433 --> 00:03:00,065
 Pausa el video. Tienes treinta segundos para hacerlo en tu equipo.
 
-29
-00:05:23,467 --> 00:05:27,259
+19
+00:03:30,667 --> 00:03:34,459
 Debes ver el papel reimpreso y el aviso de que ya se reenvió.
 
-30
-00:05:29,267 --> 00:05:41,051
+20
+00:03:36,467 --> 00:03:48,251
 La comanda ya está en cocina, pero falta el papel. ¿Qué pulsas? A) Reenviar a cocina. B) Reimprimir. C) Enviar a
 Cocina otra vez.
 
-31
-00:05:43,067 --> 00:05:47,099
+21
+00:03:50,267 --> 00:03:54,299
 Pausa el video y elige. Tienes cinco segundos.
 
-32
-00:05:52,700 --> 00:05:59,516
+22
+00:03:59,900 --> 00:04:06,716
 La respuesta correcta es B) Reimprimir. Reimprimir saca el mismo papel sin crear una marcha nueva.
 
-33
-00:06:01,500 --> 00:06:10,764
+23
+00:04:08,700 --> 00:04:17,964
 Resumen. Reimprimir = papel. Reenviar = cocina otra vez, una sola vez. Respeta el aviso de duplicado.
 
-34
-00:06:12,767 --> 00:06:17,423
+24
+00:04:19,967 --> 00:04:24,623
 Has completado C4. C5 · Las tres anulaciones

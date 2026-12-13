@@ -50,73 +50,42 @@ La comanda ya está en cocina. El ítem sin cocina no sale en la comanda impresa
 Importante: ese ítem sí entra en la cuenta de la mesa y descuenta stock.
 
 13
-00:01:44,600 --> 00:01:50,480
-Abre la ronda con Ver Ronda. Aquí ves todo lo que el cliente pidió antes de enviar nada.
-
-14
-00:01:54,000 --> 00:02:02,232
-Cada ítem tiene su interruptor Enviar a cocina. Marcado significa que cocina lo recibe; desmarcado significa que
-solo se cobra.
-
-15
-00:02:03,267 --> 00:02:11,499
-Las bebidas, los postres envasados y los servicios que no se preparan van sin marca. Así cocina no recibe trabajo
-que no le toca.
-
-16
-00:02:12,567 --> 00:02:20,943
-El globo de imprimir comanda imprime solo los ítems marcados. Si lo apagas, no sale papel, pero el envío a
-cocina sí ocurre.
-
-17
-00:02:22,033 --> 00:02:28,249
-Pulsa Confirmar y Despachar a Cocina. El sistema registra la marcha y muestra la confirmación.
-
-18
-00:02:29,300 --> 00:02:34,964
-Verifica el resultado. La comanda enviada debe contener solo los ítems marcados.
-
-19
-00:02:36,900 --> 00:02:44,460
-Lo que no fue a cocina sigue en la cuenta. No lo borres: se cobra igual y, si controla stock, descuenta inventario.
-
-20
-00:02:45,567 --> 00:02:56,151
+00:01:44,600 --> 00:01:55,184
 Ojo con este error: Creer que desmarcar Enviar a cocina elimina el ítem de la cuenta. No lo elimina: solo evita
 que cocina lo prepare. El cliente lo sigue pagando.
 
-21
-00:02:58,167 --> 00:03:08,319
+14
+00:01:57,200 --> 00:02:07,352
 Abre una mesa de práctica. Agrega una bebida y un plato caliente. Deja la bebida sin cocina y el plato con
 cocina. Pausa el video y hazlo.
 
-22
-00:03:10,333 --> 00:03:14,965
+15
+00:02:09,367 --> 00:02:13,999
 Pausa el video. Tienes treinta segundos para hacerlo en tu equipo.
 
-23
-00:03:45,567 --> 00:03:52,095
+16
+00:02:44,600 --> 00:02:51,128
 Comprueba: la comanda de cocina debe tener 1 ítem. La cuenta de la mesa debe tener 2 ítems.
 
-24
-00:03:54,100 --> 00:04:06,436
+17
+00:02:53,133 --> 00:03:05,469
 El cliente pide una cerveza y un pollo a la brasa. ¿Qué debe salir en la comanda de cocina? A) Los dos ítems. B)
 Solo el pollo. C) Solo la cerveza.
 
-25
-00:04:08,433 --> 00:04:12,465
+18
+00:03:07,467 --> 00:03:11,499
 Pausa el video y elige. Tienes cinco segundos.
 
-26
-00:04:18,067 --> 00:04:26,995
+19
+00:03:17,100 --> 00:03:26,028
 La respuesta correcta es B) Solo el pollo. La cerveza no se prepara. Se cobra en la cuenta, pero no entra en la
 comanda de cocina.
 
-27
-00:04:29,000 --> 00:04:39,536
+20
+00:03:28,033 --> 00:03:38,569
 Resumen. Revisa la ronda con Ver Ronda antes de despachar. Marca solo los ítems que cocina prepara. Lo no
 enviado sigue en la cuenta y se cobra igual.
 
-28
-00:04:41,533 --> 00:04:47,533
+21
+00:03:40,567 --> 00:03:46,567
 Has completado M4. M5 · Comandas enviadas: reimprimir y reenviar

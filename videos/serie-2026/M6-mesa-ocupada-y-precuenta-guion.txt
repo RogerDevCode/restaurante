@@ -24,50 +24,32 @@ Rol: Mesonero · comandera PWA
   Narración: Pulse Añadir Ronda para seguir tomando el pedido en la misma mesa.
   Narración: La nueva ronda queda en Ver Ronda, lista para despachar a cocina.
 
-[01:33] Desglose · Abrir la mesa ocupada (8.3s)
-  Narración: Pulsa una mesa ocupada. El sistema abre la cuenta acumulada de esa mesa, con todas las rondas anteriores.
-
-[01:42] Desglose · Leer la cuenta acumulada (9.4s)
-  Narración: La cuenta muestra el consumo acumulado: platos, cantidades y total. Revisa que sea la mesa correcta antes de hablar con el cliente.
-
-[01:51] Desglose · Pedir pre-cuenta (8.1s)
-  Narración: Pulsa Pedir Pre-cuenta. Es un documento informativo: no cobra, no emite factura y no libera la mesa.
-
-[01:59] Desglose · El cobro se hace en caja (8.9s)
-  Narración: El aviso recuerda que la pre-cuenta y el cobro fiscal se emiten desde Caja. Explícaselo al cliente para que no se levante todavía.
-
-[02:08] Desglose · Añadir una ronda (9.6s)
-  Narración: Si el cliente pide más, pulsa Añadir Ronda y sigue tomando el pedido. La cuenta anterior se conserva completa.
-
-[02:18] Desglose · Segunda ronda lista (8.4s)
-  Narración: La nueva ronda queda en Ver Ronda, lista para enviar a cocina. La mesa sigue ocupada hasta que caja cobre la factura.
-
-[02:26] Error frecuente · Creer que la pre-cuenta cierra la mesa. La mesa sigue ocupada y el cobro sigue pendiente en caja. (9.5s)
+[01:33] Error frecuente · Creer que la pre-cuenta cierra la mesa. La mesa sigue ocupada y el cobro sigue pendiente en caja. (9.5s)
   Narración: Ojo con este error: Creer que la pre-cuenta cierra la mesa. La mesa sigue ocupada y el cobro sigue pendiente en caja.
 
-[02:35] Verificación · Qué no hace la pre-cuenta (16.7s)
+[01:43] Verificación · Qué no hace la pre-cuenta (16.7s)
   Narración: La pre-cuenta no cobra, no emite factura, no libera la mesa y no cierra la cuenta. Es solo un papel informativo para que el cliente revise su consumo. El cobro real y la factura fiscal se hacen en caja, y hasta entonces la mesa sigue ocupada.
 
-[02:52] Práctica guiada · Práctica guiada (8.0s)
+[02:00] Práctica guiada · Práctica guiada (8.0s)
   Narración: Abre una mesa ocupada, pide la pre-cuenta y añade una ronda. Pausa el video y hazlo.
 
-[03:00] Práctica guiada · Hazlo ahora (35.2s)
+[02:08] Práctica guiada · Hazlo ahora (35.2s)
   Narración: Pausa el video. Tienes treinta segundos para hacerlo en tu equipo.
 
-[03:35] Práctica guiada · La mesa sigue ocupada y la nueva ronda aparece en Ver Ronda. (5.8s)
+[02:43] Práctica guiada · La mesa sigue ocupada y la nueva ronda aparece en Ver Ronda. (5.8s)
   Narración: La mesa sigue ocupada y la nueva ronda aparece en Ver Ronda.
 
-[03:41] Prueba · El cliente pide la cuenta para revisarla. ¿Qué haces? (14.9s)
+[02:49] Prueba · El cliente pide la cuenta para revisarla. ¿Qué haces? (14.9s)
   Narración: El cliente pide la cuenta para revisarla. ¿Qué haces? A) Cobrar en la PWA. B) Emitir la pre-cuenta y explicar que el cobro es en caja. C) Liberar la mesa.
 
-[03:56] Prueba · Elige una opción (9.6s)
+[03:04] Prueba · Elige una opción (9.6s)
   Narración: Pausa el video y elige. Tienes cinco segundos.
 
-[04:06] Prueba · B) Emitir la pre-cuenta y explicar que el cobro es en caja. (11.1s)
+[03:13] Prueba · B) Emitir la pre-cuenta y explicar que el cobro es en caja. (11.1s)
   Narración: La respuesta correcta es B) Emitir la pre-cuenta y explicar que el cobro es en caja. La pre-cuenta es informativa; el cobro fiscal se hace en caja.
 
-[04:17] Resumen · Tres reglas para no equivocarte (10.6s)
+[03:24] Resumen · Tres reglas para no equivocarte (10.6s)
   Narración: Resumen. La pre-cuenta no cobra ni libera. El cobro fiscal es en caja. Añade rondas sin cerrar la cuenta.
 
-[04:27] Cierre · Has completado M6 (7.6s)
+[03:35] Cierre · Has completado M6 (7.6s)
   Narración: Has completado M6. C1 · Atención de mesas y envío de comandas

@@ -37,66 +37,46 @@ Pulse la fila de la factura. El sistema carga su cuenta en la pantalla de cobro.
 Aquí revisa totales y pagos. Un documento fiscal cobrado no se modifica desde el historial.
 
 10
-00:01:29,333 --> 00:01:36,653
-Abre la pestaña Historial Pedidos. Ahí están todas las cuentas del día con su estado, su hora y su método de
-pago.
-
-11
-00:01:37,767 --> 00:01:46,311
-Usa la columna de estado para no confundir una cuenta pendiente con una factura cobrada. También puedes
-ubicarla por mesa o por método de pago.
-
-12
-00:01:48,400 --> 00:01:55,768
-Pulsa la fila de la factura. El sistema carga su cuenta en la pantalla de cobro, con los totales y los pagos
-registrados.
-
-13
-00:02:00,900 --> 00:02:11,244
-Revisa los totales y los pagos. Un documento fiscal cobrado no se modifica desde el historial: si hay un error real,
-se corrige con una anulación, no editando la factura.
-
-14
-00:02:13,333 --> 00:02:24,013
+00:01:29,333 --> 00:01:40,013
 Ojo con este error: Intentar corregir una factura cobrada desde el historial. La factura no se edita: si hay un error,
 se anula con contra-asiento, no se modifica el documento.
 
-15
-00:02:26,000 --> 00:02:37,856
+11
+00:01:42,000 --> 00:01:53,856
 Desde el historial puedes consultar el estado de cada cuenta, el método de pago que se usó y los totales con sus
 impuestos. Lo que no puedes hacer es editar una factura cobrada: para eso existe la anulación.
 
-16
-00:02:39,867 --> 00:02:46,611
+12
+00:01:55,867 --> 00:02:02,611
 Busca en el historial una factura cobrada del día y revisa sus totales y pagos. Pausa el video y hazlo.
 
-17
-00:02:48,600 --> 00:02:53,232
+13
+00:02:04,600 --> 00:02:09,232
 Pausa el video. Tienes treinta segundos para hacerlo en tu equipo.
 
-18
-00:03:23,833 --> 00:03:29,089
+14
+00:02:39,833 --> 00:02:45,089
 Debes ver la factura cargada con su total y su método de pago, sin opciones de edición.
 
-19
-00:03:31,100 --> 00:03:45,116
+15
+00:02:47,100 --> 00:03:01,116
 Un cliente dice que le cobraste de más. ¿Qué haces primero? A) Editar la factura en el historial. B) Abrir la
 factura en el historial y revisar totales y pagos. C) Emitir una factura nueva.
 
-20
-00:03:47,100 --> 00:03:51,132
+16
+00:03:03,100 --> 00:03:07,132
 Pausa el video y elige. Tienes cinco segundos.
 
-21
-00:03:56,733 --> 00:04:09,045
+17
+00:03:12,733 --> 00:03:25,045
 La respuesta correcta es B) Abrir la factura en el historial y revisar totales y pagos. Primero se consulta el
 documento. Si hay un error real, se corrige con anulación, no editando la factura.
 
-22
-00:04:11,033 --> 00:04:22,745
+18
+00:03:27,033 --> 00:03:38,745
 Resumen. El historial del día guarda todas las cuentas y facturas. Busca por mesa, cliente o método de pago. La
 factura se consulta; si hay error, se anula.
 
-23
-00:04:24,733 --> 00:04:32,101
+19
+00:03:40,733 --> 00:03:48,101
 Has completado C7. Fin de la serie de Caja. Repasa C1 a C7 antes de tu primer turno.

@@ -44,72 +44,45 @@ Pulse Añadir Ronda para seguir tomando el pedido en la misma mesa.
 La nueva ronda queda en Ver Ronda, lista para despachar a cocina.
 
 12
-00:01:34,467 --> 00:01:41,619
-Pulsa una mesa ocupada. El sistema abre la cuenta acumulada de esa mesa, con todas las rondas anteriores.
-
-13
-00:01:42,733 --> 00:01:51,037
-La cuenta muestra el consumo acumulado: platos, cantidades y total. Revisa que sea la mesa correcta antes de
-hablar con el cliente.
-
-14
-00:01:52,133 --> 00:01:59,117
-Pulsa Pedir Pre-cuenta. Es un documento informativo: no cobra, no emite factura y no libera la mesa.
-
-15
-00:02:00,200 --> 00:02:08,000
-El aviso recuerda que la pre-cuenta y el cobro fiscal se emiten desde Caja. Explícaselo al cliente para que no se
-levante todavía.
-
-16
-00:02:09,067 --> 00:02:16,315
-Si el cliente pide más, pulsa Añadir Ronda y sigue tomando el pedido. La cuenta anterior se conserva completa.
-
-17
-00:02:18,667 --> 00:02:25,963
-La nueva ronda queda en Ver Ronda, lista para enviar a cocina. La mesa sigue ocupada hasta que caja cobre la
-factura.
-
-18
-00:02:27,033 --> 00:02:34,521
+00:01:34,467 --> 00:01:41,955
 Ojo con este error: Creer que la pre-cuenta cierra la mesa. La mesa sigue ocupada y el cobro sigue pendiente en
 caja.
 
-19
-00:02:36,533 --> 00:02:51,245
+13
+00:01:43,967 --> 00:01:58,679
 La pre-cuenta no cobra, no emite factura, no libera la mesa y no cierra la cuenta. Es solo un papel informativo
 para que el cliente revise su consumo. El cobro real y la factura fiscal se hacen en caja, y hasta entonces la mesa
 
-20
-00:02:53,233 --> 00:02:59,257
+14
+00:02:00,667 --> 00:02:06,691
 Abre una mesa ocupada, pide la pre-cuenta y añade una ronda. Pausa el video y hazlo.
 
-21
-00:03:01,267 --> 00:03:05,899
+15
+00:02:08,700 --> 00:02:13,332
 Pausa el video. Tienes treinta segundos para hacerlo en tu equipo.
 
-22
-00:03:36,500 --> 00:03:40,340
+16
+00:02:43,933 --> 00:02:47,773
 La mesa sigue ocupada y la nueva ronda aparece en Ver Ronda.
 
-23
-00:03:42,333 --> 00:03:55,221
+17
+00:02:49,767 --> 00:03:02,655
 El cliente pide la cuenta para revisarla. ¿Qué haces? A) Cobrar en la PWA. B) Emitir la pre-cuenta y explicar que
 el cobro es en caja. C) Liberar la mesa.
 
-24
-00:03:57,233 --> 00:04:01,265
+18
+00:03:04,667 --> 00:03:08,699
 Pausa el video y elige. Tienes cinco segundos.
 
-25
-00:04:06,867 --> 00:04:15,987
+19
+00:03:14,300 --> 00:03:23,420
 La respuesta correcta es B) Emitir la pre-cuenta y explicar que el cobro es en caja. La pre-cuenta es informativa;
 el cobro fiscal se hace en caja.
 
-26
-00:04:18,000 --> 00:04:26,568
+20
+00:03:25,433 --> 00:03:34,001
 Resumen. La pre-cuenta no cobra ni libera. El cobro fiscal es en caja. Añade rondas sin cerrar la cuenta.
 
-27
-00:04:28,567 --> 00:04:34,135
+21
+00:03:36,000 --> 00:03:41,568
 Has completado M6. C1 · Atención de mesas y envío de comandas

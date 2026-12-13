@@ -45,73 +45,45 @@ Si intenta reenviar otra vez, el sistema avisa que ya se reenvió. No duplica.
 Reimprimir es solo papel. Reenviar crea una comanda nueva una sola vez.
 
 12
-00:01:41,133 --> 00:01:47,973
-Abre la mesa y entra en Comandas enviadas. Ahí están las marchas que ya salieron a cocina, en orden.
-
-13
-00:01:49,967 --> 00:01:57,815
-La lista muestra cada comanda con su número de marcha, su hora y su contenido. Identifica la que buscas por
-hora y por platos.
-
-14
-00:01:58,867 --> 00:02:06,475
-Selecciona la comanda y pulsa Reimprimir. Sale el mismo papel con el mismo contenido; la cuenta y la cocina no
-cambian.
-
-15
-00:02:07,700 --> 00:02:15,644
-Si cocina no la recibió, pulsa Reenviar a cocina. Se crea una marcha nueva con lo mismo y la impresora vuelve a
-sacar el papel.
-
-16
-00:02:16,733 --> 00:02:24,581
-Si intentas reenviar otra vez, el sistema avisa que ya se reenvió. No insistas: el aviso existe para no duplicar.
-
-17
-00:02:26,100 --> 00:02:34,668
-Resumen: reimprimir es papel; reenviar es cocina, una sola vez por comanda. Ante la duda, mira la lista antes de
-pulsar.
-
-18
-00:02:35,767 --> 00:02:43,399
+00:01:41,133 --> 00:01:48,765
 Ojo con este error: Reenviar cuando solo faltaba el papel. Cocina recibe la misma comanda dos veces y prepara
 de más.
 
-19
-00:02:45,400 --> 00:02:59,248
+13
+00:01:50,767 --> 00:02:04,615
 Recuerda la regla de oro. Si falta el papel, reimprime. Si cocina no recibió la comanda, reenvía una sola vez. Y si
 el sistema avisa que ya se reenvió, no insistas: la comanda ya está en cocina.
 
-20
-00:03:01,233 --> 00:03:07,857
+14
+00:02:06,600 --> 00:02:13,224
 Sobre una comanda ya enviada, reimprime y luego reenvía una sola vez. Pausa el video y hazlo.
 
-21
-00:03:09,867 --> 00:03:14,499
+15
+00:02:15,233 --> 00:02:19,865
 Pausa el video. Tienes treinta segundos para hacerlo en tu equipo.
 
-22
-00:03:45,100 --> 00:03:48,892
+16
+00:02:50,467 --> 00:02:54,259
 Debes ver el papel reimpreso y el aviso de que ya se reenvió.
 
-23
-00:03:50,900 --> 00:04:02,780
+17
+00:02:56,267 --> 00:03:08,147
 Cocina dice que no recibió la comanda. ¿Qué haces? A) Reimprimir. B) Reenviar a cocina una vez. C) Crear una
 comanda nueva desde cero.
 
-24
-00:04:04,767 --> 00:04:08,799
+18
+00:03:10,133 --> 00:03:14,165
 Pausa el video y elige. Tienes cinco segundos.
 
-25
-00:04:14,400 --> 00:04:22,512
+19
+00:03:19,767 --> 00:03:27,879
 La respuesta correcta es B) Reenviar a cocina una vez. Reenviar manda la comanda otra vez; el sistema impide
 duplicarla.
 
-26
-00:04:24,500 --> 00:04:33,740
+20
+00:03:29,867 --> 00:03:39,107
 Resumen. Reimprimir = papel. Reenviar = cocina otra vez, una sola vez. Haz caso al aviso de duplicado.
 
-27
-00:04:35,733 --> 00:04:40,701
+21
+00:03:41,100 --> 00:03:46,068
 Has completado M5. M6 · Mesa ocupada y pre-cuenta

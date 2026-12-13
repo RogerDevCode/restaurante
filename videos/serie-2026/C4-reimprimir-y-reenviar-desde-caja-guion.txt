@@ -28,59 +28,29 @@ Rol: Caja · cliente Swing
   Narración: Abra Comandas enviadas una vez más e intente reenviar de nuevo. El sistema avisa que ya se reenvió.
   Narración: Reimprimir es papel. Reenviar es cocina otra vez, una sola vez por comanda.
 
-[02:36] Desglose · Abrir la vista de atención (8.5s)
-  Narración: Entra a la estación de caja y ubica la vista de atención.
-
-[02:45] Desglose · Vista dividida (10.8s)
-  Narración: Cambia a la vista dividida. Ahí vive el panel de comandas.
-
-[02:55] Desglose · Elegir la mesa (8.4s)
-  Narración: Pulsa una mesa libre. El panel derecho muestra su catálogo.
-
-[03:04] Desglose · Agregar el plato (9.5s)
-  Narración: Pulsa un plato para agregarlo a la comanda de la mesa.
-
-[03:13] Desglose · Enviar a Cocina (12.5s)
-  Narración: Deja marcado Imprimir comanda y pulsa Enviar a Cocina. La marcha queda registrada.
-
-[03:26] Desglose · Abrir Comandas enviadas (11.7s)
-  Narración: Pulsa Comandas enviadas. El sistema lista las marchas de esa mesa.
-
-[03:37] Desglose · Reimprimir (10.5s)
-  Narración: Selecciona la comanda y pulsa Reimprimir. Solo sale papel; la cuenta no cambia.
-
-[03:48] Desglose · Reenviar (15.1s)
-  Narración: Abre Comandas enviadas otra vez y pulsa Reenviar a cocina. Cocina recibe una marcha nueva.
-
-[04:03] Desglose · El aviso anti-duplicado (15.5s)
-  Narración: Intenta reenviar de nuevo. El sistema avisa que ya se reenvió y no duplica.
-
-[04:19] Desglose · Regla anti-duplicado (10.2s)
-  Narración: Resumen: reimprimir es papel; reenviar es cocina, una sola vez.
-
-[04:29] Error frecuente · Reenviar por rutina cada vez que se abre Comandas enviadas. Cocina recibe la misma marcha varias veces. (10.0s)
+[02:36] Error frecuente · Reenviar por rutina cada vez que se abre Comandas enviadas. Cocina recibe la misma marcha varias veces. (10.0s)
   Narración: Ojo con este error: Reenviar por rutina cada vez que se abre Comandas enviadas. Cocina recibe la misma marcha varias veces.
 
-[04:39] Práctica guiada · Práctica guiada (8.4s)
+[02:46] Práctica guiada · Práctica guiada (8.4s)
   Narración: Sobre una comanda ya enviada, reimprime y reenvía una sola vez. Pausa el video y hazlo.
 
-[04:47] Práctica guiada · Hazlo ahora (35.2s)
+[02:54] Práctica guiada · Hazlo ahora (35.2s)
   Narración: Pausa el video. Tienes treinta segundos para hacerlo en tu equipo.
 
-[05:22] Práctica guiada · Debes ver el papel reimpreso y el aviso de que ya se reenvió. (5.8s)
+[03:30] Práctica guiada · Debes ver el papel reimpreso y el aviso de que ya se reenvió. (5.8s)
   Narración: Debes ver el papel reimpreso y el aviso de que ya se reenvió.
 
-[05:28] Prueba · La comanda ya está en cocina, pero falta el papel. ¿Qué pulsas? (13.8s)
+[03:35] Prueba · La comanda ya está en cocina, pero falta el papel. ¿Qué pulsas? (13.8s)
   Narración: La comanda ya está en cocina, pero falta el papel. ¿Qué pulsas? A) Reenviar a cocina. B) Reimprimir. C) Enviar a Cocina otra vez.
 
-[05:42] Prueba · Elige una opción (9.6s)
+[03:49] Prueba · Elige una opción (9.6s)
   Narración: Pausa el video y elige. Tienes cinco segundos.
 
-[05:52] Prueba · B) Reimprimir. (8.8s)
+[03:59] Prueba · B) Reimprimir. (8.8s)
   Narración: La respuesta correcta es B) Reimprimir. Reimprimir saca el mismo papel sin crear una marcha nueva.
 
-[06:00] Resumen · Tres reglas para no equivocarte (11.3s)
+[04:08] Resumen · Tres reglas para no equivocarte (11.3s)
   Narración: Resumen. Reimprimir = papel. Reenviar = cocina otra vez, una sola vez. Respeta el aviso de duplicado.
 
-[06:12] Cierre · Has completado C4 (6.7s)
+[04:19] Cierre · Has completado C4 (6.7s)
   Narración: Has completado C4. C5 · Las tres anulaciones

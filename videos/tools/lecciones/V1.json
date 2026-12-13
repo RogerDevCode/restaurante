@@ -56,10 +56,10 @@
     "pregunta": "El cliente pide el mismo plato, uno Personal y otro Familiar. ¿Cómo lo comandas?",
     "opciones": [
       "A) Pulsas dos veces el botón más del catálogo.",
-      "B) Agregas el plato, eliges Personal, pulsas «Otra variante» y en la segunda línea eliges Familiar.",
+      "B) Pulsas «Otra variante» y eliges Familiar en la segunda línea.",
       "C) Creas dos platos distintos en el catálogo."
     ],
-    "respuesta": "B) Agregas el plato, eliges Personal, pulsas «Otra variante» y en la segunda línea eliges Familiar.",
+    "respuesta": "B) Pulsas «Otra variante» y eliges Familiar en la segunda línea.",
     "explicacion": "El botón más del catálogo suma cantidad a la misma línea; «Otra variante» crea la segunda línea con su propia variante."
   },
   "resumen": [

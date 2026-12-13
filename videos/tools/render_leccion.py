@@ -341,7 +341,8 @@ def marcadores(codigo: str, serie: str) -> tuple[Path, float, list[dict]]:
     return raw, duracion(raw), pasos
 
 
-def construir(codigo: str, spec: dict, voz: str, rate: str, forzar: bool) -> list[Beat]:
+def construir(codigo: str, spec: dict, voz: str, rate: str, forzar: bool,
+              sin_desglose: bool = False) -> list[Beat]:
     serie = spec["serie"]
     raw, raw_dur, pasos = marcadores(codigo, serie)
     t0 = max(0.0, pasos[0]["t"] - 1.0)
@@ -399,7 +400,9 @@ def construir(codigo: str, spec: dict, voz: str, rate: str, forzar: bool) -> lis
                       audios=audios_demo, narracion=""))
 
     # Desglose paso a paso, con repetición deliberada y explicación del porqué.
-    for i, paso in enumerate(pasos):
+    # Con --sin-desglose se omite: el flujo se muestra una sola vez, narrado
+    # por los audios_demo de cada paso.
+    for i, paso in enumerate(pasos if not sin_desglose else []):
         siguiente = pasos[i + 1]["t"] if i + 1 < len(pasos) else raw_dur
         inicio = max(0.0, paso["t"] - 0.7)
         fin = min(raw_dur, siguiente - 0.15)
@@ -584,6 +587,8 @@ def main() -> int:
     ap.add_argument("--salida-dir", default=str(VIDEOS / "pilotos"))
     ap.add_argument("--sufijo", default="-piloto",
                     help="Sufijo del nombre de archivo; vacío para la serie final")
+    ap.add_argument("--sin-desglose", action="store_true",
+                    help="Solo demostración completa narrada, sin repetir el desglose")
     args = ap.parse_args()
 
     codigo = args.codigo.upper()
@@ -594,7 +599,8 @@ def main() -> int:
     spec = json.loads(archivo.read_text(encoding="utf-8"))
     print(f"== {codigo} · {spec['titulo']} · voz {args.voz} ==", flush=True)
 
-    beats = construir(codigo, spec, args.voz, args.rate, args.forzar)
+    beats = construir(codigo, spec, args.voz, args.rate, args.forzar,
+                      sin_desglose=args.sin_desglose)
     cursor = 0.0
     for beat in beats:
         beat.inicio_linea = cursor

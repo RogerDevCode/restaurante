@@ -25,50 +25,29 @@ Rol: Caja · cliente Swing
   Narración: Escriba el motivo. Queda en el historial para auditoría.
   Narración: La mesa vuelve a libre. Recuerde: la anulación de factura ya cobrada es otra operación, con contra-asiento.
 
-[01:54] Desglose · Las tres anulaciones (9.6s)
-  Narración: Existen tres anulaciones: ítem/comanda, fuga sin pago y factura cobrada. Cada una toca el dinero distinto.
-
-[02:03] Desglose · Caso: cuenta sin pagar (8.5s)
-  Narración: Este caso es una cuenta sin pagar. No hay dinero que devolver.
-
-[02:12] Desglose · Crear la cuenta pendiente (9.7s)
-  Narración: Crea la cuenta pendiente en una mesa libre y genera el pedido.
-
-[02:21] Desglose · Buscar en el historial (8.1s)
-  Narración: Abre el Historial y localiza la cuenta pendiente de esa mesa.
-
-[02:29] Desglose · Anular por fuga (9.5s)
-  Narración: Pulsa Anular por Fuga. La mesa se libera y la caja no se mueve.
-
-[02:39] Desglose · Registrar el motivo (11.9s)
-  Narración: Escribe el motivo. Queda registrado para auditoría.
-
-[02:51] Desglose · Mesa libre y cuenta anulada (13.4s)
-  Narración: La mesa vuelve a libre. La anulación de una factura cobrada es otra operación, con contra-asiento.
-
-[03:04] Error frecuente · Usar la anulación de factura cobrada para una cuenta que nunca se pagó. Se genera un contra-asiento innecesario y el arqueo se descuadra. (11.5s)
+[01:54] Error frecuente · Usar la anulación de factura cobrada para una cuenta que nunca se pagó. Se genera un contra-asiento innecesario y el arqueo se descuadra. (11.5s)
   Narración: Ojo con este error: Usar la anulación de factura cobrada para una cuenta que nunca se pagó. Se genera un contra-asiento innecesario y el arqueo se descuadra.
 
-[03:16] Práctica guiada · Práctica guiada (7.5s)
+[02:05] Práctica guiada · Práctica guiada (7.5s)
   Narración: Crea una cuenta, no la pagues y anúlala por fuga. Pausa el video y hazlo.
 
-[03:23] Práctica guiada · Hazlo ahora (35.2s)
+[02:13] Práctica guiada · Hazlo ahora (35.2s)
   Narración: Pausa el video. Tienes treinta segundos para hacerlo en tu equipo.
 
-[03:58] Práctica guiada · La mesa debe quedar libre, la caja sin cambios y el motivo en el historial. (6.7s)
+[02:48] Práctica guiada · La mesa debe quedar libre, la caja sin cambios y el motivo en el historial. (6.7s)
   Narración: La mesa debe quedar libre, la caja sin cambios y el motivo en el historial.
 
-[04:05] Prueba · La cuenta nunca se cobró. ¿Qué anulación usas? (12.8s)
+[02:54] Prueba · La cuenta nunca se cobró. ¿Qué anulación usas? (12.8s)
   Narración: La cuenta nunca se cobró. ¿Qué anulación usas? A) Factura cobrada. B) Fuga sin pago. C) Ítem/comanda.
 
-[04:18] Prueba · Elige una opción (9.6s)
+[03:07] Prueba · Elige una opción (9.6s)
   Narración: Pausa el video y elige. Tienes cinco segundos.
 
-[04:27] Prueba · B) Fuga sin pago. (8.6s)
+[03:17] Prueba · B) Fuga sin pago. (8.6s)
   Narración: La respuesta correcta es B) Fuga sin pago. La fuga anula una cuenta pendiente sin tocar la caja.
 
-[04:36] Resumen · Tres reglas para no equivocarte (11.8s)
+[03:25] Resumen · Tres reglas para no equivocarte (11.8s)
   Narración: Resumen. Identifica si hubo pago antes de anular. La fuga libera la mesa sin mover caja. La factura cobrada exige contra-asiento.
 
-[04:48] Cierre · Has completado C5 (7.5s)
+[03:37] Cierre · Has completado C5 (7.5s)
   Narración: Has completado C5. C6 · Arqueo, Corte X y Cierre Z

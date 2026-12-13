@@ -24,50 +24,32 @@ Rol: Mesonero · comandera PWA
   Narración: Si intenta reenviar otra vez, el sistema avisa que ya se reenvió. No duplica.
   Narración: Reimprimir es solo papel. Reenviar crea una comanda nueva una sola vez.
 
-[01:40] Desglose · Abrir Comandas enviadas (8.8s)
-  Narración: Abre la mesa y entra en Comandas enviadas. Ahí están las marchas que ya salieron a cocina, en orden.
-
-[01:49] Desglose · Leer la lista de marchas (8.9s)
-  Narración: La lista muestra cada comanda con su número de marcha, su hora y su contenido. Identifica la que buscas por hora y por platos.
-
-[01:58] Desglose · Reimprimir (8.8s)
-  Narración: Selecciona la comanda y pulsa Reimprimir. Sale el mismo papel con el mismo contenido; la cuenta y la cocina no cambian.
-
-[02:07] Desglose · Reenviar a cocina (9.0s)
-  Narración: Si cocina no la recibió, pulsa Reenviar a cocina. Se crea una marcha nueva con lo mismo y la impresora vuelve a sacar el papel.
-
-[02:16] Desglose · El aviso anti-duplicado (9.4s)
-  Narración: Si intentas reenviar otra vez, el sistema avisa que ya se reenvió. No insistas: el aviso existe para no duplicar.
-
-[02:25] Desglose · Regla anti-duplicado (9.7s)
-  Narración: Resumen: reimprimir es papel; reenviar es cocina, una sola vez por comanda. Ante la duda, mira la lista antes de pulsar.
-
-[02:35] Error frecuente · Reenviar cuando solo faltaba el papel. Cocina recibe la misma comanda dos veces y prepara de más. (9.6s)
+[01:40] Error frecuente · Reenviar cuando solo faltaba el papel. Cocina recibe la misma comanda dos veces y prepara de más. (9.6s)
   Narración: Ojo con este error: Reenviar cuando solo faltaba el papel. Cocina recibe la misma comanda dos veces y prepara de más.
 
-[02:44] Verificación · La regla de oro (15.8s)
+[01:50] Verificación · La regla de oro (15.8s)
   Narración: Recuerda la regla de oro. Si falta el papel, reimprime. Si cocina no recibió la comanda, reenvía una sola vez. Y si el sistema avisa que ya se reenvió, no insistas: la comanda ya está en cocina.
 
-[03:00] Práctica guiada · Práctica guiada (8.6s)
+[02:05] Práctica guiada · Práctica guiada (8.6s)
   Narración: Sobre una comanda ya enviada, reimprime y luego reenvía una sola vez. Pausa el video y hazlo.
 
-[03:09] Práctica guiada · Hazlo ahora (35.2s)
+[02:14] Práctica guiada · Hazlo ahora (35.2s)
   Narración: Pausa el video. Tienes treinta segundos para hacerlo en tu equipo.
 
-[03:44] Práctica guiada · Debes ver el papel reimpreso y el aviso de que ya se reenvió. (5.8s)
+[02:49] Práctica guiada · Debes ver el papel reimpreso y el aviso de que ya se reenvió. (5.8s)
   Narración: Debes ver el papel reimpreso y el aviso de que ya se reenvió.
 
-[03:50] Prueba · Cocina dice que no recibió la comanda. ¿Qué haces? (13.9s)
+[02:55] Prueba · Cocina dice que no recibió la comanda. ¿Qué haces? (13.9s)
   Narración: Cocina dice que no recibió la comanda. ¿Qué haces? A) Reimprimir. B) Reenviar a cocina una vez. C) Crear una comanda nueva desde cero.
 
-[04:04] Prueba · Elige una opción (9.6s)
+[03:09] Prueba · Elige una opción (9.6s)
   Narración: Pausa el video y elige. Tienes cinco segundos.
 
-[04:13] Prueba · B) Reenviar a cocina una vez. (10.1s)
+[03:19] Prueba · B) Reenviar a cocina una vez. (10.1s)
   Narración: La respuesta correcta es B) Reenviar a cocina una vez. Reenviar manda la comanda otra vez; el sistema impide duplicarla.
 
-[04:23] Resumen · Tres reglas para no equivocarte (11.2s)
+[03:29] Resumen · Tres reglas para no equivocarte (11.2s)
   Narración: Resumen. Reimprimir = papel. Reenviar = cocina otra vez, una sola vez. Haz caso al aviso de duplicado.
 
-[04:35] Cierre · Has completado M5 (7.0s)
+[03:40] Cierre · Has completado M5 (7.0s)
   Narración: Has completado M5. M6 · Mesa ocupada y pre-cuenta
