@@ -176,7 +176,7 @@ public final class VideoCajaE2EVirtual {
         abrirCuentaPendiente(sistema, robot, 2);
         paso("Pulse Cobrar para abrir el diálogo de cobro",
                 "Pulse el botón Cobrar. El diálogo trae el efectivo en dólares precargado.");
-        JButton btnCobrar = sistema.getBtnCobrarModalTab4();
+        JButton btnCobrar = sistema.getBtnFinalizar();
         esperar(robot, () -> robot.edt(() -> btnCobrar != null && btnCobrar.isShowing() && btnCobrar.isEnabled()),
                 "Botón Cobrar habilitado");
         robot.clic(btnCobrar);
@@ -202,7 +202,7 @@ public final class VideoCajaE2EVirtual {
         abrirCuentaPendiente(sistema, robot, 3);
         paso("Abra el diálogo de cobro",
                 "Pulse Cobrar. El diálogo muestra los totales en dólares y bolívares.");
-        robot.clic(sistema.getBtnCobrarModalTab4());
+        robot.clic(sistema.getBtnFinalizar());
         DialogoCobroPedido modal = esperarModal(robot);
         esperar(robot, () -> robot.edt(modal::isShowing), "Modal de cobro visible");
         paso("Lea el desglose antes de cobrar",

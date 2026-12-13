@@ -2334,6 +2334,29 @@ public class PanelAtencionMesasSplit extends JPanel {
         }.execute();
     }
 
+    /** Reset completo del panel tras un cobro exitoso (mismo patrón que la liberación por fuga). */
+    private void limpiarTrasCobroSplit() {
+        idPedidoActivo = -1;
+        idMesoneroOriginal = null;
+        nombreMesoneroOriginal = null;
+        mesoneroQuitadoExplicito = false;
+        modeloCarrito.setRowCount(0);
+        detallesExistentesCarrito.clear();
+        if (lblCabeceraMesa != null) {
+            lblCabeceraMesa.setText("MESA: " + codigoMesaSeleccionada + " (" + nombreSalaSeleccionada + ") — DISPONIBLE (Nuevo Pedido)");
+            lblCabeceraMesa.setForeground(new Color(0, 102, 102));
+        }
+        if (btnEnviarCocina != null) btnEnviarCocina.setText("Enviar a Cocina");
+        btnCobrar.setEnabled(false);
+        if (btnPreFactura != null) btnPreFactura.setEnabled(false);
+        if (btnCortesia != null) btnCortesia.setEnabled(false);
+        if (btnFuga != null) btnFuga.setEnabled(false);
+        if (cbMesonero != null && cbMesonero.getItemCount() > 0) {
+            cbMesonero.setSelectedIndex(0);
+        }
+        recalcularTotales();
+    }
+
     private void cobrarPedidoDirecto() {
         if (modeloCarrito.getRowCount() > 0) {
             // Guardar o actualizar cambios locales primero de forma asíncrona y luego cobrar
@@ -2342,11 +2365,8 @@ public class PanelAtencionMesasSplit extends JPanel {
                     final int idACobrar = idPedidoActivo;
                     sistema.abrirModalCobroPedido(idACobrar, () -> {
                         ServicioMesa.limpiarPreFactura(idACobrar);
-                        modeloCarrito.setRowCount(0);
-                        detallesExistentesCarrito.clear();
-                        idPedidoActivo = 0;
-                        recalcularTotales();
-                        refrescarMesasSalaActual();
+                        limpiarTrasCobroSplit();
+                        sistema.volverAInicioSeleccionSalaPublica();
                     });
                 } else {
                     java.util.logging.Logger.getLogger(PanelAtencionMesasSplit.class.getName())
@@ -2357,11 +2377,8 @@ public class PanelAtencionMesasSplit extends JPanel {
             final int idACobrar = idPedidoActivo;
             sistema.abrirModalCobroPedido(idACobrar, () -> {
                 ServicioMesa.limpiarPreFactura(idACobrar);
-                modeloCarrito.setRowCount(0);
-                detallesExistentesCarrito.clear();
-                idPedidoActivo = 0;
-                recalcularTotales();
-                refrescarMesasSalaActual();
+                limpiarTrasCobroSplit();
+                sistema.volverAInicioSeleccionSalaPublica();
             });
         } else {
             sistema.mostrarAvisoEnBanda("No hay pedido para cobrar en esta mesa");

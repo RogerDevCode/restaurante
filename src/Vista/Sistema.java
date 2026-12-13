@@ -272,7 +272,6 @@ public final class Sistema extends javax.swing.JFrame {
     private javax.swing.JButton btnLibroVentasSeniat;
     private final Modelo.AuditoriaPedidosDao auditoriaPedidosDao = new Modelo.AuditoriaPedidosDao();
     private javax.swing.JButton btnCobrarHistorialModal;
-    private javax.swing.JButton btnCobrarModalTab4;
     private javax.swing.JButton btnAuditoriaPedido;
     private javax.swing.JLabel lblBannerTasa;
     private javax.swing.JLabel lblFechaTasaConfig;
@@ -1806,7 +1805,6 @@ public final class Sistema extends javax.swing.JFrame {
         if (btnPreFacturaPedido != null) btnPreFacturaPedido.setBounds(175, yBotones, 100, 36);
         if (btnCortesiaPedido != null) btnCortesiaPedido.setBounds(280, yBotones, 95, 36);
         if (btnAnularFuga != null) btnAnularFuga.setBounds(380, yBotones, 125, 36);
-        if (btnCobrarModalTab4 != null) btnCobrarModalTab4.setBounds(Math.max(510, w - 370), yBotones, 125, 36);
         btnPdfPedido.setBounds(Math.max(640, w - 240), yBotones, 110, 36);
         btnFinalizar.setBounds(Math.max(755, w - 120), yBotones, 110, 36);
 
@@ -2173,7 +2171,8 @@ public final class Sistema extends javax.swing.JFrame {
         modeloPagosFac = new javax.swing.table.DefaultTableModel(
                 new Object[][]{{"EFECTIVO_BS", "VES", ""}},
                 new String[]{"Medio", "Moneda", "Monto"}) {
-            @Override public boolean isCellEditable(int row, int column) { return true; }
+            // Solo-lectura: el cobro se captura en el modal fiscal (btnFinalizar lo abre).
+            @Override public boolean isCellEditable(int row, int column) { return false; }
             @Override public Class<?> getColumnClass(int column) { return String.class; }
             @Override public void setValueAt(Object value, int row, int column) {
                 super.setValueAt(value, row, column);
@@ -2263,23 +2262,6 @@ public final class Sistema extends javax.swing.JFrame {
         btnAnularFuga.addActionListener(e -> anularPorFugaActual());
         jPanel25.add(btnAnularFuga);
 
-        btnCobrarModalTab4 = new javax.swing.JButton("⚡ Cobro Modal");
-        btnCobrarModalTab4.setName("btnCobroModalTab4");
-        btnCobrarModalTab4.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
-        btnCobrarModalTab4.setBackground(new java.awt.Color(40, 116, 166));
-        btnCobrarModalTab4.setForeground(java.awt.Color.WHITE);
-        btnCobrarModalTab4.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
-        btnCobrarModalTab4.setToolTipText("Abrir el diálogo modal interactivo de cobro rápido");
-        btnCobrarModalTab4.addActionListener(e -> {
-            String txtId = txtIdPedido.getText().trim();
-            if (!txtId.isEmpty()) {
-                try {
-                    int id = Integer.parseInt(txtId);
-                    abrirModalCobroPedido(id, this::volverAInicioSeleccionSala);
-                } catch (NumberFormatException ignored) {}
-            }
-        });
-        jPanel25.add(btnCobrarModalTab4);
 
         lblDesgloseFiscalFinalizar = new javax.swing.JLabel(" ");
         lblDesgloseFiscalFinalizar.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 12));
@@ -6411,87 +6393,13 @@ public final class Sistema extends javax.swing.JFrame {
             mostrarAvisoEnBanda("Selecciona un pedido antes de finalizarlo");
             return;
         }
-        Config cfg = obtenerEmpresaCacheOEnEdt();
-        String defaultNombre = (cfg != null && cfg.getClienteDefaultNombre() != null)
-                ? cfg.getClienteDefaultNombre() : "Consumidor Final";
-        String defaultDoc = (cfg != null && cfg.getClienteDefaultDocumento() != null)
-                ? cfg.getClienteDefaultDocumento() : "V-00000000";
-
-        // En modo remoto usa caché sin bloquear el EDT; la tasa de cobro ya persistida no se muta aquí.
-        boolean tasaDesactualizada = adaptadorConfigHttp != null
-                ? adaptadorConfigHttp.estaTasaDesactualizadaSeguroEdt()
-                : tasaDesactualizadaEnCache;
-        if (tasaDesactualizada) {
-            mostrarAvisoEnBanda("⚠ Tasa desactualizada: se factura con Bs. "
-                    + (conf != null && conf.getTasaDolar() != null ? conf.getTasaDolar().toPlainString() : "no configurada"));
-        }
-        if (cbModoSalidaFinalizar.getSelectedItem() instanceof Modelo.ModoSalidaTicket m) {
-            cambiarModoSalidaGlobal(m);
-        }
-        String clienteNombre = txtClienteNombreFac.getText().trim().isEmpty() ? defaultNombre : txtClienteNombreFac.getText().trim();
-        String clienteDoc = txtClienteDocFac.getText().trim().isEmpty() ? defaultDoc : txtClienteDocFac.getText().trim();
-        List<Modelo.PagoPedido> pagos = leerPagosInline();
-        if (pagos == null) return;
-        String metodoPagoSel = pagos.size() == 1 ? pagos.getFirst().metodo() : "MIXTO";
-        {
-            String mesaInfo = ped != null && ped.esPedidoRapido() ? "" : txtNumMesaFinalizar.getText().trim();
-            String totalInfo = totalFinalizar.getText().trim();
-
-            int idPedido = Integer.parseInt(txtIdPedido.getText());
-            long version = versionPedidoPantalla;
-            btnFinalizar.setEnabled(false);
-            new FinalizarPedidoSwingWorker(pedidosControlador, idPedido, clienteNombre, clienteDoc, metodoPagoSel,
-                    pagos, resultado -> {
-                boolean finalizado = resultado.finalizado();
-                Servicio.ResultadoSalidaTicket salidaTicket = resultado.salidaTicket();
-                boolean mismoPedido = version == versionPedidoPantalla
-                        && String.valueOf(idPedido).equals(txtIdPedido.getText());
-                if (finalizado) {
-                    Servicio.ServicioMesa.limpiarPreFactura(idPedido);
-                    mostrarResumenCobroExitoso(idPedido, mesaInfo, totalInfo, pagos);
-                    if (mismoPedido) {
-                        volverAInicioSeleccionSala();
-                    }
-                    ListarPedidos();
-                    RefrescoVistas.notificar(RefrescoVistas.PEDIDOS);
-                    RefrescoVistas.notificar(RefrescoVistas.HISTORIAL);
-                    RefrescoVistas.notificar(RefrescoVistas.DASHBOARD);
-                    if (salidaTicket != null && salidaTicket.estado() == Servicio.ResultadoSalidaTicket.EstadoSalida.FALLO) {
-                        // El cobro quedó registrado; el fallo es solo de impresión — nunca fatal.
-                        mostrarAvisoEnBanda("Cobro registrado con éxito en caja. La impresión del ticket físico falló; puede reimprimirlo desde el Historial.");
-                    } else if (resultado.impresoDirecto()) {
-                        mostrarAvisoEnBanda(mesaInfo.isEmpty()
-                                ? "Pedido facturado — " + totalInfo
-                                : "Mesa " + mesaInfo + " facturada — " + totalInfo);
-                    } else {
-                        mostrarAvisoEnBanda("Pedido finalizado; el PDF se abrió en el visor");
-                    }
-
-                } else {
-                    if (mismoPedido) btnFinalizar.setEnabled(true);
-                    mostrarAvisoEnBanda("El pedido no se finalizó");
-                }
-            }, (error, finalizacionConfirmada) -> {
-                if (finalizacionConfirmada) {
-                    ListarPedidos();
-                    RefrescoVistas.notificar(RefrescoVistas.PEDIDOS);
-                    RefrescoVistas.notificar(RefrescoVistas.HISTORIAL);
-                    RefrescoVistas.notificar(RefrescoVistas.DASHBOARD);
-                }
-                boolean mismoPedido = version == versionPedidoPantalla
-                        && String.valueOf(idPedido).equals(txtIdPedido.getText());
-                if (finalizacionConfirmada) {
-                    if (mismoPedido) {
-                        volverAInicioSeleccionSala();
-                    }
-                    mostrarErrorPdfFinalizado(idPedido, error);
-                } else {
-                    if (mismoPedido) btnFinalizar.setEnabled(true);
-                    JOptionPane.showMessageDialog(this,
-                            "No se pudo finalizar el pedido: " + mensajeError(error),
-                            "Error al finalizar", JOptionPane.ERROR_MESSAGE);
-                }
-            }).execute();
+        try {
+            int idPedido = Integer.parseInt(txtIdPedido.getText().trim());
+            // Único camino de cobro: el modal fiscal (el alta inline por JDBC
+            // legado no funciona en modo remoto y descartaba los pagos).
+            abrirModalCobroPedido(idPedido, this::volverAInicioSeleccionSala);
+        } catch (NumberFormatException ignored) {
+            mostrarAvisoEnBanda("Selecciona un pedido antes de finalizarlo");
         }
     }//GEN-LAST:event_btnFinalizarActionPerformed
 
@@ -7832,8 +7740,8 @@ public final class Sistema extends javax.swing.JFrame {
             public void actionPerformed(java.awt.event.ActionEvent e) {
                 if (panelSplitScreen != null && panelSplitScreen.isShowing()) {
                     panelSplitScreen.ejecutarAccionCobrar();
-                } else if (jTabbedPane1.getSelectedIndex() == 3 && btnCobrarModalTab4 != null && btnCobrarModalTab4.isShowing() && btnCobrarModalTab4.isEnabled()) {
-                    btnCobrarModalTab4.doClick();
+                } else if (jTabbedPane1.getSelectedIndex() == 3 && btnFinalizar != null && btnFinalizar.isShowing() && btnFinalizar.isEnabled()) {
+                    btnFinalizar.doClick();
                 } else if (btnCobrarHistorialModal != null && btnCobrarHistorialModal.isShowing() && btnCobrarHistorialModal.isEnabled()) {
                     btnCobrarHistorialModal.doClick();
                 }
@@ -10277,7 +10185,6 @@ public final class Sistema extends javax.swing.JFrame {
     public javax.swing.JTextField getTxtFiltroMesa() { return txtFiltroMesa; }
     public javax.swing.JButton getBtnAuditoriaPedido() { return btnAuditoriaPedido; }
     public javax.swing.JButton getBtnCobrarHistorialModal() { return btnCobrarHistorialModal; }
-    public javax.swing.JButton getBtnCobrarModalTab4() { return btnCobrarModalTab4; }
     public javax.swing.JLabel getLblBannerTasa() { return lblBannerTasa; }
     public javax.swing.JLabel getLblFechaTasaConfig() { return lblFechaTasaConfig; }
     public Servicio.ServicioRespaldoBaseDatos getServicioRespaldo() { return servicioRespaldo; }
@@ -16013,9 +15920,6 @@ public final class Sistema extends javax.swing.JFrame {
                     if (version != versionPedidoPantalla) return;
                     mostrarPedidoEnPantalla(resultado.getPedido(), resultado.getDetalles());
                     btnFinalizar.setEnabled(permitirFinalizar);
-                    if (btnCobrarModalTab4 != null) {
-                        btnCobrarModalTab4.setEnabled(permitirFinalizar && politicaAcceso.permite(PoliticaAcceso.Accion.COBRAR_PEDIDOS));
-                    }
                     btnPdfPedido.setEnabled(!permitirFinalizar);
                     if (btnPrevisualizarPedido != null) {
                         btnPrevisualizarPedido.setEnabled(true);
