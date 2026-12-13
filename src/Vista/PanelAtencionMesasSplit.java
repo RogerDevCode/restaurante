@@ -150,6 +150,8 @@ public class PanelAtencionMesasSplit extends JPanel {
     private JCheckBox chkFiltroRapidoSplit;
     private Integer desplazarAPlatoIdSplit = null;
     private final Map<Integer, DetallePedido> detallesExistentesCarrito = new HashMap<>();
+    /** True mientras el carrito muestra una cuenta persistida cargada (R8: distinguir «vaciado por el usuario» de «nunca cargado»). */
+    private boolean carritoDesdePersistido;
     /** Ancho objetivo por tarjeta (botón 120 + gaps): la grilla ajusta columnas al viewport. */
     private static final int ANCHO_TARJETA_MESA_OBJETIVO = 135;
 
@@ -1254,6 +1256,7 @@ public class PanelAtencionMesasSplit extends JPanel {
             nombreMesoneroOriginal = null;
             mesoneroQuitadoExplicito = false;
             detallesExistentesCarrito.clear();
+            carritoDesdePersistido = false;
             modeloCarrito.setRowCount(0);
             recalcularTotales();
             txtBuscarPlato.requestFocusInWindow();
@@ -1435,6 +1438,7 @@ public class PanelAtencionMesasSplit extends JPanel {
                 }
                 try {
                     List<DetallePedido> detalles = get();
+                    carritoDesdePersistido = !detalles.isEmpty();
                     detallesExistentesCarrito.clear();
                     for (int fila = 0; fila < detalles.size(); fila++) {
                         DetallePedido d = detalles.get(fila);
@@ -2342,6 +2346,7 @@ public class PanelAtencionMesasSplit extends JPanel {
         mesoneroQuitadoExplicito = false;
         modeloCarrito.setRowCount(0);
         detallesExistentesCarrito.clear();
+        carritoDesdePersistido = false;
         if (lblCabeceraMesa != null) {
             lblCabeceraMesa.setText("MESA: " + codigoMesaSeleccionada + " (" + nombreSalaSeleccionada + ") — DISPONIBLE (Nuevo Pedido)");
             lblCabeceraMesa.setForeground(new Color(0, 102, 102));
@@ -2358,6 +2363,10 @@ public class PanelAtencionMesasSplit extends JPanel {
     }
 
     private void cobrarPedidoDirecto() {
+        if (idPedidoActivo > 0 && carritoDesdePersistido && modeloCarrito.getRowCount() == 0) {
+            sistema.mostrarAvisoEnBanda("El carrito está vacío: agregue ítems o recargue la mesa antes de cobrar");
+            return;
+        }
         if (modeloCarrito.getRowCount() > 0) {
             // Guardar o actualizar cambios locales primero de forma asíncrona y luego cobrar
             enviarPedidoCocina(() -> {
@@ -2386,6 +2395,10 @@ public class PanelAtencionMesasSplit extends JPanel {
     }
 
     private void emitirPreFacturaDirecta() {
+        if (idPedidoActivo > 0 && carritoDesdePersistido && modeloCarrito.getRowCount() == 0) {
+            sistema.mostrarAvisoEnBanda("El carrito está vacío: agregue ítems o recargue la mesa antes de emitir la pre-factura");
+            return;
+        }
         if (idPedidoActivo <= 0 && modeloCarrito.getRowCount() == 0) {
             sistema.mostrarAvisoEnBanda("No hay pedido activo ni consumos en esta mesa");
             return;
