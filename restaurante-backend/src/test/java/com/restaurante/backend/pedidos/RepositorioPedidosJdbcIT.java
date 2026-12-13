@@ -73,6 +73,65 @@ class RepositorioPedidosJdbcIT {
     }
 
     @Test
+    void ajusteSinCambiosEsNoOpRepetidoSinMarchaNiAuditoriaNueva() throws Exception {
+        // D1/R1/R2/R4: destino agregado equivalente (x1+x1 ≡ x2, comentario
+        // solo con caso/espacios) con clave de idempotencia NUEVA debe
+        // absorberse como repetida sin tocar versión, marchas ni auditoría.
+        // Con versión stale y clave nueva debe seguir siendo CONFLICTO.
+        MysqlDataSource ds = dataSourceIntegracion();
+        RepositorioPedidosJdbc repo = new RepositorioPedidosJdbc(ds);
+        int sala;
+        int plato;
+        try (Connection con = ds.getConnection()) {
+            try (PreparedStatement ps = con.prepareStatement(
+                    "INSERT INTO salas(nombre,mesas,tipo) VALUES(?,4,'SALON')", Statement.RETURN_GENERATED_KEYS)) {
+                ps.setString(1, "Fase5 noop " + UUID.randomUUID());
+                ps.executeUpdate();
+                try (ResultSet rs = ps.getGeneratedKeys()) { rs.next(); sala = rs.getInt(1); }
+            }
+            try (PreparedStatement ps = con.prepareStatement(
+                    "SELECT id FROM platos WHERE activo=1 AND precio_clasificado=1 ORDER BY id LIMIT 1");
+                 ResultSet rs = ps.executeQuery()) {
+                assertThat(rs.next()).isTrue();
+                plato = rs.getInt(1);
+            }
+        }
+        var inicial = repo.registrarComanda(new SolicitudComandaDto(sala, 2,
+                List.of(new ItemComandaDto(plato, 2, "sin cebolla")), 0, true),
+                UUID.randomUUID().toString(), "it", null);
+        assertThat(inicial.versionPedido()).isEqualTo(1);
+
+        var sinCambios = new SolicitudAjustarComandaDto(1, "sin cambios",
+                List.of(new ItemComandaDto(plato, 1, " Sin Cebolla "),
+                        new ItemComandaDto(plato, 1, "sin cebolla")), true);
+        var resultado = repo.ajustarComanda(inicial.idPedido(), sinCambios,
+                UUID.randomUUID().toString(), "it", null);
+        assertThat(resultado.repetida()).isTrue();
+        assertThat(resultado.versionPedido()).isEqualTo(1);
+        assertThat(resultado.idMarcha()).isEqualTo(inicial.idMarcha());
+        assertThat(resultado.secuenciaMarcha()).isEqualTo(inicial.secuenciaMarcha());
+        try (Connection con = ds.getConnection()) {
+            try (PreparedStatement ps = con.prepareStatement(
+                    "SELECT COUNT(*) FROM comandas_marchas WHERE id_pedido=?")) {
+                ps.setInt(1, inicial.idPedido());
+                try (ResultSet rs = ps.executeQuery()) { rs.next(); assertThat(rs.getInt(1)).isEqualTo(1); }
+            }
+            try (PreparedStatement ps = con.prepareStatement(
+                    "SELECT COUNT(*) FROM auditoria_pedidos WHERE id_pedido=? AND accion='AJUSTE_COMANDA'")) {
+                ps.setInt(1, inicial.idPedido());
+                try (ResultSet rs = ps.executeQuery()) { rs.next(); assertThat(rs.getInt(1)).isZero(); }
+            }
+        }
+
+        var stale = new SolicitudAjustarComandaDto(99, "stale",
+                List.of(new ItemComandaDto(plato, 2, "sin cebolla")), true);
+        assertThatThrownBy(() -> repo.ajustarComanda(inicial.idPedido(), stale,
+                UUID.randomUUID().toString(), "it", null))
+                .isInstanceOfSatisfying(ExcepcionApi.class,
+                        e -> assertThat(e.getCodigo()).isEqualTo(CodigoErrorApi.CONFLICTO));
+    }
+
+    @Test
     void auditaAjusteVersionadoYReenviaSoloLoQueAunNoSeHabiaImpreso() throws Exception {
         MysqlDataSource ds = dataSourceIntegracion();
         RepositorioPedidosJdbc repo = new RepositorioPedidosJdbc(ds);

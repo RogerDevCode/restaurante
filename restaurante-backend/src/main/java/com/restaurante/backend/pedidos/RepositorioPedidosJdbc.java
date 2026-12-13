@@ -602,7 +602,29 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
                 List<Linea> destino = resolverAjustePlatos(con, solicitud.items(), iva, actuales);
                 List<com.restaurante.shared.dto.MovimientoComandaDto> cambios = calcularAjuste(leerEstadoPreparado(con, idPedido), destino);
                 if (cambios.isEmpty() && !hayCambiosCuenta(actuales, destino)) {
-                    throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "La cuenta no tiene cambios de preparación para aplicar.");
+                    // Ajuste sin cambios (p. ej. cobrar desde split sin tocar
+                    // el carrito): no-op idempotente sobre la última marcha
+                    // válida, sin marcha/auditoría/inventario nuevos. Si el
+                    // pedido solo tiene marcha BASE_LEGADA no hay DTO válido
+                    // que devolver y se mantiene la validación (residual R3).
+                    long idUltima;
+                    int secUltima;
+                    try (PreparedStatement ps = con.prepareStatement(
+                            "SELECT id,secuencia FROM comandas_marchas WHERE id_pedido=? AND tipo<>'BASE_LEGADA' ORDER BY secuencia DESC,id DESC LIMIT 1")) {
+                        ps.setInt(1, idPedido);
+                        try (ResultSet rs = ps.executeQuery()) {
+                            if (!rs.next()) {
+                                throw new ExcepcionApi(CodigoErrorApi.VALIDACION,
+                                        "La cuenta no tiene cambios de preparación para aplicar.");
+                            }
+                            idUltima = rs.getLong(1);
+                            secUltima = rs.getInt(2);
+                        }
+                    }
+                    ResultadoComandaDto repetida = resultadoComanda(con, idPedido, sala, mesa,
+                            idUltima, secUltima, version, false);
+                    con.commit();
+                    return marcarRepetida(repetida);
                 }
                 try (PreparedStatement ps = con.prepareStatement("DELETE FROM detalle_pedidos WHERE id_pedido=?")) {
                     ps.setInt(1, idPedido);
@@ -710,17 +732,18 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
     }
 
     private static boolean hayCambiosCuenta(List<Linea> actuales, List<Linea> destino) {
-        return !acumularPorClaveConFlag(actuales).equals(acumularPorClaveConFlag(destino));
+        // Semántica única R1: la clave ya normaliza el comentario (caso/
+        // espacios) y las variantes; solo importan cantidad agregada por
+        // clave y el flag de cocina. Un comentario que solo cambia de
+        // caso/espacios NO ensucia la cuenta.
+        return !cantidadesPorClave(actuales).equals(cantidadesPorClave(destino));
     }
 
-    private static Map<String, Linea> acumularPorClaveConFlag(List<Linea> lineas) {
-        Map<String, Linea> resultado = new LinkedHashMap<>();
+    private static Map<String, Integer> cantidadesPorClave(List<Linea> lineas) {
+        Map<String, Integer> resultado = new LinkedHashMap<>();
         for (Linea linea : lineas) {
             String key = claveLinea(linea) + "|cocina=" + (linea.enviarCocina() ? 1 : 0);
-            Linea previa = resultado.get(key);
-            resultado.put(key, previa == null ? linea : new Linea(previa.idPlato(), previa.nombre(), previa.precio(),
-                    previa.cantidad() + linea.cantidad(), previa.comentario(), previa.moneda(), previa.aplicaIva(),
-                    previa.incluyeIva(), previa.iva(), previa.variantes(), previa.enviarCocina()));
+            resultado.merge(key, linea.cantidad(), Integer::sum);
         }
         return resultado;
     }
