@@ -15,24 +15,64 @@
     "pausa": 6
   },
   "desglose": [
+    "En este video usted cobra combinando dólares y bolívares, y lee el desglose fiscal.",
     "Crea la cuenta en una mesa libre, agrega un plato y genera el pedido.",
     "Pulsa Cobrar. El diálogo muestra los totales en dólares y bolívares.",
     "Lee el desglose: IVA, exentos y, si aplica, IGTF o Cashea con su tasa.",
     "Escribe el monto parcial en dólares y pulsa Efectivo en dólares.",
     "Pulsa Pago Móvil. El sistema calcula el resto exacto en bolívares.",
     "Comprueba que la suma de pagos cuadre con el total antes de confirmar.",
-    "Confirma el cobro. La factura guarda ambos métodos.",
-    "Los totales cuadran y quedan reflejados en el Cierre Z del día."
+    "Confirma el cobro. La factura guarda ambos métodos y los totales cuadran en el Cierre Z del día."
   ],
   "titulos_desglose": [
+    "Pago mixto y desglose de impuestos",
     "Crear la cuenta",
     "Abrir el cobro",
     "Leer el desglose fiscal",
     "Pago parcial en dólares",
     "Resto en bolívares",
     "Cuadrar la suma",
-    "Confirmar el cobro",
-    "Factura mixta"
+    "Factura mixta emitida"
+  ],
+  "zooms": [
+    null,
+    null,
+    {
+      "x": 1174,
+      "y": 792,
+      "w": 124,
+      "h": 36,
+      "tipo": "elipse"
+    },
+    {
+      "x": 965,
+      "y": 470,
+      "w": 435,
+      "h": 80,
+      "tipo": "elipse"
+    },
+    {
+      "x": 520,
+      "y": 504,
+      "w": 430,
+      "h": 36,
+      "tipo": "flecha"
+    },
+    {
+      "x": 735,
+      "y": 388,
+      "w": 208,
+      "h": 28,
+      "tipo": "elipse"
+    },
+    {
+      "x": 1226,
+      "y": 754,
+      "w": 174,
+      "h": 40,
+      "tipo": "elipse"
+    },
+    null
   ],
   "error": "Confirmar con un saldo pendiente. El sistema no debe cerrar la factura hasta que la suma de pagos iguale el total.",
   "practica": {

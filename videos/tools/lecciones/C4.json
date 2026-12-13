@@ -38,6 +38,54 @@
     "El aviso anti-duplicado",
     "Regla anti-duplicado"
   ],
+  "zooms": [
+    null,
+    null,
+    {
+      "x": 550,
+      "y": 478,
+      "w": 85,
+      "h": 62,
+      "tipo": "elipse"
+    },
+    {
+      "x": 970,
+      "y": 425,
+      "w": 560,
+      "h": 32,
+      "tipo": "elipse"
+    },
+    {
+      "x": 1240,
+      "y": 825,
+      "w": 140,
+      "h": 48,
+      "tipo": "elipse"
+    },
+    {
+      "x": 1430,
+      "y": 788,
+      "w": 165,
+      "h": 38,
+      "tipo": "elipse"
+    },
+    {
+      "x": 1005,
+      "y": 742,
+      "w": 100,
+      "h": 32,
+      "tipo": "elipse"
+    },
+    {
+      "x": 1185,
+      "y": 742,
+      "w": 150,
+      "h": 32,
+      "tipo": "elipse"
+    },
+    null,
+    null
+  ],
   "error": "Reenviar por rutina cada vez que se abre Comandas enviadas. Cocina recibe la misma marcha varias veces.",
   "practica": {
     "instruccion": "Sobre una comanda ya enviada, reimprime y reenvía una sola vez. Pausa el video y hazlo.",

@@ -3,89 +3,42 @@
 M4. Enviar a cocina. Tutorial para Mesonero · comandera PWA.
 
 2
-00:00:09,067 --> 00:00:19,171
+00:00:08,167 --> 00:00:18,271
 Al final de este video vas a poder: Decidir qué ítems de la ronda van a cocina y cuáles solo se cobran. Despachar
 la comanda y verificar que salió completa y sin duplicados.
 
 3
-00:00:21,167 --> 00:00:30,743
-Si marcas un plato que no se prepara, cocina recibe trabajo que no existe. Si olvidas marcar uno que sí se
-prepara, el cliente espera y el plato no sale.
+00:00:19,367 --> 00:00:25,247
+Abre la ronda con Ver Ronda. Aquí ves todo lo que el cliente pidió antes de enviar nada.
 
 4
-00:00:32,733 --> 00:00:40,653
-Pausa el video y piensa: El cliente pide una cerveza y un pollo a la brasa. ¿Cuántos ítems deben salir en la
-comanda de cocina?
+00:00:28,767 --> 00:00:36,999
+Cada ítem tiene su interruptor Enviar a cocina. Marcado significa que cocina lo recibe; desmarcado significa que
+solo se cobra.
 
 5
-00:00:47,267 --> 00:00:52,931
-La respuesta es: Solo el pollo. La cerveza se cobra, pero no se prepara.
+00:00:38,033 --> 00:00:46,265
+Las bebidas, los postres envasados y los servicios que no se preparan van sin marca. Así cocina no recibe trabajo
+que no le toca.
 
 6
-00:00:55,333 --> 00:00:59,341
-En este video usted envía la ronda a cocina, ítem por ítem.
+00:00:47,333 --> 00:00:55,709
+El globo de imprimir comanda imprime solo los ítems marcados. Si lo apagas, no sale papel, pero el envío a
+cocina sí ocurre.
 
 7
-00:01:04,193 --> 00:01:09,785
-Pulse Ver Ronda y revise los ítems. Cada ítem tiene su interruptor de cocina.
+00:00:56,800 --> 00:01:03,016
+Pulsa Confirmar y Despachar a Cocina. El sistema registra la marcha y muestra la confirmación.
 
 8
-00:01:11,493 --> 00:01:16,413
-Este plato no lleva preparación de cocina. Desmarque su interruptor.
+00:01:04,067 --> 00:01:09,731
+Verifica el resultado. La comanda enviada debe contener solo los ítems marcados.
 
 9
-00:01:18,653 --> 00:01:24,125
-Deje activado el globo de imprimir comanda. Solo salen los ítems marcados.
+00:01:11,667 --> 00:01:19,227
+Lo que no fue a cocina sigue en la cuenta. No lo borres: se cobra igual y, si controla stock, descuenta inventario.
 
 10
-00:01:25,603 --> 00:01:28,267
-Pulse Confirmar y Despachar a Cocina.
-
-11
-00:01:29,973 --> 00:01:35,661
-La comanda ya está en cocina. El ítem sin cocina no sale en la comanda impresa.
-
-12
-00:01:37,023 --> 00:01:41,751
-Importante: ese ítem sí entra en la cuenta de la mesa y descuenta stock.
-
-13
-00:01:44,600 --> 00:01:55,184
+00:01:20,333 --> 00:01:30,917
 Ojo con este error: Creer que desmarcar Enviar a cocina elimina el ítem de la cuenta. No lo elimina: solo evita
 que cocina lo prepare. El cliente lo sigue pagando.
-
-14
-00:01:57,200 --> 00:02:07,352
-Abre una mesa de práctica. Agrega una bebida y un plato caliente. Deja la bebida sin cocina y el plato con
-cocina. Pausa el video y hazlo.
-
-15
-00:02:09,367 --> 00:02:13,999
-Pausa el video. Tienes treinta segundos para hacerlo en tu equipo.
-
-16
-00:02:44,600 --> 00:02:51,128
-Comprueba: la comanda de cocina debe tener 1 ítem. La cuenta de la mesa debe tener 2 ítems.
-
-17
-00:02:53,133 --> 00:03:05,469
-El cliente pide una cerveza y un pollo a la brasa. ¿Qué debe salir en la comanda de cocina? A) Los dos ítems. B)
-Solo el pollo. C) Solo la cerveza.
-
-18
-00:03:07,467 --> 00:03:11,499
-Pausa el video y elige. Tienes cinco segundos.
-
-19
-00:03:17,100 --> 00:03:26,028
-La respuesta correcta es B) Solo el pollo. La cerveza no se prepara. Se cobra en la cuenta, pero no entra en la
-comanda de cocina.
-
-20
-00:03:28,033 --> 00:03:38,569
-Resumen. Revisa la ronda con Ver Ronda antes de despachar. Marca solo los ítems que cocina prepara. Lo no
-enviado sigue en la cuenta y se cobra igual.
-
-21
-00:03:40,567 --> 00:03:46,567
-Has completado M4. M5 · Comandas enviadas: reimprimir y reenviar

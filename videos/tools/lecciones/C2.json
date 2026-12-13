@@ -32,6 +32,39 @@
     "Mesa libre, factura guardada",
     "Vuelto fuera del sistema"
   ],
+  "zooms": [
+    null,
+    null,
+    {
+      "x": 780,
+      "y": 615,
+      "w": 135,
+      "h": 95,
+      "tipo": "elipse"
+    },
+    {
+      "x": 1174,
+      "y": 792,
+      "w": 124,
+      "h": 36,
+      "tipo": "elipse"
+    },
+    {
+      "x": 975,
+      "y": 355,
+      "w": 420,
+      "h": 65,
+      "tipo": "elipse"
+    },
+    {
+      "x": 1226,
+      "y": 754,
+      "w": 174,
+      "h": 40,
+      "tipo": "elipse"
+    },
+    null
+  ],
   "error": "Confirmar sin revisar el método. Si el cliente paga en bolívares y dejas efectivo en dólares, el arqueo no cuadra.",
   "practica": {
     "instruccion": "Cobra una mesa de práctica en dólares. Antes de confirmar, di en voz alta: mesa, total y método. Pausa el video y hazlo.",

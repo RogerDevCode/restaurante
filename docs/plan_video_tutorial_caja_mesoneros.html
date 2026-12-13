@@ -248,7 +248,7 @@ CHECKLIST FINAL: ☐ imprime ☐ reenvía ☐ verifica el aviso de duplicado</di
   <table>
     <tr><th style="width:22%">Elemento</th><th>Cambio aplicado</th></tr>
     <tr><td>Técnica</td><td>«Yo hago → lo desglosamos → tú lo haces → lo aplicas», con problema real, activación, demostración completa narrada paso a paso, error frecuente, práctica con pausa, prueba de transferencia y resumen.</td></tr>
-    <tr><td>Duración</td><td>3:43–4:26 por episodio (antes 0:33–2:00). Un episodio enseña y hace practicar una sola operación; los episodios simples duran menos porque la operación es más corta.</td></tr>
+    <tr><td>Duración</td><td>1:31–2:23 por episodio (antes 0:33–2:00). Un episodio enseña y hace practicar una sola operación; los episodios simples duran menos porque la operación es más corta.</td></tr>
     <tr><td>Audio</td><td>Voz neural <code>es-VE-SebastianNeural</code> a ritmo +5 % (se probaron Paola −5 %, Sebastián 0 % y Sebastián +5 %; ganó el último por ritmo y naturalidad), 48 kHz, normalizada a −16 LUFS. Sin <code>espeak</code>.</td></tr>
     <tr><td>Serie completa</td><td>Los 13 episodios en <code>videos/serie-2026/</code> (M1–M6 y C1–C7), cada uno con <code>.mp4</code>, <code>.srt</code>, guion y portada. La primera tanda (voz espeak y pilotos de comparación) se eliminó el 13/12/2026 por obsoleta.</td></tr>
     <tr><td>Reproducible</td><td><code>videos/tools/render_leccion.py</code> + <code>videos/tools/lecciones/&lt;CODIGO&gt;.json</code>: guion, voz, tarjetas, overlays, concatenación y mezcla en un comando.</td></tr>
@@ -256,15 +256,11 @@ CHECKLIST FINAL: ☐ imprime ☐ reenvía ☐ verifica el aviso de duplicado</di
   </table>
   <h3>Estructura de cada episodio</h3>
   <ol>
-    <li><b>Problema y objetivo:</b> por qué la operación importa y qué sabrá hacer el alumno.</li>
-    <li><b>Activación:</b> pregunta con pausa de 6 s.</li>
-    <li><b>Demostración completa:</b> flujo real sin cortes, narrado paso a paso, con barra de progreso.</li>
-    <li><b>Error frecuente y verificación:</b> el fallo que cuesta dinero y una tarjeta con la lista de comprobación.</li>
-    <li><b>Práctica guiada:</b> pausa de 30 s para operar en la aplicación.</li>
-    <li><b>Prueba de transferencia:</b> caso nuevo con respuesta razonada.</li>
-    <li><b>Resumen y siguiente:</b> tres reglas y el episodio que sigue.</li>
+    <li><b>Título y objetivo:</b> qué operación se va a hacer, en pocos segundos.</li>
+    <li><b>Flujo con zoom:</b> la operación completa una sola vez, narrada paso a paso; la imagen hace zoom sobre el componente hablado (elipse) o flecha en campos, y vuelve a la vista normal al cambiar de paso. Sin preguntas al público ni pausas de práctica.</li>
+    <li><b>Error frecuente y verificación:</b> el fallo que cuesta dinero y la lista de comprobación.</li>
   </ol>
-  <div class="callout ok"><b>Gates de la primera entrega:</b> cero descripciones que se corten (cues dentro de su bloque), 19–28 locuciones por episodio, pausa de práctica completa, audio a 48 kHz, subtítulos sincronizados y decodificación sin errores. La interfaz no se vuelve a grabar: se reutilizan los crudos de <code>/tmp/kilo/video-raw</code> y <code>/tmp/kilo/video-raw-caja</code>.</div>
+  <div class="callout ok"><b>Gates de la primera entrega:</b> cero descripciones que se corten (cues dentro de su bloque), 8–13 locuciones por episodio, pausa de práctica completa, audio a 48 kHz, subtítulos sincronizados y decodificación sin errores. La interfaz no se vuelve a grabar: se reutilizan los crudos de <code>/tmp/kilo/video-raw</code> y <code>/tmp/kilo/video-raw-caja</code>.</div>
 </section>
 
 <footer>

@@ -30,6 +30,32 @@
     "Imprimir el Cierre Z",
     "Cierre procesado"
   ],
+  "zooms": [
+    null,
+    {
+      "x": 1175,
+      "y": 375,
+      "w": 240,
+      "h": 28,
+      "tipo": "elipse"
+    },
+    {
+      "x": 795,
+      "y": 298,
+      "w": 165,
+      "h": 32,
+      "tipo": "elipse"
+    },
+    null,
+    {
+      "x": 985,
+      "y": 735,
+      "w": 130,
+      "h": 45,
+      "tipo": "elipse"
+    },
+    null
+  ],
   "error": "Imprimir el Z para «ver qué sale» antes de contar. El Z cierra la jornada; para probar está el Corte X.",
   "extras": [
     {

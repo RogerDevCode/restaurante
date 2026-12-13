@@ -8,92 +8,46 @@ Al final de este video vas a poder: Reimprimir una comanda desde caja sin altera
 una sola vez y reconocer el aviso anti-duplicado.
 
 3
-00:00:20,967 --> 00:00:28,791
-Desde caja es fácil reenviar dos veces la misma comanda. El aviso del sistema existe para evitar que cocina
-prepare de más.
+00:00:20,967 --> 00:00:24,591
+Entra a la estación de caja y ubica la vista de atención.
 
 4
-00:00:30,800 --> 00:00:37,328
-Pausa el video y piensa: Se perdió el papel de una comanda ya enviada. ¿Reimprimes o reenvías?
+00:00:29,500 --> 00:00:33,964
+Cambia a la vista dividida. Ahí vive el panel de comandas.
 
 5
-00:00:43,933 --> 00:00:49,405
-La respuesta es: Reimprimes: la comanda ya está en cocina, solo falta el papel.
+00:00:40,333 --> 00:00:44,989
+Pulsa una mesa libre. El panel derecho muestra su catálogo.
 
 6
-00:00:51,800 --> 00:00:56,648
-En este video usted recupera una comanda ya enviada, desde la estación de caja.
+00:00:48,733 --> 00:00:51,997
+Pulsa un plato para agregarlo a la comanda de la mesa.
 
 7
-00:00:59,805 --> 00:01:05,109
-Cambie el modo de atención a la vista dividida. Ahí vive el panel de comandas.
+00:00:58,267 --> 00:01:03,979
+Deja marcado Imprimir comanda y pulsa Enviar a Cocina. La marcha queda registrada.
 
 8
-00:01:10,090 --> 00:01:14,890
-Pulse una mesa libre. El panel de la derecha muestra su catálogo.
+00:01:10,733 --> 00:01:15,797
+Pulsa Comandas enviadas. El sistema lista las marchas de esa mesa.
 
 9
-00:01:17,948 --> 00:01:21,740
-Pulse un plato del catálogo y agréguelo a la comanda de la mesa.
+00:01:22,433 --> 00:01:28,337
+Selecciona la comanda y pulsa Reimprimir. Solo sale papel; la cuenta no cambia.
 
 10
-00:01:26,925 --> 00:01:33,525
-Deje marcado Imprimir comanda y pulse Enviar a Cocina. La comanda queda registrada como marcha enviada.
+00:01:32,933 --> 00:01:39,077
+Abre Comandas enviadas otra vez y pulsa Reenviar a cocina. Cocina recibe una marcha nueva.
 
 11
-00:01:38,853 --> 00:01:44,685
-Pulse Comandas enviadas. El sistema lista las marchas ya despachadas de esa mesa.
+00:01:48,067 --> 00:01:53,539
+Intenta reenviar de nuevo. El sistema avisa que ya se reenvió y no duplica.
 
 12
-00:01:50,030 --> 00:01:55,958
-Seleccione la comanda y pulse Reimprimir. Solo sale papel: la cuenta no cambia.
+00:02:03,567 --> 00:02:08,343
+Resumen: reimprimir es papel; reenviar es cocina, una sola vez.
 
 13
-00:01:59,981 --> 00:02:06,605
-Abra Comandas enviadas otra vez y pulse Reenviar a cocina. Cocina recibe la comanda como marcha nueva.
-
-14
-00:02:14,552 --> 00:02:21,008
-Abra Comandas enviadas una vez más e intente reenviar de nuevo. El sistema avisa que ya se reenvió.
-
-15
-00:02:29,524 --> 00:02:35,068
-Reimprimir es papel. Reenviar es cocina otra vez, una sola vez por comanda.
-
-16
-00:02:37,100 --> 00:02:45,068
+00:02:13,767 --> 00:02:21,735
 Ojo con este error: Reenviar por rutina cada vez que se abre Comandas enviadas. Cocina recibe la misma marcha
 varias veces.
-
-17
-00:02:47,067 --> 00:02:53,427
-Sobre una comanda ya enviada, reimprime y reenvía una sola vez. Pausa el video y hazlo.
-
-18
-00:02:55,433 --> 00:03:00,065
-Pausa el video. Tienes treinta segundos para hacerlo en tu equipo.
-
-19
-00:03:30,667 --> 00:03:34,459
-Debes ver el papel reimpreso y el aviso de que ya se reenvió.
-
-20
-00:03:36,467 --> 00:03:48,251
-La comanda ya está en cocina, pero falta el papel. ¿Qué pulsas? A) Reenviar a cocina. B) Reimprimir. C) Enviar a
-Cocina otra vez.
-
-21
-00:03:50,267 --> 00:03:54,299
-Pausa el video y elige. Tienes cinco segundos.
-
-22
-00:03:59,900 --> 00:04:06,716
-La respuesta correcta es B) Reimprimir. Reimprimir saca el mismo papel sin crear una marcha nueva.
-
-23
-00:04:08,700 --> 00:04:17,964
-Resumen. Reimprimir = papel. Reenviar = cocina otra vez, una sola vez. Respeta el aviso de duplicado.
-
-24
-00:04:19,967 --> 00:04:24,623
-Has completado C4. C5 · Las tres anulaciones

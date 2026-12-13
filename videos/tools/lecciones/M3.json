@@ -15,16 +15,40 @@
     "pausa": 6
   },
   "desglose": [
-    "Selecciona el plato y abre sus opciones. Ahí aparecen dos grupos de chips: la indicación de cocina y la variante del plato. La indicación dice cómo prepararlo; la variante dice qué versión del plato es, por ejemplo el tamaño o el acompañante.",
-    "Pulsa el chip de indicación, por ejemplo Término medio o Sin cebolla. La indicación queda asociada al ítem, no a la mesa, para que cocina sepa exactamente a qué plato aplica.",
-    "Pulsa el chip de la variante que eligió el cliente. La variante cambia el plato y su precio según la opción configurada, y también viaja impresa junto al ítem.",
-    "Revisa la comanda impresa antes de despachar: la indicación y la variante deben salir junto al plato. Si no salen, el cliente recibe otra cosa y el plato vuelve de cocina."
+    "Selecciona el plato y abre sus opciones. Ahí aparecen dos grupos de chips: la indicación y la variante.",
+    "Pulsa el chip de indicación, por ejemplo Término medio o Sin cebolla. Queda asociada al ítem, no a la mesa.",
+    "Pulsa el chip de la variante que eligió el cliente. La variante cambia el plato y viaja impresa.",
+    "Revisa la comanda: la indicación y la variante salen junto al plato. Si no salen, el plato vuelve."
   ],
   "titulos_desglose": [
     "Abrir las opciones del plato",
     "Indicación de cocina",
     "Variante del plato",
     "Verificar en la comanda"
+  ],
+  "zooms": [
+    null,
+    {
+      "x": 712,
+      "y": 582,
+      "w": 175,
+      "h": 34,
+      "tipo": "elipse"
+    },
+    {
+      "x": 712,
+      "y": 468,
+      "w": 95,
+      "h": 43,
+      "tipo": "elipse"
+    },
+    {
+      "x": 712,
+      "y": 582,
+      "w": 175,
+      "h": 34,
+      "tipo": "elipse"
+    }
   ],
   "error": "Escribir la indicación en un comentario general de la mesa. Debe ir en el ítem, o cocina no sabe a qué plato aplica.",
   "extras": [

@@ -15,11 +15,11 @@
     "pausa": 6
   },
   "desglose": [
-    "La pantalla de ingreso pide tu PIN. El PIN es tu número de cédula, no una clave aparte: escríbelo tal como aparece en tu documento, sin puntos ni guiones.",
+    "Tu PIN es tu número de cédula, sin puntos ni guiones. Escríbelo tal como aparece en tu documento.",
     "Pulsa los dígitos en el teclado numérico. Si te equivocas, borra con la tecla de retroceso antes de confirmar: si entras mal, quedas registrado como otro usuario.",
     "Al entrar, el sistema muestra el mapa de mesas de la sala. Cada tarjeta es una mesa y el mapa se actualiza con lo que hacen los demás mesoneros.",
     "El color indica el estado: verde libre, rojo ocupada y azul con pre-cuenta pedida. Mira el color antes de tocar la mesa, no después.",
-    "Pulsa una mesa libre. La mesa queda seleccionada y ya puedes agregar platos. Si dudas, vuelve al mapa: la mesa seguirá libre hasta que envíes la comanda."
+    "Pulsa una mesa libre. Queda seleccionada y ya puedes agregar platos."
   ],
   "titulos_desglose": [
     "Tu cédula es el PIN",
@@ -27,6 +27,37 @@
     "El mapa de mesas",
     "Verde, rojo y azul",
     "Seleccionar la mesa libre"
+  ],
+  "zooms": [
+    null,
+    {
+      "x": 805,
+      "y": 430,
+      "w": 320,
+      "h": 295,
+      "tipo": "elipse"
+    },
+    {
+      "x": 495,
+      "y": 145,
+      "w": 130,
+      "h": 83,
+      "tipo": "elipse"
+    },
+    {
+      "x": 495,
+      "y": 145,
+      "w": 130,
+      "h": 83,
+      "tipo": "elipse"
+    },
+    {
+      "x": 495,
+      "y": 145,
+      "w": 130,
+      "h": 83,
+      "tipo": "elipse"
+    }
   ],
   "error": "Confundir el PIN con una clave de caja. El mesonero entra con su cédula; la clave de caja es de otro rol.",
   "extras": [

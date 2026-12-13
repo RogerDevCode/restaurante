@@ -8,80 +8,35 @@ Al final de este video vas a poder: Arquear el efectivo y comparar con el espera
 Z, distinguiéndolo del Corte X.
 
 3
-00:00:20,500 --> 00:00:28,396
-El Cierre Z es inmutable. Si lo imprimes con una diferencia sin revisar, la jornada queda cerrada con el descuadre
-dentro.
+00:00:20,500 --> 00:00:25,084
+Al terminar la jornada, entra al arqueo de caja desde el menú de cierre.
 
 4
-00:00:30,400 --> 00:00:35,200
-Pausa el video y piensa: ¿Qué diferencia hay entre Corte X y Cierre Z?
+00:00:30,233 --> 00:00:36,785
+Cuenta los billetes en dólares y en bolívares. El sistema muestra el esperado por cada método de pago.
 
 5
-00:00:41,800 --> 00:00:48,304
-La respuesta es: El X es un corte informativo; el Z cierra la jornada y no se puede deshacer.
+00:00:39,800 --> 00:00:46,712
+El Cierre Parcial X solo imprime un corte informativo; el Cierre Total Z cierra la jornada y la deja inmutable.
 
 6
-00:00:50,700 --> 00:00:55,740
-Al terminar la jornada, usted arquea la caja y cierra el día con el Cierre Z.
+00:00:49,267 --> 00:00:57,403
+Revisa ventas, efectivo esperado, diferencia y conciliación antes de imprimir. Si hay diferencia, investígala ahora.
 
 7
-00:00:59,911 --> 00:01:06,031
-Cuente los billetes en dólares y bolívares. El sistema muestra el efectivo esperado por método.
+00:00:59,300 --> 00:01:05,396
+Pulsa Imprimir Directo. El cierre queda registrado con su número y ya no se puede deshacer.
 
 8
-00:01:08,912 --> 00:01:14,912
-El Cierre Parcial X solo imprime un corte. El Cierre Total Z cierra la jornada.
+00:01:08,067 --> 00:01:15,147
+Sin el permiso de cierre de caja, los botones están deshabilitados. Pídelo a tu supervisor antes de cerrar.
 
 9
-00:01:17,821 --> 00:01:23,341
-El diálogo muestra ventas, efectivo esperado, diferencia y el estado de conciliación.
-
-10
-00:01:27,321 --> 00:01:32,361
-Pulse Imprimir Directo. El cierre queda registrado y es inmutable.
-
-11
-00:01:35,553 --> 00:01:42,633
-Sin el permiso de cierre de caja, estos botones están deshabilitados. El Z cuadra el día completo.
-
-12
-00:01:43,700 --> 00:01:52,772
+00:01:21,600 --> 00:01:30,672
 Ojo con este error: Imprimir el Z para «ver qué sale» antes de contar. El Z cierra la jornada; para probar está el
 Corte X.
 
-13
-00:01:54,767 --> 00:02:03,599
+10
+00:01:32,667 --> 00:01:41,499
 Antes de cerrar, cuenta el efectivo físico, compáralo con el esperado e investiga cualquier diferencia. El Cierre Z
 no se puede deshacer.
-
-14
-00:02:05,600 --> 00:02:11,984
-Haz un Corte X de prueba y revisa la diferencia. No imprimas el Z. Pausa el video y hazlo.
-
-15
-00:02:14,000 --> 00:02:18,632
-Pausa el video. Tienes treinta segundos para hacerlo en tu equipo.
-
-16
-00:02:49,233 --> 00:02:52,809
-El X debe imprimir el corte sin cerrar la jornada.
-
-17
-00:02:54,800 --> 00:03:04,424
-Quieres revisar la caja sin cerrar el día. ¿Qué usas? A) Cierre Total Z. B) Cierre Parcial X. C) Anulación por fuga.
-
-18
-00:03:06,433 --> 00:03:10,465
-Pausa el video y elige. Tienes cinco segundos.
-
-19
-00:03:16,067 --> 00:03:24,251
-La respuesta correcta es B) Cierre Parcial X. El X imprime el corte; el Z cierra la jornada de forma inmutable.
-
-20
-00:03:26,267 --> 00:03:34,955
-Resumen. Cuenta y compara antes de cerrar. El X informa; el Z cierra. El Z no se deshace.
-
-21
-00:03:36,967 --> 00:03:42,031
-Has completado C6. C7 · Consultar el historial del día

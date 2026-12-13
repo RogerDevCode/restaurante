@@ -212,6 +212,53 @@ def overlay(ruta: Path, *, paso: int, total: int, titulo: str, caption: str = ""
     img.save(ruta)
 
 
+def calcular_crop(objetivo: dict) -> tuple[int, int, int, int]:
+    """Recorte 16:9 centrado en el componente, con margen para respirar."""
+    x, y = float(objetivo["x"]), float(objetivo["y"])
+    w, h = float(objetivo["w"]), float(objetivo["h"])
+    cx, cy = x + w / 2, y + h / 2
+    crop_w = max(w * 2.6, 560.0)
+    crop_h = crop_w * 9 / 16
+    if crop_h < h * 1.5:
+        crop_h = h * 1.5
+        crop_w = crop_h * 16 / 9
+    if crop_w > W:
+        crop_w, crop_h = float(W), float(H)
+    ox = min(max(cx - crop_w / 2, 0.0), W - crop_w)
+    oy = min(max(cy - crop_h / 2, 0.0), H - crop_h)
+    # El centro del objetivo queda entre el 20 % y el 82 % del alto final:
+    # nunca bajo la barra superior ni pegado al borde inferior.
+    oy = min(max(oy, cy - crop_h * 0.82), cy - crop_h * 0.20)
+    oy = min(max(oy, 0.0), H - crop_h)
+    return int(round(ox)), int(round(oy)), int(round(crop_w)), int(round(crop_h))
+
+
+def dibujar_resalte(ruta: Path, crop: tuple[int, int, int, int], objetivo: dict) -> None:
+    """PNG 1920x1080 con elipse (botón/switch) o flecha (campo) sobre el objetivo ya ampliado."""
+    ox, oy, cw, ch = crop
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    color = AMBER + (255,)
+    mx0 = (float(objetivo["x"]) - ox) / cw * W
+    my0 = (float(objetivo["y"]) - oy) / ch * H
+    mx1 = (float(objetivo["x"]) + float(objetivo["w"]) - ox) / cw * W
+    my1 = (float(objetivo["y"]) + float(objetivo["h"]) - oy) / ch * H
+    pad = 14
+    pad_y = min(60.0, max(14.0, (my1 - my0) * 0.35))
+    if objetivo.get("tipo", "elipse") == "flecha" and mx0 > 360:
+        tipx, tipy = mx0 - 26, (my0 + my1) / 2
+        d.rectangle((tipx - 300, tipy - 15, tipx - 58, tipy + 15), fill=color)
+        d.polygon([(tipx, tipy), (tipx - 70, tipy - 42), (tipx - 70, tipy + 42)], fill=color)
+    elif objetivo.get("tipo", "elipse") == "flecha":
+        tipx, tipy = (mx0 + mx1) / 2, my0 - 26
+        d.rectangle((tipx - 15, max(70, tipy - 240), tipx + 15, tipy - 58), fill=color)
+        d.polygon([(tipx, tipy), (tipx - 42, tipy - 70), (tipx + 42, tipy - 70)], fill=color)
+    else:
+        d.ellipse((mx0 - pad, my0 - pad_y, mx1 + pad, my1 + pad_y), outline=color, width=9)
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    img.save(ruta)
+
+
 def tts(texto: str, cache: Path, voz: str, rate: str) -> tuple[Path, float]:
     cache.mkdir(parents=True, exist_ok=True)
     clave = hashlib.sha256(f"{voz}|{rate}|{texto}".encode("utf-8")).hexdigest()[:24]
@@ -242,27 +289,42 @@ def render_estatico(imagen: Path, segundos: float, salida: Path,
 
 def render_clip(raw: Path, inicio: float, base: float, salida: Path,
                 capa: Path | None = None, freeze: float = 0.0,
-                progreso: bool = False, total_progreso: float = 1.0) -> None:
+                progreso: bool = False, total_progreso: float = 1.0,
+                zoom_crop: tuple[int, int, int, int] | None = None,
+                resalte: Path | None = None) -> None:
     # La barra superior ocupa los primeros 62 px: el crudo se escala debajo
     # para no tapar las pestañas ni el encabezado de la aplicación.
-    filtro_base = (f"scale=1920:{H - BARRA}:force_original_aspect_ratio=decrease,"
-                   f"pad={W}:{H}:(ow-iw)/2:{BARRA},fps=30,setsar=1,format=yuv420p")
+    # Con zoom, el crop llena el cuadro y la barra va encima.
+    if zoom_crop:
+        zx, zy, zw, zh = zoom_crop
+        filtro_base = (f"crop={zw}:{zh}:{zx}:{zy},scale=1920:1080,fps=30,"
+                       "setsar=1,format=yuv420p")
+    else:
+        filtro_base = (f"scale=1920:{H - BARRA}:force_original_aspect_ratio=decrease,"
+                       f"pad={W}:{H}:(ow-iw)/2:{BARRA},fps=30,setsar=1,format=yuv420p")
     total = base + freeze
     if capa:
-        fc = (f"[0:v]{filtro_base}[base];[base][1:v]overlay=0:0:format=auto"
-              + (f",tpad=stop_mode=clone:stop_duration={freeze:.3f}" if freeze > 0 else "")
-              + "[v0]")
+        fc = f"[0:v]{filtro_base}[base];[base][1:v]overlay=0:0:format=auto[top]"
+        actual = "top"
+        if resalte:
+            fc += ";[top][2:v]overlay=0:0:format=auto[hl]"
+            actual = "hl"
+        if freeze > 0:
+            fc += f";[{actual}]tpad=stop_mode=clone:stop_duration={freeze:.3f}[fz]"
+            actual = "fz"
         if progreso:
-            fc += (f";[v0]drawbox=x=0:y=1068:w='iw*t/{max(total_progreso, 0.1):.3f}'"
+            fc += (f";[{actual}]drawbox=x=0:y=1068:w='iw*t/{max(total_progreso, 0.1):.3f}'"
                    ":h=12:color=0xE0A458@0.9:t=fill[v]")
         else:
-            fc += ";[v0]null[v]"
-        correr(["ffmpeg", "-y", "-v", "error", "-ss", f"{inicio:.3f}", "-t", f"{base:.3f}",
-                "-i", str(raw), "-loop", "1", "-i", str(capa),
-                "-filter_complex", fc, "-map", "[v]", "-t", f"{total:.3f}",
+            fc += f";[{actual}]null[v]"
+        cmd = ["ffmpeg", "-y", "-v", "error", "-ss", f"{inicio:.3f}", "-t", f"{base:.3f}",
+               "-i", str(raw), "-loop", "1", "-i", str(capa)]
+        if resalte:
+            cmd += ["-loop", "1", "-i", str(resalte)]
+        cmd += ["-filter_complex", fc, "-map", "[v]", "-t", f"{total:.3f}",
                 "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
-                "-pix_fmt", "yuv420p", "-an", str(salida)],
-               descripcion=f"clip paso {inicio:.1f}s +{base:.1f}s freeze {freeze:.1f}s")
+                "-pix_fmt", "yuv420p", "-an", str(salida)]
+        correr(cmd, descripcion=f"clip paso {inicio:.1f}s +{base:.1f}s freeze {freeze:.1f}s")
     else:
         filtro = filtro_base
         if freeze > 0:
@@ -309,6 +371,8 @@ class Beat:
     pausa_segundos: int | None = None
     retardo_pausa: float = 0.0
     audios: list[tuple[float, str]] = field(default_factory=list)
+    zoom_crop: tuple[int, int, int, int] | None = None
+    resalte: Path | None = None
     # calculado
     video: Path | None = None
     duracion_video: float = 0.0
@@ -342,7 +406,7 @@ def marcadores(codigo: str, serie: str) -> tuple[Path, float, list[dict]]:
 
 
 def construir(codigo: str, spec: dict, voz: str, rate: str, forzar: bool,
-              sin_desglose: bool = False) -> list[Beat]:
+              sin_desglose: bool = False, directo: bool = False) -> list[Beat]:
     serie = spec["serie"]
     raw, raw_dur, pasos = marcadores(codigo, serie)
     t0 = max(0.0, pasos[0]["t"] - 1.0)
@@ -365,58 +429,87 @@ def construir(codigo: str, spec: dict, voz: str, rate: str, forzar: bool,
 
     add_tarjeta("01-titulo", "Título", "Tutorial", f"{codigo} · {spec['titulo']}",
                 f"{codigo}. {spec['titulo']}. Tutorial para {spec['rol']}.",
-                lineas=[spec["rol"], "Una sola operación, explicada y practicada."],
+                lineas=[spec["rol"],
+                        "Una sola operación, paso a paso, sin rodeos." if directo
+                        else "Una sola operación, explicada y practicada."],
                 pie="Vea el video completo antes de practicar.")
     add_tarjeta("02-objetivo", "Objetivo", "Objetivo",
                 "Al final de este video podrás…",
                 "Al final de este video vas a poder: " + " ".join(spec["objetivo"]),
                 lineas=spec["objetivo"])
-    add_tarjeta("03-problema", "Problema", "El problema", spec["gancho"],
-                spec["gancho"], estilo="cita", acento=AMBER,
-                pie="Piense en su turno real mientras mira el ejemplo.")
+    if not directo:
+        add_tarjeta("03-problema", "Problema", "El problema", spec["gancho"],
+                    spec["gancho"], estilo="cita", acento=AMBER,
+                    pie="Piense en su turno real mientras mira el ejemplo.")
 
-    act = spec["activacion"]
-    img = tarjetas / "04-activacion.png"
-    tarjeta_pausa(img, kicker="Piensa", titulo="Pausa y decide",
-                  instruccion=act["pregunta"], segundos=act["pausa"],
-                  codigo=codigo, acento=AMBER)
-    beats.append(Beat(clave="04-activacion", seccion="Activación", tipo="pausa",
-                      titulo="Pausa y decide", imagen=img,
-                      narracion="Pausa el video y piensa: " + act["pregunta"],
-                      pausa_segundos=act["pausa"]))
-    add_tarjeta("05-respuesta", "Activación", "Respuesta", act["respuesta"],
-                "La respuesta es: " + act["respuesta"], estilo="cita", acento=GREEN,
-                pie="Si acertaste, el resto del video te confirmará el criterio.")
+        act = spec["activacion"]
+        img = tarjetas / "04-activacion.png"
+        tarjeta_pausa(img, kicker="Piensa", titulo="Pausa y decide",
+                      instruccion=act["pregunta"], segundos=act["pausa"],
+                      codigo=codigo, acento=AMBER)
+        beats.append(Beat(clave="04-activacion", seccion="Activación", tipo="pausa",
+                          titulo="Pausa y decide", imagen=img,
+                          narracion="Pausa el video y piensa: " + act["pregunta"],
+                          pausa_segundos=act["pausa"]))
+        add_tarjeta("05-respuesta", "Activación", "Respuesta", act["respuesta"],
+                    "La respuesta es: " + act["respuesta"], estilo="cita", acento=GREEN,
+                    pie="Si acertaste, el resto del video te confirmará el criterio.")
 
-    # Demostración completa: el flujo real, sin cortes.
-    capa_demo = tarjetas / "capa-demo.png"
-    overlay(capa_demo, paso=0, total=len(pasos), titulo="El flujo completo, sin cortes",
-            demo=True)
-    audios_demo = [(max(0.0, p["t"] - t0), p["narracion"]) for p in pasos]
-    beats.append(Beat(clave="06-demo", seccion="Demostración", tipo="clip",
-                      titulo="Demostración completa", raw_inicio=t0,
-                      raw_base=max(3.0, t_fin - t0), capa=capa_demo,
-                      progreso=True, total_progreso=max(3.0, t_fin - t0),
-                      audios=audios_demo, narracion=""))
+    if not directo:
+        # Demostración completa: el flujo real, sin cortes.
+        capa_demo = tarjetas / "capa-demo.png"
+        overlay(capa_demo, paso=0, total=len(pasos), titulo="El flujo completo, sin cortes",
+                demo=True)
+        audios_demo = [(max(0.0, p["t"] - t0), p["narracion"]) for p in pasos]
+        beats.append(Beat(clave="06-demo", seccion="Demostración", tipo="clip",
+                          titulo="Demostración completa", raw_inicio=t0,
+                          raw_base=max(3.0, t_fin - t0), capa=capa_demo,
+                          progreso=True, total_progreso=max(3.0, t_fin - t0),
+                          audios=audios_demo, narracion=""))
 
-    # Desglose paso a paso, con repetición deliberada y explicación del porqué.
-    # Con --sin-desglose se omite: el flujo se muestra una sola vez, narrado
-    # por los audios_demo de cada paso.
-    for i, paso in enumerate(pasos if not sin_desglose else []):
-        siguiente = pasos[i + 1]["t"] if i + 1 < len(pasos) else raw_dur
-        inicio = max(0.0, paso["t"] - 0.7)
-        fin = min(raw_dur, siguiente - 0.15)
-        if fin - inicio < 2.5:
-            fin = min(raw_dur, inicio + 2.5)
-        capa = tarjetas / f"capa-paso-{i + 1:02d}.png"
-        titulos = spec.get("titulos_desglose", [])
-        rotulo = (titulos[i] if i < len(titulos) else paso["titulo"])
-        overlay(capa, paso=i + 1, total=len(pasos), titulo=rotulo)
-        beats.append(Beat(clave=f"07-desglose-{i + 1:02d}", seccion="Desglose",
-                          tipo="clip", titulo=rotulo, raw_inicio=inicio,
-                          raw_base=max(2.5, fin - inicio), capa=capa,
-                          narracion=(spec["desglose"][i] if i < len(spec["desglose"])
-                                     else paso["narracion"])))
+    if directo:
+        zooms = spec.get("zooms", [])
+        for i, paso in enumerate(pasos):
+            siguiente = pasos[i + 1]["t"] if i + 1 < len(pasos) else raw_dur
+            inicio_seg = max(0.0, paso["t"] - 0.7)
+            fin_seg = min(raw_dur, siguiente - 0.15)
+            if fin_seg - inicio_seg < 2.5:
+                fin_seg = min(raw_dur, inicio_seg + 2.5)
+            capa = tarjetas / f"capa-flujo-{i + 1:02d}.png"
+            titulos = spec.get("titulos_desglose", [])
+            rotulo = (titulos[i] if i < len(titulos) else paso["titulo"])
+            overlay(capa, paso=i + 1, total=len(pasos), titulo=rotulo)
+            objetivo = zooms[i] if i < len(zooms) else None
+            crop_z = resalte_z = None
+            if objetivo:
+                crop_z = calcular_crop(objetivo)
+                resalte_z = tarjetas / f"resalte-{i + 1:02d}.png"
+                dibujar_resalte(resalte_z, crop_z, objetivo)
+            beats.append(Beat(clave=f"06-flujo-{i + 1:02d}", seccion="Flujo",
+                              tipo="clip", titulo=rotulo, raw_inicio=inicio_seg,
+                              raw_base=max(2.5, fin_seg - inicio_seg), capa=capa,
+                              zoom_crop=crop_z, resalte=resalte_z,
+                              narracion=(spec["desglose"][i] if i < len(spec["desglose"])
+                                         else paso["narracion"])))
+    else:
+        # Desglose paso a paso, con repetición deliberada y explicación del porqué.
+        # Con --sin-desglose se omite: el flujo se muestra una sola vez, narrado
+        # por los audios_demo de cada paso.
+        for i, paso in enumerate(pasos if not sin_desglose else []):
+            siguiente = pasos[i + 1]["t"] if i + 1 < len(pasos) else raw_dur
+            inicio = max(0.0, paso["t"] - 0.7)
+            fin = min(raw_dur, siguiente - 0.15)
+            if fin - inicio < 2.5:
+                fin = min(raw_dur, inicio + 2.5)
+            capa = tarjetas / f"capa-paso-{i + 1:02d}.png"
+            titulos = spec.get("titulos_desglose", [])
+            rotulo = (titulos[i] if i < len(titulos) else paso["titulo"])
+            overlay(capa, paso=i + 1, total=len(pasos), titulo=rotulo)
+            beats.append(Beat(clave=f"07-desglose-{i + 1:02d}", seccion="Desglose",
+                              tipo="clip", titulo=rotulo, raw_inicio=inicio,
+                              raw_base=max(2.5, fin - inicio), capa=capa,
+                              narracion=(spec["desglose"][i] if i < len(spec["desglose"])
+                                         else paso["narracion"])))
 
     add_tarjeta("08-error", "Error frecuente", "Error frecuente", spec["error"],
                 "Ojo con este error: " + spec["error"], estilo="cita", acento=RED,
@@ -429,49 +522,52 @@ def construir(codigo: str, spec: dict, voz: str, rate: str, forzar: bool,
                     lineas=extra["lineas"], pie=extra.get("pie"),
                     acento=extra.get("acento", TEAL))
 
-    pr = spec["practica"]
-    add_tarjeta("09-practica", "Práctica guiada", "Ahora hazlo tú",
-                "Práctica guiada", pr["instruccion"], lineas=[pr["instruccion"]],
-                pie="Tenga la aplicación abierta antes de continuar.")
-    img = tarjetas / "10-pausa-practica.png"
-    tarjeta_pausa(img, kicker="Práctica guiada", titulo="Hazlo ahora",
-                  instruccion="Realiza la operación en tu equipo. El video espera.",
-                  segundos=pr["pausa"], codigo=codigo, acento=TEAL)
-    beats.append(Beat(clave="10-pausa-practica", seccion="Práctica guiada", tipo="pausa",
-                      titulo="Hazlo ahora", imagen=img,
-                      narracion="Pausa el video. Tienes treinta segundos para hacerlo en tu equipo.",
-                      pausa_segundos=pr["pausa"]))
-    add_tarjeta("11-resultado", "Práctica guiada", "Comprueba",
-                pr["resultado"], pr["resultado"], acento=GREEN,
-                pie="Si no coincide, repita el desglose antes de seguir.")
+    if not directo:
+        pr = spec["practica"]
+        add_tarjeta("09-practica", "Práctica guiada", "Ahora hazlo tú",
+                    "Práctica guiada", pr["instruccion"], lineas=[pr["instruccion"]],
+                    pie="Tenga la aplicación abierta antes de continuar.")
+        img = tarjetas / "10-pausa-practica.png"
+        tarjeta_pausa(img, kicker="Práctica guiada", titulo="Hazlo ahora",
+                      instruccion="Realiza la operación en tu equipo. El video espera.",
+                      segundos=pr["pausa"], codigo=codigo, acento=TEAL)
+        beats.append(Beat(clave="10-pausa-practica", seccion="Práctica guiada", tipo="pausa",
+                          titulo="Hazlo ahora", imagen=img,
+                          narracion="Pausa el video. Tienes treinta segundos para hacerlo en tu equipo.",
+                          pausa_segundos=pr["pausa"]))
+        add_tarjeta("11-resultado", "Práctica guiada", "Comprueba",
+                    pr["resultado"], pr["resultado"], acento=GREEN,
+                    pie="Si no coincide, repita el desglose antes de seguir.")
 
-    q = spec["prueba"]
-    add_tarjeta("12-prueba", "Prueba", "Prueba de transferencia", q["pregunta"],
-                q["pregunta"] + " " + " ".join(q["opciones"]), estilo="prueba",
-                lineas=q["opciones"], pie="Elija una opción antes de continuar.")
-    img = tarjetas / "13-pausa-prueba.png"
-    tarjeta_pausa(img, kicker="Prueba", titulo="Elige una opción",
-                  instruccion="Pausa el video y decide. Después verás la respuesta.",
-                  segundos=5, codigo=codigo, acento=AMBER)
-    beats.append(Beat(clave="13-pausa-prueba", seccion="Prueba", tipo="pausa",
-                      titulo="Elige una opción", imagen=img,
-                      narracion="Pausa el video y elige. Tienes cinco segundos.",
-                      pausa_segundos=5))
-    respuesta_limpia = q["respuesta"].rstrip(". ")
-    add_tarjeta("14-respuesta-prueba", "Prueba", "Respuesta correcta", q["respuesta"],
-                "La respuesta correcta es " + respuesta_limpia + ". " + q["explicacion"],
-                lineas=[q["explicacion"]], acento=GREEN,
-                pie="Aplique el mismo criterio en su próximo turno.")
+        q = spec["prueba"]
+        add_tarjeta("12-prueba", "Prueba", "Prueba de transferencia", q["pregunta"],
+                    q["pregunta"] + " " + " ".join(q["opciones"]), estilo="prueba",
+                    lineas=q["opciones"], pie="Elija una opción antes de continuar.")
+        img = tarjetas / "13-pausa-prueba.png"
+        tarjeta_pausa(img, kicker="Prueba", titulo="Elige una opción",
+                      instruccion="Pausa el video y decide. Después verás la respuesta.",
+                      segundos=5, codigo=codigo, acento=AMBER)
+        beats.append(Beat(clave="13-pausa-prueba", seccion="Prueba", tipo="pausa",
+                          titulo="Elige una opción", imagen=img,
+                          narracion="Pausa el video y elige. Tienes cinco segundos.",
+                          pausa_segundos=5))
+        respuesta_limpia = q["respuesta"].rstrip(". ")
+        add_tarjeta("14-respuesta-prueba", "Prueba", "Respuesta correcta", q["respuesta"],
+                    "La respuesta correcta es " + respuesta_limpia + ". " + q["explicacion"],
+                    lineas=[q["explicacion"]], acento=GREEN,
+                    pie="Aplique el mismo criterio en su próximo turno.")
 
-    add_tarjeta("15-resumen", "Resumen", "Resumen",
-                "Tres reglas para no equivocarte", "Resumen. " + " ".join(spec["resumen"]),
-                estilo="resumen", lineas=spec["resumen"],
-                pie=f"Siguiente: {spec['siguiente']}")
-    add_tarjeta("16-fin", "Cierre", "Fin", f"Has completado {codigo}",
-                f"Has completado {codigo}. " + spec["siguiente"],
-                lineas=["Repite la práctica hasta que te salga sin mirar.",
-                        f"Siguiente: {spec['siguiente']}"],
-                acento=TEAL, pie="Guarda este video para consultarlo en el turno.")
+    if not directo:
+        add_tarjeta("15-resumen", "Resumen", "Resumen",
+                    "Tres reglas para no equivocarte", "Resumen. " + " ".join(spec["resumen"]),
+                    estilo="resumen", lineas=spec["resumen"],
+                    pie=f"Siguiente: {spec['siguiente']}")
+        add_tarjeta("16-fin", "Cierre", "Fin", f"Has completado {codigo}",
+                    f"Has completado {codigo}. " + spec["siguiente"],
+                    lineas=(["Aplique el mismo criterio en su próximo turno.", f"Siguiente: {spec['siguiente']}"]
+                            if directo else
+                            ["Repite la práctica hasta que te salga sin mirar.", f"Siguiente: {spec['siguiente']}"]),
+                    acento=TEAL, pie="Guarda este video para consultarlo en el turno.")
 
     # Genera voz y calcula duración de cada beat antes de renderizar.
     for beat in beats:
@@ -491,7 +587,7 @@ def construir(codigo: str, spec: dict, voz: str, rate: str, forzar: bool,
             beat.duracion_video = fin_voz + float(beat.pausa_segundos or 5)
         elif beat.tipo == "tarjeta":
             fin_voz = max((o + d for o, d, _ in beat.cues), default=0.0)
-            beat.duracion_video = max(3.2, fin_voz + 1.4)
+            beat.duracion_video = max(3.2, fin_voz + (0.5 if directo else 1.4))
         else:
             beat.duracion_video = beat.raw_base
 
@@ -502,6 +598,8 @@ def construir(codigo: str, spec: dict, voz: str, rate: str, forzar: bool,
         fin_voz = max((o + d + 0.5 for o, d, _ in beat.cues), default=0.0)
         if fin_voz > beat.duracion_video:
             beat.freeze = fin_voz - beat.duracion_video
+            if directo:
+                beat.freeze = min(beat.freeze, 3.0)
             beat.progreso = False
         else:
             beat.freeze = 0.0
@@ -514,7 +612,7 @@ def construir(codigo: str, spec: dict, voz: str, rate: str, forzar: bool,
         if beat.tipo == "pausa":
             requerido = fin_voz + float(beat.pausa_segundos or 5)
         elif beat.tipo == "tarjeta":
-            requerido = max(3.2, fin_voz + 1.4)
+            requerido = max(3.2, fin_voz + (0.5 if directo else 1.4))
         else:
             requerido = fin_voz + 0.5
         if salida.exists() and not forzar and duracion(salida) + 0.05 >= requerido:
@@ -529,7 +627,8 @@ def construir(codigo: str, spec: dict, voz: str, rate: str, forzar: bool,
         else:
             render_clip(raw, beat.raw_inicio, beat.raw_base, salida,
                         capa=beat.capa, freeze=beat.freeze,
-                        progreso=beat.progreso, total_progreso=beat.total_progreso)
+                        progreso=beat.progreso, total_progreso=beat.total_progreso,
+                        zoom_crop=beat.zoom_crop, resalte=beat.resalte)
         beat.video = salida
         beat.duracion_video = duracion(salida)
 
@@ -589,6 +688,8 @@ def main() -> int:
                     help="Sufijo del nombre de archivo; vacío para la serie final")
     ap.add_argument("--sin-desglose", action="store_true",
                     help="Solo demostración completa narrada, sin repetir el desglose")
+    ap.add_argument("--directo", action="store_true",
+                    help="Formato directo: intro breve, flujo único con zoom por paso y resumen, sin preguntas ni pausas")
     args = ap.parse_args()
 
     codigo = args.codigo.upper()
@@ -600,7 +701,7 @@ def main() -> int:
     print(f"== {codigo} · {spec['titulo']} · voz {args.voz} ==", flush=True)
 
     beats = construir(codigo, spec, args.voz, args.rate, args.forzar,
-                      sin_desglose=args.sin_desglose)
+                      sin_desglose=args.sin_desglose, directo=args.directo)
     cursor = 0.0
     for beat in beats:
         beat.inicio_linea = cursor

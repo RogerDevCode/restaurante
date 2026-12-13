@@ -8,86 +8,40 @@ Al final de este video vas a poder: Buscar platos y armar una ronda con las cant
 antes de enviarla a cocina.
 
 3
-00:00:20,000 --> 00:00:26,600
-Un plato de más o una cantidad mal tecleada se convierte en comida preparada que nadie pidió y en dinero que
-no cuadra.
+00:00:20,000 --> 00:00:26,504
+Abre una mesa libre. El catálogo muestra los platos disponibles y, arriba, el buscador.
 
 4
-00:00:28,600 --> 00:00:34,888
-Pausa el video y piensa: El cliente pide dos pollos. ¿Cuántas veces pulsas el botón más?
+00:00:27,567 --> 00:00:34,143
+Escribe el nombre del plato en el buscador. Así llegas rápido sin recorrer todo el catálogo con el dedo.
 
 5
-00:00:41,500 --> 00:00:46,348
-La respuesta es: Dos veces, o ajustas la cantidad a 2 en Ver Ronda.
+00:00:36,400 --> 00:00:43,168
+Pulsa el botón más del plato. El ítem entra en la ronda en curso, que es la que todavía no se ha enviado.
 
 6
-00:00:48,733 --> 00:00:53,557
-En este video usted arma una comanda: busca platos y ajusta cantidades.
+00:00:44,267 --> 00:00:50,795
+Busca el segundo plato y agrégalo igual. Los dos quedan en la misma ronda y viajan juntos a cocina.
 
 7
-00:00:55,413 --> 00:01:00,981
-Escriba el nombre del plato en el buscador. Por ejemplo, E2ESEED-POLLO.
+00:00:51,900 --> 00:00:58,044
+Pulsa Ver Ronda. Ahí ves los ítems, las cantidades y el total antes de enviar nada.
 
 8
-00:01:03,693 --> 00:01:06,885
-Pulse el botón más para agregar el plato a la ronda.
+00:00:59,400 --> 00:01:07,272
+Ajusta con más y menos. La cantidad se corrige en la ronda, no en cocina: es más rápido y no genera trabajo
+extra.
 
 9
-00:01:09,683 --> 00:01:13,355
-Repita la búsqueda para agregar otro plato a la misma ronda.
+00:01:08,333 --> 00:01:15,605
+Si la cantidad llega a cero, el ítem sale de la ronda. La comanda queda con lo que el cliente realmente pidió.
 
 10
-00:01:15,823 --> 00:01:20,935
-Pulse Ver Ronda. Aquí ve los ítems, las cantidades y el total.
-
-11
-00:01:22,783 --> 00:01:26,383
-Use más y menos para ajustar la cantidad de cada ítem.
-
-12
-00:01:28,513 --> 00:01:32,473
-Si la cantidad llega a cero, el ítem sale de la ronda.
-
-13
-00:01:35,500 --> 00:01:43,876
+00:01:16,667 --> 00:01:25,043
 Ojo con este error: Agregar el mismo plato dos veces por no revisar Ver Ronda. La comanda sale duplicada y
 cocina prepara de más.
 
-14
-00:01:45,867 --> 00:02:01,827
+11
+00:01:27,033 --> 00:01:42,993
 Antes de enviar la ronda, hazte tres preguntas. ¿El plato es el correcto? ¿La cantidad es la que pidió el cliente?
 ¿Hay dos líneas iguales sin querer? Si algo no cuadra, corrígelo en Ver Ronda: es más barato corregirlo ahora que
-
-15
-00:02:03,833 --> 00:02:10,241
-Arma una ronda con dos platos distintos y ajusta uno a cantidad 2. Pausa el video y hazlo.
-
-16
-00:02:12,233 --> 00:02:16,865
-Pausa el video. Tienes treinta segundos para hacerlo en tu equipo.
-
-17
-00:02:47,467 --> 00:02:51,235
-Ver Ronda debe mostrar dos líneas y la cantidad correcta.
-
-18
-00:02:53,233 --> 00:03:07,249
-El cliente pide una cerveza y dos pollos. ¿Cómo queda la ronda? A) Tres líneas, una por producto. B) Dos líneas:
-cerveza 1 y pollo 2. C) Una sola línea con todo.
-
-19
-00:03:09,233 --> 00:03:13,265
-Pausa el video y elige. Tienes cinco segundos.
-
-20
-00:03:18,867 --> 00:03:27,171
-La respuesta correcta es B) Dos líneas: cerveza 1 y pollo 2. Cada plato es una línea; la cantidad va en su línea.
-
-21
-00:03:29,167 --> 00:03:38,503
-Resumen. Busca por nombre para no recorrer el catálogo. Revisa Ver Ronda antes de enviar. Ajusta cantidades
-ahí mismo.
-
-22
-00:03:40,500 --> 00:03:45,540
-Has completado M2. M3 · Indicaciones y variantes

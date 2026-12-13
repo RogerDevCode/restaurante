@@ -30,6 +30,38 @@
     "Mesa ocupada",
     "Cuenta acumulada"
   ],
+  "zooms": [
+    null,
+    null,
+    {
+      "x": 1245,
+      "y": 438,
+      "w": 300,
+      "h": 28,
+      "tipo": "elipse"
+    },
+    {
+      "x": 1100,
+      "y": 762,
+      "w": 135,
+      "h": 40,
+      "tipo": "elipse"
+    },
+    {
+      "x": 580,
+      "y": 630,
+      "w": 140,
+      "h": 75,
+      "tipo": "elipse"
+    },
+    {
+      "x": 525,
+      "y": 370,
+      "w": 985,
+      "h": 85,
+      "tipo": "elipse"
+    }
+  ],
   "error": "Generar el pedido en una mesa que ya tenía cuenta y no revisar el acumulado. Se mezclan consumos de dos clientes.",
   "extras": [
     {

@@ -8,80 +8,34 @@ Al final de este video vas a poder: Distinguir la anulación por fuga de la anul
 una cuenta sin pago sin mover la caja.
 
 3
-00:00:20,867 --> 00:00:29,339
-Las tres anulaciones no son intercambiables. La fuga no tiene dinero que devolver; la factura cobrada sí, y exige
-contra-asiento.
+00:00:20,867 --> 00:00:29,147
+Existen tres anulaciones: ítem/comanda, fuga sin pago y factura cobrada. Cada una toca el dinero distinto.
 
 4
-00:00:31,333 --> 00:00:37,741
-Pausa el video y piensa: El cliente se fue sin pagar. ¿Anulas la factura o la cuenta pendiente?
+00:00:30,433 --> 00:00:35,017
+Este caso es una cuenta sin pagar. No hay dinero que devolver.
 
 5
-00:00:44,333 --> 00:00:50,213
-La respuesta es: La cuenta pendiente, por fuga. Nunca hubo factura ni pago.
+00:00:38,967 --> 00:00:42,783
+Crea la cuenta pendiente en una mesa libre y genera el pedido.
 
 6
-00:00:52,600 --> 00:00:59,344
-Existen tres anulaciones distintas. No las confunda: cada una toca el dinero de forma diferente.
+00:00:48,667 --> 00:00:52,459
+Abre el Historial y localiza la cuenta pendiente de esa mesa.
 
 7
-00:01:01,605 --> 00:01:07,341
-El cliente se fue sin pagar. La cuenta nunca se cobró: no hay dinero que devolver.
+00:00:56,733 --> 00:01:01,509
+Pulsa Anular por Fuga. La mesa se libera y la caja no se mueve.
 
 8
-00:01:09,605 --> 00:01:13,517
-Abra una mesa libre, agregue un plato y genere el pedido.
+00:01:06,200 --> 00:01:10,376
+Escribe el motivo. Queda registrado para auditoría.
 
 9
-00:01:18,763 --> 00:01:22,555
-Abra el Historial y localice la cuenta pendiente de esa mesa.
+00:01:18,067 --> 00:01:24,427
+La mesa vuelve a libre. La anulación de una factura cobrada es otra operación, con contra-asiento.
 
 10
-00:01:26,269 --> 00:01:31,237
-Pulse Anular por Fuga. No hay pago registrado y la caja no se mueve.
-
-11
-00:01:35,172 --> 00:01:39,396
-Escriba el motivo. Queda en el historial para auditoría.
-
-12
-00:01:46,500 --> 00:01:53,532
-La mesa vuelve a libre. Recuerde: la anulación de factura ya cobrada es otra operación, con contra-asiento.
-
-13
-00:01:54,633 --> 00:02:04,113
+00:01:31,467 --> 00:01:40,947
 Ojo con este error: Usar la anulación de factura cobrada para una cuenta que nunca se pagó. Se genera un
 contra-asiento innecesario y el arqueo se descuadra.
-
-14
-00:02:06,100 --> 00:02:11,596
-Crea una cuenta, no la pagues y anúlala por fuga. Pausa el video y hazlo.
-
-15
-00:02:13,600 --> 00:02:18,232
-Pausa el video. Tienes treinta segundos para hacerlo en tu equipo.
-
-16
-00:02:48,833 --> 00:02:53,489
-La mesa debe quedar libre, la caja sin cambios y el motivo en el historial.
-
-17
-00:02:55,500 --> 00:03:06,348
-La cuenta nunca se cobró. ¿Qué anulación usas? A) Factura cobrada. B) Fuga sin pago. C) Ítem/comanda.
-
-18
-00:03:08,333 --> 00:03:12,365
-Pausa el video y elige. Tienes cinco segundos.
-
-19
-00:03:17,967 --> 00:03:24,567
-La respuesta correcta es B) Fuga sin pago. La fuga anula una cuenta pendiente sin tocar la caja.
-
-20
-00:03:26,567 --> 00:03:36,407
-Resumen. Identifica si hubo pago antes de anular. La fuga libera la mesa sin mover caja. La factura cobrada
-exige contra-asiento.
-
-21
-00:03:38,400 --> 00:03:43,920
-Has completado C5. C6 · Arqueo, Corte X y Cierre Z

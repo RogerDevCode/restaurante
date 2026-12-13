@@ -7,49 +7,26 @@ Rol: Caja · cliente Swing
 [00:08] Objetivo · Al final de este video podrás… (11.6s)
   Narración: Al final de este video vas a poder: Arquear el efectivo y comparar con el esperado. Cerrar la jornada con el Cierre Z, distinguiéndolo del Corte X.
 
-[00:19] Problema · El Cierre Z es inmutable. Si lo imprimes con una diferencia sin revisar, la jornada queda cerrada con el descuadre dentro. (9.9s)
-  Narración: El Cierre Z es inmutable. Si lo imprimes con una diferencia sin revisar, la jornada queda cerrada con el descuadre dentro.
+[00:19] Flujo · Entrar al arqueo (9.7s)
+  Narración: Al terminar la jornada, entra al arqueo de caja desde el menú de cierre.
 
-[00:29] Activación · Pausa y decide (11.4s)
-  Narración: Pausa el video y piensa: ¿Qué diferencia hay entre Corte X y Cierre Z?
+[00:29] Flujo · Contar el efectivo (9.6s)
+  Narración: Cuenta los billetes en dólares y en bolívares. El sistema muestra el esperado por cada método de pago.
 
-[00:41] Activación · El X es un corte informativo; el Z cierra la jornada y no se puede deshacer. (8.5s)
-  Narración: La respuesta es: El X es un corte informativo; el Z cierra la jornada y no se puede deshacer.
+[00:39] Flujo · Corte X vs. Cierre Z (9.5s)
+  Narración: El Cierre Parcial X solo imprime un corte informativo; el Cierre Total Z cierra la jornada y la deja inmutable.
 
-[00:49] Demostración · Demostración completa (53.4s)
-  Narración: Al terminar la jornada, usted arquea la caja y cierra el día con el Cierre Z.
-  Narración: Cuente los billetes en dólares y bolívares. El sistema muestra el efectivo esperado por método.
-  Narración: El Cierre Parcial X solo imprime un corte. El Cierre Total Z cierra la jornada.
-  Narración: El diálogo muestra ventas, efectivo esperado, diferencia y el estado de conciliación.
-  Narración: Pulse Imprimir Directo. El cierre queda registrado y es inmutable.
-  Narración: Sin el permiso de cierre de caja, estos botones están deshabilitados. El Z cuadra el día completo.
+[00:48] Flujo · Revisar la conciliación (10.0s)
+  Narración: Revisa ventas, efectivo esperado, diferencia y conciliación antes de imprimir. Si hay diferencia, investígala ahora.
 
-[01:43] Error frecuente · Imprimir el Z para «ver qué sale» antes de contar. El Z cierra la jornada; para probar está el Corte X. (11.1s)
+[00:58] Flujo · Imprimir el Cierre Z (8.8s)
+  Narración: Pulsa Imprimir Directo. El cierre queda registrado con su número y ya no se puede deshacer.
+
+[01:07] Flujo · Cierre procesado (13.5s)
+  Narración: Sin el permiso de cierre de caja, los botones están deshabilitados. Pídelo a tu supervisor antes de cerrar.
+
+[01:21] Error frecuente · Imprimir el Z para «ver qué sale» antes de contar. El Z cierra la jornada; para probar está el Corte X. (11.1s)
   Narración: Ojo con este error: Imprimir el Z para «ver qué sale» antes de contar. El Z cierra la jornada; para probar está el Corte X.
 
-[01:54] Verificación · Antes de cerrar (10.8s)
+[01:32] Verificación · Antes de cerrar (10.8s)
   Narración: Antes de cerrar, cuenta el efectivo físico, compáralo con el esperado e investiga cualquier diferencia. El Cierre Z no se puede deshacer.
-
-[02:04] Práctica guiada · Práctica guiada (8.4s)
-  Narración: Haz un Corte X de prueba y revisa la diferencia. No imprimas el Z. Pausa el video y hazlo.
-
-[02:13] Práctica guiada · Hazlo ahora (35.2s)
-  Narración: Pausa el video. Tienes treinta segundos para hacerlo en tu equipo.
-
-[02:48] Práctica guiada · El X debe imprimir el corte sin cerrar la jornada. (5.6s)
-  Narración: El X debe imprimir el corte sin cerrar la jornada.
-
-[02:54] Prueba · Quieres revisar la caja sin cerrar el día. ¿Qué usas? (11.6s)
-  Narración: Quieres revisar la caja sin cerrar el día. ¿Qué usas? A) Cierre Total Z. B) Cierre Parcial X. C) Anulación por fuga.
-
-[03:05] Prueba · Elige una opción (9.6s)
-  Narración: Pausa el video y elige. Tienes cinco segundos.
-
-[03:15] Prueba · B) Cierre Parcial X. (10.2s)
-  Narración: La respuesta correcta es B) Cierre Parcial X. El X imprime el corte; el Z cierra la jornada de forma inmutable.
-
-[03:25] Resumen · Tres reglas para no equivocarte (10.7s)
-  Narración: Resumen. Cuenta y compara antes de cerrar. El X informa; el Z cierra. El Z no se deshace.
-
-[03:36] Cierre · Has completado C6 (7.1s)
-  Narración: Has completado C6. C7 · Consultar el historial del día

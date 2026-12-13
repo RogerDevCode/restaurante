@@ -7,48 +7,23 @@ Rol: Mesonero · comandera PWA
 [00:09] Objetivo · Al final de este video podrás… (11.7s)
   Narración: Al final de este video vas a poder: Ingresar con tu cédula y elegir una mesa libre sin equivocarte de estado. Leer el color del mapa antes de tocar una mesa.
 
-[00:21] Problema · Elegir una mesa ocupada te hace pisar una cuenta ajena. El color del mapa es la primera regla de seguridad del turno. (9.3s)
-  Narración: Elegir una mesa ocupada te hace pisar una cuenta ajena. El color del mapa es la primera regla de seguridad del turno.
+[00:21] Flujo · Tu cédula es el PIN (7.7s)
+  Narración: Tu PIN es tu número de cédula, sin puntos ni guiones. Escríbelo tal como aparece en tu documento.
 
-[00:30] Activación · Pausa y decide (12.2s)
-  Narración: Pausa el video y piensa: Ves una mesa roja y una verde. ¿Cuál puedes atender?
+[00:28] Flujo · Marcar la cédula (11.3s)
+  Narración: Pulsa los dígitos en el teclado numérico. Si te equivocas, borra con la tecla de retroceso antes de confirmar: si entras mal, quedas registrado como otro usuario.
 
-[00:42] Activación · La verde. Rojo significa ocupada. (6.7s)
-  Narración: La respuesta es: La verde. Rojo significa ocupada.
+[00:39] Flujo · El mapa de mesas (9.7s)
+  Narración: Al entrar, el sistema muestra el mapa de mesas de la sala. Cada tarjeta es una mesa y el mapa se actualiza con lo que hacen los demás mesoneros.
 
-[00:49] Demostración · Demostración completa (39.2s)
-  Narración: Bienvenido. En este video usted ingresa con su PIN y elige una mesa.
-  Narración: Pulse su número de cédula en el teclado numérico. Ese número es su PIN.
-  Narración: El sistema muestra las mesas. El color indica el estado de cada mesa.
-  Narración: Verde es libre. Rojo es ocupada. Azul indica pre-cuenta pedida.
-  Narración: Pulse una mesa libre para atenderla. Ya puede agregar platos.
+[00:49] Flujo · Verde, rojo y azul (9.9s)
+  Narración: El color indica el estado: verde libre, rojo ocupada y azul con pre-cuenta pedida. Mira el color antes de tocar la mesa, no después.
 
-[01:28] Error frecuente · Confundir el PIN con una clave de caja. El mesonero entra con su cédula; la clave de caja es de otro rol. (10.1s)
+[00:59] Flujo · Seleccionar la mesa libre (7.9s)
+  Narración: Pulsa una mesa libre. Queda seleccionada y ya puedes agregar platos.
+
+[01:07] Error frecuente · Confundir el PIN con una clave de caja. El mesonero entra con su cédula; la clave de caja es de otro rol. (10.1s)
   Narración: Ojo con este error: Confundir el PIN con una clave de caja. El mesonero entra con su cédula; la clave de caja es de otro rol.
 
-[01:38] Verificación · Antes de tocar una mesa (19.9s)
+[01:17] Verificación · Antes de tocar una mesa (19.9s)
   Narración: Antes de tocar una mesa, mira su color. Verde significa libre y puedes abrirla. Rojo significa ocupada, ya tiene una cuenta abierta. Azul significa que ese cliente ya pidió la pre-cuenta. Si te equivocas de color, cierra la pantalla sin enviar nada y vuelve al mapa.
-
-[01:58] Práctica guiada · Práctica guiada (7.4s)
-  Narración: Ingresa con tu cédula y selecciona una mesa libre. Pausa el video y hazlo.
-
-[02:05] Práctica guiada · Hazlo ahora (35.2s)
-  Narración: Pausa el video. Tienes treinta segundos para hacerlo en tu equipo.
-
-[02:41] Práctica guiada · Debes ver la mesa seleccionada y el catálogo listo para agregar platos. (6.5s)
-  Narración: Debes ver la mesa seleccionada y el catálogo listo para agregar platos.
-
-[02:47] Prueba · La mesa #2 está roja. ¿Qué significa y qué haces? (16.5s)
-  Narración: La mesa #2 está roja. ¿Qué significa y qué haces? A) Está libre; la atiendes. B) Está ocupada; la abres solo si vas a continuar esa cuenta. C) Está en pre-cuenta; la cobras.
-
-[03:04] Prueba · Elige una opción (9.6s)
-  Narración: Pausa el video y elige. Tienes cinco segundos.
-
-[03:13] Prueba · B) Está ocupada; la abres solo si vas a continuar esa cuenta. (11.9s)
-  Narración: La respuesta correcta es B) Está ocupada; la abres solo si vas a continuar esa cuenta. Rojo es ocupada. No la uses para empezar una cuenta nueva.
-
-[03:25] Resumen · Tres reglas para no equivocarte (11.8s)
-  Narración: Resumen. Tu PIN es tu cédula. Verde libre, rojo ocupada, azul pre-cuenta. Selecciona solo una mesa libre para empezar.
-
-[03:37] Cierre · Has completado M1 (6.5s)
-  Narración: Has completado M1. M2 · Armar una comanda

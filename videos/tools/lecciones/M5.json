@@ -30,6 +30,32 @@
     "El aviso anti-duplicado",
     "Regla anti-duplicado"
   ],
+  "zooms": [
+    null,
+    {
+      "x": 728,
+      "y": 477,
+      "w": 212,
+      "h": 24,
+      "tipo": "elipse"
+    },
+    {
+      "x": 728,
+      "y": 477,
+      "w": 84,
+      "h": 24,
+      "tipo": "elipse"
+    },
+    {
+      "x": 820,
+      "y": 477,
+      "w": 121,
+      "h": 24,
+      "tipo": "elipse"
+    },
+    null,
+    null
+  ],
   "error": "Reenviar cuando solo faltaba el papel. Cocina recibe la misma comanda dos veces y prepara de más.",
   "extras": [
     {

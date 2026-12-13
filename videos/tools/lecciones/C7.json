@@ -26,6 +26,18 @@
     "Abrir la factura",
     "Consultar, no editar"
   ],
+  "zooms": [
+    null,
+    null,
+    {
+      "x": 540,
+      "y": 470,
+      "w": 985,
+      "h": 32,
+      "tipo": "elipse"
+    },
+    null
+  ],
   "error": "Intentar corregir una factura cobrada desde el historial. La factura no se edita: si hay un error, se anula con contra-asiento, no se modifica el documento.",
   "extras": [
     {
