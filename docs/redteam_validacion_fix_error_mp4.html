@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Validación redteam (2ª pasada) — plan_fix_error_mp4.html</title>
+<style>
+  body { font-family: system-ui, "Segoe UI", sans-serif; background: #0f172a; color: #e2e8f0; margin: 0; }
+  .wrap { max-width: 1020px; margin: 0 auto; padding: 2rem 1.5rem 3rem; }
+  h1 { font-size: 1.55rem; margin-bottom: .3rem; }
+  h2 { font-size: 1.15rem; margin-top: 2rem; color: #93c5fd; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  .sub { color: #94a3b8; margin-top: 0; }
+  .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 1rem 1.3rem; margin-top: 1rem; }
+  code { background: #0f172a; padding: .1rem .35rem; border-radius: 5px; font-size: .88em; }
+  table { border-collapse: collapse; width: 100%; margin-top: .8rem; font-size: .9rem; }
+  th, td { border: 1px solid #334155; padding: .5rem .7rem; text-align: left; vertical-align: top; }
+  th { background: #0f172a; }
+  .ok { color: #86efac; font-weight: 600; } .warn { color: #fcd34d; font-weight: 600; } .bad { color: #fca5a5; font-weight: 600; }
+  .verdict { font-size: 1.05rem; border-left: 4px solid #fcd34d; padding: .4rem 0 .4rem .9rem; margin-top: 1rem; }
+  ol, ul { line-height: 1.65; }
+  footer { color: #64748b; font-size: .85rem; margin-top: 2.5rem; border-top: 1px solid #334155; padding-top: 1rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Validación redteam (2ª pasada) — <code>docs/plan_fix_error_mp4.html</code></h1>
+<p class="sub">Contraste afirmación por afirmación contra el código (13/12/2026). Complementa la validación interna del plan: las causas raíz D1/D2/D3 se confirman, pero el plan tal cual no es implementable sin las correcciones R1–R8.</p>
+
+<p class="verdict"><b>Veredicto: APROBABLE CON CORRECCIONES.</b> No implementar todavía: la semántica del comentario (R1) y el destino post-cobro por modo (R6) deben decidirse antes de escribir tests, porque los criterios de aceptación actuales son contradictorios entre sí.</p>
+
+<section class="card">
+<h2 style="margin-top:.2rem">1. Verificación afirmación por afirmación</h2>
+<table>
+<tr><th>Afirmación del plan</th><th>Veredicto</th><th>Evidencia</th></tr>
+<tr>
+  <td>D1: split cobra llamando siempre <code>enviarPedidoCocina()</code> si hay filas, aunque nada cambió.</td>
+  <td class="ok">CONFIRMADA</td>
+  <td><code>PanelAtencionMesasSplit.java:2337-2355</code> (<code>cobrarPedidoDirecto</code>); mismo patrón Pre-Factura (<code>2380</code>), Cortesía (<code>2500</code>) y Enviar explícito (<code>727</code>, <code>2183</code>).</td>
+</tr>
+<tr>
+  <td>D1: split y clásico construyen <code>DetallePedido</code> sin <code>setId</code> (id=0) y la guardia del adaptador queda muerta.</td>
+  <td class="ok">CONFIRMADA</td>
+  <td>Split: objeto nuevo en <code>2223-2234</code> (solo <code>setIdPlato</code>). Clásico: <code>Sistema.java:15857ff</code> (<code>construirDetallesDesdeCarrito</code>), usado por <code>15831-15854</code>. Adaptador: <code>AdaptadorPedidosHttp.java:87-101</code> — sin id ⇒ <code>cambio=true</code> siempre; el <code>return</code> temprano de <code>:101</code> es inalcanzable desde la vista.</td>
+</tr>
+<tr>
+  <td>D1: el backend rechaza el ajuste vacío en <code>RepositorioPedidosJdbc:605</code>; solo ocurre en remoto.</td>
+  <td class="ok">CONFIRMADA</td>
+  <td>Rechazo exacto en <code>604-606</code>, tras el chequeo de versión (<code>596-598</code>). El monolito (<code>PedidosDao.actualizarPedidoCompletoConMarcha:234ff</code>) no tiene esa validación: reescribe líneas sin rechazar (el propio plan lo admite en «fuera de alcance»).</td>
+</tr>
+<tr>
+  <td>D1: el snapshot por índice del split «está corrupto tras quitar filas: <code>removeRow</code> sin reindexar».</td>
+  <td class="warn">PARCIAL</td>
+  <td><code>eliminarFilaSeleccionada()</code> (<code>2030-2047</code>) <b>sí reindexa</b> (<code>2034-2044</code>). Corrompen el snapshot <code>ajustarCantidadFilaSeleccionada</code> (<code>1986</code>, delta a 0) y <code>aplicarCantidadManual</code> (<code>2012</code>, cantidad ≤ 0): <code>removeRow</code> sin tocar <code>detallesExistentesCarrito</code>. El snapshot se consume por índice en <code>2103</code> (moneda/IVA de la fila). Descartar la guardia en vista sigue siendo correcto; la justificación debe acotarse a 2 de 3 caminos.</td>
+</tr>
+<tr>
+  <td>D1 (paso 3): clave natural del adaptador <code>trim+lower+NFC</code>; y borde: «solo cambia el comentario (caso/espacios) debe contar como cambio real».</td>
+  <td class="bad">CONTRADICTORIA</td>
+  <td>La clave propuesta normaliza caso/espacios = <b>no-op en el adaptador</b>, pero el borde exige cambio real. Hoy el backend ya es internamente inconsistente: <code>claveLinea</code> normaliza (<code>737-739</code>) pero <code>hayCambiosCuenta</code> (<code>712-714</code>) compara <code>Linea</code> por igualdad de <i>record</i> con el comentario crudo entrante (<code>resolverAjustePlatos:1081</code>) ⇒ caso/espacios cuenta como cambio de cuenta y, con <code>cambios</code> de preparación vacío, se reescribe todo con marcha vacía + auditoría + versión+1. Hay que elegir <b>una</b> semántica (ver R1).</td>
+</tr>
+<tr>
+  <td>D1 (paso 4): el no-op backend devuelve la última marcha con <code>repetida=true</code> y puede apoyarse en los guardas existentes.</td>
+  <td class="ok">CONFIRMADA con precisión</td>
+  <td><code>ServicioPedidosBackend</code> ya protege impresión (<code>176</code>: <code>!repetida && …</code>) y publicación SSE (<code>52-55</code>). <code>registrarComanda</code> siempre inserta cabecera de marcha (<code>863-864</code> → <code>747-761</code>), incluso sin movimientos: todo pedido creado por backend tiene ≥1 marcha reutilizable vía <code>resultadoComanda</code> (<code>1398-1418</code>). Precisión: la «última marcha» debe seguir el precedente <code>tipo&lt;&gt;'BASE_LEGADA'</code> (<code>1196</code>, <code>1318</code>); un pedido solo-BASE_LEGADA no tiene marcha válida y <code>ResultadoComandaDto:28-34</code> exige <code>idMarcha&gt;0 &amp;&amp; secuencia&gt;0 &amp;&amp; itemsRecibidos&gt;0</code>.</td>
+</tr>
+<tr>
+  <td>Borde: versión <i>stale</i> + destino idéntico vía API ⇒ CONFLICTO, nunca no-op.</td>
+  <td class="warn">CONFIRMADA solo con clave nueva</td>
+  <td>El chequeo de versión (<code>596-598</code>) precede al no-op, pero la <b>repetición idempotente</b> (<code>577-582</code>) retorna <code>repetida</code> antes de comparar versión. El test debe usar una <code>Idempotency-Key</code> nueva; con la misma clave+hash el resultado correcto es replay, no CONFLICTO. En el reintento Swing el adaptador re-consulta la versión fresca (<code>81</code>) y la huella incluye esa versión (<code>128-134</code>): la absorción depende del fix, no de la clave.</td>
+</tr>
+<tr>
+  <td>D2: el callback post-cobro del split solo limpia el carrito y deja estado sucio; <code>volverAInicioSeleccionSala()</code> respeta el modo por diseño.</td>
+  <td class="ok">CONFIRMADA</td>
+  <td>Callback en <code>2343-2350</code> y gemelo en <code>2358-2365</code>: <code>setRowCount(0)</code>, <code>idPedidoActivo=0</code> (centinela real −1 en <code>100</code>), sin cabecera ni botón. Patrón de reset completo reutilizable en <code>873-890</code> (<code>verificarPedidoActivoTrasEvento</code>). Destinos de <code>abrirAtencionDirectaSegunModo</code> (<code>Sistema.java:14368-14439</code>): B→mapa de sala actual, C→tab split, A→tab directo, Clásico→<code>panelSalas()</code>. <code>volverAInicioSeleccionSalaPublica()</code> existe (<code>10209</code>).</td>
+</tr>
+<tr>
+  <td>D3: el Finalizar inline cae al DAO legado JDBC porque el adaptador no sobrescribe <code>actualizarEstadoConCliente()</code>.</td>
+  <td class="ok">CONFIRMADA (mecanismo más preciso)</td>
+  <td>La cadena real: defaults de interfaz (<code>PedidosRepositorio.java:129-132 → 118-120</code>) descartan pagos y cliente ⇒ <code>actualizarEstado</code> ⇒ <code>AdaptadorPedidosHttp.java:229</code> ⇒ <code>legado</code> = <code>new PedidosDao()</code> también en remoto (<code>Restaurante.java:346-347</code>) ⇒ variante EFECTIVO (<code>PedidosDao.java:1167-1168 → 1412ff</code>): solo UPDATE de <code>pedidos</code>/<code>clientes</code>, <b>sin</b> <code>pedido_pagos</code> ni <code>pedido_liquidaciones</code> (esas inserciones viven en la variante por lista, <code>1303</code>/<code>1329</code>, inalcanzable en remoto). El modal sí va por HTTP fiscal (<code>DialogoCobroPedido.java:763-824</code>).</td>
+</tr>
+<tr>
+  <td>D3: «si hubiera driver, igual descartaría los pagos» (sin matiz de modo).</td>
+  <td class="warn">PARCIAL</td>
+  <td>Cierto <b>en remoto</b>. En monolito <code>PedidosDao</code> sobrescribe los defaults y el Finalizar inline sí persiste pagos (<code>1182ff</code>). El plan debe declarar que el redirect es global (también cambia el monolito) y que su E2E de control monolito dejará de ejercitar el camino inline.</td>
+</tr>
+<tr>
+  <td>D3 (paso 7): redirigir <code>btnFinalizarActionPerformed</code> a <code>abrirModalCobroPedido(id, this::volverAInicioSeleccionSala)</code>.</td>
+  <td class="warn">VIABLE pero duplicado</td>
+  <td>Ya existe <code>btnCobrarModalTab4</code> («⚡ Cobro Modal») haciendo exactamente eso (<code>Sistema.java:2270-2285</code>). Sin decidir su destino, el fix deja dos botones idénticos en tab4. Además <code>AnulacionFacturasCombinatoriaE2EVirtual</code> conduce el inline (<code>getBtnFinalizar</code> <code>Sistema.java:10208</code>; test <code>132-134</code>) y romperá en ambos modos: su actualización es obligatoria, no «conducir el modal» como detalle menor.</td>
+</tr>
+<tr>
+  <td>Existencia de artefactos de verificación citados (pasos 1, 2, 7, 8).</td>
+  <td class="ok">CONFIRMADA</td>
+  <td><code>e2e_fase6_remota_virtual.sh</code> y <code>e2e_virtual.sh</code> existen; <code>test/Vista/Fase6RemotaE2EVirtual.java</code> existe (hoy cubre cuentas rápidas + F8 + cierre Z: la extensión a split sin cambios y tab4 es trabajo nuevo, como dice el plan); <code>test/Vista/AnulacionFacturasCombinatoriaE2EVirtual.java</code> existe; el harness IT 3307 existe con guardia de URL (<code>RepositorioPedidosJdbcIT.java:42-46</code>).</td>
+</tr>
+<tr>
+  <td>Borde: vaciar el carrito y cobrar bloquearía con aviso claro.</td>
+  <td class="ok">CONFIRMADA como hueco real</td>
+  <td><code>2204-2237</code> construye el destino desde el carrito, pero la rama sin filas de <code>cobrarPedidoDirecto</code> (<code>2356-2365</code>) abre el modal cobrando la cuenta persistida intacta sin ajuste. El plan no define el disparador (¿carrito cargado-y-vaciado vs. nunca cargado?): ver R8.</td>
+</tr>
+</table>
+</section>
+
+<section class="card">
+<h2 style="margin-top:.2rem">2. Correcciones exigidas al plan</h2>
+<ol>
+  <li><b>R1 — Una sola semántica para el comentario (bloqueante).</b> Recomendada: caso/espacios = <b>no-op</b> en ambas capas. Implica corregir <code>hayCambiosCuenta</code> para comparar clave normalizada + cantidad agregada + flag (no igualdad de <i>record</i> cruda) y cambiar la expectativa del borde. Solo el toggle Cocina y cambios de cantidad/plato/variantes ensucian.</li>
+  <li><b>R2 — La clave del adaptador debe agregar cantidades por clave</b> como <code>acumularPorClaveConFlag</code> (<code>716-726</code>): el backend fusiona duplicados (x1+x1 ≡ x2 en la misma clave). Comparar línea a línea produciría PUT espurios (absorbidos por el backend, pero el test «no debe emitir PUT» fallaría). Variantes con ids siguen siendo «cambio» en el adaptador: <code>aDetalle</code> (<code>177-186</code>) ni siquiera mapea el texto de variantes persistido.</li>
+  <li><b>R3 — No-op sin marcha: declarar el residual.</b> «Última marcha» = <code>MAX(secuencia)</code> con <code>tipo&lt;&gt;'BASE_LEGADA'</code>. Pedido solo-BASE_LEGADA seguirá en VALIDACION (el DTO no admite marcha 0): D1 persistirá ahí en remoto. Es una decisión aceptable solo si queda explícita y testeada; no presentarla como cierre total de D1.</li>
+  <li><b>R4 — Tests de versión con clave nueva.</b> El borde <i>stale</i> debe declarar Idempotency-Key fresca (la repetición misma-clave retorna <code>repetida</code> antes del chequeo de versión, <code>577-582</code>). El test de reintento Swing debe entrar por el adaptador (versión fresca en <code>81</code>), no por API directa con versión vieja.</li>
+  <li><b>R5 — Corregir la frase del snapshot.</b> «<code>removeRow</code> sin reindexar» aplica a <code>ajustarCantidadFilaSeleccionada:1986</code> y <code>aplicarCantidadManual:2012</code>, no a <code>eliminarFilaSeleccionada:2034-2044</code>. El test «quitar fila 1 con −» es válido contra el primer camino.</li>
+  <li><b>R6 — D2: fijar destino por modo y corregir ambos callbacks (bloqueante).</b> Con el fix tal cual: Clásico→selección de sala ✔, B→mapa de la sala, C→split limpio, A→tab directo. Si la queja del operador es «volver a selección de sala», el fix solo la satisface en Clásico. Definir la tabla de destinos esperados <b>antes</b> del E2E. Y aplicar el reset a las dos ramas (<code>2343</code> y <code>2358</code>), con <code>idPedidoActivo=-1</code> y orden reset→<code>volverAInicio…</code>.</li>
+  <li><b>R7 — D3: resolver el duplicado.</b> Decidir el destino de <code>btnCobrarModalTab4</code> (retirar o absorber) y declarar que el redirect es global. Actualizar <code>AnulacionFacturasCombinatoriaE2EVirtual</code> y el E2E de caja monolito como parte del fix, no como regresión posterior.</li>
+  <li><b>R8 — Definir el disparador de «carrito vaciado».</b> Especificar cómo distingue la vista «se vació tras cargar» (bloquear) de «sin filas porque aún no se cargó» (cobrar persistido). Sin esa definición el borde no es testeable.</li>
+</ol>
+</section>
+
+<section class="card">
+<h2 style="margin-top:.2rem">3. Lo que el plan acierta y se mantiene</h2>
+<ul>
+  <li>Reproducir primero en <b>remoto</b> (<code>e2e_fase6_remota_virtual.sh</code>): correcto, el monolito no reproduce D1 ni el D3 remoto.</li>
+  <li>Fix D1 primario en el adaptador (cubre split y clásico con un cambio) + defensa backend tras el chequeo de versión reutilizando <code>repetida=true</code>: la plomería existente (guardas de impresión/SSE, <code>marcarRepetida</code>, <code>resultadoComanda</code>) lo soporta sin tocar el DTO.</li>
+  <li>Descartar la guardia en vista como fix primario y descartar convertir pagos inline en el adaptador: correctos.</li>
+  <li>Dejar fuera mesonero-en-remoto y lock optimista real: bien acotado; el mesonero se pierde hoy porque el adaptador nunca lo envía (<code>aItem:145-151</code>), deuda separada.</li>
+</ul>
+</section>
+
+<section class="card">
+<h2 style="margin-top:.2rem">4. Orden tras las correcciones</h2>
+<ol>
+  <li>Decidir R1 (semántica comentario) y R6 (destinos D2 por modo) con producto: son las dos únicas decisiones que bloquean tests.</li>
+  <li>Aplicar R2–R5, R7, R8 al texto del plan y a la lista de bordes.</li>
+  <li>Tests en rojo: adaptador unitario (multiset agregado, con y sin ids de variantes), IT 3307 (no-op con clave nueva ⇒ <code>repetida</code>, versión intacta, cero filas nuevas; <i>stale</i> con clave nueva ⇒ CONFLICTO; solo-BASE_LEGADA ⇒ VALIDACION), E2E remoto extendido.</li>
+  <li>Implementar en el orden de la sección 2 del plan, con la evidencia por gate declarada en bitácora.</li>
+</ol>
+</section>
+
+<footer>
+Validación redteam adversarial (2ª pasada) contra el código: PanelAtencionMesasSplit, Sistema, AdaptadorPedidosHttp, PedidosRepositorio/PedidosDao, RepositorioPedidosJdbc, ServicioPedidosBackend, ResultadoComandaDto y artefactos E2E/IT. Sin implementación todavía: las correcciones R1–R8 deben incorporarse a <code>docs/plan_fix_error_mp4.html</code> antes de ejecutar.
+</footer>
+</div>
+</body>
+</html>
