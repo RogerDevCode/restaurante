@@ -20,9 +20,11 @@ import com.restaurante.shared.dto.ResultadoReimpresionComandaDto;
 import com.restaurante.shared.error.CodigoErrorApi;
 import com.restaurante.shared.error.ExcepcionApi;
 
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Supplier;
@@ -81,24 +83,29 @@ public final class AdaptadorPedidosHttp implements PedidosRepositorio {
         PedidoDto actual = cliente.consultarPedidoPendiente(tokenActual(), idPedido);
         Map<Integer, DetallePedidoDto> existentes = new HashMap<>();
         for (DetallePedidoDto detalle : actual.detalles()) existentes.put(detalle.id(), detalle);
+        // Las líneas cargadas desde la vista llegan sin id (split/clásico):
+        // la comparación es por multiset agregado de clave natural contra
+        // lo persistido, con la misma normalización del backend (R1/R2).
+        // Así, un ajuste sin cambios no emite el PUT que el backend rechaza.
         boolean cambio = false;
-        List<ItemComandaDto> destino = new ArrayList<>();
         for (DetallePedido detalle : detalles) {
-            if (detalle.getId() > 0) {
-                DetallePedidoDto guardado = existentes.remove(detalle.getId());
-                if (guardado == null) throw conflictoEdicion();
-                cambio |= guardado.cantidad() != detalle.getCantidad()
-                        || !Objects.equals(guardado.idPlato(), detalle.getIdPlato())
-                        || guardado.enviarCocina() != detalle.isEnviarCocina()
-                        || (detalle.getIdsOpcionesVariantes() != null && !detalle.getIdsOpcionesVariantes().isEmpty())
-                        || !Objects.equals(normalizar(guardado.comentario()), normalizar(detalle.getComentario()));
-            } else {
+            if (detalle.getId() > 0 && !existentes.containsKey(detalle.getId())) {
+                throw conflictoEdicion();
+            }
+            if (detalle.getIdsOpcionesVariantes() != null && !detalle.getIdsOpcionesVariantes().isEmpty()) {
+                // No comparable contra el texto persistido: lo absorbe el backend.
                 cambio = true;
             }
+        }
+        if (!cambio) {
+            cambio = !agregadosActuales(actual.detalles()).equals(agregadosDestino(detalles));
+        }
+        if (!cambio) return new ResultadoPedidoComanda(idPedido, true, null);
+
+        List<ItemComandaDto> destino = new ArrayList<>();
+        for (DetallePedido detalle : detalles) {
             destino.add(aItem(detalle));
         }
-        cambio |= !existentes.isEmpty();
-        if (!cambio) return new ResultadoPedidoComanda(idPedido, true, null);
 
         SolicitudAjustarComandaDto solicitud = new SolicitudAjustarComandaDto(actual.version(),
                 "Ajuste o anulación de líneas solicitado desde Swing", destino, imprimirComanda);
@@ -150,7 +157,44 @@ public final class AdaptadorPedidosHttp implements PedidosRepositorio {
                 detalle.getIdsOpcionesVariantes(), detalle.isEnviarCocina());
     }
 
-    private static String normalizar(String valor) { return valor == null ? "" : valor.trim(); }
+    private static String normalizar(String valor) {
+        return Normalizer.normalize(valor == null ? "" : valor.trim().toLowerCase(Locale.ROOT),
+                Normalizer.Form.NFC);
+    }
+
+    /** Clave natural espejo de la del backend: plato + variantes + comentario + flag cocina. */
+    private static String claveNatural(Integer idPlato, String nombre, String variantes,
+                                       String comentario, boolean enviarCocina) {
+        String plato = idPlato != null && idPlato > 0 ? "id:" + idPlato : "nombre:" + normalizar(nombre);
+        return plato + "|var:" + normalizar(variantes) + "|nota:" + normalizar(comentario)
+                + "|cocina=" + (enviarCocina ? 1 : 0);
+    }
+
+    private static Map<String, Integer> agregadosActuales(List<DetallePedidoDto> detalles) {
+        Map<String, Integer> agregados = new HashMap<>();
+        for (DetallePedidoDto d : detalles) {
+            agregados.merge(claveNatural(d.idPlato(), d.nombre(), d.variantes(), d.comentario(),
+                    d.enviarCocina()), d.cantidad(), Integer::sum);
+        }
+        return agregados;
+    }
+
+    private static Map<String, Integer> agregadosDestino(List<DetallePedido> detalles) {
+        Map<String, Integer> agregados = new HashMap<>();
+        for (DetallePedido d : detalles) {
+            // El texto de variantes mostrado en la vista no trae ids: solo la
+            // clave por plato/nombre + comentario + flag es comparable aquí.
+            agregados.merge(claveNatural(d.getIdPlato(), d.getNombre(), variantesTexto(d),
+                    d.getComentario(), d.isEnviarCocina()), d.getCantidad(), Integer::sum);
+        }
+        return agregados;
+    }
+
+    private static String variantesTexto(DetallePedido detalle) {
+        // Sin ids de variantes, la línea de la vista conserva el snapshot de
+        // texto en getVariantes(); con ids presentes ya se marcó cambio arriba.
+        return detalle.getVariantes() == null ? "" : detalle.getVariantes();
+    }
 
     private static Pedidos aPedido(PedidoDto dto) {
         Pedidos pedido = new Pedidos();

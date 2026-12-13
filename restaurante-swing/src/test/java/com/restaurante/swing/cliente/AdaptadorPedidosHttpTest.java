@@ -227,6 +227,53 @@ class AdaptadorPedidosHttpTest {
         }
     }
 
+    @Test
+    void sinCambiosSinIdDeLineaNoEmitePutNiTocaLegado() throws Exception {
+        // D1/R1/R2: el carrito del split se carga sin ids de línea; si el
+        // destino coincide con lo persistido (cantidad agregada y comentario
+        // normalizado trim+lower+NFC), el adaptador no debe emitir el PUT
+        // de ajuste (el backend lo rechaza como ajuste vacío).
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        ObjectMapper mapper = new ObjectMapper();
+        AtomicInteger puts = new AtomicInteger();
+        server.createContext("/api/v1/pedidos/41", exchange -> {
+            byte[] response = mapper.writeValueAsBytes(pedidoFixtureConLinea(2));
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, response.length);
+            try (OutputStream output = exchange.getResponseBody()) { output.write(response); }
+        });
+        server.createContext("/api/v1/pedidos/41/comanda", exchange -> {
+            puts.incrementAndGet();
+            byte[] response = "{\"error\":\"no-debio-llamar-put\"}".getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(500, response.length);
+            try (OutputStream output = exchange.getResponseBody()) { output.write(response); }
+        });
+        server.start();
+        try (ClienteHttpBackend client = new ClienteHttpBackend(
+                URI.create("http://127.0.0.1:" + server.getAddress().getPort()), Duration.ofSeconds(2))) {
+            PedidosRepositorio legacy = mock(PedidosRepositorio.class);
+            var adapter = new AdaptadorPedidosHttp(client, () -> "token", legacy);
+            Pedidos pedido = new Pedidos();
+            // Dos líneas x1 del mismo plato equivalen a la persistida x2 (R2);
+            // el comentario difiere solo en caso/espacios (R1: no-op).
+            var l1 = new DetallePedido(0, "Arepa", new java.math.BigDecimal("10.00"), 1, " Sin Cebolla ", 41);
+            l1.setIdPlato(9);
+            var l2 = new DetallePedido(0, "Arepa", new java.math.BigDecimal("10.00"), 1, "sin cebolla", 41);
+            l2.setIdPlato(9);
+
+            var result = adapter.actualizarPedidoCompletoConMarcha(41, pedido, List.of(l1, l2), true);
+
+            assertThat(result.idPedido()).isEqualTo(41);
+            assertThat(result.guardado()).isTrue();
+            assertThat(result.marcha()).isNull();
+            assertThat(puts.get()).isZero();
+            verifyNoInteractions(legacy);
+        } finally {
+            server.stop(0);
+        }
+    }
+
     private static PedidoDto pedidoFixture(int id, int idSala, int mesa) {
         return new PedidoDto(id, idSala, mesa, "MESA", "PENDIENTE", 3,
                 new java.math.BigDecimal("16.00"), new java.math.BigDecimal("10.00"),
