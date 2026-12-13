@@ -81,13 +81,19 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import java.util.stream.Stream;
 
 /** Cliente HTTP sin estado del frontend Swing para consumir la API REST del backend. */
 public final class ClienteHttpBackend implements AutoCloseable {
@@ -699,6 +705,121 @@ public final class ClienteHttpBackend implements AutoCloseable {
             String bearerToken, SolicitudMovimientoInventarioDto solicitud) {
         return ejecutarJsonConBearer("POST", "api/v1/inventario/movimientos",
                 solicitud, bearerToken, MovimientoInventarioDto.class);
+    }
+
+    /**
+     * Suscribe el canal SSE de invalidaciones del backend. Cada evento
+     * {@code actualizacion} se entrega como su JSON de datos; la reconexión es
+     * automática con espera creciente y {@code Last-Event-ID}. Cerrar la
+     * suscripción detiene el hilo lector sin bloquear a quien llama.
+     */
+    public AutoCloseable suscribirEventos(String bearerToken, Consumer<String> alRecibirDatos) {
+        String token = validarBearer(bearerToken);
+        Objects.requireNonNull(alRecibirDatos, "alRecibirDatos es obligatorio");
+        AtomicBoolean abierto = new AtomicBoolean(true);
+        AtomicReference<Stream<String>> flujoActivo = new AtomicReference<>();
+        AtomicLong ultimoEventoId = new AtomicLong(0);
+        Thread lector = Thread.ofVirtual().name("lector-eventos-sse").start(() -> {
+            long backoffMs = 1_000;
+            while (abierto.get()) {
+                try {
+                    HttpRequest.Builder builder = HttpRequest.newBuilder(
+                                    baseUriNormalizada.resolve("api/v1/eventos?token=" + codificar(token)))
+                            .header("Accept", "text/event-stream")
+                            .GET();
+                    long ultimo = ultimoEventoId.get();
+                    if (ultimo > 0) {
+                        builder.header("Last-Event-Id", String.valueOf(ultimo));
+                    }
+                    HttpResponse<Stream<String>> respuesta =
+                            httpClient.send(builder.build(), HttpResponse.BodyHandlers.ofLines());
+                    if (respuesta.statusCode() != 200) {
+                        LOGGER.log(Level.FINE, "Canal SSE no disponible (HTTP " + respuesta.statusCode() + "); reintentando");
+                        respuesta.body().close();
+                        dormir(backoffMs);
+                        backoffMs = Math.min(backoffMs * 2, 30_000);
+                        continue;
+                    }
+                    backoffMs = 1_000;
+                    Stream<String> cuerpo = respuesta.body();
+                    flujoActivo.set(cuerpo);
+                    consumirEventos(cuerpo, ultimoEventoId, alRecibirDatos, abierto);
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                    return;
+                } catch (IOException | RuntimeException ex) {
+                    if (abierto.get()) {
+                        LOGGER.log(Level.FINE, "Canal SSE interrumpido; reintentando: " + ex.getMessage());
+                        dormir(backoffMs);
+                        backoffMs = Math.min(backoffMs * 2, 30_000);
+                    }
+                } finally {
+                    Stream<String> cuerpo = flujoActivo.getAndSet(null);
+                    if (cuerpo != null) {
+                        try {
+                            cuerpo.close();
+                        } catch (RuntimeException ignorada) {
+                            // El flujo ya estaba cerrado por el cierre de la suscripción.
+                        }
+                    }
+                }
+            }
+        });
+        return () -> {
+            abierto.set(false);
+            Stream<String> cuerpo = flujoActivo.getAndSet(null);
+            if (cuerpo != null) {
+                try {
+                    cuerpo.close();
+                } catch (RuntimeException ignorada) {
+                    // Cerrar dos veces es inofensivo.
+                }
+            }
+            lector.interrupt();
+        };
+    }
+
+    private static void consumirEventos(Stream<String> cuerpo, AtomicLong ultimoEventoId,
+            Consumer<String> alRecibirDatos, AtomicBoolean abierto) {
+        String evento = null;
+        String id = null;
+        StringBuilder datos = new StringBuilder();
+        Iterator<String> lineas = cuerpo.iterator();
+        while (abierto.get() && lineas.hasNext()) {
+            String linea = lineas.next();
+            if (linea.isEmpty()) {
+                if (datos.length() > 0 && (evento == null || "actualizacion".equals(evento))) {
+                    if (id != null) {
+                        try {
+                            ultimoEventoId.set(Math.max(ultimoEventoId.get(), Long.parseLong(id.trim())));
+                        } catch (NumberFormatException ignorada) {
+                            // El id no es numérico: no afecta el replay.
+                        }
+                    }
+                    alRecibirDatos.accept(datos.toString());
+                }
+                evento = null;
+                id = null;
+                datos.setLength(0);
+            } else if (linea.startsWith("event:")) {
+                evento = linea.substring("event:".length()).trim();
+            } else if (linea.startsWith("data:")) {
+                if (datos.length() > 0) {
+                    datos.append('\n');
+                }
+                datos.append(linea.substring("data:".length()).trim());
+            } else if (linea.startsWith("id:")) {
+                id = linea.substring("id:".length()).trim();
+            }
+        }
+    }
+
+    private static void dormir(long milisegundos) {
+        try {
+            Thread.sleep(milisegundos);
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     @Override

@@ -1,5 +1,7 @@
 package com.restaurante.backend.configuracion;
 
+import com.restaurante.backend.eventos.BusEventos;
+import com.restaurante.backend.eventos.TopicosEventos;
 import com.restaurante.shared.config.CatalogoConfiguracionOperativa;
 import com.restaurante.shared.dto.ConfiguracionOperativaDto;
 import com.restaurante.shared.dto.EmpresaConfigDto;
@@ -28,6 +30,18 @@ public final class ServicioConfiguracionBackend {
     private final RepositorioConfiguracionBackend repositorio;
     private final Clock clock;
     private final ZoneId zoneId;
+    private BusEventos busEventos;
+
+    public ServicioConfiguracionBackend conBusEventos(BusEventos busEventos) {
+        this.busEventos = busEventos;
+        return this;
+    }
+
+    private void publicarConfiguracion() {
+        if (busEventos != null) {
+            busEventos.publicar(TopicosEventos.CONFIGURACION);
+        }
+    }
 
     public ServicioConfiguracionBackend(RepositorioConfiguracionBackend repositorio, Clock clock) {
         this(repositorio, clock, ZoneId.systemDefault());
@@ -47,7 +61,9 @@ public final class ServicioConfiguracionBackend {
 
     public EmpresaConfigDto actualizarEmpresa(SolicitudActualizarEmpresaDto solicitud) {
         Objects.requireNonNull(solicitud, "solicitud es obligatoria");
-        return repositorio.actualizarEmpresa(solicitud);
+        EmpresaConfigDto actualizada = repositorio.actualizarEmpresa(solicitud);
+        publicarConfiguracion();
+        return actualizada;
     }
 
     public ConfiguracionOperativaDto consultarConfiguracionOperativa() {
@@ -65,6 +81,7 @@ public final class ServicioConfiguracionBackend {
     public ConfiguracionOperativaDto actualizarConfiguracionOperativa(SolicitudActualizarConfiguracionDto solicitud) {
         Objects.requireNonNull(solicitud, "solicitud es obligatoria");
         ConfiguracionOperativaDto actualizada = repositorio.actualizarConfiguracionOperativa(solicitud);
+        publicarConfiguracion();
         return aislarClavesVisibles(actualizada);
     }
 
@@ -82,7 +99,12 @@ public final class ServicioConfiguracionBackend {
     public ResultadoTasaCambioDto actualizarTasa(SolicitudActualizarTasaDto solicitud, String actor) {
         Objects.requireNonNull(solicitud, "solicitud es obligatoria");
         String actorNormalizado = (actor == null || actor.isBlank()) ? "Sistema" : actor.trim();
-        return repositorio.actualizarTasaYRecalcularPendientes(solicitud, actorNormalizado);
+        ResultadoTasaCambioDto resultado = repositorio.actualizarTasaYRecalcularPendientes(solicitud, actorNormalizado);
+        publicarConfiguracion();
+        if (busEventos != null) {
+            busEventos.publicar(TopicosEventos.PEDIDOS);
+        }
+        return resultado;
     }
 
     boolean esTasaDesactualizada(Instant actualizadoEn) {

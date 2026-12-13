@@ -230,10 +230,85 @@
       }
       const res = await fetch(url, options);
       if (res.status === 401) {
+        cerrarEventos();
         abrirPinPad();
       }
       return res;
     }
+
+    // ---------------- EVENTOS SSE (invalidación, no datos) ----------------
+    let eventosConexion = null;
+    let eventosTimer = null;
+    const eventosPendientes = new Set();
+
+    function usuarioEditando() {
+      const modalCarrito = document.getElementById('modalCarrito');
+      const modalOcupada = document.getElementById('modalMesaOcupada');
+      return (modalCarrito && modalCarrito.classList.contains('open'))
+        || (modalOcupada && modalOcupada.classList.contains('open'))
+        || state.carrito.length > 0;
+    }
+
+    function conectarEventos() {
+      const token = localStorage.getItem('auth_token') || '';
+      if (!token || typeof EventSource === 'undefined') return;
+      cerrarEventos();
+      try {
+        eventosConexion = new EventSource('/api/v1/eventos?token=' + encodeURIComponent(token));
+        eventosConexion.addEventListener('actualizacion', (ev) => {
+          try {
+            const datos = JSON.parse(ev.data);
+            if (datos && datos.topico) marcarEventosSucios(datos.topico);
+          } catch (e) { /* evento sin carga útil legible: el polling de respaldo cubre */ }
+        });
+        // EventSource reintenta solo; si queda cerrado, el polling relajado sigue activo.
+      } catch (e) {
+        console.warn('No se pudo abrir el canal de eventos', e);
+      }
+    }
+
+    function cerrarEventos() {
+      if (eventosConexion) {
+        try { eventosConexion.close(); } catch (e) {}
+        eventosConexion = null;
+      }
+    }
+
+    function marcarEventosSucios(topico) {
+      eventosPendientes.add(topico);
+      if (eventosTimer) clearTimeout(eventosTimer);
+      eventosTimer = setTimeout(aplicarEventosPendientes, 350);
+    }
+
+    async function aplicarEventosPendientes() {
+      eventosTimer = null;
+      if (eventosPendientes.size === 0) return;
+      if (document.hidden || usuarioEditando()) {
+        // No pisar trabajo en edición ni gastar red en segundo plano: reintentar al cerrar/editar menos.
+        eventosTimer = setTimeout(aplicarEventosPendientes, 2000);
+        return;
+      }
+      const topicos = new Set(eventosPendientes);
+      eventosPendientes.clear();
+      if ((topicos.has('mesas') || topicos.has('pedidos') || topicos.has('comandas')) && state.salaActual) {
+        await renderMesas();
+      }
+      if (topicos.has('salas')) {
+        await cargarSalas();
+      }
+      if (topicos.has('platos') || topicos.has('categorias') || topicos.has('stock')) {
+        await cargarPlatos();
+      }
+      if (topicos.has('configuracion')) {
+        await cargarIndicaciones();
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && eventosPendientes.size > 0 && !eventosTimer) {
+        eventosTimer = setTimeout(aplicarEventosPendientes, 300);
+      }
+    });
 
     async function init() {
       if ('serviceWorker' in navigator) {
@@ -260,8 +335,12 @@
 
       setupChipsDelegation();
 
+      conectarEventos();
       setInterval(sincronizarColaOffline, 8000);
-      setInterval(() => { if (state.salaActual) renderMesas(); }, 12000);
+      // Respaldo relajado: solo refresca si el canal SSE no está abierto.
+      setInterval(() => {
+        if (state.salaActual && (!eventosConexion || eventosConexion.readyState !== 0)) renderMesas();
+      }, 30000);
     }
 
     function actualizarEstadoRed() {
@@ -334,6 +413,7 @@
           localStorage.setItem('auth_token', json.token);
           document.getElementById('txtMesonero').textContent = json.nombre;
           cerrarModal('modalPin');
+          conectarEventos();
           await cargarIndicaciones();
           await cargarSalas();
           await cargarPlatos();

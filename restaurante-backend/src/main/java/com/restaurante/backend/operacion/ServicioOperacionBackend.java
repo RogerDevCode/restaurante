@@ -1,5 +1,8 @@
 package com.restaurante.backend.operacion;
 
+import com.restaurante.backend.eventos.BusEventos;
+import com.restaurante.backend.eventos.TopicosEventos;
+
 import com.restaurante.shared.dto.AuditoriaPedidoDto;
 import com.restaurante.shared.dto.ClienteResumenDto;
 import com.restaurante.shared.dto.ComandaCocinaDto;
@@ -58,6 +61,18 @@ public final class ServicioOperacionBackend {
     private final Set<Integer> kdsItemsListos = ConcurrentHashMap.newKeySet();
     private final Map<Integer, Integer> kdsConteoItems = new ConcurrentHashMap<>();
     private final AtomicBoolean kdsHidratado = new AtomicBoolean(false);
+    private BusEventos busEventos;
+
+    public ServicioOperacionBackend conBusEventos(BusEventos busEventos) {
+        this.busEventos = busEventos;
+        return this;
+    }
+
+    private void publicar(String topico) {
+        if (busEventos != null) {
+            busEventos.publicar(topico);
+        }
+    }
 
     public ServicioOperacionBackend(
             RepositorioOperacionBackend repositorio,
@@ -94,6 +109,7 @@ public final class ServicioOperacionBackend {
         }
         String hash = codificador.hash(solicitud.pass().toCharArray());
         int id = repositorio.crearUsuario(solicitud.nombre(), solicitud.correo(), hash, solicitud.rol());
+        publicar(TopicosEventos.USUARIOS);
         return new UsuarioResumenDto(id, solicitud.nombre(), solicitud.correo(), solicitud.rol(), true);
     }
 
@@ -105,6 +121,7 @@ public final class ServicioOperacionBackend {
         if (!repositorio.cambiarContrasenaUsuario(idUsuario, hash)) {
             throw new ExcepcionApi(CodigoErrorApi.NO_ENCONTRADO, "Usuario no encontrado.");
         }
+        publicar(TopicosEventos.USUARIOS);
     }
 
     public void cambiarEstadoUsuario(int idUsuario, int actorId, boolean activo) {
@@ -120,6 +137,7 @@ public final class ServicioOperacionBackend {
         if (!repositorio.cambiarEstadoUsuario(idUsuario, activo)) {
             throw new ExcepcionApi(CodigoErrorApi.NO_ENCONTRADO, "Usuario no encontrado.");
         }
+        publicar(TopicosEventos.USUARIOS);
     }
 
     public void eliminarUsuario(int idUsuario, int actorId) {
@@ -135,6 +153,7 @@ public final class ServicioOperacionBackend {
         if (!repositorio.eliminarUsuario(idUsuario)) {
             throw new ExcepcionApi(CodigoErrorApi.NO_ENCONTRADO, "Usuario no encontrado.");
         }
+        publicar(TopicosEventos.USUARIOS);
     }
 
     public MatrizPermisosRolDto obtenerPermisosRol(String rol) {
@@ -300,7 +319,9 @@ public final class ServicioOperacionBackend {
 
     public MesoneroDetalleDto registrarMesonero(SolicitudMesoneroDto solicitud) {
         validarSolicitudMesonero(solicitud);
-        return repositorio.registrarMesonero(solicitud);
+        MesoneroDetalleDto registrado = repositorio.registrarMesonero(solicitud);
+        publicar(TopicosEventos.USUARIOS);
+        return registrado;
     }
 
     public MesoneroDetalleDto modificarMesonero(int id, SolicitudMesoneroDto solicitud) {
@@ -308,7 +329,9 @@ public final class ServicioOperacionBackend {
             throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "El identificador del mesonero debe ser positivo.");
         }
         validarSolicitudMesonero(solicitud);
-        return repositorio.modificarMesonero(id, solicitud);
+        MesoneroDetalleDto modificado = repositorio.modificarMesonero(id, solicitud);
+        publicar(TopicosEventos.USUARIOS);
+        return modificado;
     }
 
     public void cambiarEstadoMesonero(int id, boolean activo) {
@@ -316,6 +339,7 @@ public final class ServicioOperacionBackend {
             throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "El identificador del mesonero debe ser positivo.");
         }
         repositorio.cambiarEstadoMesonero(id, activo);
+        publicar(TopicosEventos.USUARIOS);
     }
 
     public void eliminarMesonero(int id) {
@@ -323,6 +347,7 @@ public final class ServicioOperacionBackend {
             throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "El identificador del mesonero debe ser positivo.");
         }
         repositorio.eliminarMesonero(id);
+        publicar(TopicosEventos.USUARIOS);
     }
 
     private void validarSolicitudMesonero(SolicitudMesoneroDto solicitud) {
@@ -404,6 +429,7 @@ public final class ServicioOperacionBackend {
                 repositorio.guardarClaveSistema(CLAVE_KDS_DESPACHADOS, serializarIds(kdsPedidosDespachados));
             }
         }
+        publicar(TopicosEventos.COMANDAS);
         Map<String, Object> res = new LinkedHashMap<>();
         res.put("ok", true);
         res.put("accion", accion);
@@ -470,7 +496,10 @@ public final class ServicioOperacionBackend {
         if (solicitud == null) {
             throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "Solicitud de movimiento de inventario vacía.");
         }
-        return repositorio.registrarMovimientoInventario(solicitud, usuario);
+        MovimientoInventarioDto movimiento = repositorio.registrarMovimientoInventario(solicitud, usuario);
+        publicar(TopicosEventos.STOCK);
+        publicar(TopicosEventos.PLATOS);
+        return movimiento;
     }
 
     public List<MovimientoInventarioDto> listarMovimientosInventario(Integer idPlato, int limite) {

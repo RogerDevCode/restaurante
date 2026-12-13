@@ -1,5 +1,10 @@
 package com.restaurante.backend.pedidos;
 
+import com.restaurante.backend.eventos.BusEventos;
+import com.restaurante.backend.eventos.TopicosEventos;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 import com.restaurante.shared.dto.ResultadoComandaDto;
 import com.restaurante.shared.dto.ItemComandaDto;
 import com.restaurante.shared.dto.ResultadoReenvioComandaDto;
@@ -30,6 +35,32 @@ public final class ServicioPedidosBackend {
     private static final Logger LOGGER = Logger.getLogger(ServicioPedidosBackend.class.getName());
     private final RepositorioPedidosBackend repositorio;
     private final DespachadorImpresionComanda impresor;
+    private BusEventos busEventos;
+
+    /** Adjunta el bus de eventos para invalidar las vistas tras cada escritura confirmada. */
+    public ServicioPedidosBackend conBusEventos(BusEventos busEventos) {
+        this.busEventos = busEventos;
+        return this;
+    }
+
+    private void publicarEvento(String topico, Map<String, Object> cargaUtil) {
+        if (busEventos != null) {
+            busEventos.publicar(topico, cargaUtil);
+        }
+    }
+
+    private void publicarComanda(ResultadoComandaDto resultado) {
+        if (resultado.repetida()) {
+            return;
+        }
+        Map<String, Object> carga = new LinkedHashMap<>();
+        carga.put("idPedido", resultado.idPedido());
+        carga.put("idSala", resultado.idSala());
+        carga.put("numeroMesa", resultado.numeroMesa());
+        publicarEvento(TopicosEventos.COMANDAS, carga);
+        publicarEvento(TopicosEventos.PEDIDOS, carga);
+        publicarEvento(TopicosEventos.MESAS, carga);
+    }
 
     public ServicioPedidosBackend(RepositorioPedidosBackend repositorio) {
         this(repositorio, (solicitud, resultado, actor) -> { });
@@ -70,6 +101,7 @@ public final class ServicioPedidosBackend {
                 LOGGER.log(Level.SEVERE, "La comanda se guardó, pero falló su despacho de impresión", ex);
             }
         }
+        publicarComanda(resultado);
         return resultado;
     }
 
@@ -119,7 +151,13 @@ public final class ServicioPedidosBackend {
         if (razon.isBlank() || razon.length() > 255) {
             throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "El motivo debe contener entre 1 y 255 caracteres.");
         }
-        return repositorio.anularFuga(idPedido, versionEsperada, razon, actor.trim());
+        boolean anulado = repositorio.anularFuga(idPedido, versionEsperada, razon, actor.trim());
+        if (anulado) {
+            publicarEvento(TopicosEventos.PEDIDOS, Map.of("idPedido", idPedido));
+            publicarEvento(TopicosEventos.MESAS, Map.of("idPedido", idPedido));
+            publicarEvento(TopicosEventos.HISTORIAL, Map.of("idPedido", idPedido));
+        }
+        return anulado;
     }
 
     public ResultadoComandaDto ajustarComanda(int idPedido, SolicitudAjustarComandaDto solicitud,
@@ -144,6 +182,7 @@ public final class ServicioPedidosBackend {
                 LOGGER.log(Level.SEVERE, "El ajuste se guardó, pero falló su despacho de impresión", ex);
             }
         }
+        publicarComanda(resultado);
         return resultado;
     }
 
@@ -157,7 +196,11 @@ public final class ServicioPedidosBackend {
         } catch (IllegalArgumentException ex) {
             throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "La cabecera Idempotency-Key debe contener un UUID válido.");
         }
-        return repositorio.cobrar(idPedido, solicitud, clave.toString(), actor.trim());
+        ResultadoCobroDto resultadoCobro = repositorio.cobrar(idPedido, solicitud, clave.toString(), actor.trim());
+        publicarEvento(TopicosEventos.PEDIDOS, Map.of("idPedido", idPedido));
+        publicarEvento(TopicosEventos.MESAS, Map.of("idPedido", idPedido));
+        publicarEvento(TopicosEventos.HISTORIAL, Map.of("idPedido", idPedido));
+        return resultadoCobro;
     }
 
     public ResultadoAnulacionFacturaDto anularFactura(int idPedido, SolicitudAnularFacturaDto solicitud,
@@ -168,7 +211,11 @@ public final class ServicioPedidosBackend {
         UUID clave;
         try { clave=UUID.fromString(claveIdempotencia==null?"":claveIdempotencia.trim()); }
         catch (IllegalArgumentException ex) { throw new ExcepcionApi(CodigoErrorApi.VALIDACION,"La cabecera Idempotency-Key debe contener un UUID válido."); }
-        return repositorio.anularFactura(idPedido,solicitud,clave.toString(),actor.trim());
+        ResultadoAnulacionFacturaDto resultadoAnulacion = repositorio.anularFactura(idPedido,solicitud,clave.toString(),actor.trim());
+        publicarEvento(TopicosEventos.PEDIDOS, Map.of("idPedido", idPedido));
+        publicarEvento(TopicosEventos.MESAS, Map.of("idPedido", idPedido));
+        publicarEvento(TopicosEventos.HISTORIAL, Map.of("idPedido", idPedido));
+        return resultadoAnulacion;
     }
 
     public ArqueoCajaDto consultarArqueo(LocalDate fecha) {
@@ -183,7 +230,10 @@ public final class ServicioPedidosBackend {
         UUID clave;
         try{clave=UUID.fromString(claveIdempotencia==null?"":claveIdempotencia.trim());}
         catch(IllegalArgumentException ex){throw new ExcepcionApi(CodigoErrorApi.VALIDACION,"La cabecera Idempotency-Key debe contener un UUID válido.");}
-        return repositorio.cerrarCaja(solicitud,clave.toString(),actor.trim());
+        ResultadoCierreCajaDto resultadoCierre = repositorio.cerrarCaja(solicitud,clave.toString(),actor.trim());
+        publicarEvento(TopicosEventos.HISTORIAL, Map.of());
+        publicarEvento(TopicosEventos.DASHBOARD, Map.of());
+        return resultadoCierre;
     }
 
     /** Reimprime el incremento exacto de una marcha ya enviada, sin tocar cuenta ni stock. */
@@ -219,6 +269,9 @@ public final class ServicioPedidosBackend {
             } catch (RuntimeException ex) {
                 LOGGER.log(Level.SEVERE, "El reenvío se guardó, pero falló su despacho de impresión", ex);
             }
+        }
+        if (!resultado.repetida()) {
+            publicarEvento(TopicosEventos.COMANDAS, Map.of("idPedido", idPedido));
         }
         return new ResultadoReenvioComandaDto(idPedido, secuencia, resultado.secuenciaMarcha(), resultado.repetida());
     }

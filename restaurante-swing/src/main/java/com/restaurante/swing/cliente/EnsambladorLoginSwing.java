@@ -1,5 +1,7 @@
 package com.restaurante.swing.cliente;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import Controlador.LoginControlador;
 import Modelo.LoginDao;
 import Modelo.Usuario;
@@ -7,6 +9,7 @@ import Modelo.PedidosRepositorio;
 import Servicio.AutenticacionServicio;
 import Servicio.ConfiguracionAccesosServicio;
 import Servicio.PoliticaAcceso;
+import Vista.RefrescoVistas;
 
 import java.net.URI;
 import java.time.Duration;
@@ -30,6 +33,7 @@ public final class EnsambladorLoginSwing implements AutoCloseable {
     private final AdaptadorOperacionHttp adaptadorOperacion;
     private final LoginDao loginDaoLocal;
     private final LoginControlador controlador;
+    private volatile AutoCloseable suscripcionEventos;
 
     private EnsambladorLoginSwing(
             ClienteHttpBackend clienteHttp,
@@ -146,6 +150,37 @@ public final class EnsambladorLoginSwing implements AutoCloseable {
         }, permisos);
     }
 
+    /**
+     * Tras el login remoto, escucha el canal SSE del backend y traduce cada
+     * invalidación a {@link RefrescoVistas} (que coalesce y despacha en el EDT).
+     * Idempotente; sin efecto en modo local (allí el bus intra-proceso basta).
+     */
+    public synchronized void iniciarEscuchaEventos() {
+        if (adaptadorHttp == null || clienteHttp == null || suscripcionEventos != null) {
+            return;
+        }
+        ObjectMapper mapper = new ObjectMapper();
+        try {
+            suscripcionEventos = clienteHttp.suscribirEventos(adaptadorHttp.tokenActual(), datosJson -> {
+                try {
+                    JsonNode datos = mapper.readTree(datosJson);
+                    JsonNode topicoNodo = datos.get("topico");
+                    if (topicoNodo == null || !topicoNodo.isTextual()) {
+                        return;
+                    }
+                    Object cargaUtil = datos.get("cargaUtil") != null
+                            ? mapper.convertValue(datos.get("cargaUtil"), Map.class)
+                            : null;
+                    RefrescoVistas.notificar(topicoNodo.asText(), cargaUtil);
+                } catch (RuntimeException | com.fasterxml.jackson.core.JsonProcessingException ex) {
+                    LOGGER.log(java.util.logging.Level.FINE, "Evento SSE no interpretable: " + ex.getMessage());
+                }
+            });
+        } catch (RuntimeException ex) {
+            LOGGER.log(java.util.logging.Level.FINE, "No se pudo iniciar la escucha de eventos SSE: " + ex.getMessage());
+        }
+    }
+
     public boolean verificarVigenciaUsuario(Usuario usuario) {
         if (adaptadorHttp != null) {
             return adaptadorHttp.verificarVigenciaRemota();
@@ -158,6 +193,15 @@ public final class EnsambladorLoginSwing implements AutoCloseable {
 
     @Override
     public void close() {
+        AutoCloseable suscripcion = suscripcionEventos;
+        suscripcionEventos = null;
+        if (suscripcion != null) {
+            try {
+                suscripcion.close();
+            } catch (Exception ignorada) {
+                // El cierre de la sesión remota no depende de este canal.
+            }
+        }
         if (adaptadorHttp != null) {
             adaptadorHttp.cerrarSesionSilenciosamente();
         }

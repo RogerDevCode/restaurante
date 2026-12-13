@@ -29,6 +29,8 @@ public final class RefrescoVistas {
     public static final String SALAS = "salas";
     public static final String MESAS = "mesas";
     public static final String PEDIDOS = "pedidos";
+    public static final String COMANDAS = "comandas";
+    public static final String STOCK = "stock";
     public static final String HISTORIAL = "historial";
     public static final String USUARIOS = "usuarios";
     public static final String CONFIG = "configuracion";

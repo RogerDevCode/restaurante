@@ -22,6 +22,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
@@ -413,6 +414,39 @@ class ClienteHttpBackendTest {
                     LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 1), FormatoInforme.PDF);
             assertThatThrownBy(() -> cliente.descargarInforme("token-xyz", solicitud))
                     .isInstanceOf(ExcepcionApi.class);
+        }
+    }
+
+    @Test
+    void suscribirEventosEntregaDatosDeEventosActualizacionYEnviaTokenPorQuery() throws Exception {
+        AtomicReference<String> queryRecibida = new AtomicReference<>();
+        AtomicReference<String> acceptRecibido = new AtomicReference<>();
+        servidor.createContext("/api/v1/eventos", exchange -> {
+            queryRecibida.set(exchange.getRequestURI().getRawQuery());
+            acceptRecibido.set(exchange.getRequestHeaders().getFirst("Accept"));
+            byte[] payload = ("event:actualizacion\nid:1\ndata:{\"secuencia\":1,\"topico\":\"pedidos\",\"cargaUtil\":{\"idPedido\":9}}\n\n"
+                    + "event:actualizacion\nid:2\ndata:{\"secuencia\":2,\"topico\":\"comandas\",\"cargaUtil\":{}}\n\n")
+                    .getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().set("Content-Type", "text/event-stream; charset=utf-8");
+            exchange.sendResponseHeaders(200, payload.length);
+            try (OutputStream os = exchange.getResponseBody()) {
+                os.write(payload);
+                os.flush();
+                Thread.sleep(30_000);
+            } catch (InterruptedException | IOException ignored) {
+                // La suscripción de prueba se cerró; el intercambio termina aquí.
+            }
+        });
+
+        java.util.concurrent.BlockingQueue<String> recibidos = new java.util.concurrent.LinkedBlockingQueue<>();
+        try (ClienteHttpBackend cliente = new ClienteHttpBackend(baseUri, Duration.ofSeconds(2));
+             AutoCloseable suscripcion = cliente.suscribirEventos("token-sse", recibidos::offer)) {
+            String primero = recibidos.poll(5, java.util.concurrent.TimeUnit.SECONDS);
+            String segundo = recibidos.poll(5, java.util.concurrent.TimeUnit.SECONDS);
+            assertThat(primero).contains("\"topico\":\"pedidos\"").contains("\"idPedido\":9");
+            assertThat(segundo).contains("\"topico\":\"comandas\"");
+            assertThat(queryRecibida.get()).contains("token=token-sse");
+            assertThat(acceptRecibido.get()).contains("text/event-stream");
         }
     }
 

@@ -12,6 +12,7 @@ import com.restaurante.backend.informes.ServicioInformesBackend;
 import com.restaurante.backend.operacion.ServicioOperacionBackend;
 import com.restaurante.backend.pedidos.ServicioPedidosBackend;
 import com.restaurante.backend.configuracion.ServicioConfiguracionBackend;
+import com.restaurante.backend.eventos.BusEventos;
 import com.restaurante.backend.salud.ServicioSaludBackend;
 import com.restaurante.shared.dto.RespuestaSaludDto;
 import io.javalin.Javalin;
@@ -31,6 +32,7 @@ public final class AplicacionBackend {
     private final ServicioSesionMesoneroBackend servicioSesionMesonero;
     private final ServicioOperacionBackend servicioOperacion;
     private ServicioInformesBackend servicioInformes;
+    private final BusEventos busEventos = new BusEventos();
     private final Clock clock;
     private final int maxIntentosLoginPorMinuto;
 
@@ -140,6 +142,22 @@ public final class AplicacionBackend {
             throw new IllegalArgumentException("maxIntentosLoginPorMinuto debe ser positivo");
         }
         this.maxIntentosLoginPorMinuto = maxIntentosLoginPorMinuto;
+        if (servicioPedidos != null) {
+            servicioPedidos.conBusEventos(busEventos);
+        }
+        if (servicioCatalogo != null) {
+            servicioCatalogo.conBusEventos(busEventos);
+        }
+        if (servicioConfiguracion != null) {
+            servicioConfiguracion.conBusEventos(busEventos);
+        }
+        if (servicioOperacion != null) {
+            servicioOperacion.conBusEventos(busEventos);
+        }
+    }
+
+    public BusEventos busEventos() {
+        return busEventos;
     }
 
     /** Adjunta el servicio de informes gerenciales (opcional según el despliegue). */
@@ -160,6 +178,7 @@ public final class AplicacionBackend {
         ControladorOperacionHttp controladorOperacion = new ControladorOperacionHttp(servicioOperacion);
         ControladorInformesHttp controladorInformes = new ControladorInformesHttp(servicioInformes);
         ControladorWebPwaHttp controladorWebPwa = new ControladorWebPwaHttp();
+        ControladorEventosHttp controladorEventos = new ControladorEventosHttp(busEventos);
         return Javalin.create(config -> {
             config.concurrency.useVirtualThreads = usarVirtualThreads;
             config.jsonMapper(new JavalinJackson(crearObjectMapper(), usarVirtualThreads));
@@ -179,6 +198,7 @@ public final class AplicacionBackend {
             controladorOperacion.registrar(config.routes);
             controladorInformes.registrar(config.routes);
             controladorWebPwa.registrar(config.routes);
+            controladorEventos.registrar(config.routes);
         });
     }
 

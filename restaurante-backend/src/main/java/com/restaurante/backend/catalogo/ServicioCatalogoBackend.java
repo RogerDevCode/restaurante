@@ -1,5 +1,7 @@
 package com.restaurante.backend.catalogo;
 
+import com.restaurante.backend.eventos.BusEventos;
+import com.restaurante.backend.eventos.TopicosEventos;
 import com.restaurante.shared.catalogo.ReglasCatalogo;
 import com.restaurante.shared.dto.CategoriaDto;
 import com.restaurante.shared.dto.ConteoPedidosPlatoDto;
@@ -41,6 +43,18 @@ public final class ServicioCatalogoBackend {
     private final RepositorioCatalogoBackend repositorio;
     private final Clock clock;
     private final ZoneId zonaHoraria;
+    private BusEventos busEventos;
+
+    public ServicioCatalogoBackend conBusEventos(BusEventos busEventos) {
+        this.busEventos = busEventos;
+        return this;
+    }
+
+    private void publicar(String topico) {
+        if (busEventos != null) {
+            busEventos.publicar(topico);
+        }
+    }
 
     public ServicioCatalogoBackend(RepositorioCatalogoBackend repositorio, Clock clock, ZoneId zonaHoraria) {
         this.repositorio = Objects.requireNonNull(repositorio, "repositorio es obligatorio");
@@ -54,18 +68,26 @@ public final class ServicioCatalogoBackend {
 
     public SalaDto registrarSala(SolicitudGuardarSalaDto solicitud) {
         Objects.requireNonNull(solicitud, "solicitud de sala es obligatoria");
-        return repositorio.registrarSala(solicitud);
+        SalaDto registrada = repositorio.registrarSala(solicitud);
+        publicar(TopicosEventos.SALAS);
+        publicar(TopicosEventos.MESAS);
+        return registrada;
     }
 
     public SalaDto modificarSala(int id, SolicitudGuardarSalaDto solicitud) {
         validarIdPositivo(id, "sala");
         Objects.requireNonNull(solicitud, "solicitud de sala es obligatoria");
-        return repositorio.modificarSala(id, solicitud);
+        SalaDto modificada = repositorio.modificarSala(id, solicitud);
+        publicar(TopicosEventos.SALAS);
+        publicar(TopicosEventos.MESAS);
+        return modificada;
     }
 
     public void eliminarSala(int id) {
         validarIdPositivo(id, "sala");
         repositorio.eliminarSala(id);
+        publicar(TopicosEventos.SALAS);
+        publicar(TopicosEventos.MESAS);
     }
 
     public List<MesaDto> listarMesas(Integer idSala) {
@@ -98,7 +120,9 @@ public final class ServicioCatalogoBackend {
     public CategoriaDto registrarCategoria(SolicitudGuardarCategoriaDto solicitud) {
         Objects.requireNonNull(solicitud, "solicitud de categoría es obligatoria");
         verificarColorUnico(solicitud.color(), -1);
-        return repositorio.registrarCategoria(solicitud);
+        CategoriaDto registrada = repositorio.registrarCategoria(solicitud);
+        publicar(TopicosEventos.CATEGORIAS);
+        return registrada;
     }
 
     public CategoriaDto modificarCategoria(int id, SolicitudGuardarCategoriaDto solicitud) {
@@ -114,7 +138,10 @@ public final class ServicioCatalogoBackend {
             }
         }
         verificarColorUnico(solicitud.color(), id);
-        return repositorio.modificarCategoria(id, solicitud);
+        CategoriaDto modificada = repositorio.modificarCategoria(id, solicitud);
+        publicar(TopicosEventos.CATEGORIAS);
+        publicar(TopicosEventos.PLATOS);
+        return modificada;
     }
 
     public void eliminarCategoria(int id) {
@@ -127,6 +154,7 @@ public final class ServicioCatalogoBackend {
             throw conflicto("No se puede eliminar una categoría que ya tiene platos asignados. Reasigna los platos primero.");
         }
         repositorio.eliminarCategoria(id);
+        publicar(TopicosEventos.CATEGORIAS);
     }
 
     public boolean cambiarEstadoCategoria(int id, boolean activo) {
@@ -135,7 +163,12 @@ public final class ServicioCatalogoBackend {
         if (!activo && ReglasCatalogo.esCategoriaGeneral(actual.nombre())) {
             throw conflicto("La categoría 'General' no se puede desactivar.");
         }
-        return repositorio.cambiarEstadoCategoria(id, activo);
+        boolean cambiado = repositorio.cambiarEstadoCategoria(id, activo);
+        if (cambiado) {
+            publicar(TopicosEventos.CATEGORIAS);
+            publicar(TopicosEventos.PLATOS);
+        }
+        return cambiado;
     }
 
     public boolean desactivarCategoriaConReasignacion(int idOrigen, int idDestino) {
@@ -152,7 +185,12 @@ public final class ServicioCatalogoBackend {
         if (!destino.activo()) {
             throw conflicto("La categoría destino seleccionada debe estar activa.");
         }
-        return repositorio.desactivarCategoriaConReasignacion(idOrigen, idDestino);
+        boolean desactivada = repositorio.desactivarCategoriaConReasignacion(idOrigen, idDestino);
+        if (desactivada) {
+            publicar(TopicosEventos.CATEGORIAS);
+            publicar(TopicosEventos.PLATOS);
+        }
+        return desactivada;
     }
 
     public boolean asignarCategoriaPlato(SolicitudAsignarCategoriaPlatoDto solicitud) {
@@ -163,7 +201,11 @@ public final class ServicioCatalogoBackend {
                 throw conflicto("No se puede asignar una categoría inactiva a un plato.");
             }
         }
-        return repositorio.asignarCategoriaPlato(solicitud.nombrePlato(), solicitud.idCategoria());
+        boolean asignada = repositorio.asignarCategoriaPlato(solicitud.nombrePlato(), solicitud.idCategoria());
+        if (asignada) {
+            publicar(TopicosEventos.PLATOS);
+        }
+        return asignada;
     }
 
     public List<PlatoDto> listarPlatos(String nombre, String fecha, boolean soloVenta) {
@@ -191,14 +233,19 @@ public final class ServicioCatalogoBackend {
             throw conflicto("Ya existe el plato activo '" + solicitud.nombre()
                     + "'. Selecciónelo en la tabla y use Editar para modificarlo.");
         }
-        return repositorio.registrarPlato(solicitud);
+        PlatoDto registrado = repositorio.registrarPlato(solicitud);
+        publicar(TopicosEventos.PLATOS);
+        return registrado;
     }
 
     public PlatoDto modificarPlato(int id, SolicitudGuardarPlatoDto solicitud) {
         validarIdPositivo(id, "plato");
         Objects.requireNonNull(solicitud, "solicitud de plato es obligatoria");
         verificarSinOtroPlatoActivoConNombre(solicitud.nombre(), id);
-        return repositorio.modificarPlato(id, solicitud);
+        PlatoDto modificado = repositorio.modificarPlato(id, solicitud);
+        publicar(TopicosEventos.PLATOS);
+        publicar(TopicosEventos.STOCK);
+        return modificado;
     }
 
     public ResultadoActualizacionPreciosPlatoDto modificarPlatoYRecalcularPendientes(
@@ -210,7 +257,11 @@ public final class ServicioCatalogoBackend {
         Objects.requireNonNull(solicitud, "solicitud de plato es obligatoria");
         verificarSinOtroPlatoActivoConNombre(solicitud.nombre(), id);
         String actorEfectivo = (actor != null && !actor.isBlank()) ? actor.trim() : "Sistema";
-        return repositorio.modificarPlatoYRecalcularPendientes(id, solicitud, actorEfectivo);
+        ResultadoActualizacionPreciosPlatoDto resultado = repositorio.modificarPlatoYRecalcularPendientes(id, solicitud, actorEfectivo);
+        publicar(TopicosEventos.PLATOS);
+        publicar(TopicosEventos.PEDIDOS);
+        publicar(TopicosEventos.STOCK);
+        return resultado;
     }
 
     private void verificarSinOtroPlatoActivoConNombre(String nombre, int idActual) {
@@ -226,6 +277,7 @@ public final class ServicioCatalogoBackend {
         if (!repositorio.desactivarPlato(id)) {
             throw noEncontrado("Plato no encontrado: #" + id);
         }
+        publicar(TopicosEventos.PLATOS);
         return true;
     }
 
@@ -234,6 +286,7 @@ public final class ServicioCatalogoBackend {
         if (!repositorio.reactivarPlato(id)) {
             throw noEncontrado("Plato no encontrado: #" + id);
         }
+        publicar(TopicosEventos.PLATOS);
         return true;
     }
 
@@ -244,7 +297,11 @@ public final class ServicioCatalogoBackend {
 
     public boolean marcarFavorito(SolicitudFavoritoDto solicitud) {
         Objects.requireNonNull(solicitud, "solicitud de favorito es obligatoria");
-        return repositorio.marcarFavorito(solicitud.nombrePlato(), solicitud.favorito());
+        boolean marcado = repositorio.marcarFavorito(solicitud.nombrePlato(), solicitud.favorito());
+        if (marcado) {
+            publicar(TopicosEventos.PLATOS);
+        }
+        return marcado;
     }
 
     // N2: Variantes de plato (grupos y opciones)
@@ -259,12 +316,15 @@ public final class ServicioCatalogoBackend {
             throw validacion("El identificador del plato debe ser positivo.");
         }
         // La integridad referencial (FK plato) se valida en la capa de persistencia
-        return repositorio.guardarGrupoVariante(solicitud);
+        GrupoVarianteDto guardado = repositorio.guardarGrupoVariante(solicitud);
+        publicar(TopicosEventos.PLATOS);
+        return guardado;
     }
 
     public void eliminarGrupoVariante(int id) {
         validarIdPositivo(id, "grupo de variantes");
         repositorio.eliminarGrupoVariante(id);
+        publicar(TopicosEventos.PLATOS);
     }
 
     public OpcionVarianteDto guardarOpcionVariante(SolicitudGuardarOpcionVarianteDto solicitud) {
@@ -272,12 +332,15 @@ public final class ServicioCatalogoBackend {
         if (solicitud.idGrupo() <= 0) {
             throw validacion("El identificador del grupo de variantes debe ser positivo.");
         }
-        return repositorio.guardarOpcionVariante(solicitud);
+        OpcionVarianteDto guardada = repositorio.guardarOpcionVariante(solicitud);
+        publicar(TopicosEventos.PLATOS);
+        return guardada;
     }
 
     public void eliminarOpcionVariante(int id) {
         validarIdPositivo(id, "opción de variante");
         repositorio.eliminarOpcionVariante(id);
+        publicar(TopicosEventos.PLATOS);
     }
 
     private void verificarColorUnico(String colorHex, int idIgnorar) {

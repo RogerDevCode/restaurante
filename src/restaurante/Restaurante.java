@@ -337,6 +337,7 @@ public class Restaurante {
         }
         LoginControlador controlador = nuevo.controlador();
         Function<Usuario, Sistema> crearSistema = usuario -> {
+            nuevo.iniciarEscuchaEventos();
             LoginDao empresaDao = new LoginDao();
             var adaptadorConfig = nuevo.adaptadorConfiguracion().orElse(null);
             PedidoPdfServicio.ConsultaConfiguracion proveedorEmpresa =

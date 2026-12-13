@@ -385,9 +385,45 @@
       }
     }
 
+    // ---- Canal SSE: refresco inmediato de KPIs ante ventas/cierres/cambios ----
+    let eventosConexion = null;
+    let eventosTimer = null;
+    let eventosToken = null;
+
+    function conectarEventosGerencia() {
+      const token = localStorage.getItem('gerencia_bearer_token') || '';
+      if (!token || typeof EventSource === 'undefined') return;
+      if (eventosConexion && eventosToken === token && eventosConexion.readyState !== 2) return;
+      if (eventosConexion) { try { eventosConexion.close(); } catch (e) {} eventosConexion = null; }
+      eventosToken = token;
+      try {
+        eventosConexion = new EventSource('/api/v1/eventos?token=' + encodeURIComponent(token));
+        eventosConexion.addEventListener('actualizacion', (ev) => {
+          try {
+            const datos = JSON.parse(ev.data);
+            if (datos && datos.topico && ['pedidos', 'historial', 'dashboard', 'comandas', 'configuracion'].includes(datos.topico)) {
+              if (eventosTimer) clearTimeout(eventosTimer);
+              eventosTimer = setTimeout(() => { eventosTimer = null; if (!document.hidden) cargarTelemetria(); }, 500);
+            }
+          } catch (e) { /* se cubre con el respaldo periódico */ }
+        });
+      } catch (e) {
+        console.warn('No se pudo abrir el canal de eventos', e);
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) cargarTelemetria();
+    });
+
     window.onload = () => {
       cargarTelemetria();
-      setInterval(cargarTelemetria, 20000); // Polling cada 20 segundos
+      conectarEventosGerencia();
+      // Respaldo relajado: solo si el canal SSE no está abierto (el token puede llegar tras el login gerencial).
+      setInterval(() => {
+        if (!eventosConexion || eventosConexion.readyState !== 0) cargarTelemetria();
+        conectarEventosGerencia();
+      }, 30000);
     };
   </script>
 </body>

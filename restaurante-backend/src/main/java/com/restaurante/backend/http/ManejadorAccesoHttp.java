@@ -108,6 +108,10 @@ public final class ManejadorAccesoHttp {
     private static String extraerTokenBearer(Context ctx) {
         String header = ctx.header("Authorization");
         if (header == null || header.length() < 8 || !header.regionMatches(true, 0, "Bearer ", 0, 7)) {
+            String tokenQuery = tokenPorConsultaEventos(ctx);
+            if (tokenQuery != null) {
+                return tokenQuery;
+            }
             throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO, "Cabecera Authorization Bearer requerida");
         }
         String token = header.substring(7).trim();
@@ -115,5 +119,14 @@ public final class ManejadorAccesoHttp {
             throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO, "Token Bearer vacío");
         }
         return token;
+    }
+
+    /** EventSource no puede fijar cabeceras: solo en /api/v1/eventos se admite ?token=. */
+    private static String tokenPorConsultaEventos(Context ctx) {
+        if (!"/api/v1/eventos".equals(ctx.path())) {
+            return null;
+        }
+        String token = ctx.queryParam("token");
+        return (token == null || token.isBlank()) ? null : token.trim();
     }
 }
