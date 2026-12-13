@@ -1,0 +1,183 @@
+1
+00:00:00,600 --> 00:00:07,656
+V1. Crear un plato con variantes y comandarlo. Tutorial para Administración · Mesonero.
+
+2
+00:00:09,667 --> 00:00:22,075
+Al final de este video vas a poder: Crear un plato nuevo en el panel de Platos y asignarle un grupo de variantes
+con sus opciones. Comandar el mismo plato dos veces en una ronda, cada vez con una variante distinta.
+
+3
+00:00:24,067 --> 00:00:35,227
+El cliente pide el mismo plato una vez Personal y otra Familiar. Si la comandera fusiona ambas en una sola línea,
+cocina recibe un solo tamaño y una de las dos preparaciones sale mal.
+
+4
+00:00:37,233 --> 00:00:43,137
+Pausa el video y piensa: ¿Qué pasa si en el catálogo pulsas dos veces el botón más del mismo plato?
+
+5
+00:00:49,733 --> 00:00:57,605
+La respuesta es: Se suma cantidad a la misma línea. Para otra variante necesitas «Otra variante» en Ver Ronda.
+
+6
+00:01:00,000 --> 00:01:04,728
+En este video usted crea un plato nuevo y le asigna sus variantes de tamaño.
+
+7
+00:01:08,005 --> 00:01:12,109
+En el panel de Platos complete el nombre y el precio del plato nuevo.
+
+8
+00:01:27,116 --> 00:01:32,420
+Pulse Guardar. El plato queda registrado y aparece en la tabla de platos.
+
+9
+00:01:36,787 --> 00:01:42,523
+Seleccione el plato en la tabla. Al seleccionarlo se activa el panel Variantes del Plato.
+
+10
+00:01:46,482 --> 00:01:53,226
+Pulse Agregar Grupo, escriba Tamaño y deje la selección única: el cliente elige un solo tamaño por plato.
+
+11
+00:02:01,807 --> 00:02:07,039
+Con el grupo seleccionado, agregue cada opción: Personal, Mediano y Familiar.
+
+12
+00:02:17,233 --> 00:02:26,401
+El plato ya tiene su grupo Tamaño con tres opciones. Ahora, en la comandera, podrá pedir este mismo plato dos
+veces con variantes distintas.
+
+13
+00:02:35,089 --> 00:02:39,817
+Ahora, en la comandera, ingrese con su PIN y elija una mesa libre.
+
+14
+00:02:44,539 --> 00:02:48,163
+Busque el plato por nombre y agréguelo con el botón más.
+
+15
+00:02:49,749 --> 00:02:53,733
+Abra Ver Ronda y pulse el chip Personal, del grupo Tamaño.
+
+16
+00:02:55,379 --> 00:03:02,579
+Pulse Otra variante: se crea una segunda línea del mismo plato. Ahora elija Familiar en esa segunda línea.
+
+17
+00:03:03,949 --> 00:03:10,909
+La ronda muestra dos líneas del mismo plato: una Personal y una Familiar. Cada línea lleva su variante.
+
+18
+00:03:11,739 --> 00:03:17,307
+Pulse Confirmar y Despachar a Cocina. Cada línea sale con su variante en la comanda.
+
+19
+00:03:17,979 --> 00:03:23,187
+La comanda llegó a cocina con el mismo plato en dos líneas, cada una con su variante.
+
+20
+00:03:25,400 --> 00:03:33,296
+En este video usted crea un plato nuevo y le asigna sus variantes de tamaño. Primero la administración, después
+la comandera.
+
+21
+00:03:34,333 --> 00:03:41,389
+En el panel de Platos complete el nombre y el precio del plato nuevo. Con nombre y precio el plato ya se puede
+guardar.
+
+22
+00:03:53,967 --> 00:04:00,999
+Pulse Guardar. El plato queda registrado y aparece en la tabla de platos, listo para recibir variantes.
+
+23
+00:04:04,200 --> 00:04:10,608
+Seleccione el plato en la tabla. Al seleccionarlo se activa el panel Variantes del Plato con su código.
+
+24
+00:04:14,433 --> 00:04:21,177
+Pulse Agregar Grupo, escriba Tamaño y deje la selección única: el cliente elige un solo tamaño por plato.
+
+25
+00:04:30,300 --> 00:04:38,268
+Con el grupo seleccionado, agregue cada opción: Personal, Mediano y Familiar. Cada opción es un chip elegible
+en la ronda.
+
+26
+00:04:46,267 --> 00:04:55,435
+El plato ya tiene su grupo Tamaño con tres opciones. Ahora, en la comandera, podrá pedir este mismo plato dos
+veces con variantes distintas.
+
+27
+00:05:04,667 --> 00:05:12,707
+Ahora, en la comandera, ingrese con su PIN y elija una mesa libre. El plato recién creado ya aparece en el
+catálogo.
+
+28
+00:05:14,667 --> 00:05:20,787
+Busque el plato por nombre y agréguelo con el botón más. El ítem entra en la ronda de la mesa.
+
+29
+00:05:21,867 --> 00:05:28,707
+Abra Ver Ronda y pulse el chip Personal, del grupo Tamaño. La variante queda asociada a esta línea.
+
+30
+00:05:29,767 --> 00:05:37,999
+Pulse Otra variante: se crea una segunda línea del mismo plato, sin variantes. Ahora elija Familiar en esa
+segunda línea.
+
+31
+00:05:39,067 --> 00:05:47,035
+La ronda muestra dos líneas del mismo plato: una Personal y una Familiar. Cada línea lleva su variante y su
+propia cantidad.
+
+32
+00:05:48,133 --> 00:05:54,109
+Pulse Confirmar y Despachar a Cocina. Cada línea sale con su variante en la comanda impresa.
+
+33
+00:05:55,200 --> 00:06:04,080
+La comanda llegó a cocina con el mismo plato en dos líneas, cada una con su variante. Así se pide un plato, dos
+veces, sin fusionarlo.
+
+34
+00:06:05,133 --> 00:06:17,301
+Ojo con este error: Pulsar dos veces el botón más del catálogo esperando dos variantes. Eso solo sube la
+cantidad de la misma línea: para otra variante se usa «Otra variante» dentro de Ver Ronda.
+
+35
+00:06:19,300 --> 00:06:30,604
+Crea un plato con un grupo de variantes y sus opciones. Después, en la comandera, agrega el plato dos veces:
+una línea Personal y otra Familiar. Pausa el video y hazlo.
+
+36
+00:06:32,600 --> 00:06:37,232
+Pausa el video. Tienes treinta segundos para hacerlo en tu equipo.
+
+37
+00:07:07,833 --> 00:07:13,065
+Ver Ronda debe mostrar dos líneas del mismo plato, cada una con su variante elegida.
+
+38
+00:07:15,067 --> 00:07:34,963
+El cliente pide el mismo plato, uno Personal y otro Familiar. ¿Cómo lo comandas? A) Pulsas dos veces el botón
+más del catálogo. B) Agregas el plato, eliges Personal, pulsas «Otra variante» y en la segunda línea eliges
+
+39
+00:07:36,967 --> 00:07:40,999
+Pausa el video y elige. Tienes cinco segundos.
+
+40
+00:07:46,600 --> 00:08:02,008
+La respuesta correcta es B) Agregas el plato, eliges Personal, pulsas «Otra variante» y en la segunda línea eliges
+Familiar. El botón más del catálogo suma cantidad a la misma línea; «Otra variante» crea la segunda línea con su
+
+41
+00:08:04,000 --> 00:08:16,216
+Resumen. El plato se crea y se le asignan variantes en el panel de Platos. «Otra variante» duplica la línea del
+plato en Ver Ronda. Cada línea lleva su variante a la comanda impresa.
+
+42
+00:08:18,200 --> 00:08:24,992
+Has completado V1. Fin del episodio especial. Repite la práctica hasta dominarla.

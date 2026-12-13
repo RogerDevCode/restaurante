@@ -1,0 +1,71 @@
+{
+  "codigo": "V1",
+  "serie": "caja",
+  "titulo": "Crear un plato con variantes y comandarlo",
+  "slug": "crear-plato-con-variantes-y-comandarlo",
+  "rol": "Administración · Mesonero",
+  "objetivo": [
+    "Crear un plato nuevo en el panel de Platos y asignarle un grupo de variantes con sus opciones.",
+    "Comandar el mismo plato dos veces en una ronda, cada vez con una variante distinta."
+  ],
+  "gancho": "El cliente pide el mismo plato una vez Personal y otra Familiar. Si la comandera fusiona ambas en una sola línea, cocina recibe un solo tamaño y una de las dos preparaciones sale mal.",
+  "activacion": {
+    "pregunta": "¿Qué pasa si en el catálogo pulsas dos veces el botón más del mismo plato?",
+    "respuesta": "Se suma cantidad a la misma línea. Para otra variante necesitas «Otra variante» en Ver Ronda.",
+    "pausa": 6
+  },
+  "desglose": [
+    "En este video usted crea un plato nuevo y le asigna sus variantes de tamaño. Primero la administración, después la comandera.",
+    "En el panel de Platos complete el nombre y el precio del plato nuevo. Con nombre y precio el plato ya se puede guardar.",
+    "Pulse Guardar. El plato queda registrado y aparece en la tabla de platos, listo para recibir variantes.",
+    "Seleccione el plato en la tabla. Al seleccionarlo se activa el panel Variantes del Plato con su código.",
+    "Pulse Agregar Grupo, escriba Tamaño y deje la selección única: el cliente elige un solo tamaño por plato.",
+    "Con el grupo seleccionado, agregue cada opción: Personal, Mediano y Familiar. Cada opción es un chip elegible en la ronda.",
+    "El plato ya tiene su grupo Tamaño con tres opciones. Ahora, en la comandera, podrá pedir este mismo plato dos veces con variantes distintas.",
+    "Ahora, en la comandera, ingrese con su PIN y elija una mesa libre. El plato recién creado ya aparece en el catálogo.",
+    "Busque el plato por nombre y agréguelo con el botón más. El ítem entra en la ronda de la mesa.",
+    "Abra Ver Ronda y pulse el chip Personal, del grupo Tamaño. La variante queda asociada a esta línea.",
+    "Pulse Otra variante: se crea una segunda línea del mismo plato, sin variantes. Ahora elija Familiar en esa segunda línea.",
+    "La ronda muestra dos líneas del mismo plato: una Personal y una Familiar. Cada línea lleva su variante y su propia cantidad.",
+    "Pulse Confirmar y Despachar a Cocina. Cada línea sale con su variante en la comanda impresa.",
+    "La comanda llegó a cocina con el mismo plato en dos líneas, cada una con su variante. Así se pide un plato, dos veces, sin fusionarlo."
+  ],
+  "titulos_desglose": [
+    "Crear el plato y sus variantes",
+    "Nombre y precio",
+    "Guardar en el catálogo",
+    "Seleccionar el plato",
+    "Grupo Tamaño, selección única",
+    "Personal, Mediano y Familiar",
+    "Plato listo en la comandera",
+    "PIN y mesa libre",
+    "Agregar el plato nuevo",
+    "Variante Personal",
+    "Otra variante: Familiar",
+    "Dos líneas, dos variantes",
+    "Despachar a cocina",
+    "Cocina recibe ambas líneas"
+  ],
+  "error": "Pulsar dos veces el botón más del catálogo esperando dos variantes. Eso solo sube la cantidad de la misma línea: para otra variante se usa «Otra variante» dentro de Ver Ronda.",
+  "practica": {
+    "instruccion": "Crea un plato con un grupo de variantes y sus opciones. Después, en la comandera, agrega el plato dos veces: una línea Personal y otra Familiar. Pausa el video y hazlo.",
+    "pausa": 30,
+    "resultado": "Ver Ronda debe mostrar dos líneas del mismo plato, cada una con su variante elegida."
+  },
+  "prueba": {
+    "pregunta": "El cliente pide el mismo plato, uno Personal y otro Familiar. ¿Cómo lo comandas?",
+    "opciones": [
+      "A) Pulsas dos veces el botón más del catálogo.",
+      "B) Agregas el plato, eliges Personal, pulsas «Otra variante» y en la segunda línea eliges Familiar.",
+      "C) Creas dos platos distintos en el catálogo."
+    ],
+    "respuesta": "B) Agregas el plato, eliges Personal, pulsas «Otra variante» y en la segunda línea eliges Familiar.",
+    "explicacion": "El botón más del catálogo suma cantidad a la misma línea; «Otra variante» crea la segunda línea con su propia variante."
+  },
+  "resumen": [
+    "El plato se crea y se le asignan variantes en el panel de Platos.",
+    "«Otra variante» duplica la línea del plato en Ver Ronda.",
+    "Cada línea lleva su variante a la comanda impresa."
+  ],
+  "siguiente": "Fin del episodio especial. Repite la práctica hasta dominarla."
+}
