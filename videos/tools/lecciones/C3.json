@@ -1,0 +1,59 @@
+{
+  "codigo": "C3",
+  "serie": "caja",
+  "titulo": "Pago mixto y desglose de impuestos",
+  "slug": "pago-mixto-y-desglose-de-impuestos",
+  "rol": "Caja · cliente Swing",
+  "objetivo": [
+    "Cobrar una cuenta combinando dólares y bolívares.",
+    "Leer el desglose de IVA, exentos e IGTF/Cashea antes de confirmar."
+  ],
+  "gancho": "Un pago mixto mal capturado deja un saldo abierto o un cobro de más. La suma de pagos debe igualar el total, ni un centavo más.",
+  "activacion": {
+    "pregunta": "La cuenta es $10 y el cliente entrega $4 en efectivo. ¿Cuánto falta y en qué método?",
+    "respuesta": "Faltan $6. Se cubren con el segundo método, por ejemplo Pago Móvil en bolívares.",
+    "pausa": 6
+  },
+  "desglose": [
+    "Crea la cuenta en una mesa libre, agrega un plato y genera el pedido.",
+    "Pulsa Cobrar. El diálogo muestra los totales en dólares y bolívares.",
+    "Lee el desglose: IVA, exentos y, si aplica, IGTF o Cashea con su tasa.",
+    "Escribe el monto parcial en dólares y pulsa Efectivo en dólares.",
+    "Pulsa Pago Móvil. El sistema calcula el resto exacto en bolívares.",
+    "Comprueba que la suma de pagos cuadre con el total antes de confirmar.",
+    "Confirma el cobro. La factura guarda ambos métodos.",
+    "Los totales cuadran y quedan reflejados en el Cierre Z del día."
+  ],
+  "titulos_desglose": [
+    "Crear la cuenta",
+    "Abrir el cobro",
+    "Leer el desglose fiscal",
+    "Pago parcial en dólares",
+    "Resto en bolívares",
+    "Cuadrar la suma",
+    "Confirmar el cobro",
+    "Factura mixta"
+  ],
+  "error": "Confirmar con un saldo pendiente. El sistema no debe cerrar la factura hasta que la suma de pagos iguale el total.",
+  "practica": {
+    "instruccion": "Cobra una cuenta con $4 en efectivo y el resto en Pago Móvil. Pausa el video y hazlo.",
+    "pausa": 30,
+    "resultado": "La suma de pagos debe igualar el total y la factura debe mostrar ambos métodos."
+  },
+  "prueba": {
+    "pregunta": "Total $10. Pagas $4 en efectivo. ¿Qué debe pasar antes de confirmar?",
+    "opciones": [
+      "A) Confirmar con saldo pendiente.",
+      "B) Cubrir los $6 restantes con otro método.",
+      "C) Cambiar el total a $4."
+    ],
+    "respuesta": "B) Cubrir los $6 restantes con otro método.",
+    "explicacion": "La factura se confirma solo cuando la suma de pagos cubre el total."
+  },
+  "resumen": [
+    "Lee el desglose antes de cobrar.",
+    "Cubre el resto con el segundo método.",
+    "Confirma solo cuando la suma cuadre."
+  ],
+  "siguiente": "C4 · Reimprimir y reenviar desde caja"
+}

@@ -1,0 +1,126 @@
+1
+00:00:00,600 --> 00:00:07,344
+C3. Pago mixto y desglose de impuestos. Tutorial para Caja · cliente Swing.
+
+2
+00:00:09,333 --> 00:00:20,349
+Al final de este video vas a poder: Cobrar una cuenta combinando dólares y bolívares. Leer el desglose de IVA,
+exentos e IGTF/Cashea antes de confirmar.
+
+3
+00:00:22,333 --> 00:00:30,781
+Un pago mixto mal capturado deja un saldo abierto o un cobro de más. La suma de pagos debe igualar el total,
+ni un centavo más.
+
+4
+00:00:32,767 --> 00:00:40,663
+Pausa el video y piensa: La cuenta es $10 y el cliente entrega $4 en efectivo. ¿Cuánto falta y en qué método?
+
+5
+00:00:47,267 --> 00:00:54,803
+La respuesta es: Faltan $6. Se cubren con el segundo método, por ejemplo Pago Móvil en bolívares.
+
+6
+00:00:57,200 --> 00:01:02,432
+En este video usted cobra combinando dólares y bolívares, y lee el desglose fiscal.
+
+7
+00:01:05,208 --> 00:01:09,528
+Abra una mesa libre, agregue un plato y genere el pedido a cocina.
+
+8
+00:01:17,375 --> 00:01:22,559
+Pulse Cobrar. El diálogo muestra los totales en dólares y bolívares.
+
+9
+00:01:28,158 --> 00:01:36,822
+El desglose muestra el IVA y los montos exentos. Si el pago usa IGTF o Cashea, el sistema aplica su tasa y la
+muestra aquí.
+
+10
+00:01:40,158 --> 00:01:44,622
+Escriba un monto parcial y pulse Efectivo en dólares para cubrir esa parte.
+
+11
+00:01:48,960 --> 00:01:53,928
+Pulse Pago Móvil. El sistema calcula el resto exacto en bolívares.
+
+12
+00:01:56,735 --> 00:02:01,823
+Compruebe que la suma de pagos cuadra con el total. Luego confirme el cobro.
+
+13
+00:02:05,858 --> 00:02:11,474
+La factura guarda ambos métodos. Los totales cuadran en el Cierre Z del día.
+
+14
+00:02:13,467 --> 00:02:17,859
+Crea la cuenta en una mesa libre, agrega un plato y genera el pedido.
+
+15
+00:02:22,033 --> 00:02:27,217
+Pulsa Cobrar. El diálogo muestra los totales en dólares y bolívares.
+
+16
+00:02:34,733 --> 00:02:40,829
+Lee el desglose: IVA, exentos y, si aplica, IGTF o Cashea con su tasa.
+
+17
+00:02:46,033 --> 00:02:50,065
+Escribe el monto parcial en dólares y pulsa Efectivo en dólares.
+
+18
+00:02:58,600 --> 00:03:03,592
+Pulsa Pago Móvil. El sistema calcula el resto exacto en bolívares.
+
+19
+00:03:07,967 --> 00:03:12,071
+Comprueba que la suma de pagos cuadre con el total antes de confirmar.
+
+20
+00:03:16,300 --> 00:03:20,524
+Confirma el cobro. La factura guarda ambos métodos.
+
+21
+00:03:25,967 --> 00:03:30,023
+Los totales cuadran y quedan reflejados en el Cierre Z del día.
+
+22
+00:03:37,300 --> 00:03:45,604
+Ojo con este error: Confirmar con un saldo pendiente. El sistema no debe cerrar la factura hasta que la suma de
+pagos iguale el total.
+
+23
+00:03:47,600 --> 00:03:53,792
+Cobra una cuenta con $4 en efectivo y el resto en Pago Móvil. Pausa el video y hazlo.
+
+24
+00:03:55,800 --> 00:04:00,432
+Pausa el video. Tienes treinta segundos para hacerlo en tu equipo.
+
+25
+00:04:31,033 --> 00:04:35,665
+La suma de pagos debe igualar el total y la factura debe mostrar ambos métodos.
+
+26
+00:04:37,666 --> 00:04:53,674
+Total $10. Pagas $4 en efectivo. ¿Qué debe pasar antes de confirmar? A) Confirmar con saldo pendiente. B)
+Cubrir los $6 restantes con otro método. C) Cambiar el total a $4.
+
+27
+00:04:55,666 --> 00:04:59,698
+Pausa el video y elige. Tienes cinco segundos.
+
+28
+00:05:05,300 --> 00:05:14,132
+La respuesta correcta es B) Cubrir los $6 restantes con otro método. La factura se confirma solo cuando la suma
+de pagos cubre el total.
+
+29
+00:05:16,133 --> 00:05:25,205
+Resumen. Lee el desglose antes de cobrar. Cubre el resto con el segundo método. Confirma solo cuando la suma
+cuadre.
+
+30
+00:05:27,200 --> 00:05:32,336
+Has completado C3. C4 · Reimprimir y reenviar desde caja

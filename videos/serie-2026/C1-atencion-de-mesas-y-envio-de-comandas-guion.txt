@@ -1,0 +1,73 @@
+C1 — Atención de mesas y envío de comandas
+Rol: Caja · cliente Swing
+
+[00:00] Título · C1 · Atención de mesas y envío de comandas (8.8s)
+  Narración: C1. Atención de mesas y envío de comandas. Tutorial para Caja · cliente Swing.
+
+[00:08] Objetivo · Al final de este video podrás… (11.0s)
+  Narración: Al final de este video vas a poder: Atender una mesa desde caja y enviar su comanda a cocina. Distinguir entre generar el pedido y cobrar la cuenta.
+
+[00:19] Problema · Si generas el pedido sin revisar la mesa, la comanda sale en la mesa equivocada y la cuenta queda abierta donde no debe. (8.9s)
+  Narración: Si generas el pedido sin revisar la mesa, la comanda sale en la mesa equivocada y la cuenta queda abierta donde no debe.
+
+[00:28] Activación · Pausa y decide (10.8s)
+  Narración: Pausa el video y piensa: ¿Cuándo se cobra la cuenta que acabas de abrir?
+
+[00:39] Activación · Cuando el cliente termina. Generar el pedido no cobra. (7.4s)
+  Narración: La respuesta es: Cuando el cliente termina. Generar el pedido no cobra.
+
+[00:46] Demostración · Demostración completa (54.0s)
+  Narración: Bienvenido a la estación de caja. Así atiende una mesa y envía la comanda a cocina.
+  Narración: Este es el mapa de mesas de la sala. Toque una mesa libre para atenderla.
+  Narración: La pantalla de toma muestra el catálogo. Pulse un plato para agregarlo a la cuenta.
+  Narración: Pulse Generar Pedido. La comanda sale en cocina y la cuenta queda abierta en la mesa.
+  Narración: La mesa queda ocupada. La cuenta acumulada se cobra cuando el cliente termina.
+  Narración: Aquí ve el consumo acumulado. El cobro se abre desde esta pantalla.
+
+[01:40] Desglose · Abrir la estación de caja (8.5s)
+  Narración: Entra a la estación de caja y ubica el mapa de mesas de la sala. Es la misma vista que usas para cobrar.
+
+[01:49] Desglose · Elegir la mesa libre (9.3s)
+  Narración: El mapa muestra el estado de cada mesa. Pulsa una mesa libre para atenderla; si está ocupada, abrirás una cuenta que ya existe.
+
+[01:58] Desglose · Agregar platos (9.3s)
+  Narración: La pantalla de toma muestra el catálogo. Pulsa un plato para agregarlo a la cuenta y ajusta la cantidad si hace falta.
+
+[02:08] Desglose · Generar el pedido (9.7s)
+  Narración: Pulsa Generar Pedido. La comanda sale en cocina y la cuenta queda abierta en la mesa, con su consumo.
+
+[02:17] Desglose · Mesa ocupada (11.9s)
+  Narración: La mesa queda ocupada. La cuenta no se cobra aquí: se cobra cuando el cliente termina.
+
+[02:29] Desglose · Cuenta acumulada (10.1s)
+  Narración: La cuenta acumulada muestra el consumo de todas las rondas. El cobro se abre desde esa misma pantalla.
+
+[02:39] Error frecuente · Generar el pedido en una mesa que ya tenía cuenta y no revisar el acumulado. Se mezclan consumos de dos clientes. (10.5s)
+  Narración: Ojo con este error: Generar el pedido en una mesa que ya tenía cuenta y no revisar el acumulado. Se mezclan consumos de dos clientes.
+
+[02:50] Verificación · Antes de generar el pedido (11.4s)
+  Narración: Antes de generar el pedido, confirma la mesa, los platos y las cantidades. Una comanda enviada a la mesa equivocada obliga a anular y repetir el trabajo.
+
+[03:01] Práctica guiada · Práctica guiada (8.0s)
+  Narración: Atiende una mesa libre, agrega un plato y genera el pedido. Pausa el video y hazlo.
+
+[03:09] Práctica guiada · Hazlo ahora (35.2s)
+  Narración: Pausa el video. Tienes treinta segundos para hacerlo en tu equipo.
+
+[03:44] Práctica guiada · La comanda debe salir en cocina y la mesa debe quedar ocupada. (6.0s)
+  Narración: La comanda debe salir en cocina y la mesa debe quedar ocupada.
+
+[03:50] Prueba · Acabas de generar el pedido. ¿La cuenta ya está cobrada? (14.5s)
+  Narración: Acabas de generar el pedido. ¿La cuenta ya está cobrada? A) Sí. B) No: queda pendiente hasta que el cliente termine. C) Solo si imprimiste la comanda.
+
+[04:05] Prueba · Elige una opción (9.6s)
+  Narración: Pausa el video y elige. Tienes cinco segundos.
+
+[04:14] Prueba · B) No: queda pendiente hasta que el cliente termine. (11.5s)
+  Narración: La respuesta correcta es B) No: queda pendiente hasta que el cliente termine. Generar el pedido envía a cocina y abre la cuenta; el cobro es otro paso.
+
+[04:26] Resumen · Tres reglas para no equivocarte (11.6s)
+  Narración: Resumen. Elige la mesa correcta antes de agregar. Generar Pedido envía a cocina y abre la cuenta. El cobro se hace al final.
+
+[04:38] Cierre · Has completado C1 (6.7s)
+  Narración: Has completado C1. C2 · Cobro simple en dólares

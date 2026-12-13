@@ -1,0 +1,65 @@
+C7 — Consultar el historial del día
+Rol: Caja · cliente Swing
+
+[00:00] Título · C7 · Consultar el historial del día (8.4s)
+  Narración: C7. Consultar el historial del día. Tutorial para Caja · cliente Swing.
+
+[00:08] Objetivo · Al final de este video podrás… (12.0s)
+  Narración: Al final de este video vas a poder: Buscar una factura del día por su estado o su método de pago. Leer totales y pagos de un documento ya cobrado sin intentar editarlo.
+
+[00:20] Problema · Cuando un cliente reclama, la respuesta está en el historial. Si buscas mal o intentas editar la factura, pierdes tiempo y puedes alterar el registro fiscal. (11.6s)
+  Narración: Cuando un cliente reclama, la respuesta está en el historial. Si buscas mal o intentas editar la factura, pierdes tiempo y puedes alterar el registro fiscal.
+
+[00:31] Activación · Pausa y decide (13.1s)
+  Narración: Pausa el video y piensa: Un cliente pide revisar su factura de esta mañana. ¿Dónde la buscas?
+
+[00:45] Activación · En la pestaña Historial Pedidos, filtrando por el día. (6.7s)
+  Narración: La respuesta es: En la pestaña Historial Pedidos, filtrando por el día.
+
+[00:51] Demostración · Demostración completa (37.0s)
+  Narración: En este video usted busca una factura del día cuando un cliente reclama.
+  Narración: El historial lista las cuentas del día con su estado y su método de pago.
+  Narración: Pulse la fila de la factura. El sistema carga su cuenta en la pantalla de cobro.
+  Narración: Aquí revisa totales y pagos. Un documento fiscal cobrado no se modifica desde el historial.
+
+[01:28] Desglose · Abrir Historial Pedidos (8.4s)
+  Narración: Abre la pestaña Historial Pedidos. Ahí están todas las cuentas del día con su estado, su hora y su método de pago.
+
+[01:37] Desglose · Leer estado y método de pago (10.6s)
+  Narración: Usa la columna de estado para no confundir una cuenta pendiente con una factura cobrada. También puedes ubicarla por mesa o por método de pago.
+
+[01:47] Desglose · Abrir la factura (12.5s)
+  Narración: Pulsa la fila de la factura. El sistema carga su cuenta en la pantalla de cobro, con los totales y los pagos registrados.
+
+[02:00] Desglose · Consultar, no editar (12.4s)
+  Narración: Revisa los totales y los pagos. Un documento fiscal cobrado no se modifica desde el historial: si hay un error real, se corrige con una anulación, no editando la factura.
+
+[02:12] Error frecuente · Intentar corregir una factura cobrada desde el historial. La factura no se edita: si hay un error, se anula con contra-asiento, no se modifica el documento. (12.7s)
+  Narración: Ojo con este error: Intentar corregir una factura cobrada desde el historial. La factura no se edita: si hay un error, se anula con contra-asiento, no se modifica el documento.
+
+[02:25] Verificación · Qué puedes consultar (13.9s)
+  Narración: Desde el historial puedes consultar el estado de cada cuenta, el método de pago que se usó y los totales con sus impuestos. Lo que no puedes hacer es editar una factura cobrada: para eso existe la anulación.
+
+[02:39] Práctica guiada · Práctica guiada (8.7s)
+  Narración: Busca en el historial una factura cobrada del día y revisa sus totales y pagos. Pausa el video y hazlo.
+
+[02:48] Práctica guiada · Hazlo ahora (35.2s)
+  Narración: Pausa el video. Tienes treinta segundos para hacerlo en tu equipo.
+
+[03:23] Práctica guiada · Debes ver la factura cargada con su total y su método de pago, sin opciones de edición. (7.3s)
+  Narración: Debes ver la factura cargada con su total y su método de pago, sin opciones de edición.
+
+[03:30] Prueba · Un cliente dice que le cobraste de más. ¿Qué haces primero? (16.0s)
+  Narración: Un cliente dice que le cobraste de más. ¿Qué haces primero? A) Editar la factura en el historial. B) Abrir la factura en el historial y revisar totales y pagos. C) Emitir una factura nueva.
+
+[03:46] Prueba · Elige una opción (9.6s)
+  Narración: Pausa el video y elige. Tienes cinco segundos.
+
+[03:56] Prueba · B) Abrir la factura en el historial y revisar totales y pagos. (14.3s)
+  Narración: La respuesta correcta es B) Abrir la factura en el historial y revisar totales y pagos. Primero se consulta el documento. Si hay un error real, se corrige con anulación, no editando la factura.
+
+[04:10] Resumen · Tres reglas para no equivocarte (13.7s)
+  Narración: Resumen. El historial del día guarda todas las cuentas y facturas. Busca por mesa, cliente o método de pago. La factura se consulta; si hay error, se anula.
+
+[04:24] Cierre · Has completado C7 (9.4s)
+  Narración: Has completado C7. Fin de la serie de Caja. Repasa C1 a C7 antes de tu primer turno.

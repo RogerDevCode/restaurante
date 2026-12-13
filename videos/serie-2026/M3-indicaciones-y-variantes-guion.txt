@@ -1,0 +1,68 @@
+M3 — Indicaciones y variantes
+Rol: Mesonero · comandera PWA
+
+[00:00] Título · M3 · Indicaciones y variantes (9.1s)
+  Narración: M3. Indicaciones y variantes. Tutorial para Mesonero · comandera PWA.
+
+[00:09] Objetivo · Al final de este video podrás… (10.5s)
+  Narración: Al final de este video vas a poder: Marcar la indicación de cocina y la variante del plato. Verificar que ambas lleguen impresas en la comanda.
+
+[00:19] Problema · Si el cliente pidió término medio y la comanda sale sin indicación, cocina prepara otra cosa y el plato vuelve. (8.7s)
+  Narración: Si el cliente pidió término medio y la comanda sale sin indicación, cocina prepara otra cosa y el plato vuelve.
+
+[00:28] Activación · Pausa y decide (12.4s)
+  Narración: Pausa el video y piensa: ¿Dónde debe quedar «sin cebolla»: en un papel aparte o en la comanda?
+
+[00:40] Activación · En la comanda, para que cocina lo vea al preparar. (6.5s)
+  Narración: La respuesta es: En la comanda, para que cocina lo vea al preparar.
+
+[00:47] Demostración · Demostración completa (25.6s)
+  Narración: En este video usted marca la indicación y la variante de un plato.
+  Narración: Pulse el chip de indicación. Por ejemplo: Término medio.
+  Narración: Pulse el chip de la variante elegida por el cliente.
+  Narración: La comanda impresa muestra la indicación y la variante del plato.
+
+[01:12] Desglose · Abrir las opciones del plato (15.9s)
+  Narración: Selecciona el plato y abre sus opciones. Ahí aparecen dos grupos de chips: la indicación de cocina y la variante del plato. La indicación dice cómo prepararlo; la variante dice qué versión del plato es, por ejemplo el tamaño o el acompañante.
+
+[01:28] Desglose · Indicación de cocina (11.7s)
+  Narración: Pulsa el chip de indicación, por ejemplo Término medio o Sin cebolla. La indicación queda asociada al ítem, no a la mesa, para que cocina sepa exactamente a qué plato aplica.
+
+[01:40] Desglose · Variante del plato (10.0s)
+  Narración: Pulsa el chip de la variante que eligió el cliente. La variante cambia el plato y su precio según la opción configurada, y también viaja impresa junto al ítem.
+
+[01:50] Desglose · Verificar en la comanda (11.7s)
+  Narración: Revisa la comanda impresa antes de despachar: la indicación y la variante deben salir junto al plato. Si no salen, el cliente recibe otra cosa y el plato vuelve de cocina.
+
+[02:02] Error frecuente · Escribir la indicación en un comentario general de la mesa. Debe ir en el ítem, o cocina no sabe a qué plato aplica. (10.6s)
+  Narración: Ojo con este error: Escribir la indicación en un comentario general de la mesa. Debe ir en el ítem, o cocina no sabe a qué plato aplica.
+
+[02:12] Verificación · Indicación no es variante (19.7s)
+  Narración: No confundas indicación con variante. La indicación dice cómo se prepara el plato: término medio, sin cebolla, bien cocido. La variante dice qué versión del plato es: el tamaño, el acompañante o la presentación. Las dos se marcan en el ítem y las dos viajan impresas en la comanda.
+
+[02:32] Verificación · Antes de despachar (19.2s)
+  Narración: Antes de despachar, revisa tres cosas. Que la indicación esté en el ítem correcto y no en otro plato de la mesa. Que la variante haya cambiado el precio si corresponde. Y que la comanda impresa muestre las dos: indicación y variante. Si falta una, corrígela ahora.
+
+[02:51] Práctica guiada · Práctica guiada (7.8s)
+  Narración: Agrega un plato y márcalo con una indicación y una variante. Pausa el video y hazlo.
+
+[02:59] Práctica guiada · Hazlo ahora (35.2s)
+  Narración: Pausa el video. Tienes treinta segundos para hacerlo en tu equipo.
+
+[03:34] Práctica guiada · La comanda impresa debe mostrar ambos textos junto al plato. (5.7s)
+  Narración: La comanda impresa debe mostrar ambos textos junto al plato.
+
+[03:40] Prueba · El cliente pide el pollo «sin salsa» y «bien cocido». ¿Dónde lo registras? (16.0s)
+  Narración: El cliente pide el pollo «sin salsa» y «bien cocido». ¿Dónde lo registras? A) En un comentario de la mesa. B) En la indicación del ítem. C) Se lo dices al cocinero de palabra.
+
+[03:56] Prueba · Elige una opción (9.6s)
+  Narración: Pausa el video y elige. Tienes cinco segundos.
+
+[04:06] Prueba · B) En la indicación del ítem. (9.0s)
+  Narración: La respuesta correcta es B) En la indicación del ítem. La indicación viaja con el ítem a la comanda impresa.
+
+[04:15] Resumen · Tres reglas para no equivocarte (12.4s)
+  Narración: Resumen. La indicación y la variante van en el ítem. Usa los chips, no comentarios generales. Verifica la comanda antes de despachar.
+
+[04:27] Cierre · Has completado M3 (6.6s)
+  Narración: Has completado M3. M4 · Enviar a cocina

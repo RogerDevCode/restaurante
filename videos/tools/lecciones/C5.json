@@ -1,0 +1,57 @@
+{
+  "codigo": "C5",
+  "serie": "caja",
+  "titulo": "Las tres anulaciones: fuga sin pago",
+  "slug": "anulaciones-fuga-sin-pago",
+  "rol": "Caja · cliente Swing",
+  "objetivo": [
+    "Distinguir la anulación por fuga de la anulación de una factura cobrada.",
+    "Anular una cuenta sin pago sin mover la caja."
+  ],
+  "gancho": "Las tres anulaciones no son intercambiables. La fuga no tiene dinero que devolver; la factura cobrada sí, y exige contra-asiento.",
+  "activacion": {
+    "pregunta": "El cliente se fue sin pagar. ¿Anulas la factura o la cuenta pendiente?",
+    "respuesta": "La cuenta pendiente, por fuga. Nunca hubo factura ni pago.",
+    "pausa": 6
+  },
+  "desglose": [
+    "Existen tres anulaciones: ítem/comanda, fuga sin pago y factura cobrada. Cada una toca el dinero distinto.",
+    "Este caso es una cuenta sin pagar. No hay dinero que devolver.",
+    "Crea la cuenta pendiente en una mesa libre y genera el pedido.",
+    "Abre el Historial y localiza la cuenta pendiente de esa mesa.",
+    "Pulsa Anular por Fuga. La mesa se libera y la caja no se mueve.",
+    "Escribe el motivo. Queda registrado para auditoría.",
+    "La mesa vuelve a libre. La anulación de una factura cobrada es otra operación, con contra-asiento."
+  ],
+  "titulos_desglose": [
+    "Las tres anulaciones",
+    "Caso: cuenta sin pagar",
+    "Crear la cuenta pendiente",
+    "Buscar en el historial",
+    "Anular por fuga",
+    "Registrar el motivo",
+    "Mesa libre y cuenta anulada"
+  ],
+  "error": "Usar la anulación de factura cobrada para una cuenta que nunca se pagó. Se genera un contra-asiento innecesario y el arqueo se descuadra.",
+  "practica": {
+    "instruccion": "Crea una cuenta, no la pagues y anúlala por fuga. Pausa el video y hazlo.",
+    "pausa": 30,
+    "resultado": "La mesa debe quedar libre, la caja sin cambios y el motivo en el historial."
+  },
+  "prueba": {
+    "pregunta": "La cuenta nunca se cobró. ¿Qué anulación usas?",
+    "opciones": [
+      "A) Factura cobrada.",
+      "B) Fuga sin pago.",
+      "C) Ítem/comanda."
+    ],
+    "respuesta": "B) Fuga sin pago.",
+    "explicacion": "La fuga anula una cuenta pendiente sin tocar la caja."
+  },
+  "resumen": [
+    "Identifica si hubo pago antes de anular.",
+    "La fuga libera la mesa sin mover caja.",
+    "La factura cobrada exige contra-asiento."
+  ],
+  "siguiente": "C6 · Arqueo, Corte X y Cierre Z"
+}

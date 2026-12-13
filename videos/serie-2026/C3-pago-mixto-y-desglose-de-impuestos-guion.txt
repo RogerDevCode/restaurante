@@ -1,0 +1,78 @@
+C3 — Pago mixto y desglose de impuestos
+Rol: Caja · cliente Swing
+
+[00:00] Título · C3 · Pago mixto y desglose de impuestos (8.7s)
+  Narración: C3. Pago mixto y desglose de impuestos. Tutorial para Caja · cliente Swing.
+
+[00:08] Objetivo · Al final de este video podrás… (13.0s)
+  Narración: Al final de este video vas a poder: Cobrar una cuenta combinando dólares y bolívares. Leer el desglose de IVA, exentos e IGTF/Cashea antes de confirmar.
+
+[00:21] Problema · Un pago mixto mal capturado deja un saldo abierto o un cobro de más. La suma de pagos debe igualar el total, ni un centavo más. (10.4s)
+  Narración: Un pago mixto mal capturado deja un saldo abierto o un cobro de más. La suma de pagos debe igualar el total, ni un centavo más.
+
+[00:32] Activación · Pausa y decide (14.5s)
+  Narración: Pausa el video y piensa: La cuenta es $10 y el cliente entrega $4 en efectivo. ¿Cuánto falta y en qué método?
+
+[00:46] Activación · Faltan $6. Se cubren con el segundo método, por ejemplo Pago Móvil en bolívares. (9.5s)
+  Narración: La respuesta es: Faltan $6. Se cubren con el segundo método, por ejemplo Pago Móvil en bolívares.
+
+[00:56] Demostración · Demostración completa (76.7s)
+  Narración: En este video usted cobra combinando dólares y bolívares, y lee el desglose fiscal.
+  Narración: Abra una mesa libre, agregue un plato y genere el pedido a cocina.
+  Narración: Pulse Cobrar. El diálogo muestra los totales en dólares y bolívares.
+  Narración: El desglose muestra el IVA y los montos exentos. Si el pago usa IGTF o Cashea, el sistema aplica su tasa y la muestra aquí.
+  Narración: Escriba un monto parcial y pulse Efectivo en dólares para cubrir esa parte.
+  Narración: Pulse Pago Móvil. El sistema calcula el resto exacto en bolívares.
+  Narración: Compruebe que la suma de pagos cuadra con el total. Luego confirme el cobro.
+  Narración: La factura guarda ambos métodos. Los totales cuadran en el Cierre Z del día.
+
+[02:12] Desglose · Crear la cuenta (8.6s)
+  Narración: Crea la cuenta en una mesa libre, agrega un plato y genera el pedido.
+
+[02:21] Desglose · Abrir el cobro (12.7s)
+  Narración: Pulsa Cobrar. El diálogo muestra los totales en dólares y bolívares.
+
+[02:34] Desglose · Leer el desglose fiscal (11.3s)
+  Narración: Lee el desglose: IVA, exentos y, si aplica, IGTF o Cashea con su tasa.
+
+[02:45] Desglose · Pago parcial en dólares (12.6s)
+  Narración: Escribe el monto parcial en dólares y pulsa Efectivo en dólares.
+
+[02:58] Desglose · Resto en bolívares (9.4s)
+  Narración: Pulsa Pago Móvil. El sistema calcula el resto exacto en bolívares.
+
+[03:07] Desglose · Cuadrar la suma (8.3s)
+  Narración: Comprueba que la suma de pagos cuadre con el total antes de confirmar.
+
+[03:15] Desglose · Confirmar el cobro (9.7s)
+  Narración: Confirma el cobro. La factura guarda ambos métodos.
+
+[03:25] Desglose · Factura mixta (11.3s)
+  Narración: Los totales cuadran y quedan reflejados en el Cierre Z del día.
+
+[03:36] Error frecuente · Confirmar con un saldo pendiente. El sistema no debe cerrar la factura hasta que la suma de pagos iguale el total. (10.3s)
+  Narración: Ojo con este error: Confirmar con un saldo pendiente. El sistema no debe cerrar la factura hasta que la suma de pagos iguale el total.
+
+[03:46] Práctica guiada · Práctica guiada (8.2s)
+  Narración: Cobra una cuenta con $4 en efectivo y el resto en Pago Móvil. Pausa el video y hazlo.
+
+[03:55] Práctica guiada · Hazlo ahora (35.2s)
+  Narración: Pausa el video. Tienes treinta segundos para hacerlo en tu equipo.
+
+[04:30] Práctica guiada · La suma de pagos debe igualar el total y la factura debe mostrar ambos métodos. (6.6s)
+  Narración: La suma de pagos debe igualar el total y la factura debe mostrar ambos métodos.
+
+[04:37] Prueba · Total $10. Pagas $4 en efectivo. ¿Qué debe pasar antes de confirmar? (18.0s)
+  Narración: Total $10. Pagas $4 en efectivo. ¿Qué debe pasar antes de confirmar? A) Confirmar con saldo pendiente. B) Cubrir los $6 restantes con otro método. C) Cambiar el total a $4.
+
+[04:55] Prueba · Elige una opción (9.6s)
+  Narración: Pausa el video y elige. Tienes cinco segundos.
+
+[05:04] Prueba · B) Cubrir los $6 restantes con otro método. (10.8s)
+  Narración: La respuesta correcta es B) Cubrir los $6 restantes con otro método. La factura se confirma solo cuando la suma de pagos cubre el total.
+
+[05:15] Resumen · Tres reglas para no equivocarte (11.1s)
+  Narración: Resumen. Lee el desglose antes de cobrar. Cubre el resto con el segundo método. Confirma solo cuando la suma cuadre.
+
+[05:26] Cierre · Has completado C3 (7.1s)
+  Narración: Has completado C3. C4 · Reimprimir y reenviar desde caja

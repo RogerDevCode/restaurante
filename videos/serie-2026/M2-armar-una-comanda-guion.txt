@@ -1,0 +1,77 @@
+M2 — Armar una comanda
+Rol: Mesonero · comandera PWA
+
+[00:00] Título · M2 · Armar una comanda (8.6s)
+  Narración: M2. Armar una comanda. Tutorial para Mesonero · comandera PWA.
+
+[00:08] Objetivo · Al final de este video podrás… (10.8s)
+  Narración: Al final de este video vas a poder: Buscar platos y armar una ronda con las cantidades correctas. Revisar la ronda antes de enviarla a cocina.
+
+[00:19] Problema · Un plato de más o una cantidad mal tecleada se convierte en comida preparada que nadie pidió y en dinero que no cuadra. (8.6s)
+  Narración: Un plato de más o una cantidad mal tecleada se convierte en comida preparada que nadie pidió y en dinero que no cuadra.
+
+[00:28] Activación · Pausa y decide (12.9s)
+  Narración: Pausa el video y piensa: El cliente pide dos pollos. ¿Cuántas veces pulsas el botón más?
+
+[00:40] Activación · Dos veces, o ajustas la cantidad a 2 en Ver Ronda. (6.8s)
+  Narración: La respuesta es: Dos veces, o ajustas la cantidad a 2 en Ver Ronda.
+
+[00:47] Demostración · Demostración completa (47.2s)
+  Narración: En este video usted arma una comanda: busca platos y ajusta cantidades.
+  Narración: Escriba el nombre del plato en el buscador. Por ejemplo, E2ESEED-POLLO.
+  Narración: Pulse el botón más para agregar el plato a la ronda.
+  Narración: Repita la búsqueda para agregar otro plato a la misma ronda.
+  Narración: Pulse Ver Ronda. Aquí ve los ítems, las cantidades y el total.
+  Narración: Use más y menos para ajustar la cantidad de cada ítem.
+  Narración: Si la cantidad llega a cero, el ítem sale de la ronda.
+
+[01:34] Desglose · Abrir la mesa y el catálogo (7.6s)
+  Narración: Abre una mesa libre. El catálogo muestra los platos disponibles y, arriba, el buscador.
+
+[01:42] Desglose · Buscar el plato (8.8s)
+  Narración: Escribe el nombre del plato en el buscador. Así llegas rápido sin recorrer todo el catálogo con el dedo.
+
+[01:51] Desglose · Agregar con el botón más (7.9s)
+  Narración: Pulsa el botón más del plato. El ítem entra en la ronda en curso, que es la que todavía no se ha enviado.
+
+[01:59] Desglose · Agregar el segundo plato (7.6s)
+  Narración: Busca el segundo plato y agrégalo igual. Los dos quedan en la misma ronda y viajan juntos a cocina.
+
+[02:06] Desglose · Ver Ronda (7.5s)
+  Narración: Pulsa Ver Ronda. Ahí ves los ítems, las cantidades y el total antes de enviar nada.
+
+[02:14] Desglose · Ajustar cantidades (8.9s)
+  Narración: Ajusta con más y menos. La cantidad se corrige en la ronda, no en cocina: es más rápido y no genera trabajo extra.
+
+[02:23] Desglose · Cantidad en cero (8.3s)
+  Narración: Si la cantidad llega a cero, el ítem sale de la ronda. La comanda queda con lo que el cliente realmente pidió.
+
+[02:31] Error frecuente · Agregar el mismo plato dos veces por no revisar Ver Ronda. La comanda sale duplicada y cocina prepara de más. (10.4s)
+  Narración: Ojo con este error: Agregar el mismo plato dos veces por no revisar Ver Ronda. La comanda sale duplicada y cocina prepara de más.
+
+[02:41] Verificación · Antes de enviar la ronda (18.0s)
+  Narración: Antes de enviar la ronda, hazte tres preguntas. ¿El plato es el correcto? ¿La cantidad es la que pidió el cliente? ¿Hay dos líneas iguales sin querer? Si algo no cuadra, corrígelo en Ver Ronda: es más barato corregirlo ahora que en cocina.
+
+[02:59] Práctica guiada · Práctica guiada (8.4s)
+  Narración: Arma una ronda con dos platos distintos y ajusta uno a cantidad 2. Pausa el video y hazlo.
+
+[03:08] Práctica guiada · Hazlo ahora (35.2s)
+  Narración: Pausa el video. Tienes treinta segundos para hacerlo en tu equipo.
+
+[03:43] Práctica guiada · Ver Ronda debe mostrar dos líneas y la cantidad correcta. (5.8s)
+  Narración: Ver Ronda debe mostrar dos líneas y la cantidad correcta.
+
+[03:49] Prueba · El cliente pide una cerveza y dos pollos. ¿Cómo queda la ronda? (16.0s)
+  Narración: El cliente pide una cerveza y dos pollos. ¿Cómo queda la ronda? A) Tres líneas, una por producto. B) Dos líneas: cerveza 1 y pollo 2. C) Una sola línea con todo.
+
+[04:05] Prueba · Elige una opción (9.6s)
+  Narración: Pausa el video y elige. Tienes cinco segundos.
+
+[04:14] Prueba · B) Dos líneas: cerveza 1 y pollo 2. (10.3s)
+  Narración: La respuesta correcta es B) Dos líneas: cerveza 1 y pollo 2. Cada plato es una línea; la cantidad va en su línea.
+
+[04:25] Resumen · Tres reglas para no equivocarte (11.3s)
+  Narración: Resumen. Busca por nombre para no recorrer el catálogo. Revisa Ver Ronda antes de enviar. Ajusta cantidades ahí mismo.
+
+[04:36] Cierre · Has completado M2 (7.0s)
+  Narración: Has completado M2. M3 · Indicaciones y variantes

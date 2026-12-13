@@ -1,0 +1,63 @@
+{
+  "codigo": "C4",
+  "serie": "caja",
+  "titulo": "Reimprimir y reenviar desde caja",
+  "slug": "reimprimir-y-reenviar-desde-caja",
+  "rol": "Caja · cliente Swing",
+  "objetivo": [
+    "Reimprimir una comanda desde caja sin alterar la cuenta.",
+    "Reenviarla a cocina una sola vez y reconocer el aviso anti-duplicado."
+  ],
+  "gancho": "Desde caja es fácil reenviar dos veces la misma comanda. El aviso del sistema existe para evitar que cocina prepare de más.",
+  "activacion": {
+    "pregunta": "Se perdió el papel de una comanda ya enviada. ¿Reimprimes o reenvías?",
+    "respuesta": "Reimprimes: la comanda ya está en cocina, solo falta el papel.",
+    "pausa": 6
+  },
+  "desglose": [
+    "Entra a la estación de caja y ubica la vista de atención.",
+    "Cambia a la vista dividida. Ahí vive el panel de comandas.",
+    "Pulsa una mesa libre. El panel derecho muestra su catálogo.",
+    "Pulsa un plato para agregarlo a la comanda de la mesa.",
+    "Deja marcado Imprimir comanda y pulsa Enviar a Cocina. La marcha queda registrada.",
+    "Pulsa Comandas enviadas. El sistema lista las marchas de esa mesa.",
+    "Selecciona la comanda y pulsa Reimprimir. Solo sale papel; la cuenta no cambia.",
+    "Abre Comandas enviadas otra vez y pulsa Reenviar a cocina. Cocina recibe una marcha nueva.",
+    "Intenta reenviar de nuevo. El sistema avisa que ya se reenvió y no duplica.",
+    "Resumen: reimprimir es papel; reenviar es cocina, una sola vez."
+  ],
+  "titulos_desglose": [
+    "Abrir la vista de atención",
+    "Vista dividida",
+    "Elegir la mesa",
+    "Agregar el plato",
+    "Enviar a Cocina",
+    "Abrir Comandas enviadas",
+    "Reimprimir",
+    "Reenviar",
+    "El aviso anti-duplicado",
+    "Regla anti-duplicado"
+  ],
+  "error": "Reenviar por rutina cada vez que se abre Comandas enviadas. Cocina recibe la misma marcha varias veces.",
+  "practica": {
+    "instruccion": "Sobre una comanda ya enviada, reimprime y reenvía una sola vez. Pausa el video y hazlo.",
+    "pausa": 30,
+    "resultado": "Debes ver el papel reimpreso y el aviso de que ya se reenvió."
+  },
+  "prueba": {
+    "pregunta": "La comanda ya está en cocina, pero falta el papel. ¿Qué pulsas?",
+    "opciones": [
+      "A) Reenviar a cocina.",
+      "B) Reimprimir.",
+      "C) Enviar a Cocina otra vez."
+    ],
+    "respuesta": "B) Reimprimir.",
+    "explicacion": "Reimprimir saca el mismo papel sin crear una marcha nueva."
+  },
+  "resumen": [
+    "Reimprimir = papel.",
+    "Reenviar = cocina otra vez, una sola vez.",
+    "Respeta el aviso de duplicado."
+  ],
+  "siguiente": "C5 · Las tres anulaciones"
+}

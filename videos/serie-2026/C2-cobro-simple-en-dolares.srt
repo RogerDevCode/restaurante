@@ -1,0 +1,119 @@
+1
+00:00:00,600 --> 00:00:06,768
+C2. Cobro simple en dólares. Tutorial para Caja · cliente Swing.
+
+2
+00:00:08,767 --> 00:00:18,367
+Al final de este video vas a poder: Cobrar una cuenta completa con un solo método en dólares. Verificar mesa,
+total y método antes de emitir la factura.
+
+3
+00:00:20,367 --> 00:00:28,335
+Una factura cobrada no se borra. Antes de pulsar ENTER hay que leer tres cosas: la mesa, el total y el método de
+pago.
+
+4
+00:00:30,333 --> 00:00:35,301
+Pausa el video y piensa: Después de cobrar, ¿qué pasa con la mesa y con la factura?
+
+5
+00:00:41,900 --> 00:00:49,340
+La respuesta es: La mesa queda libre. La factura y el pago permanecen en el historial y entran al Cierre Z.
+
+6
+00:00:51,733 --> 00:00:56,173
+En este video usted cobra una cuenta completa con un solo método de pago.
+
+7
+00:00:58,739 --> 00:01:03,059
+Abra una mesa libre, agregue un plato y genere el pedido a cocina.
+
+8
+00:01:08,308 --> 00:01:13,060
+La cuenta queda pendiente. Ahora ábrala desde el mapa de mesas.
+
+9
+00:01:17,572 --> 00:01:22,972
+Pulse el botón Cobrar. El diálogo trae el efectivo en dólares precargado.
+
+10
+00:01:25,612 --> 00:01:30,412
+Revise el total. El método precargado cubre la cuenta completa.
+
+11
+00:01:31,613 --> 00:01:36,869
+Pulse ENTER para cobrar. La factura se emite con su correlativo y el IVA.
+
+12
+00:01:39,366 --> 00:01:45,246
+La mesa queda libre. Una factura cobrada nunca se borra: el historial la conserva.
+
+13
+00:01:46,967 --> 00:01:52,919
+Abre una mesa libre, agrega un plato y genera el pedido. La cuenta nace PENDIENTE.
+
+14
+00:01:54,533 --> 00:02:00,869
+Vuelve al mapa de mesas. La mesa queda ocupada. Ábrela desde ahí para cobrar.
+
+15
+00:02:04,667 --> 00:02:10,715
+Pulsa Cobrar. El diálogo trae el efectivo en dólares precargado por el total de la cuenta.
+
+16
+00:02:14,467 --> 00:02:24,043
+Revisa el total y la moneda. Si el cliente paga en bolívares, cambia el método. Si paga con dos métodos, usa el
+cobro mixto de C3.
+
+17
+00:02:25,133 --> 00:02:31,517
+Confirma con ENTER. El sistema emite la factura con su correlativo e IVA y registra el pago.
+
+18
+00:02:32,600 --> 00:02:39,032
+La mesa se libera. La factura no se borra: se consulta en el historial y alimenta el Cierre Z.
+
+19
+00:02:40,900 --> 00:02:47,332
+Si el cliente entrega un billete mayor, cobra el total exacto en el sistema y entrega el vuelto fuera del sistema.
+
+20
+00:02:52,067 --> 00:03:00,755
+Ojo con este error: Confirmar sin revisar el método. Si el cliente paga en bolívares y dejas efectivo en dólares, el
+arqueo no cuadra.
+
+21
+00:03:02,767 --> 00:03:11,911
+Cobra una mesa de práctica en dólares. Antes de confirmar, di en voz alta: mesa, total y método. Pausa el video
+y hazlo.
+
+22
+00:03:13,900 --> 00:03:18,532
+Pausa el video. Tienes treinta segundos para hacerlo en tu equipo.
+
+23
+00:03:49,133 --> 00:03:54,989
+Comprueba: la factura tiene correlativo, la mesa quedó libre y el pago aparece en el historial.
+
+24
+00:03:57,000 --> 00:04:11,400
+La cuenta es de $3.00 y el cliente entrega $5.00. ¿Qué haces en el sistema? A) Cobrar $5.00. B) Cobrar $3.00 y
+entregar $2.00 de vuelto. C) Dejar la cuenta abierta.
+
+25
+00:04:13,400 --> 00:04:17,432
+Pausa el video y elige. Tienes cinco segundos.
+
+26
+00:04:23,033 --> 00:04:33,881
+La respuesta correcta es B) Cobrar $3.00 y entregar $2.00 de vuelto. El sistema cobra el total de la cuenta. El
+vuelto se calcula y se entrega fuera del sistema.
+
+27
+00:04:35,867 --> 00:04:48,035
+Resumen. Verifica mesa, total y método antes de confirmar. Confirma solo cuando el método cubra el total. La
+factura no se borra: queda en el historial y en el Cierre Z.
+
+28
+00:04:50,033 --> 00:04:55,265
+Has completado C2. C3 · Pago mixto y desglose de impuestos

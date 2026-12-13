@@ -1,0 +1,57 @@
+{
+  "codigo": "C2",
+  "serie": "caja",
+  "titulo": "Cobro simple en dólares",
+  "slug": "cobro-simple-en-dolares",
+  "rol": "Caja · cliente Swing",
+  "objetivo": [
+    "Cobrar una cuenta completa con un solo método en dólares.",
+    "Verificar mesa, total y método antes de emitir la factura."
+  ],
+  "gancho": "Una factura cobrada no se borra. Antes de pulsar ENTER hay que leer tres cosas: la mesa, el total y el método de pago.",
+  "activacion": {
+    "pregunta": "Después de cobrar, ¿qué pasa con la mesa y con la factura?",
+    "respuesta": "La mesa queda libre. La factura y el pago permanecen en el historial y entran al Cierre Z.",
+    "pausa": 6
+  },
+  "desglose": [
+    "Abre una mesa libre, agrega un plato y genera el pedido. La cuenta nace PENDIENTE.",
+    "Vuelve al mapa de mesas. La mesa queda ocupada. Ábrela desde ahí para cobrar.",
+    "Pulsa Cobrar. El diálogo trae el efectivo en dólares precargado por el total de la cuenta.",
+    "Revisa el total y la moneda. Si el cliente paga en bolívares, cambia el método. Si paga con dos métodos, usa el cobro mixto de C3.",
+    "Confirma con ENTER. El sistema emite la factura con su correlativo e IVA y registra el pago.",
+    "La mesa se libera. La factura no se borra: se consulta en el historial y alimenta el Cierre Z.",
+    "Si el cliente entrega un billete mayor, cobra el total exacto en el sistema y entrega el vuelto fuera del sistema."
+  ],
+  "titulos_desglose": [
+    "Crear la cuenta en una mesa",
+    "Abrir la mesa ocupada",
+    "Pulsar Cobrar",
+    "Revisar total y moneda",
+    "Confirmar con ENTER",
+    "Mesa libre, factura guardada",
+    "Vuelto fuera del sistema"
+  ],
+  "error": "Confirmar sin revisar el método. Si el cliente paga en bolívares y dejas efectivo en dólares, el arqueo no cuadra.",
+  "practica": {
+    "instruccion": "Cobra una mesa de práctica en dólares. Antes de confirmar, di en voz alta: mesa, total y método. Pausa el video y hazlo.",
+    "pausa": 30,
+    "resultado": "Comprueba: la factura tiene correlativo, la mesa quedó libre y el pago aparece en el historial."
+  },
+  "prueba": {
+    "pregunta": "La cuenta es de $3.00 y el cliente entrega $5.00. ¿Qué haces en el sistema?",
+    "opciones": [
+      "A) Cobrar $5.00.",
+      "B) Cobrar $3.00 y entregar $2.00 de vuelto.",
+      "C) Dejar la cuenta abierta."
+    ],
+    "respuesta": "B) Cobrar $3.00 y entregar $2.00 de vuelto.",
+    "explicacion": "El sistema cobra el total de la cuenta. El vuelto se calcula y se entrega fuera del sistema."
+  },
+  "resumen": [
+    "Verifica mesa, total y método antes de confirmar.",
+    "Confirma solo cuando el método cubra el total.",
+    "La factura no se borra: queda en el historial y en el Cierre Z."
+  ],
+  "siguiente": "C3 · Pago mixto y desglose de impuestos"
+}

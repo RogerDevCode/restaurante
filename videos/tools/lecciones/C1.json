@@ -1,0 +1,68 @@
+{
+  "codigo": "C1",
+  "serie": "caja",
+  "titulo": "Atención de mesas y envío de comandas",
+  "slug": "atencion-de-mesas-y-envio-de-comandas",
+  "rol": "Caja · cliente Swing",
+  "objetivo": [
+    "Atender una mesa desde caja y enviar su comanda a cocina.",
+    "Distinguir entre generar el pedido y cobrar la cuenta."
+  ],
+  "gancho": "Si generas el pedido sin revisar la mesa, la comanda sale en la mesa equivocada y la cuenta queda abierta donde no debe.",
+  "activacion": {
+    "pregunta": "¿Cuándo se cobra la cuenta que acabas de abrir?",
+    "respuesta": "Cuando el cliente termina. Generar el pedido no cobra.",
+    "pausa": 6
+  },
+  "desglose": [
+    "Entra a la estación de caja y ubica el mapa de mesas de la sala. Es la misma vista que usas para cobrar.",
+    "El mapa muestra el estado de cada mesa. Pulsa una mesa libre para atenderla; si está ocupada, abrirás una cuenta que ya existe.",
+    "La pantalla de toma muestra el catálogo. Pulsa un plato para agregarlo a la cuenta y ajusta la cantidad si hace falta.",
+    "Pulsa Generar Pedido. La comanda sale en cocina y la cuenta queda abierta en la mesa, con su consumo.",
+    "La mesa queda ocupada. La cuenta no se cobra aquí: se cobra cuando el cliente termina.",
+    "La cuenta acumulada muestra el consumo de todas las rondas. El cobro se abre desde esa misma pantalla."
+  ],
+  "titulos_desglose": [
+    "Abrir la estación de caja",
+    "Elegir la mesa libre",
+    "Agregar platos",
+    "Generar el pedido",
+    "Mesa ocupada",
+    "Cuenta acumulada"
+  ],
+  "error": "Generar el pedido en una mesa que ya tenía cuenta y no revisar el acumulado. Se mezclan consumos de dos clientes.",
+  "extras": [
+    {
+      "kicker": "Verificación",
+      "titulo": "Antes de generar el pedido",
+      "lineas": [
+        "¿Es la mesa correcta?",
+        "¿Platos y cantidades coinciden?",
+        "¿El cliente sigue pidiendo?"
+      ],
+      "narracion": "Antes de generar el pedido, confirma la mesa, los platos y las cantidades. Una comanda enviada a la mesa equivocada obliga a anular y repetir el trabajo.",
+      "pie": "La comanda sale a cocina en cuanto pulsas el botón."
+    }
+  ],
+  "practica": {
+    "instruccion": "Atiende una mesa libre, agrega un plato y genera el pedido. Pausa el video y hazlo.",
+    "pausa": 30,
+    "resultado": "La comanda debe salir en cocina y la mesa debe quedar ocupada."
+  },
+  "prueba": {
+    "pregunta": "Acabas de generar el pedido. ¿La cuenta ya está cobrada?",
+    "opciones": [
+      "A) Sí.",
+      "B) No: queda pendiente hasta que el cliente termine.",
+      "C) Solo si imprimiste la comanda."
+    ],
+    "respuesta": "B) No: queda pendiente hasta que el cliente termine.",
+    "explicacion": "Generar el pedido envía a cocina y abre la cuenta; el cobro es otro paso."
+  },
+  "resumen": [
+    "Elige la mesa correcta antes de agregar.",
+    "Generar Pedido envía a cocina y abre la cuenta.",
+    "El cobro se hace al final."
+  ],
+  "siguiente": "C2 · Cobro simple en dólares"
+}

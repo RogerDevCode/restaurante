@@ -1,0 +1,64 @@
+{
+  "codigo": "C7",
+  "serie": "caja",
+  "titulo": "Consultar el historial del día",
+  "slug": "consultar-el-historial-del-dia",
+  "rol": "Caja · cliente Swing",
+  "objetivo": [
+    "Buscar una factura del día por su estado o su método de pago.",
+    "Leer totales y pagos de un documento ya cobrado sin intentar editarlo."
+  ],
+  "gancho": "Cuando un cliente reclama, la respuesta está en el historial. Si buscas mal o intentas editar la factura, pierdes tiempo y puedes alterar el registro fiscal.",
+  "activacion": {
+    "pregunta": "Un cliente pide revisar su factura de esta mañana. ¿Dónde la buscas?",
+    "respuesta": "En la pestaña Historial Pedidos, filtrando por el día.",
+    "pausa": 6
+  },
+  "desglose": [
+    "Abre la pestaña Historial Pedidos. Ahí están todas las cuentas del día con su estado, su hora y su método de pago.",
+    "Usa la columna de estado para no confundir una cuenta pendiente con una factura cobrada. También puedes ubicarla por mesa o por método de pago.",
+    "Pulsa la fila de la factura. El sistema carga su cuenta en la pantalla de cobro, con los totales y los pagos registrados.",
+    "Revisa los totales y los pagos. Un documento fiscal cobrado no se modifica desde el historial: si hay un error real, se corrige con una anulación, no editando la factura."
+  ],
+  "titulos_desglose": [
+    "Abrir Historial Pedidos",
+    "Leer estado y método de pago",
+    "Abrir la factura",
+    "Consultar, no editar"
+  ],
+  "error": "Intentar corregir una factura cobrada desde el historial. La factura no se edita: si hay un error, se anula con contra-asiento, no se modifica el documento.",
+  "extras": [
+    {
+      "kicker": "Verificación",
+      "titulo": "Qué puedes consultar",
+      "lineas": [
+        "Estado de la cuenta.",
+        "Método de pago usado.",
+        "Totales e impuestos."
+      ],
+      "narracion": "Desde el historial puedes consultar el estado de cada cuenta, el método de pago que se usó y los totales con sus impuestos. Lo que no puedes hacer es editar una factura cobrada: para eso existe la anulación.",
+      "pie": "Consultar sí; editar una factura, nunca."
+    }
+  ],
+  "practica": {
+    "instruccion": "Busca en el historial una factura cobrada del día y revisa sus totales y pagos. Pausa el video y hazlo.",
+    "pausa": 30,
+    "resultado": "Debes ver la factura cargada con su total y su método de pago, sin opciones de edición."
+  },
+  "prueba": {
+    "pregunta": "Un cliente dice que le cobraste de más. ¿Qué haces primero?",
+    "opciones": [
+      "A) Editar la factura en el historial.",
+      "B) Abrir la factura en el historial y revisar totales y pagos.",
+      "C) Emitir una factura nueva."
+    ],
+    "respuesta": "B) Abrir la factura en el historial y revisar totales y pagos.",
+    "explicacion": "Primero se consulta el documento. Si hay un error real, se corrige con anulación, no editando la factura."
+  },
+  "resumen": [
+    "El historial del día guarda todas las cuentas y facturas.",
+    "Busca por mesa, cliente o método de pago.",
+    "La factura se consulta; si hay error, se anula."
+  ],
+  "siguiente": "Fin de la serie de Caja. Repasa C1 a C7 antes de tu primer turno."
+}

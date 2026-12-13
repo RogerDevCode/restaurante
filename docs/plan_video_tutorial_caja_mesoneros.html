@@ -52,6 +52,7 @@
   <p>Serie de videos cortos de capacitación para las operaciones de <b>mesoneros</b> (comandera PWA en tablet) y de <b>caja</b> (cliente Swing).</p>
   <div class="badges">
     <span class="badge">Estado: F0 — decisiones D1–D4 cerradas (12/12/2026)</span>
+    <span class="badge">Serie 2026 completa: 13 episodios (13/12/2026)</span>
     <span class="badge">Fecha: 12/12/2026</span>
     <span class="badge">Audiencia: mesoneros · cajeros</span>
     <span class="badge">13 episodios · ~65 min estimados</span>
@@ -93,7 +94,7 @@
     <tr><th style="width:24%">Elemento</th><th>Recomendación</th></tr>
     <tr><td>Imagen</td><td>Grabación de pantalla real a <b>1920×1080, 30 fps</b>. Cursor visible y destacado. En la PWA, zoom del navegador al 125–150 % para que los botones se lean en el video.</td></tr>
     <tr><td>Herramienta</td><td>OBS Studio (Windows/Linux) o <code>ffmpeg x11grab</code> en el Xvfb de grabación. Misma herramienta para todos los episodios.</td></tr>
-    <tr><td>Narración</td><td>Voz en español sobre el guion (§6), frases cortas y directas (estilo ASD-STE100: una idea por frase). Ver decisión D1 en §12.</td></tr>
+    <tr><td>Narración</td><td>Voz en español sobre el guion (§6), frases cortas y directas (estilo ASD-STE100: una idea por frase). Producción actual: voz neural <code>edge-tts</code> <code>es-VE-SebastianNeural</code> a ritmo +5 %. Ver decisión D1 en §12 y actualización §14.</td></tr>
     <tr><td>Textos en pantalla</td><td>Solo palabras clave: número de paso, botón a pulsar y aviso importante. Nada de párrafos largos sobre el video.</td></tr>
     <tr><td>Subtítulos</td><td>Archivo <code>.srt</code> por episodio + subtítulos quemados opcionales. Permiten ver sin sonido en el restaurante.</td></tr>
     <tr><td>Audio</td><td>Nivel constante, sin eco de sala. Una sola toma de voz limpia por episodio.</td></tr>
@@ -168,7 +169,7 @@ CHECKLIST FINAL: ☐ imprime ☐ reenvía ☐ verifica el aviso de duplicado</di
     <tr><th style="width:16%">Fase</th><th style="width:42%">Trabajo</th><th>Salida</th></tr>
     <tr><td><b>F0 · Decisiones</b></td><td>Cerrar D1–D4 (§12) y aprobar el catálogo de episodios (§5). <b>Hecho el 12/12/2026.</b></td><td>Decisiones firmadas en este plan.</td></tr>
     <tr><td><b>F1 · Preproducción</b></td><td>Levantar el entorno demo (§7); crear usuarios demo; escribir los 13 guiones (§6); preparar datos de práctica por interfaz.</td><td>Guiones aprobados + entorno listo.</td></tr>
-    <tr><td><b>F2 · Piloto</b></td><td>Grabar <b>M4</b> y <b>C2</b> (los dos más representativos). Revisar legibilidad, ritmo de voz y subtítulos con dos personas nuevas.</td><td>Formato ajustado o aprobado.</td></tr>
+    <tr><td><b>F2 · Piloto</b></td><td>Grabar <b>M4</b> y <b>C2</b> (los dos más representativos). Revisar legibilidad, ritmo de voz y subtítulos con dos personas nuevas. <b>Renderizados el 13/12/2026 con la metodología Merrill y voz neural; en revisión.</b></td><td>Formato ajustado o aprobado.</td></tr>
     <tr><td><b>F3 · Serie mesonero</b></td><td>Grabar M1–M6 (+M7 si se aprueba). Una operación por episodio.</td><td>Videos M en bruto + .srt.</td></tr>
     <tr><td><b>F4 · Serie caja</b></td><td>Grabar C1–C7. C5 (anulaciones) al final, con permisos demo limitados.</td><td>Videos C en bruto + .srt.</td></tr>
     <tr><td><b>F5 · Postproducción</b></td><td>Cortar silencios, quemar textos de paso, normalizar audio, portada con código y título, capítulos por tiempo.</td><td>Videos finales 1080p.</td></tr>
@@ -222,7 +223,7 @@ CHECKLIST FINAL: ☐ imprime ☐ reenvía ☐ verifica el aviso de duplicado</di
   <h2>12. Decisiones (F0 cerrada el 12/12/2026)</h2>
   <table>
     <tr><th style="width:10%">Cod.</th><th style="width:30%">Decisión</th><th style="width:38%">Opciones consideradas</th><th>Decisión tomada</th></tr>
-    <tr><td class="code">D1</td><td>Narración</td><td>a) Voz real · b) Voz TTS en español · c) Solo textos en pantalla</td><td><b>(a) Voz real</b> en español. La TTS queda solo como plan B si la voz real no está disponible (se valida en el piloto F2).</td></tr>
+    <tr><td class="code">D1</td><td>Narración</td><td>a) Voz real · b) Voz TTS en español · c) Solo textos en pantalla</td><td><b>(a) Voz real</b> en español. Si no está disponible, <b>(b) voz neural</b> <code>edge-tts</code> <code>es-VE-SebastianNeural</code> a ritmo +5 %; <code>espeak</code> queda descartado por sonar robótico y Paola a −5 % por sonar lenta (actualización 13/12/2026, §14).</td></tr>
     <tr><td class="code">D2</td><td>Modo de caja en video</td><td>a) Monolito Swing · b) Swing remoto contra backend</td><td><b>(a) Monolito Swing</b> para la serie de caja. La PWA de mesonero siempre va contra el backend.</td></tr>
     <tr><td class="code">D3</td><td>Lugar de publicación</td><td>a) Carpeta compartida del restaurante · b) Intranet/Drive · c) Plataforma de video</td><td><b>(a) Carpeta local</b> <code>videos/</code> + índice HTML: funciona sin internet.</td></tr>
     <tr><td class="code">D4</td><td>Incluir M7 (offline) y C3 (impuestos)</td><td>a) Sí, como episodios marcados OPCIONAL · b) No, en una segunda serie</td><td><b>(a) Sí, opcionales.</b> Marcados OPCIONAL en el índice; no bloquean la entrega principal.</td></tr>
@@ -239,6 +240,32 @@ CHECKLIST FINAL: ☐ imprime ☐ reenvía ☐ verifica el aviso de duplicado</di
     <tr><td>La práctica con dinero (C2/C3/C5) confunde al alumno.</td><td>Montos demo redondos y aviso en pantalla: «Esto es una demostración. No use estos datos en servicio».</td></tr>
     <tr><td>La voz real no está disponible.</td><td>Plan B aprobado en F2: TTS en español con revisión humana de pronunciación.</td></tr>
   </table>
+</section>
+
+<section class="card">
+  <h2>14. Actualización 13/12/2026 — metodología didáctica y serie completa</h2>
+  <p>La primera tanda (13 videos de 0:33–2:00 min, voz <code>espeak</code>) no alcanzaba para enseñar una operación completa y la voz sonaba robótica. Se rediseñó el formato con los <b>Primeros Principios de Instrucción de Merrill</b> —problema, activación, demostración, aplicación e integración— y se sustituyó la voz por <b>edge-tts</b> (<code>es-VE-SebastianNeural</code>, ritmo +5 %).</p>
+  <table>
+    <tr><th style="width:22%">Elemento</th><th>Cambio aplicado</th></tr>
+    <tr><td>Técnica</td><td>«Yo hago → lo desglosamos → tú lo haces → lo aplicas», con problema real, activación, demostración completa, desglose, error frecuente, práctica con pausa, prueba de transferencia y resumen.</td></tr>
+    <tr><td>Duración</td><td>4:34–6:19 por episodio (antes 0:33–2:00). Un episodio enseña y hace practicar una sola operación; los episodios simples duran menos porque la operación es más corta.</td></tr>
+    <tr><td>Audio</td><td>Voz neural <code>es-VE-SebastianNeural</code> a ritmo +5 % (se probaron Paola −5 %, Sebastián 0 % y Sebastián +5 %; ganó el último por ritmo y naturalidad), 48 kHz, normalizada a −16 LUFS. Sin <code>espeak</code>.</td></tr>
+    <tr><td>Serie completa</td><td>Los 13 episodios en <code>videos/serie-2026/</code> (M1–M6 y C1–C7), cada uno con <code>.mp4</code>, <code>.srt</code>, guion y portada. Los pilotos de comparación quedan en <code>videos/pilotos/</code>.</td></tr>
+    <tr><td>Reproducible</td><td><code>videos/tools/render_leccion.py</code> + <code>videos/tools/lecciones/&lt;CODIGO&gt;.json</code>: guion, voz, tarjetas, overlays, concatenación y mezcla en un comando.</td></tr>
+    <tr><td>Estado</td><td>Serie completa renderizada el 13/12/2026 con el pipeline reproducible; la versión anterior queda archivada en el índice de <code>videos/</code>.</td></tr>
+  </table>
+  <h3>Estructura de cada episodio</h3>
+  <ol>
+    <li><b>Problema y objetivo:</b> por qué la operación importa y qué sabrá hacer el alumno.</li>
+    <li><b>Activación:</b> pregunta con pausa de 6 s.</li>
+    <li><b>Demostración completa:</b> flujo real sin cortes, con barra de progreso.</li>
+    <li><b>Desglose:</b> cada paso repetido y explicado; título corto en pantalla.</li>
+    <li><b>Error frecuente y verificación:</b> el fallo que cuesta dinero y una tarjeta con la lista de comprobación.</li>
+    <li><b>Práctica guiada:</b> pausa de 30 s para operar en la aplicación.</li>
+    <li><b>Prueba de transferencia:</b> caso nuevo con respuesta razonada.</li>
+    <li><b>Resumen y siguiente:</b> tres reglas y el episodio que sigue.</li>
+  </ol>
+  <div class="callout ok"><b>Gates de la primera entrega:</b> cero descripciones que se corten (cues dentro de su bloque), 23–34 locuciones por episodio, pausa de práctica completa, audio a 48 kHz, subtítulos sincronizados y decodificación sin errores. La interfaz no se vuelve a grabar: se reutilizan los crudos de <code>/tmp/kilo/video-raw</code> y <code>/tmp/kilo/video-raw-caja</code>.</div>
 </section>
 
 <footer>

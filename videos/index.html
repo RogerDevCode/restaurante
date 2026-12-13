@@ -39,27 +39,191 @@
   .links a.play { background: var(--accent); color: #16100a; font-weight: 700; border-color: var(--accent); }
   footer { color: var(--muted); font-size: .85rem; text-align: center; padding: 1.5rem; border-top: 1px solid var(--line); }
   footer a { color: var(--accent2); }
+  .pilotos .tag { background: #1b2740; color: #8ab4f8; }
+  .pilotos article { border-color: #2b3f63; }
+  .method { margin-top: 1.2rem; background: var(--card); border: 1px solid var(--line); border-radius: .8rem; padding: 1rem 1.2rem; }
+  .method h4 { margin: .1rem 0 .55rem; font-size: 1rem; }
+  .method ol { margin: 0; padding-left: 1.2rem; color: var(--muted); line-height: 1.6; }
+  .method ol b { color: var(--ink); }
+  .notice { background: #2a2013; border: 1px solid #5a4423; color: #e8d5b5; border-radius: .6rem; padding: .7rem 1rem; margin: 1rem 0 0; font-size: .9rem; line-height: 1.5; }
+  details.archivo { margin-top: 2.4rem; background: var(--card); border: 1px solid var(--line); border-radius: .8rem; padding: 1rem 1.2rem; }
+  details.archivo summary { cursor: pointer; color: var(--muted); font-size: .95rem; font-weight: 600; }
+  details.archivo[open] summary { margin-bottom: .8rem; }
+  details.archivo .desc { margin: .8rem 0 1rem; font-size: .88rem; }
+  .nota { color: var(--muted); font-size: .88rem; margin: .6rem 0 0; }
 </style>
 </head>
 <body>
 <header>
   <h1>Tutoriales <span class="sub">Restaurante 2026</span></h1>
-  <p class="lead">Series cortas de video con grabación real de pantalla y narración en español:
-     cómo trabajar como <b>mesonero</b> desde la PWA y cómo operar la <b>caja</b> en la estación Swing.
-     Cada episodio incluye video MP4 (1080p), subtítulos <code>.srt</code> y su guion.</p>
+  <p class="lead">Trece episodios grabados sobre la aplicación real: cómo trabajar como <b>mesonero</b>
+     desde la PWA y cómo operar la <b>caja</b> en la estación Swing. Cada episodio enseña una operación
+     completa —se explica, se demuestra, se desglosa y se practica— y trae video MP4 (1080p),
+     subtítulos <code>.srt</code> y su guion.</p>
   <div class="meta">
     <span class="badge"><b>13</b> episodios</span>
     <span class="badge">Mesonero <b>M1–M6</b></span>
     <span class="badge">Caja <b>C1–C7</b></span>
-    <span class="badge"><b>1920×1080</b> · H.264 + AAC</span>
+    <span class="badge">Duración <b>4:34–6:19</b></span>
+    <span class="badge"><b>1920×1080</b> · H.264 + AAC 48 kHz</span>
     <span class="badge">Plan: <a href="../docs/plan_video_tutorial_caja_mesoneros.html" style="color:var(--accent2)">plan F0–F6</a></span>
   </div>
 </header>
 <main>
+  <section class="pilotos">
+    <h2>Cómo enseñan estos videos <span class="tag">Merrill · 4:34–6:19</span></h2>
+    <p class="desc">Ningún episodio es un paseo por la interfaz. Cada uno toma una sola operación y la trabaja
+       en cinco momentos: el problema real, una demostración completa sin cortes, el desglose paso a paso,
+       una práctica guiada y una prueba con un caso nuevo. Voz neural venezolana
+       (<code>es-VE-SebastianNeural</code>, ritmo +5 %), sin voz robótica.</p>
+    <div class="method">
+      <h4>Estructura didáctica de cada episodio</h4>
+      <ol>
+        <li><b>Problema y objetivo</b> — por qué la operación importa y qué sabrá hacer al final.</li>
+        <li><b>Activación</b> — una pregunta con pausa de 6 s para traer lo que ya sabe.</li>
+        <li><b>Demostración completa</b> — el flujo real de principio a fin, sin cortes.</li>
+        <li><b>Desglose</b> — repetición deliberada, paso por paso, con el porqué de cada acción.</li>
+        <li><b>Error frecuente y verificación</b> — el fallo que cuesta dinero y la lista para no repetirlo.</li>
+        <li><b>Práctica guiada</b> — pausa de 30 s para hacerlo en la aplicación.</li>
+        <li><b>Prueba de transferencia</b> — un caso nuevo, con respuesta razonada.</li>
+        <li><b>Resumen y siguiente episodio</b> — tres reglas para no equivocarse.</li>
+      </ol>
+    </div>
+    <div class="nota">Grabado sobre la aplicación real con datos de demostración. El audio va a 48 kHz y
+      normalizado a −16 LUFS; cada episodio trae subtítulos <code>.srt</code> sincronizados y su guion en texto.</div>
+  </section>
+
+  <p class="nota" style="margin:1.6rem 0 0">Para capacitar a una persona nueva: mira con ella un episodio completo,
+     haz la pausa de práctica en el equipo y pídele que resuelva la prueba de transferencia antes de pasar al siguiente.</p>
+
   <section class="mesonero">
-    <h2>Serie Mesonero <span class="tag">PWA · backend HTTP</span></h2>
-    <p class="desc">Desde el ingreso con PIN hasta la pre-cuenta: registro de comandas, indicaciones de cocina,
-       envío a cocina y recuperación de comandas ya enviadas.</p>
+    <h2>Serie Mesonero <span class="tag">PWA · backend HTTP · M1–M6</span></h2>
+    <p class="desc">Seis episodios. Cada uno enseña una sola operación: la explica, la demuestra completa,
+       la desglosa paso a paso y te hace practicarla con una pausa real.</p>
+    <div class="grid">
+      <article>
+        <img src="serie-2026/M1-ingreso-pin-y-seleccion-de-mesa-poster.jpg" alt="M1 Ingreso con PIN y selección de mesa">
+        <div class="body"><h3><span class="code">M1</span>Ingreso con PIN y selección de mesa</h3>
+          <div class="dur">4:38 · 5 pasos · práctica guiada</div>
+          <div class="links"><a class="play" href="serie-2026/M1-ingreso-pin-y-seleccion-de-mesa.mp4">▶ Ver video</a>
+          <a href="serie-2026/M1-ingreso-pin-y-seleccion-de-mesa.srt">Subtítulos</a>
+          <a href="serie-2026/M1-ingreso-pin-y-seleccion-de-mesa-guion.txt">Guion</a></div></div>
+      </article>
+      <article>
+        <img src="serie-2026/M2-armar-una-comanda-poster.jpg" alt="M2 Armar una comanda">
+        <div class="body"><h3><span class="code">M2</span>Armar una comanda</h3>
+          <div class="dur">4:44 · 7 pasos · práctica guiada</div>
+          <div class="links"><a class="play" href="serie-2026/M2-armar-una-comanda.mp4">▶ Ver video</a>
+          <a href="serie-2026/M2-armar-una-comanda.srt">Subtítulos</a>
+          <a href="serie-2026/M2-armar-una-comanda-guion.txt">Guion</a></div></div>
+      </article>
+      <article>
+        <img src="serie-2026/M3-indicaciones-y-variantes-poster.jpg" alt="M3 Indicaciones y variantes">
+        <div class="body"><h3><span class="code">M3</span>Indicaciones y variantes</h3>
+          <div class="dur">4:34 · 4 pasos · práctica guiada</div>
+          <div class="links"><a class="play" href="serie-2026/M3-indicaciones-y-variantes.mp4">▶ Ver video</a>
+          <a href="serie-2026/M3-indicaciones-y-variantes.srt">Subtítulos</a>
+          <a href="serie-2026/M3-indicaciones-y-variantes-guion.txt">Guion</a></div></div>
+      </article>
+      <article>
+        <img src="serie-2026/M4-enviar-a-cocina-poster.jpg" alt="M4 Enviar a cocina">
+        <div class="body"><h3><span class="code">M4</span>Enviar a cocina</h3>
+          <div class="dur">4:49 · 7 pasos · práctica guiada</div>
+          <div class="links"><a class="play" href="serie-2026/M4-enviar-a-cocina.mp4">▶ Ver video</a>
+          <a href="serie-2026/M4-enviar-a-cocina.srt">Subtítulos</a>
+          <a href="serie-2026/M4-enviar-a-cocina-guion.txt">Guion</a></div></div>
+      </article>
+      <article>
+        <img src="serie-2026/M5-comandas-enviadas-reimprimir-y-reenviar-poster.jpg" alt="M5 Comandas enviadas: reimprimir y reenviar">
+        <div class="body"><h3><span class="code">M5</span>Comandas enviadas: reimprimir y reenviar</h3>
+          <div class="dur">4:42 · 6 pasos · práctica guiada</div>
+          <div class="links"><a class="play" href="serie-2026/M5-comandas-enviadas-reimprimir-y-reenviar.mp4">▶ Ver video</a>
+          <a href="serie-2026/M5-comandas-enviadas-reimprimir-y-reenviar.srt">Subtítulos</a>
+          <a href="serie-2026/M5-comandas-enviadas-reimprimir-y-reenviar-guion.txt">Guion</a></div></div>
+      </article>
+      <article>
+        <img src="serie-2026/M6-mesa-ocupada-y-precuenta-poster.jpg" alt="M6 Mesa ocupada y pre-cuenta">
+        <div class="body"><h3><span class="code">M6</span>Mesa ocupada y pre-cuenta</h3>
+          <div class="dur">4:36 · 6 pasos · práctica guiada</div>
+          <div class="links"><a class="play" href="serie-2026/M6-mesa-ocupada-y-precuenta.mp4">▶ Ver video</a>
+          <a href="serie-2026/M6-mesa-ocupada-y-precuenta.srt">Subtítulos</a>
+          <a href="serie-2026/M6-mesa-ocupada-y-precuenta-guion.txt">Guion</a></div></div>
+      </article>
+    </div>
+  </section>
+
+  <section class="caja">
+    <h2>Serie Caja <span class="tag">Swing · estación de caja · C1–C7</span></h2>
+    <p class="desc">Siete episodios sobre el dinero: cobros, pago mixto, comandas enviadas,
+       las tres anulaciones, arqueo con Corte X / Cierre Z e historial del día.</p>
+    <div class="grid">
+      <article>
+        <img src="serie-2026/C1-atencion-de-mesas-y-envio-de-comandas-poster.jpg" alt="C1 Atención de mesas y envío de comandas">
+        <div class="body"><h3><span class="code">C1</span>Atención de mesas y envío de comandas</h3>
+          <div class="dur">4:45 · 6 pasos · práctica guiada</div>
+          <div class="links"><a class="play" href="serie-2026/C1-atencion-de-mesas-y-envio-de-comandas.mp4">▶ Ver video</a>
+          <a href="serie-2026/C1-atencion-de-mesas-y-envio-de-comandas.srt">Subtítulos</a>
+          <a href="serie-2026/C1-atencion-de-mesas-y-envio-de-comandas-guion.txt">Guion</a></div></div>
+      </article>
+      <article>
+        <img src="serie-2026/C2-cobro-simple-en-dolares-poster.jpg" alt="C2 Cobro simple en dólares">
+        <div class="body"><h3><span class="code">C2</span>Cobro simple en dólares</h3>
+          <div class="dur">4:57 · 7 pasos · práctica guiada</div>
+          <div class="links"><a class="play" href="serie-2026/C2-cobro-simple-en-dolares.mp4">▶ Ver video</a>
+          <a href="serie-2026/C2-cobro-simple-en-dolares.srt">Subtítulos</a>
+          <a href="serie-2026/C2-cobro-simple-en-dolares-guion.txt">Guion</a></div></div>
+      </article>
+      <article>
+        <img src="serie-2026/C3-pago-mixto-y-desglose-de-impuestos-poster.jpg" alt="C3 Pago mixto y desglose de impuestos">
+        <div class="body"><h3><span class="code">C3</span>Pago mixto y desglose de impuestos</h3>
+          <div class="dur">5:34 · 8 pasos · práctica guiada</div>
+          <div class="links"><a class="play" href="serie-2026/C3-pago-mixto-y-desglose-de-impuestos.mp4">▶ Ver video</a>
+          <a href="serie-2026/C3-pago-mixto-y-desglose-de-impuestos.srt">Subtítulos</a>
+          <a href="serie-2026/C3-pago-mixto-y-desglose-de-impuestos-guion.txt">Guion</a></div></div>
+      </article>
+      <article>
+        <img src="serie-2026/C4-reimprimir-y-reenviar-desde-caja-poster.jpg" alt="C4 Reimprimir y reenviar desde caja">
+        <div class="body"><h3><span class="code">C4</span>Reimprimir y reenviar desde caja</h3>
+          <div class="dur">6:19 · 10 pasos · práctica guiada</div>
+          <div class="links"><a class="play" href="serie-2026/C4-reimprimir-y-reenviar-desde-caja.mp4">▶ Ver video</a>
+          <a href="serie-2026/C4-reimprimir-y-reenviar-desde-caja.srt">Subtítulos</a>
+          <a href="serie-2026/C4-reimprimir-y-reenviar-desde-caja-guion.txt">Guion</a></div></div>
+      </article>
+      <article>
+        <img src="serie-2026/C5-anulaciones-fuga-sin-pago-poster.jpg" alt="C5 Las tres anulaciones: fuga sin pago">
+        <div class="body"><h3><span class="code">C5</span>Las tres anulaciones: fuga sin pago</h3>
+          <div class="dur">4:56 · 7 pasos · práctica guiada</div>
+          <div class="links"><a class="play" href="serie-2026/C5-anulaciones-fuga-sin-pago.mp4">▶ Ver video</a>
+          <a href="serie-2026/C5-anulaciones-fuga-sin-pago.srt">Subtítulos</a>
+          <a href="serie-2026/C5-anulaciones-fuga-sin-pago-guion.txt">Guion</a></div></div>
+      </article>
+      <article>
+        <img src="serie-2026/C6-arqueo-corte-x-y-cierre-z-poster.jpg" alt="C6 Arqueo, Corte X y Cierre Z">
+        <div class="body"><h3><span class="code">C6</span>Arqueo, Corte X y Cierre Z</h3>
+          <div class="dur">4:45 · 6 pasos · práctica guiada</div>
+          <div class="links"><a class="play" href="serie-2026/C6-arqueo-corte-x-y-cierre-z.mp4">▶ Ver video</a>
+          <a href="serie-2026/C6-arqueo-corte-x-y-cierre-z.srt">Subtítulos</a>
+          <a href="serie-2026/C6-arqueo-corte-x-y-cierre-z-guion.txt">Guion</a></div></div>
+      </article>
+      <article>
+        <img src="serie-2026/C7-consultar-el-historial-del-dia-poster.jpg" alt="C7 Consultar el historial del día">
+        <div class="body"><h3><span class="code">C7</span>Consultar el historial del día</h3>
+          <div class="dur">4:34 · 4 pasos · práctica guiada</div>
+          <div class="links"><a class="play" href="serie-2026/C7-consultar-el-historial-del-dia.mp4">▶ Ver video</a>
+          <a href="serie-2026/C7-consultar-el-historial-del-dia.srt">Subtítulos</a>
+          <a href="serie-2026/C7-consultar-el-historial-del-dia-guion.txt">Guion</a></div></div>
+      </article>
+    </div>
+  </section>
+
+  <details class="archivo">
+    <summary>Versión anterior de la serie (0:33–2:00 · voz espeak) — solo archivo</summary>
+    <p class="desc">Primera tanda, sin metodología didáctica y con voz sintética robótica. Se conserva como
+       referencia histórica; no se usa para capacitar personal nuevo.</p>
+  <section class="mesonero">
+    <h2>Serie Mesonero <span class="tag">PWA · backend HTTP · M1–M6</span></h2>
+    <p class="desc">Seis episodios. Cada uno enseña una sola operación: la explica, la demuestra completa,
+       la desglosa paso a paso y te hace practicarla con una pausa real.</p>
     <div class="grid">
       <article>
         <img src="mesonero/M1-ingreso-pin-y-seleccion-de-mesa-poster.jpg" alt="M1">
@@ -175,10 +339,11 @@
       </article>
     </div>
   </section>
+  </details>
 </main>
 <footer>
   Restaurante 2026 · Tutoriales grabados sobre la aplicación real (sin datos de producción) ·
-  Narración TTS en español (plan B de la decisión D1) ·
+  Narración con voz neural <code>es-VE</code> (edge-tts) ·
   <a href="../docs/plan_video_tutorial_caja_mesoneros.html">Plan del tutorial</a>
 </footer>
 </body>

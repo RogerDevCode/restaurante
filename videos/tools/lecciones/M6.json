@@ -1,0 +1,68 @@
+{
+  "codigo": "M6",
+  "serie": "mesonero",
+  "titulo": "Mesa ocupada y pre-cuenta",
+  "slug": "mesa-ocupada-y-precuenta",
+  "rol": "Mesonero · comandera PWA",
+  "objetivo": [
+    "Abrir una mesa ocupada y leer su cuenta acumulada.",
+    "Pedir la pre-cuenta y añadir una segunda ronda sin cerrar la mesa."
+  ],
+  "gancho": "La pre-cuenta no cobra ni cierra la mesa. Si la tratas como factura, el cliente se va sin pagar en caja.",
+  "activacion": {
+    "pregunta": "El cliente pide la cuenta para revisarla, pero sigue sentado. ¿Qué emites?",
+    "respuesta": "Una pre-cuenta informativa. El cobro fiscal se hace en caja.",
+    "pausa": 6
+  },
+  "desglose": [
+    "Pulsa una mesa ocupada. El sistema abre la cuenta acumulada de esa mesa, con todas las rondas anteriores.",
+    "La cuenta muestra el consumo acumulado: platos, cantidades y total. Revisa que sea la mesa correcta antes de hablar con el cliente.",
+    "Pulsa Pedir Pre-cuenta. Es un documento informativo: no cobra, no emite factura y no libera la mesa.",
+    "El aviso recuerda que la pre-cuenta y el cobro fiscal se emiten desde Caja. Explícaselo al cliente para que no se levante todavía.",
+    "Si el cliente pide más, pulsa Añadir Ronda y sigue tomando el pedido. La cuenta anterior se conserva completa.",
+    "La nueva ronda queda en Ver Ronda, lista para enviar a cocina. La mesa sigue ocupada hasta que caja cobre la factura."
+  ],
+  "titulos_desglose": [
+    "Abrir la mesa ocupada",
+    "Leer la cuenta acumulada",
+    "Pedir pre-cuenta",
+    "El cobro se hace en caja",
+    "Añadir una ronda",
+    "Segunda ronda lista"
+  ],
+  "error": "Creer que la pre-cuenta cierra la mesa. La mesa sigue ocupada y el cobro sigue pendiente en caja.",
+  "extras": [
+    {
+      "kicker": "Verificación",
+      "titulo": "Qué no hace la pre-cuenta",
+      "lineas": [
+        "No cobra ni emite factura.",
+        "No libera la mesa.",
+        "No cierra la cuenta."
+      ],
+      "narracion": "La pre-cuenta no cobra, no emite factura, no libera la mesa y no cierra la cuenta. Es solo un papel informativo para que el cliente revise su consumo. El cobro real y la factura fiscal se hacen en caja, y hasta entonces la mesa sigue ocupada.",
+      "pie": "La mesa se libera cuando caja cobra, no antes."
+    }
+  ],
+  "practica": {
+    "instruccion": "Abre una mesa ocupada, pide la pre-cuenta y añade una ronda. Pausa el video y hazlo.",
+    "pausa": 30,
+    "resultado": "La mesa sigue ocupada y la nueva ronda aparece en Ver Ronda."
+  },
+  "prueba": {
+    "pregunta": "El cliente pide la cuenta para revisarla. ¿Qué haces?",
+    "opciones": [
+      "A) Cobrar en la PWA.",
+      "B) Emitir la pre-cuenta y explicar que el cobro es en caja.",
+      "C) Liberar la mesa."
+    ],
+    "respuesta": "B) Emitir la pre-cuenta y explicar que el cobro es en caja.",
+    "explicacion": "La pre-cuenta es informativa; el cobro fiscal se hace en caja."
+  },
+  "resumen": [
+    "La pre-cuenta no cobra ni libera.",
+    "El cobro fiscal es en caja.",
+    "Añade rondas sin cerrar la cuenta."
+  ],
+  "siguiente": "C1 · Atención de mesas y envío de comandas"
+}

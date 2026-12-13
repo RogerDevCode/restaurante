@@ -1,0 +1,105 @@
+1
+00:00:00,600 --> 00:00:07,656
+M3. Indicaciones y variantes. Tutorial para Mesonero · comandera PWA.
+
+2
+00:00:09,667 --> 00:00:18,187
+Al final de este video vas a poder: Marcar la indicación de cocina y la variante del plato. Verificar que ambas
+lleguen impresas en la comanda.
+
+3
+00:00:20,200 --> 00:00:26,896
+Si el cliente pidió término medio y la comanda sale sin indicación, cocina prepara otra cosa y el plato vuelve.
+
+4
+00:00:28,900 --> 00:00:34,732
+Pausa el video y piensa: ¿Dónde debe quedar «sin cebolla»: en un papel aparte o en la comanda?
+
+5
+00:00:41,333 --> 00:00:45,797
+La respuesta es: En la comanda, para que cocina lo vea al preparar.
+
+6
+00:00:48,200 --> 00:00:52,280
+En este video usted marca la indicación y la variante de un plato.
+
+7
+00:00:53,790 --> 00:00:58,326
+Pulse el chip de indicación. Por ejemplo: Término medio.
+
+8
+00:01:00,480 --> 00:01:03,720
+Pulse el chip de la variante elegida por el cliente.
+
+9
+00:01:05,970 --> 00:01:09,810
+La comanda impresa muestra la indicación y la variante del plato.
+
+10
+00:01:13,400 --> 00:01:28,280
+Selecciona el plato y abre sus opciones. Ahí aparecen dos grupos de chips: la indicación de cocina y la variante
+del plato. La indicación dice cómo prepararlo; la variante dice qué versión del plato es, por ejemplo el tamaño o
+
+11
+00:01:29,333 --> 00:01:39,917
+Pulsa el chip de indicación, por ejemplo Término medio o Sin cebolla. La indicación queda asociada al ítem, no a
+la mesa, para que cocina sepa exactamente a qué plato aplica.
+
+12
+00:01:41,000 --> 00:01:49,904
+Pulsa el chip de la variante que eligió el cliente. La variante cambia el plato y su precio según la opción
+configurada, y también viaja impresa junto al ítem.
+
+13
+00:01:51,000 --> 00:02:01,608
+Revisa la comanda impresa antes de despachar: la indicación y la variante deben salir junto al plato. Si no salen,
+el cliente recibe otra cosa y el plato vuelve de cocina.
+
+14
+00:02:02,700 --> 00:02:11,340
+Ojo con este error: Escribir la indicación en un comentario general de la mesa. Debe ir en el ítem, o cocina no
+sabe a qué plato aplica.
+
+15
+00:02:13,333 --> 00:02:31,069
+No confundas indicación con variante. La indicación dice cómo se prepara el plato: término medio, sin cebolla,
+bien cocido. La variante dice qué versión del plato es: el tamaño, el acompañante o la presentación. Las dos se
+
+16
+00:02:33,067 --> 00:02:50,227
+Antes de despachar, revisa tres cosas. Que la indicación esté en el ítem correcto y no en otro plato de la mesa.
+Que la variante haya cambiado el precio si corresponde. Y que la comanda impresa muestre las dos: indicación y
+
+17
+00:02:52,233 --> 00:02:58,065
+Agrega un plato y márcalo con una indicación y una variante. Pausa el video y hazlo.
+
+18
+00:03:00,067 --> 00:03:04,699
+Pausa el video. Tienes treinta segundos para hacerlo en tu equipo.
+
+19
+00:03:35,300 --> 00:03:38,972
+La comanda impresa debe mostrar ambos textos junto al plato.
+
+20
+00:03:40,967 --> 00:03:55,007
+El cliente pide el pollo «sin salsa» y «bien cocido». ¿Dónde lo registras? A) En un comentario de la mesa. B) En la
+indicación del ítem. C) Se lo dices al cocinero de palabra.
+
+21
+00:03:57,000 --> 00:04:01,032
+Pausa el video y elige. Tienes cinco segundos.
+
+22
+00:04:06,633 --> 00:04:13,617
+La respuesta correcta es B) En la indicación del ítem. La indicación viaja con el ítem a la comanda impresa.
+
+23
+00:04:15,633 --> 00:04:26,001
+Resumen. La indicación y la variante van en el ítem. Usa los chips, no comentarios generales. Verifica la
+comanda antes de despachar.
+
+24
+00:04:28,000 --> 00:04:32,608
+Has completado M3. M4 · Enviar a cocina

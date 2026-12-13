@@ -1,0 +1,57 @@
+{
+  "codigo": "M4",
+  "serie": "mesonero",
+  "titulo": "Enviar a cocina",
+  "slug": "enviar-a-cocina",
+  "rol": "Mesonero · comandera PWA",
+  "objetivo": [
+    "Decidir qué ítems de la ronda van a cocina y cuáles solo se cobran.",
+    "Despachar la comanda y verificar que salió completa y sin duplicados."
+  ],
+  "gancho": "Si marcas un plato que no se prepara, cocina recibe trabajo que no existe. Si olvidas marcar uno que sí se prepara, el cliente espera y el plato no sale.",
+  "activacion": {
+    "pregunta": "El cliente pide una cerveza y un pollo a la brasa. ¿Cuántos ítems deben salir en la comanda de cocina?",
+    "respuesta": "Solo el pollo. La cerveza se cobra, pero no se prepara.",
+    "pausa": 6
+  },
+  "desglose": [
+    "Abre la ronda con Ver Ronda. Aquí ves todo lo que el cliente pidió antes de enviar nada.",
+    "Cada ítem tiene su interruptor Enviar a cocina. Marcado significa que cocina lo recibe; desmarcado significa que solo se cobra.",
+    "Las bebidas, los postres envasados y los servicios que no se preparan van sin marca. Así cocina no recibe trabajo que no le toca.",
+    "El globo de imprimir comanda imprime solo los ítems marcados. Si lo apagas, no sale papel, pero el envío a cocina sí ocurre.",
+    "Pulsa Confirmar y Despachar a Cocina. El sistema registra la marcha y muestra la confirmación.",
+    "Verifica el resultado. La comanda enviada debe contener solo los ítems marcados.",
+    "Lo que no fue a cocina sigue en la cuenta. No lo borres: se cobra igual y, si controla stock, descuenta inventario."
+  ],
+  "titulos_desglose": [
+    "Ver Ronda antes de enviar",
+    "El interruptor Enviar a cocina",
+    "Qué no va a cocina",
+    "Imprimir comanda",
+    "Confirmar y Despachar",
+    "Verificar lo enviado",
+    "Lo no enviado se cobra igual"
+  ],
+  "error": "Creer que desmarcar Enviar a cocina elimina el ítem de la cuenta. No lo elimina: solo evita que cocina lo prepare. El cliente lo sigue pagando.",
+  "practica": {
+    "instruccion": "Abre una mesa de práctica. Agrega una bebida y un plato caliente. Deja la bebida sin cocina y el plato con cocina. Pausa el video y hazlo.",
+    "pausa": 30,
+    "resultado": "Comprueba: la comanda de cocina debe tener 1 ítem. La cuenta de la mesa debe tener 2 ítems."
+  },
+  "prueba": {
+    "pregunta": "El cliente pide una cerveza y un pollo a la brasa. ¿Qué debe salir en la comanda de cocina?",
+    "opciones": [
+      "A) Los dos ítems.",
+      "B) Solo el pollo.",
+      "C) Solo la cerveza."
+    ],
+    "respuesta": "B) Solo el pollo.",
+    "explicacion": "La cerveza no se prepara. Se cobra en la cuenta, pero no entra en la comanda de cocina."
+  },
+  "resumen": [
+    "Revisa la ronda con Ver Ronda antes de despachar.",
+    "Marca solo los ítems que cocina prepara.",
+    "Lo no enviado sigue en la cuenta y se cobra igual."
+  ],
+  "siguiente": "M5 · Comandas enviadas: reimprimir y reenviar"
+}

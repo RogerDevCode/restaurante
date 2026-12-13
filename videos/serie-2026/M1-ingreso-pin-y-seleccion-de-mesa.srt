@@ -1,0 +1,111 @@
+1
+00:00:00,600 --> 00:00:07,968
+M1. Ingreso con PIN y selección de mesa. Tutorial para Mesonero · comandera PWA.
+
+2
+00:00:09,967 --> 00:00:19,639
+Al final de este video vas a poder: Ingresar con tu cédula y elegir una mesa libre sin equivocarte de estado. Leer
+el color del mapa antes de tocar una mesa.
+
+3
+00:00:21,633 --> 00:00:28,977
+Elegir una mesa ocupada te hace pisar una cuenta ajena. El color del mapa es la primera regla de seguridad del
+turno.
+
+4
+00:00:30,967 --> 00:00:36,607
+Pausa el video y piensa: Ves una mesa roja y una verde. ¿Cuál puedes atender?
+
+5
+00:00:43,200 --> 00:00:47,856
+La respuesta es: La verde. Rojo significa ocupada.
+
+6
+00:00:50,267 --> 00:00:55,331
+Bienvenido. En este video usted ingresa con su PIN y elige una mesa.
+
+7
+00:00:56,897 --> 00:01:01,961
+Pulse su número de cédula en el teclado numérico. Ese número es su PIN.
+
+8
+00:01:07,397 --> 00:01:12,557
+El sistema muestra las mesas. El color indica el estado de cada mesa.
+
+9
+00:01:13,787 --> 00:01:19,571
+Verde es libre. Rojo es ocupada. Azul indica pre-cuenta pedida.
+
+10
+00:01:21,517 --> 00:01:26,173
+Pulse una mesa libre para atenderla. Ya puede agregar platos.
+
+11
+00:01:29,100 --> 00:01:39,036
+La pantalla de ingreso pide tu PIN. El PIN es tu número de cédula, no una clave aparte: escríbelo tal como
+aparece en tu documento, sin puntos ni guiones.
+
+12
+00:01:40,133 --> 00:01:50,285
+Pulsa los dígitos en el teclado numérico. Si te equivocas, borra con la tecla de retroceso antes de confirmar: si
+entras mal, quedas registrado como otro usuario.
+
+13
+00:01:51,400 --> 00:02:00,088
+Al entrar, el sistema muestra el mapa de mesas de la sala. Cada tarjeta es una mesa y el mapa se actualiza con
+lo que hacen los demás mesoneros.
+
+14
+00:02:01,133 --> 00:02:09,989
+El color indica el estado: verde libre, rojo ocupada y azul con pre-cuenta pedida. Mira el color antes de tocar la
+mesa, no después.
+
+15
+00:02:11,067 --> 00:02:21,555
+Pulsa una mesa libre. La mesa queda seleccionada y ya puedes agregar platos. Si dudas, vuelve al mapa: la
+mesa seguirá libre hasta que envíes la comanda.
+
+16
+00:02:22,600 --> 00:02:30,712
+Ojo con este error: Confundir el PIN con una clave de caja. El mesonero entra con su cédula; la clave de caja es
+de otro rol.
+
+17
+00:02:32,700 --> 00:02:50,580
+Antes de tocar una mesa, mira su color. Verde significa libre y puedes abrirla. Rojo significa ocupada, ya tiene
+una cuenta abierta. Azul significa que ese cliente ya pidió la pre-cuenta. Si te equivocas de color, cierra la
+
+18
+00:02:52,567 --> 00:02:57,967
+Ingresa con tu cédula y selecciona una mesa libre. Pausa el video y hazlo.
+
+19
+00:02:59,967 --> 00:03:04,599
+Pausa el video. Tienes treinta segundos para hacerlo en tu equipo.
+
+20
+00:03:35,200 --> 00:03:39,736
+Debes ver la mesa seleccionada y el catálogo listo para agregar platos.
+
+21
+00:03:41,733 --> 00:03:56,277
+La mesa #2 está roja. ¿Qué significa y qué haces? A) Está libre; la atiendes. B) Está ocupada; la abres solo si vas
+a continuar esa cuenta. C) Está en pre-cuenta; la cobras.
+
+22
+00:03:58,267 --> 00:04:02,299
+Pausa el video y elige. Tienes cinco segundos.
+
+23
+00:04:07,900 --> 00:04:17,812
+La respuesta correcta es B) Está ocupada; la abres solo si vas a continuar esa cuenta. Rojo es ocupada. No la
+uses para empezar una cuenta nueva.
+
+24
+00:04:19,800 --> 00:04:29,592
+Resumen. Tu PIN es tu cédula. Verde libre, rojo ocupada, azul pre-cuenta. Selecciona solo una mesa libre para
+empezar.
+
+25
+00:04:31,600 --> 00:04:36,112
+Has completado M1. M2 · Armar una comanda
