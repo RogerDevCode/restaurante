@@ -449,7 +449,7 @@
         }
         const ped = await res.json();
         state.mesaOcupadaDetalle = ped;
-        const lineas = ped.lineas || ped.items || [];
+        const lineas = ped.detalles || ped.lineas || ped.items || [];
         const totalUsd = Number(ped.total ?? ped.total_usd ?? 0);
         const totalVes = Number(ped.totalBs ?? ped.total_ves ?? 0);
         const mesNombre = ped.mesoneroNombre || ped.usuario || oc.mesonero || 'Sala';
@@ -471,7 +471,7 @@
             const pUnit = Number(it.precio ?? it.precio_usd ?? 0);
             return `
             <div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid #1f2937; font-size:0.85rem;">
-              <span>${it.cantidad}x ${it.nombre} ${it.comentario ? '<small style="color:#94a3b8">(' + it.comentario + ')</small>' : ''}</span>
+              <span>${it.cantidad}x ${it.nombre} ${it.variantes ? '<small style="color:#94a3b8">(' + it.variantes + ')</small>' : ''} ${it.comentario ? '<small style="color:#94a3b8">(' + it.comentario + ')</small>' : ''}</span>
               <span style="font-weight:bold;">$${(pUnit * Number(it.cantidad || 1)).toFixed(2)}</span>
             </div>`;
           }).join('');
