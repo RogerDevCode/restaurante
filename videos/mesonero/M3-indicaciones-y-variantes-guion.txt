@@ -1,6 +1,0 @@
-M3 — Indicaciones y variantes
-
-1. [Indicaciones y variantes del plato] En este video usted marca la indicación y la variante de un plato.
-2. [Indicación de cocina (chip)] Pulse el chip de indicación. Por ejemplo: Término medio.
-3. [Variante del plato (chip)] Pulse el chip de la variante elegida por el cliente.
-4. [Resumen: la indicación y la variante viajan a cocina] La comanda impresa muestra la indicación y la variante del plato.

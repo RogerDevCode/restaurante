@@ -1,6 +1,0 @@
-C7 — Consultar el historial del día
-
-1. [Consultar el historial del día] En este video usted busca una factura del día cuando un cliente reclama.
-2. [Abra la pestaña Historial Pedidos] El historial lista las cuentas del día con su estado y su método de pago.
-3. [Seleccione la factura a revisar] Pulse la fila de la factura. El sistema carga su cuenta en la pantalla de cobro.
-4. [La factura se consulta, no se edita] Aquí revisa totales y pagos. Un documento fiscal cobrado no se modifica desde el historial.

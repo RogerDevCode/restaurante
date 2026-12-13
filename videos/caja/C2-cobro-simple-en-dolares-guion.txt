@@ -1,9 +1,0 @@
-C2 — Cobro simple en dólares
-
-1. [Cobro simple en dólares] En este video usted cobra una cuenta completa con un solo método de pago.
-2. [Primero se crea la cuenta en una mesa libre] Abra una mesa libre, agregue un plato y genere el pedido a cocina.
-3. [La cuenta queda pendiente en la mesa] La cuenta queda pendiente. Ahora ábrala desde el mapa de mesas.
-4. [Pulse Cobrar para abrir el diálogo de cobro] Pulse el botón Cobrar. El diálogo trae el efectivo en dólares precargado.
-5. [El modal muestra el total y el método precargado] Revise el total. El método precargado cubre la cuenta completa.
-6. [Confirme con ENTER] Pulse ENTER para cobrar. La factura se emite con su correlativo y el IVA.
-7. [Mesa liberada tras el cobro] La mesa queda libre. Una factura cobrada nunca se borra: el historial la conserva.

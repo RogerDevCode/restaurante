@@ -1,8 +1,0 @@
-M6 — Mesa ocupada y pre-cuenta
-
-1. [Mesa ocupada y pre-cuenta] En este video usted ve una mesa ocupada y pide su pre-cuenta.
-2. [La mesa ocupada muestra su cuenta] Al pulsar una mesa ocupada, el sistema muestra la cuenta acumulada.
-3. [Pedir Pre-cuenta es solo informativo] Pulse Pedir Pre-cuenta. La comanda no se cobra aquí.
-4. [El cobro fiscal se hace en la caja] Escuche el aviso: la pre-cuenta y el cobro fiscal se emiten desde Caja.
-5. [Añadir una ronda nueva a la misma mesa] Pulse Añadir Ronda para seguir tomando el pedido en la misma mesa.
-6. [Segunda ronda lista para enviar] La nueva ronda queda en Ver Ronda, lista para despachar a cocina.
