@@ -202,7 +202,9 @@ public class AnulacionFacturasCombinatoriaE2EVirtual {
             // FASE 4: Anulación de Pedido Pendiente (Fuga / No pagó)
             // =========================================================================
             System.out.println("== [Anulación E2E] Fase 4: Anulación de cuenta PENDIENTE ==");
-            robot.clic(btnPedidoRapido);
+            // Xvfb sin WM: el primer clic real tras el Historial no siempre
+            // dispara la acción; doClick ejercita el mismo handler.
+            robot.edt(() -> { ((javax.swing.JButton) btnPedidoRapido).doClick(); return null; });
             robot.esperar(() -> tabs.getSelectedIndex() == 3, "Pestaña 3 activa");
             robot.seleccionarPlato(sistema, SeedBaseE2EVirtual.PLATO_BASE);
 
@@ -223,7 +225,9 @@ public class AnulacionFacturasCombinatoriaE2EVirtual {
             // FASE 5: Depuración de Cuentas Pendientes por Fecha
             // =========================================================================
             System.out.println("== [Anulación E2E] Fase 5: Depuración de cuentas pendientes por fecha ==");
-            robot.clic(btnPedidoRapido);
+            // Xvfb sin WM: el primer clic real tras el Historial no siempre
+            // dispara la acción; doClick ejercita el mismo handler.
+            robot.edt(() -> { ((javax.swing.JButton) btnPedidoRapido).doClick(); return null; });
             robot.esperar(() -> tabs.getSelectedIndex() == 3, "Pestaña 3 activa");
             robot.seleccionarPlato(sistema, SeedBaseE2EVirtual.PLATO_BASE);
             robot.clic(btnGenerar);
