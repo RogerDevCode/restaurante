@@ -213,6 +213,7 @@
       platosFiltrados: [],
       categoriaActual: 'TODOS',
       carrito: [],
+      lineaSeq: 0,
       idMesonero: 1,
       nombreMesonero: 'Mesonero 1',
       mesaOcupadaDetalle: null,
@@ -629,8 +630,8 @@
           const seleccion = grupoEl.dataset.seleccion;
           const itemEl = variantChip.closest('[data-item-id]');
           if (!itemEl) return;
-          const itemId = parseInt(itemEl.dataset.itemId);
-          const item = state.carrito.find(it => it.id === itemId);
+          const lineaId = parseInt(itemEl.dataset.lineaId);
+          const item = buscarLinea(lineaId);
           if (!item) return;
           if (!item.idsVariantes) item.idsVariantes = [];
 
@@ -674,8 +675,8 @@
           const indicacion = modChip.dataset.indicacion;
           const itemEl = modChip.closest('[data-item-id]');
           if (!itemEl) return;
-          const itemId = parseInt(itemEl.dataset.itemId);
-          const item = state.carrito.find(it => it.id === itemId);
+          const lineaId = parseInt(itemEl.dataset.lineaId);
+          const item = buscarLinea(lineaId);
           if (!item) return;
           if (item.notas) {
             item.notas += ', ' + indicacion;
@@ -689,6 +690,24 @@
     }
 
     // ---------------- CARRITO Y COMANDA ----------------
+    // Cada línea del carrito tiene identidad propia (lineaId): el mismo
+    // plato puede repetirse en varias líneas con variantes distintas
+    // (botón «Otra variante» en Ver Ronda), igual que en la toma de
+    // pedidos de caja. data-item-id conserva el id de plato por
+    // compatibilidad con las pruebas E2E de tablet.
+    function nuevaLineaId() {
+      return ++state.lineaSeq;
+    }
+
+    function asegurarLineaId(it) {
+      if (it.lineaId == null) it.lineaId = nuevaLineaId();
+      return it.lineaId;
+    }
+
+    function buscarLinea(lineaId) {
+      return state.carrito.find(it => it.lineaId === lineaId);
+    }
+
     function agregarAlCarrito(idPlato) {
       const plato = state.platos.find(p => p.id === idPlato);
       if (!plato) return;
@@ -696,13 +715,32 @@
       if (item) {
         item.cantidad++;
       } else {
-        state.carrito.push({ id: plato.id, nombre: plato.nombre, precio: plato.precio_usd, cantidad: 1, notas: '', idsVariantes: [], enviarCocina: true });
+        state.carrito.push({ lineaId: nuevaLineaId(), id: plato.id, nombre: plato.nombre, precio: plato.precio_usd, cantidad: 1, notas: '', idsVariantes: [], enviarCocina: true });
       }
       actualizarCarritoUI();
     }
 
-    function cambiarCantidad(idPlato, delta) {
-      const idx = state.carrito.findIndex(it => it.id === idPlato);
+    // Nueva línea del mismo plato, sin variantes ni notas, para elegir
+    // otra variante sin tocar la línea original.
+    function duplicarLinea(lineaId) {
+      const origen = buscarLinea(lineaId);
+      if (!origen) return;
+      state.carrito.push({
+        lineaId: nuevaLineaId(),
+        id: origen.id,
+        nombre: origen.nombre,
+        precio: origen.precio,
+        cantidad: 1,
+        notas: '',
+        idsVariantes: [],
+        enviarCocina: origen.enviarCocina !== false
+      });
+      actualizarCarritoUI();
+      renderModalCarritoItems();
+    }
+
+    function cambiarCantidad(lineaId, delta) {
+      const idx = state.carrito.findIndex(it => it.lineaId === lineaId);
       if (idx < 0) return;
       state.carrito[idx].cantidad += delta;
       if (state.carrito[idx].cantidad <= 0) {
@@ -712,8 +750,8 @@
       renderModalCarritoItems();
     }
 
-    function agregarModificadorGlobal(idPlato, modTexto) {
-      const it = state.carrito.find(x => x.id === idPlato);
+    function agregarModificadorGlobal(lineaId, modTexto) {
+      const it = buscarLinea(lineaId);
       if (!it) return;
       if (it.notas) {
         it.notas += ', ' + modTexto;
@@ -852,18 +890,20 @@
         container.innerHTML = '<div style="color:var(--muted); text-align:center; padding:24px;">No hay ítems en la comanda.</div>';
         return;
       }
+      state.carrito.forEach(asegurarLineaId);
       container.innerHTML = state.carrito.map(it => `
-        <div style="border-bottom:1px solid #1f2937; padding:10px 0;" data-item-id="${it.id}">
+        <div style="border-bottom:1px solid #1f2937; padding:10px 0;" data-item-id="${it.id}" data-linea-id="${it.lineaId}">
           <div style="display:flex; justify-content:space-between; align-items:center;">
             <span style="font-weight:700; font-size:0.9rem;">${it.nombre}</span>
             <div style="display:flex; align-items:center; gap:8px;">
-              <button class="keypad-btn action" style="padding:4px 10px; font-size:0.9rem;" onclick="cambiarCantidad(${it.id}, -1)">-</button>
+              <button class="keypad-btn action" style="padding:4px 10px; font-size:0.9rem;" onclick="cambiarCantidad(${it.lineaId}, -1)">-</button>
               <span style="font-weight:800; min-width:20px; text-align:center;">${it.cantidad}</span>
-              <button class="keypad-btn action" style="padding:4px 10px; font-size:0.9rem;" onclick="cambiarCantidad(${it.id}, 1)">+</button>
+              <button class="keypad-btn action" style="padding:4px 10px; font-size:0.9rem;" onclick="cambiarCantidad(${it.lineaId}, 1)">+</button>
+              <button class="keypad-btn action" style="padding:4px 10px; font-size:0.85rem;" title="Agregar otra línea de este plato para elegir otra variante" onclick="duplicarLinea(${it.lineaId})">Otra variante</button>
             </div>
           </div>
           <div style="margin-top:6px; font-size:0.8rem;">
-            <label><input type="checkbox" onchange="actualizarEnviarCocina(${it.id}, this.checked)" ${it.enviarCocina === false ? '' : 'checked'}> Enviar a cocina</label>
+            <label><input type="checkbox" onchange="actualizarEnviarCocina(${it.lineaId}, this.checked)" ${it.enviarCocina === false ? '' : 'checked'}> Enviar a cocina</label>
           </div>
           ${(() => {
             const norm = (s) => String(s||'').trim().toLowerCase();
@@ -879,7 +919,7 @@
             return '';
           })()}
           <input type="text" placeholder="Instrucción de cocina..." value="${(it.notas || '').replace(/"/g, '&quot;')}"
-                 oninput="actualizarNotas(${it.id}, this.value)"
+                 oninput="actualizarNotas(${it.lineaId}, this.value)"
                  style="background:none; border:none; border-bottom:1px dashed var(--muted); color:#38bdf8; font-size:0.8rem; width:100%; outline:none; margin-top:6px;">
           <div class="variantes-wrap" style="margin-top:6px;"></div>
           <div class="chips-summary"></div>
@@ -888,20 +928,21 @@
           </div>
         </div>
       `).join('');
-      // Cargar variantes para cada item que las tenga
+      // Cargar variantes para cada línea (el mismo plato puede repetirse
+      // con distinta variante: se busca por lineaId, no por id de plato)
       state.carrito.forEach(it => {
-        const itemEl = container.querySelector('[data-item-id="' + it.id + '"]');
+        const itemEl = container.querySelector('[data-linea-id="' + it.lineaId + '"]');
         if (itemEl) construirChipsVariantes(it, itemEl);
       });
     }
 
-    function actualizarNotas(id, notas) {
-      const it = state.carrito.find(x => x.id === id);
+    function actualizarNotas(lineaId, notas) {
+      const it = buscarLinea(lineaId);
       if (it) it.notas = notas;
     }
 
-    function actualizarEnviarCocina(id, checked) {
-      const it = state.carrito.find(x => x.id === id);
+    function actualizarEnviarCocina(lineaId, checked) {
+      const it = buscarLinea(lineaId);
       if (it) it.enviarCocina = checked;
     }
 
