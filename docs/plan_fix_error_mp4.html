@@ -23,7 +23,7 @@
 <body>
 <div class="wrap">
 <h1>Plan de fix — video <code>error.mp4</code></h1>
-<p class="sub">Validado por redteam adversarial contra el código (13/12/2026). El plan original fue corregido en 4 puntos antes de aprobarse.</p>
+<p class="sub">Validado por redteam adversarial contra el código (13/12/2026), con las correcciones R1–R8 de la segunda validación (<code>docs/redteam_validacion_fix_error_mp4.html</code>) incorporadas como v2.</p>
 
 <section class="card">
 <h2 style="margin-top:.2rem">1. Defectos confirmados</h2>
@@ -48,16 +48,32 @@
 <p>No es defecto: cobrar desde Finalizados con el modal funciona (obs. 2 del video) — es el camino sano que D3 debe reutilizar.</p>
 </section>
 
+
+<section class="card">
+<h2 style="margin-top:.2rem">1b. Correcciones R1–R8 incorporadas (2ª validación redteam)</h2>
+<ul>
+  <li><b>R1 — Semántica única del comentario (decidida):</b> solo-caso/espacios = <b>no-op</b> en ambas capas. <code>hayCambiosCuenta</code> comparará clave normalizada + cantidad agregada + flag Cocina (no igualdad de <i>record</i> cruda); el adaptador usa la misma clave. Queda sin efecto el borde «solo cambia el comentario cuenta como cambio» de la v1.</li>
+  <li><b>R2 — Clave del adaptador agregada:</b> multiset por clave natural con cantidades sumadas (x1+x1 ≡ x2), igual que <code>acumularPorClaveConFlag</code> del backend. Línea con ids de variantes = cambio (no comparable contra el texto persistido).</li>
+  <li><b>R3 — Residual declarado:</b> el no-op backend reutiliza la última marcha con <code>tipo&lt;&gt;'BASE_LEGADA'</code>; un pedido solo-BASE_LEGADA sigue en VALIDACION (el DTO no admite marcha 0). D1 queda cerrado salvo ese residual explícito y testeado.</li>
+  <li><b>R4 — Tests de versión con clave nueva:</b> el borde stale usa <code>Idempotency-Key</code> fresca (misma clave+hash = replay idempotente legítimo, no CONFLICTO). El reintento Swing se testea por el adaptador.</li>
+  <li><b>R5 — Frase del snapshot acotada:</b> la corrupción por índice aplica a <code>ajustarCantidadFilaSeleccionada</code> y <code>aplicarCantidadManual</code> (removeRow sin reindexar); <code>eliminarFilaSeleccionada</code> sí reindexa. El test «quitar fila 1 con −» se mantiene contra el primer camino.</li>
+  <li><b>R6 — Destinos post-cobro fijados por modo (decidida):</b> Clásico → selección de sala (<code>panelSalas</code>); B → tab Mesas (sala actual refrescada, barra de salas visible); C → tab Split limpio con el selector de salas visible/enfocado; A → tab directo. En split se resetea el estado completo (cabecera, botón, <code>idPedidoActivo=-1</code>) y se llama <code>volverAInicioSeleccionSalaPublica()</code> en ambas ramas de cobro. El callback del Historial no se toca.</li>
+  <li><b>R7 — Duplicado tab4 resuelto:</b> «Finalizar» pasa a abrir el modal de cobro (mismo destino que «⚡ Cobro Modal») y el botón duplicado <code>btnCobrarModalTab4</code> se retira. El redirect es <b>global</b> (también cambia el monolito, cuyo E2E de control dejará de ejercitar el inline). Actualizar <code>AnulacionFacturasCombinatoriaE2EVirtual</code> como parte del fix.</li>
+  <li><b>R8 — Disparador de carrito vaciado definido:</b> snapshot persistido cargado + carrito en 0 filas por borrado del usuario ⇒ bloquear cobro con aviso claro. Sin snapshot (nunca cargado), cobrar el persistido como hoy. Requiere flag de suciedad por mutaciones (agregar/quitar/cantidad/comentario/variante/toggle), no por índice.</li>
+</ul>
+<p>Veredicto de la 2ª validación: <b>aprobable con correcciones</b>. Con R1–R8 incorporadas, el plan queda implementable; R1 y R6 ya vienen decididas arriba.</p>
+</section>
+
 <section class="card">
 <h2 style="margin-top:.2rem">2. Orden de corrección (impuesto por el redteam)</h2>
 <ol>
   <li><b>Reproducir en remoto primero.</b> Extender <code>Fase6RemotaE2EVirtual</code> (<code>e2e_fase6_remota_virtual.sh</code>): (a) split con mesa ocupada sin cambios → Cobrar (capturar error actual); (b) tab4 Finalizar con pago precargado → capturar diálogo real; (c) los mismos flujos en monolito (<code>e2e_virtual.sh</code>) como control. <span class="warn">El monolito no reproduce D1 ni D3: un verde ahí sería falso.</span></li>
   <li><b>Tests en rojo.</b> Adaptador: líneas sin id idénticas a persistidas no deben emitir PUT. Backend (IT 3307): ajuste sin cambios → <code>repetida=true</code>, versión intacta, cero filas nuevas en marcha/auditoría/inventario; con versión vieja → sigue CONFLICTO. E2E remoto: split Cobrar/Pre-Factura sin cambios abre el modal.</li>
-  <li><b>Fix D1 en el adaptador</b> (<code>AdaptadorPedidosHttp.actualizarPedidoCompletoConMarcha</code>): comparación por multiset de clave natural (idPlato, cantidad, comentario trim+lower+NFC, enviarCocina) contra estado fresco del servidor; línea con ids de variantes = cambio (no comparable contra texto persistido; lo absorbe el backend). Cubre split y clásico con un solo cambio. <span class="bad">La idea original de guardia en la vista queda descartada como fix primario</span> (el snapshot por índice del panel está corrupto tras quitar filas: `removeRow` sin reindexar).</li>
+  <li><b>Fix D1 en el adaptador</b> (<code>AdaptadorPedidosHttp.actualizarPedidoCompletoConMarcha</code>): comparación por multiset <b>agregado por clave natural</b> (idPlato, cantidad sumada, comentario trim+lower+NFC, enviarCocina) contra estado fresco del servidor (R1/R2); línea con ids de variantes = cambio (no comparable contra texto persistido; lo absorbe el backend). Cubre split y clásico con un solo cambio. <span class="bad">La idea original de guardia en la vista queda descartada como fix primario</span> (el snapshot por índice del panel está corrupto tras quitar filas: `removeRow` sin reindexar).</li>
   <li><b>Fix D1 en backend (defensa):</b> en <code>ajustarComanda</code>, tras chequeo de versión, el ajuste sin cambios devuelve la última marcha con <code>repetida=true</code> y versión actual: sin marcha nueva, sin auditoría, sin inventario, sin impresión ni eventos. Caso sin marcha previa: mantener VALIDACION solo ahí (decisión testeada).</li>
   <li><b>(Opcional, posterior)</b> guardia en split por multiset al momento de la acción para Cobrar/Pre-Factura/Cortesía/Enviar, solo para evitar el roundtrip y el aviso engañoso.</li>
   <li><b>Fix D2:</b> callback post-cobro del split → limpiar estado completo (cabecera DISPONIBLE, botón Enviar a Cocina revertido, <code>idPedidoActivo=-1</code>) y llamar <code>volverAInicioSeleccionSalaPublica()</code>. No tocar el callback del Historial (cobra pendientes en serie). Decisión de producto separada: si modo C debe salir a selección de sala tras cobrar (hoy vuelve a split, donde el selector de salas existe pero es poco descubrible).</li>
-  <li><b>Fix D3:</b> <code>btnFinalizarActionPerformed</code> redirige a <code>abrirModalCobroPedido(id, this::volverAInicioSeleccionSala)</code>; se conserva el botón («Cobrar…») y la tabla de pagos inline queda solo-lectura. Actualizar <code>AnulacionFacturasCombinatoriaE2EVirtual</code> para conducir el modal. <span class="bad">Descartado convertir pagos inline en el adaptador</span> (duplicaría IGTF/recibido/vuelto del modal).</li>
+  <li><b>Fix D3:</b> <code>btnFinalizarActionPerformed</code> redirige a <code>abrirModalCobroPedido(id, this::volverAInicioSeleccionSala)</code>; se conserva el botón («Cobrar…») y la tabla de pagos inline queda solo-lectura. Retirar el duplicado <code>btnCobrarModalTab4</code>; el redirect es global (también monolito) y <code>AnulacionFacturasCombinatoriaE2EVirtual</code> se actualiza como parte del fix (R7). <span class="bad">Descartado convertir pagos inline en el adaptador</span> (duplicaría IGTF/recibido/vuelto del modal).</li>
   <li><b>Regresión:</b> <code>./mvnw test</code> + IT de repositorio en 3307 + <code>e2e_fase6_remota_virtual.sh</code> (único que valida D1/D3) + E2E caja monolito como control + <code>ant test</code> focalizado. Evidencia en bitácora declarando qué gate valida qué defecto.</li>
 </ol>
 </section>
@@ -65,10 +81,10 @@
 <section class="card">
 <h2 style="margin-top:.2rem">3. Casos borde obligatorios (del redteam)</h2>
 <ul>
-  <li>Versión stale + destino idéntico vía API → debe seguir CONFLICTO, nunca no-op.</li>
+  <li>Versión stale + destino idéntico con <i>Idempotency-Key</i> nueva → CONFLICTO, nunca no-op (R4).</li>
   <li>Reintento Swing tras respuesta perdida → segunda llamada sin cambios: absorbida, sin segunda marcha ni auditoría.</li>
-  <li>Solo cambia el comentario (caso/espacios) y solo el toggle Cocina: contar como cambio real (ensucia), con tests.</li>
-  <li>Vaciar el carrito y cobrar: bloquear con aviso claro (hoy cobraría la cuenta persistida intacta en silencio).</li>
+  <li>Solo cambia el comentario en caso/espacios: <b>no-op</b> en ambas capas (R1), con test; el toggle Cocina sí ensucia, con tests.</li>
+  <li>Carrito vaciado tras cargar (R8): bloquear cobro con aviso claro; sin snapshot, cobrar el persistido como hoy.</li>
   <li>Quitar la fila 1 con «−»: el ajuste de retiro debe ocurrir (no falso-limpio por índice corrupto).</li>
   <li>No-op con imprimir=true: cero reimpresión en cocina y cero eventos SSE.</li>
   <li>Solo cambia el mesonero: hoy en remoto se pierde en silencio — documentar o corregir el contrato aparte; no mezclar en este fix.</li>
