@@ -57,6 +57,12 @@
 - **Trabajo posterior (09–11/12/2026)**: inventario V23 (DTOs en Shared, repositorio y endpoints en Backend, UI y E2E), migración de catálogo, mesoneros y `listarPedidos` a HTTP, PWA con pantallas de cocina/gerencia, barra de migas y logo cuadrado en la UI, instalador 1-clic con pre-flight/offline y E2E remoto que falla rápido si el cliente incluye MySQL.
 - En cada fase actualizar `docs/plan_separacion_backend_frontend.html` con alcance realmente terminado y evidencia de verificación; **no cerrar una fase por tener solo endpoints o compilación**. Volver a ejecutar los gates completos antes de afirmar un cierre.
 
+### Tarea en curso: E2E «día completo» combinatorio (pausada el 14/12/2026)
+
+- **Documento de continuidad**: `docs/continuidad_dia_completo_e2e.html` — leerlo primero al retomar: trae estado exacto, receta de ejecución, trampas del entorno (Xvfb/lock/3307, jars Jackson) y el orden de pasos que falta.
+- **Estado al pausar**: jornada original VERDE con cobro por modal (`1df3cda`); fases combinatorias 9–11 verdes (métodos de pago restantes, billete/vuelto, cortesía, pre-factura, anulación cobrada F8, split D1); WIP commiteado en `a20f765`, falla en fase 12.
+- **Para terminar la tarea**: 1) fix fase 12 — tras `crearPlatoConVariantes()` volver al split (`btnAtencionDirecta`) antes de esperar `split.isShowing()`; 2) correr `./e2e_dia_completo_virtual.sh` hasta `E2E_OK`, iterando fases 12 (variantes repetidas), 13 (gerente) y 14 (verificación parametrizada 16 finalizados / 2 anulados / Bs 8603.40 + Corte X); 3) regresión `./mvnw test` y snapshot en `bitacora-contexto-produccion.md`; 4) decidir el destino de los jars Jackson copiados (sin trackear) en `librerias/`, necesarios hoy para el classpath del E2E monolito.
+
 ### Reglas de implementación
 
 - **Ruta de datos nueva**: Shared (DTO contrato) → Backend (controlador/servicio/repositorio JDBC) → Swing (`Adaptador*Http`) → Vista. El cliente Swing no debe abrir JDBC ni instanciar DAOs; verificar `unzip -l RestauranteCliente.jar | grep com/mysql` antes de dar por buena una separación. Los E2E remotos se niegan a correr si hay driver en el cliente.
