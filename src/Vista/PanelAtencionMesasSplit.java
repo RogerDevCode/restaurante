@@ -2538,8 +2538,7 @@ public class PanelAtencionMesasSplit extends JPanel {
             sistema.mostrarAvisoEnBanda("No hay pedido activo en esta mesa para aplicar cortesía");
             return;
         }
-        sistema.cargarPedidoEnPantallaDesdeSplit(idPedidoActivo);
-        sistema.aplicarCortesiaActual();
+        sistema.cargarPedidoEnPantallaDesdeSplit(idPedidoActivo, sistema::aplicarCortesiaActual);
     }
 
     /** Icono de mesa compartido con el modo clásico (48px, se carga una vez). */

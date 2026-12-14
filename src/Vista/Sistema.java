@@ -931,7 +931,7 @@ public final class Sistema extends javax.swing.JFrame {
                     Object estadoObj = TablePedidos.getModel().getValueAt(modelRow, colEstado);
                     boolean finalizado = "FINALIZADO".equals(estadoObj);
                     boolean esAnulado = "ANULADO".equals(estadoObj);
-                    boolean esPendiente = "PENDIENTE".equals(estadoObj);
+                    boolean esPendiente = "PENDIENTE".equals(estadoObj) || "CUENTA".equals(estadoObj);
                     if (btnCobrarHistorialModal != null) {
                         btnCobrarHistorialModal.setEnabled(esPendiente && politicaAcceso.permite(PoliticaAcceso.Accion.COBRAR_PEDIDOS));
                     }
@@ -5678,6 +5678,9 @@ public final class Sistema extends javax.swing.JFrame {
         if (javax.swing.SwingUtilities.isRightMouseButton(evt)) {
             TablePedidos.setRowSelectionInterval(fila, fila);
         }
+        if (evt.getClickCount() != 2) {
+            return;
+        }
         int id_pedido = Integer.parseInt(Tables.valorModelo(TablePedidos, fila, 0).toString());
         String estado = "";
         if (TablePedidos.getModel().getColumnCount() > 6) {
@@ -5686,7 +5689,7 @@ public final class Sistema extends javax.swing.JFrame {
                 estado = estObj.toString().trim();
             }
         }
-        boolean esPendiente = "PENDIENTE".equalsIgnoreCase(estado);
+        boolean esPendiente = "PENDIENTE".equalsIgnoreCase(estado) || "CUENTA".equalsIgnoreCase(estado);
         cargarPedidoEnPantalla(id_pedido, esPendiente);
     }//GEN-LAST:event_TablePedidosMouseClicked
 
@@ -14625,6 +14628,10 @@ public final class Sistema extends javax.swing.JFrame {
         cargarPedidoEnPantalla(idPedido, true);
     }
 
+    public void cargarPedidoEnPantallaDesdeSplit(int idPedido, Runnable alCargar) {
+        cargarPedidoEnPantalla(idPedido, true, alCargar);
+    }
+
     public javax.swing.JComboBox<String> getCbModoAtencion() {
         return cbModoAtencion;
     }
@@ -15912,6 +15919,10 @@ public final class Sistema extends javax.swing.JFrame {
     }
 
     private void cargarPedidoEnPantalla(int id_pedido, boolean permitirFinalizar) {
+        cargarPedidoEnPantalla(id_pedido, permitirFinalizar, null);
+    }
+
+    private void cargarPedidoEnPantalla(int id_pedido, boolean permitirFinalizar, Runnable alCargar) {
         if (!autorizar(PoliticaAcceso.Accion.CONSULTAR_PEDIDOS_PENDIENTES)) return;
         long version = ++versionPedidoPantalla;
         btnFinalizar.setEnabled(false);
@@ -15926,6 +15937,7 @@ public final class Sistema extends javax.swing.JFrame {
                     }
                     txtIdHistorialPedido.setText(permitirFinalizar ? "" : String.valueOf(id_pedido));
                     jTabbedPane1.setSelectedIndex(4);
+                    if (alCargar != null) alCargar.run();
                 }, error -> {
                     if (version == versionPedidoPantalla) {
                         mostrarErrorCargaPedido(error);
