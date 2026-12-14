@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Continuidad — E2E día completo combinatorio (pausa 14/12/2026)</title>
+<style>
+  body { font-family: system-ui, "Segoe UI", sans-serif; background: #0f172a; color: #e2e8f0; margin: 0; }
+  .wrap { max-width: 1020px; margin: 0 auto; padding: 2rem 1.5rem 3rem; }
+  h1 { font-size: 1.55rem; margin-bottom: .3rem; }
+  h2 { font-size: 1.15rem; margin-top: 2rem; color: #93c5fd; }
+  h3 { font-size: 1rem; margin-top: 1.3rem; }
+  .sub { color: #94a3b8; margin-top: 0; }
+  .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 1rem 1.3rem; margin-top: 1rem; }
+  code { background: #0f172a; padding: .1rem .35rem; border-radius: 5px; font-size: .88em; }
+  table { border-collapse: collapse; width: 100%; margin-top: .8rem; font-size: .92rem; }
+  th, td { border: 1px solid #334155; padding: .5rem .7rem; text-align: left; vertical-align: top; }
+  th { background: #0f172a; }
+  ol, ul { line-height: 1.65; }
+  .ok { color: #86efac; } .bad { color: #fca5a5; } .warn { color: #fcd34d; }
+  footer { color: #64748b; font-size: .85rem; margin-top: 2.5rem; border-top: 1px solid #334155; padding-top: 1rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Continuidad — Test E2E «día completo» combinatorio</h1>
+<p class="sub">Punto de continuación al 14/12/2026. Objetivo del usuario: que el test E2E con mouse/teclado propios (Robot en Xvfb, BD aislada) simule un día normal de restaurante con combinatorias de todos los operadores (caja, cocina, mesoneros, gerente) probando cada pantalla, y ejecutarlo hasta 100% verde.</p>
+
+<section class="card">
+<h2 style="margin-top:.2rem">1. Hecho (commiteado y pusheado)</h2>
+<ul>
+  <li><b>Fixes D1/D2/D3/R8 del video error.mp4</b> (plan v2 validado por dos redteams): <code>docs/plan_fix_error_mp4.html</code>, <code>docs/redteam_validacion_fix_error_mp4.html</code>. Commits: <code>6eb9817</code> adaptador sin PUT si no hay cambios, <code>0952ae0</code> backend no-op repetido, <code>cf13ea2</code> Swing (post-cobro limpio + Finalizar→modal + retiro de botón duplicado), <code>33131da</code> tests E2E, <code>d655b35</code> R8 carrito vaciado. Regresión verde en su momento: <code>./mvnw test</code>, <code>e2e_fase6_remota_virtual.sh</code>, AnulacionFacturas y E2E default.</li>
+  <li><b>Videos tutoriales rehechos</b> en formato directo con zoom (serie 2026 completa + V1), commits <code>34eea4c</code>…<code>f4f43c3</code>.</li>
+  <li><b>Día completo — migración al modal</b> (<code>1df3cda</code>): <code>DiaE2ERobot.dobleClicCelda</code> + <code>abrirPedidoEnHistorial</code> con 3 reintentos (el historial exige doble-clic desde <code>5628fc9</code>); <code>DiaCompletoFiscal.finalizarCobro/prepararPagos/rechazarMontosIncorrectos</code> migrados de la tabla inline al <code>DialogoCobroPedido</code>. <b>La jornada original quedó VERDE</b> (corrida <code>dia_v8</code>: <code>E2E_OK</code>, 9 cuentas, suma Bs 5783.60, Cierre Z).</li>
+  <li><b>Hallazgo clave ya corregido en el test:</b> el excedido en efectivo NO se «ajusta al saldo»: se aplica con vuelto visible (<code>lblCobroVuelto</code>). El test nuevo afirma eso.</li>
+</ul>
+
+<h3>Estado git al pausar</h3>
+<ul>
+  <li>HEAD: <code>a20f765</code> (WIP fases nuevas) sobre <code>1df3cda</code>. Sin pushear todavía: <code>a20f765</code> + el commit de este documento.</li>
+  <li>Sin cambios pendientes salvo: <code>error-1.ogg</code> (scratch del usuario) y 3 jars Jackson copiados a <code>librerias/</code> sin trackear (ver §5).</li>
+  <li>BD 3307 libre; ningún proceso E2E/sesión corriendo.</li>
+</ul>
+</section>
+
+<section class="card">
+<h2 style="margin-top:.2rem">2. En curso (sin terminar): fases combinatorias 9–13</h2>
+<p>En <code>test/Vista/DiaCompletoFiscalE2EVirtual.java</code> (WIP <code>a20f765</code>, +455 líneas). La jornada original (fases 1–8 + verificación/Cierre Z) no se tocó en montos; lo nuevo va <b>antes</b> de la verificación final, con totales parametrizados:</p>
+<table>
+<tr><th>Fase</th><th>Qué prueba</th><th>Estado en la última corrida (dia_v13)</th></tr>
+<tr><td>9a</td><td>TARJETA Bs — INC_VES Bs 464.00 (mesa 2)</td><td class="ok">VERDE</td></tr>
+<tr><td>9b</td><td>PAGO MOVIL Bs — MAS_VES Bs 440.00 (mesa 3)</td><td class="ok">VERDE</td></tr>
+<tr><td>9c</td><td>TRANSFERENCIA Bs — EX_VES Bs 120.00 (mesa 4)</td><td class="ok">VERDE</td></tr>
+<tr><td>9d</td><td>CASHEA — INC_USD $11.60 → firma <code>CASHEA|VES|487.20</code> (mesa 5)</td><td class="ok">VERDE</td></tr>
+<tr><td>9e</td><td>Billete USD $5 sobre EX_USD $3.00: vuelto $2.00 visible (mesa 6)</td><td class="ok">VERDE</td></tr>
+<tr><td>9f</td><td>Cortesía 100% por modal (motivo + confirmar) — MAS_USD (mesa 7)</td><td class="ok">VERDE</td></tr>
+<tr><td>9g</td><td>Pre-factura desde el modal y luego cobro real — EX_VES (mesa 8)</td><td class="ok">VERDE</td></tr>
+<tr><td>10</td><td>Anulación de factura COBRADA por F8 con reversión (anula la de 9a)</td><td class="ok">VERDE</td></tr>
+<tr><td>11</td><td>Split OPCION_C: comanda nueva INC_VES → recarga sin cambios → Cobrar (D1) → FINALIZADO</td><td class="ok">VERDE (tras fix de recarga por mesa libre intermedia + poll de modal)</td></tr>
+<tr><td>12</td><td>Variantes repetidas: crear plato DIAVAR* por UI + grupo Tamaño (Personal/Familiar) → comandar 2× en split → detalle muestra ambas → cobro $14.30</td><td class="bad">FALLA AQUÍ (ver §3)</td></tr>
+<tr><td>13</td><td>Gerente: Dashboard + Libro de Ventas (abrir/cerrar)</td><td>Pendiente de corrida</td></tr>
+<tr><td>14</td><td>Verificación final parametrizada + Corte X previo + Cierre Z</td><td>Pendiente (Corte X ya codificado en <code>generarCierreZ</code>)</td></tr>
+</table>
+<p><b>Totales esperados ya codificados en la verificación final:</b> 16 finalizados, 2 anulados (fuga + F8), 0 pendientes, suma Bs <b>8603.40</b> (= 5783.60 base + 464 + 440 + 120 + 487.20 + 126 + 462 + 120 − 464 anulada + 464 split + 600.60 variantes). Si alguna fase nueva cambia montos, ajustar el acumulador en <code>jornada()</code>, no la aserción.</p>
+</section>
+
+<section class="card">
+<h2 style="margin-top:.2rem">3. Fallo actual exacto (primera tarea al retomar)</h2>
+<p>Corrida <code>dia_v13</code>: <code>E2E_FALLO(12) Timeout: split activo para comandar variantes</code> (281 OKs previos). Causa identificada al pausar, <b>aún sin corregir</b>:</p>
+<ul>
+  <li><code>flujoVariantesRepetidas()</code> llama primero a <code>crearPlatoConVariantes()</code>, que navega a la pestaña de Platos; después exige <code>split.isShowing()</code> → falso porque la pestaña activa ya no es Split.</li>
+  <li><b>Fix de una línea:</b> tras crear el plato, volver al split antes de la espera, p. ej. <code>robot.clic(sistema.getBtnAtencionDirecta())</code> (en modo C reentra al split) o <code>sistema.getJTabbedPane1().setSelectedIndex(indexOfTab("Atención Directa (Split)"))</code> vía <code>robot.edt</code>, y recién ahí esperar <code>split.isShowing()</code>.</li>
+  <li>Después pueden aparecer fallos nuevos en: diálogo de variantes (radio Personal/Familiar + botón Aceptar/ENTER), <code>verificarPantallasGerencia</code> (cierre del Libro de Ventas) y Corte X (título «Cierre CORTE X - CIERRE PARCIAL procesado»). Iterar corrida a corrida.</li>
+</ul>
+</section>
+
+<section class="card">
+<h2 style="margin-top:.2rem">4. Cómo ejecutar (receta verificada)</h2>
+<ol>
+  <li>3307 libre: <code>ss -ltn | grep 3307</code>. Si hay un <code>fix-tests-db-1</code> u otro efímero viejo: <code>docker compose -p &lt;proyecto&gt; -f docker-compose.e2e.yml down --volumes</code> (solo proyectos de test desechables).</li>
+  <li>Sin Xvfb en :99 y sin otro E2E en vuelo (lock <code>/tmp/restaurante-e2e-display-99.lock</code>; si quedó zombie: matar el Xvfb huérfano y <code>rm -f /tmp/.X99-lock</code>). Ojo: <code>pkill -f "Xvfb :99"</code> se auto-mata (el patrón está en la propia línea de comandos): usar corchetes <code>"[X]vfb :99"</code> o matar por PID.</li>
+  <li>Compilar: <code>ant -q compile-test</code>.</li>
+  <li>Correr: <code>./e2e_dia_completo_virtual.sh</code> (~7–10 min; log a <code>/tmp/opencode/dia_vN.log</code>). El arnés levanta su propia BD 3307, siembra por UI y baja todo al salir.</li>
+  <li>Para corridas sueltas con BD de sesión: <code>bash /tmp/kilo/sesion_video.sh</code> (backend+puerto 18080, deja <code>/tmp/kilo/video_sesion.env</code>), matar su Xvfb por PID, y <code>E2E_BD_DESECHABLE=SI DB_NAME=restaurante_test DB_USER=restaurante_test_app DB_PASSWORD=test_only_app_password DB_URL='jdbc:mysql://127.0.0.1:3307/restaurante_test?...' E2E_LOGIN_USERNAME=admin E2E_LOGIN_PASSWORD='E2EBootstrap2026X' E2E_WORKDIR=/tmp/opencode/e2e-anulacion-work BACKUP_HMAC_KEY=0123…abcdef TZ=UTC ./e2e_virtual.sh Vista.&lt;Clase&gt;</code>. Cerrar con <code>bash /tmp/kilo/teardown_video.sh</code>.</li>
+</ol>
+</section>
+
+<section class="card">
+<h2 style="margin-top:.2rem">5. Trampas del entorno (aprendidas a la mala)</h2>
+<ul>
+  <li><b>Jackson en <code>librerias/</code>:</b> el classpath del monolito (<code>./e2e_virtual.sh</code>) no resuelve Jackson y <code>Restaurante.lanzarLogin</code> revienta con <code>NoClassDefFoundError</code>. Hay 3 jars copiados desde <code>~/.m2/.../jackson-*/2.23.0|2.23</code> en <code>librerias/</code> <b>sin trackear</b> (necesarios hoy; decidir si se commitean o se corrige el script).</li>
+  <li><b><code>DISPLAY=:0.0</code> heredado:</b> el entorno trae <code>DISPLAY=:0.0</code>; los scripts de grabación fuerzan <code>:99</code> (ya corregido en <code>grabar_v1.sh</code>), pero cualquier corrida manual debe apuntar al Xvfb :99.</li>
+  <li><b>Doble-clic Robot intermitente</b> en tablas bajo Xvfb 1366×711: <code>abrirPedidoEnHistorial</code> ya reintenta 3 veces. En el sidebar, el primer clic real tras volver del Historial a veces no dispara: en las fases 4–5 de <code>AnulacionFacturasCombinatoriaE2EVirtual</code> se usa <code>doClick()</code> por EDT (documentado en el código).</li>
+  <li><b>Esperas asíncronas en split:</b> nunca asumir que un clic ya surtió efecto; esperar por estado (botón deshabilitado durante el worker, <code>idPedidoActivo</code>, contador de ítems). El doble envío por fallback apresurado abre la hoja de atajos y bloquea la UI.</li>
+  <li>Commits paralelos de otra sesión pueden aterrizar en <code>main</code> mientras tanto (p. ej. <code>5628fc9</code> cambió el historial a doble-clic; <code>89519d2</code> agregó suites). Revisar <code>git log</code> al retomar antes de asumir estado del código.</li>
+</ul>
+</section>
+
+<section class="card">
+<h2 style="margin-top:.2rem">6. Pendiente al retomar (orden)</h2>
+<ol>
+  <li>Aplicar el fix de fase 12 (§3: volver al split tras crear el plato) y re-correr <code>./e2e_dia_completo_virtual.sh</code> hasta <code>E2E_OK</code>, corrigiendo en el camino lo que surja en variantes/gerente/Corte X.</li>
+  <li>Si un monto esperado no coincide, el mensaje de <code>exigir</code> imprime esperado vs real: ajustar el acumulador de la jornada, no la aserción a ciegas.</li>
+  <li>Regresión: <code>./mvnw test</code> (3 módulos) + <code>ant test</code> focalizado si se tocó Swing; <code>e2e_fase6_remota_virtual.sh</code> si se tocó backend/adaptador (en esta tarea no se espera tocar producción, solo tests).</li>
+  <li>Cobertura web aún fuera del arnés Robot (drivers aparte, no integrados): mesonero PWA (<code>test/tablet/mesero_pwa_e2e.py</code>), KDS cocina web, gerencia web. Si se quieren en el mismo gate, orquestarlas como pasos extra del script con backend levantado (patrón <code>sesion_video.sh</code>), no dentro del Robot.</li>
+  <li>Commitear por incremento (tests) y actualizar bitácora (<code>bitacora-contexto-produccion.md</code>) con la corrida verde final.</li>
+</ol>
+</section>
+
+<footer>
+Contexto previo (mismo día): análisis de <code>error.mp4</code> (transcripción en <code>/tmp/opencode/error_transcripcion.txt</code>, venv whisper en <code>/tmp/opencode/whisperenv</code>), plan v2 en <code>docs/plan_fix_error_mp4.html</code> y validación <code>docs/redteam_validacion_fix_error_mp4.html</code>. Logs de corridas del día completo: <code>/tmp/opencode/dia_v8.log</code> (jornada original verde) y <code>dia_v13.log</code> (falla fase 12).
+</footer>
+</div>
+</body>
+</html>
