@@ -350,6 +350,21 @@ Decisiones del dueño: N2 sin precio ni stock, solo por plato (sin herencia por 
 
 Auditoría BD↔Java (redteam de sincronización): `BD.sql`, ambas copias de `actualizar_bd.sql`, `MigradorEsquemaJdbc` (V24, postcondiciones), `inicio_fresco.sh` (truncate de tablas hijas + semilla KV), `limpiar_para_comenzar_hoy.sql`/`eliminar_ventas_y_tickets.sql` (catálogo de variantes preservado), `db/e2e/001-esquema.sql` regenerado, `VerificadorSaludJdbc` (mínima V24). Sin columnas de precio/stock por variante (N3 fuera de alcance).
 
+## Snapshot 13/12/2026 23:55 — Validación combinatoria de fixes D1/D2/D3/R8 y pantallas de pago por modo
+
+Validación redteam (solo tests nuevos + 2 correcciones de producto halladas por la validación) de los commits `6eb9817`, `0952ae0`, `cf13ea2`, `33131da`, `d655b35`. Correcciones de producto detectadas por los E2E: (1) cortesía desde split invocaba `aplicarCortesiaActual()` antes de que terminara la carga asíncrona de la cuenta (retorno silencioso); ahora corre como callback post-carga. (2) Historial: las filas `CUENTA` (pendiente con pre-factura) no habilitaban ⚡Cobrar ni permitían Finalizar, y el clic simple navegaba a la cuenta limpiando la selección al volver (⚡Cobrar inalcanzable); ahora CUENTA cuenta como pendiente y la cuenta se carga con doble clic.
+
+| Comando | Salida | Resultado |
+|---|---|---|
+| `./mvnw -pl restaurante-swing -am test -Dtest=AdaptadorPedidosHttpCombinatorioTest` | surefire | **PASS** — 7 tests: matriz sin PUT (identidad, caso/espacios, NFC/NFD, split agregado, variantes) y con exactamente 1 PUT (cantidad, comentario, toggle cocina, variantes) |
+| `./mvnw -pl restaurante-backend -am test -Dtest=ServicioPedidosBackendTest` | surefire | **PASS** — 17 tests: ajuste repetido sin imprimir ni publicar eventos |
+| `./mvnw -pl restaurante-backend -am test -Dtest=RepositorioPedidosJdbcAjusteCombinatorioIT` (MySQL efímero 3307) | surefire | **PASS** — 7 tests: ciclo no-op/reales, stale, replay idempotente, sin marcha (autocura con cocina / VALIDACION sin cocina), vaciado parcial, variantes por ids |
+| `./mvnw test` | surefire | **PASS** — BUILD SUCCESS (shared + backend 146 + swing 67, 0 fallos) |
+| `./e2e_virtual.sh Vista.FixErrorMp4CombinatorioE2EVirtual` (Xvfb :99, BD 3307) | `/tmp/opencode/fix-e2e-final.log` | **PASS** — split × Cobrar/Pre-Factura/Cortesía × sin-cambios/cantidad/nueva/R8-vacío + clásico tab4 |
+| `./e2e_virtual.sh Vista.CobroModalCombinatorioE2EVirtual` | `/tmp/opencode/cobromodal-e2e8.log` | **PASS** — modal × métodos + historial (tras la corrección doble-clic/CUENTA) |
+| `./e2e_virtual.sh Vista.ModosPagoCombinatorioE2EVirtual` | `/tmp/opencode/modos-e2e3.log` | **PASS** — OPCION_B edición cantidad, OPCION_A libre y ocupada por código, CLASICO menú salas, split pre-factura → historial CUENTA → cobro |
+| `./e2e_virtual.sh Vista.OpcionCSplitE2EVirtual` | `/tmp/opencode/opcionc-e2e.log` | **PASS** — regresión split/fuga sin cambios |
+
 ## Pendientes de producción conocidos
 
 Consultar `plan-produccion.md` para el desglose por fase. Permanecen gates no acreditados por el host actual: scripts PowerShell y ACL en Windows, restauración y conciliación en una BD secundaria, aceptación con impresora/driver y papel físicos, regeneración e inspección de los artefactos de release del árbol actual, y auditoría completa de permisos/revocación de sesiones. El lock MySQL de mutaciones de Administradores ya quedó implementado y verificado por integración. No declarar el sistema listo para producción mientras falten esos gates.

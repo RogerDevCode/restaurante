@@ -1,6 +1,8 @@
 package com.restaurante.backend.pedidos;
 
 import com.restaurante.shared.dto.ItemComandaDto;
+import com.restaurante.shared.dto.ComandaDto;
+import com.restaurante.shared.dto.MovimientoComandaDto;
 import com.restaurante.shared.dto.ResultadoComandaDto;
 import com.restaurante.shared.dto.SolicitudComandaDto;
 import com.restaurante.shared.dto.SolicitudAjustarComandaDto;
@@ -18,9 +20,13 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.math.BigDecimal;
+
+import com.restaurante.backend.eventos.BusEventos;
+import com.restaurante.backend.eventos.EventoActualizacion;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -249,6 +255,86 @@ class ServicioPedidosBackendTest {
         assertThat(actorCapturado.get()).isEqualTo("Caja");
         assertThatThrownBy(() -> servicio.ajustarComanda(41, solicitudAjuste, "bad", "Caja", null))
                 .isInstanceOf(ExcepcionApi.class);
+    }
+
+    @Test
+    void ajusteRepetidoNoImprimeNiPublicaEventosAunqueTraigaMovimientos() throws Exception {
+        // D1: el no-op del backend vuelve repetida=true sobre la ultima marcha;
+        // ni con imprimirComanda=true ni con movimientos debe reimprimir en
+        // cocina ni publicar SSE (evita doble comanda y refrescos fantasmas).
+        AtomicInteger impresiones = new AtomicInteger();
+        List<EventoActualizacion> eventos = new CopyOnWriteArrayList<>();
+        BusEventos bus = new BusEventos();
+        try (AutoCloseable ignored = bus.suscribir(eventos::add)) {
+            ResultadoComandaDto repetida = resultadoAjuste(true, true);
+            ServicioPedidosBackend servicio = servicioConAjuste(repetida, impresiones).conBusEventos(bus);
+
+            servicio.ajustarComanda(41, solicitudAjusteImprimir(), UUID.randomUUID().toString(), "Caja", null);
+
+            assertThat(impresiones).hasValue(0);
+            assertThat(eventos).isEmpty();
+        }
+    }
+
+    @Test
+    void ajusteRealImprimeYPubliaComandasPedidosMesas() throws Exception {
+        AtomicInteger impresiones = new AtomicInteger();
+        List<EventoActualizacion> eventos = new CopyOnWriteArrayList<>();
+        BusEventos bus = new BusEventos();
+        try (AutoCloseable ignored = bus.suscribir(eventos::add)) {
+            ResultadoComandaDto real = resultadoAjuste(false, true);
+            ServicioPedidosBackend servicio = servicioConAjuste(real, impresiones).conBusEventos(bus);
+
+            servicio.ajustarComanda(41, solicitudAjusteImprimir(), UUID.randomUUID().toString(), "Caja", null);
+
+            assertThat(impresiones).hasValue(1);
+            assertThat(eventos).extracting(EventoActualizacion::topico)
+                    .containsExactly("comandas", "pedidos", "mesas");
+        }
+    }
+
+    @Test
+    void ajusteRealSinMovimientosNoImprimePeroSiPublica() throws Exception {
+        // Toggle de cocina sobre linea nunca preparada: marcha AJUSTE sin
+        // movimientos imprimibles. No hay nada que imprimir, pero la cuenta
+        // si cambio y las vistas deben refrescarse.
+        AtomicInteger impresiones = new AtomicInteger();
+        List<EventoActualizacion> eventos = new CopyOnWriteArrayList<>();
+        BusEventos bus = new BusEventos();
+        try (AutoCloseable ignored = bus.suscribir(eventos::add)) {
+            ResultadoComandaDto real = resultadoAjuste(false, false);
+            ServicioPedidosBackend servicio = servicioConAjuste(real, impresiones).conBusEventos(bus);
+
+            servicio.ajustarComanda(41, solicitudAjusteImprimir(), UUID.randomUUID().toString(), "Caja", null);
+
+            assertThat(impresiones).hasValue(0);
+            assertThat(eventos).extracting(EventoActualizacion::topico)
+                    .containsExactly("comandas", "pedidos", "mesas");
+        }
+    }
+
+    private static SolicitudAjustarComandaDto solicitudAjusteImprimir() {
+        return new SolicitudAjustarComandaDto(7, "Ajuste de prueba",
+                List.of(new ItemComandaDto(9, 1, "sin cebolla")), true);
+    }
+
+    private static ResultadoComandaDto resultadoAjuste(boolean repetida, boolean conMovimientos) {
+        var movimiento = new MovimientoComandaDto("PREPARAR", 1, "Arepa", 1, "sin cebolla", 9,
+                "USD", new BigDecimal("10.00"), true, false, new BigDecimal("16.00"));
+        var comanda = new ComandaDto(99, 41, 3, "AJUSTE",
+                conMovimientos ? List.of(movimiento) : List.of());
+        return new ResultadoComandaDto(41, 2, 4, 1, 99, 3, 8, repetida, comanda);
+    }
+
+    private static ServicioPedidosBackend servicioConAjuste(ResultadoComandaDto resultado, AtomicInteger impresiones) {
+        RepositorioPedidosBackend repo = new RepositorioPedidosBackend() {
+            @Override public List<PedidoDto> listarPendientes(Integer idSala) { return List.of(); }
+            @Override public PedidoDto obtenerPendiente(int idPedido) { return null; }
+            @Override public ResultadoComandaDto registrarComanda(SolicitudComandaDto s, String k, String a, Integer m) { return null; }
+            @Override public boolean anularFuga(int id, int version, String razon, String operador) { return false; }
+            @Override public ResultadoComandaDto ajustarComanda(int id, SolicitudAjustarComandaDto s, String k, String a, Integer m) { return resultado; }
+        };
+        return new ServicioPedidosBackend(repo, (s, r, a) -> impresiones.incrementAndGet());
     }
 
     private static RepositorioPedidosBackend repositorio(RegistrarComanda registrar) {

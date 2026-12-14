@@ -240,25 +240,53 @@ public final class CobroModalCombinatorioE2EVirtual {
         robot.clicCelda(tblMenu, 0, 0);
         robot.clic(btnGenerar);
         esperar(robot, () -> robot.edt(() -> tabs.getSelectedIndex() != 3), "Comanda Mesa 2 enviada");
+        int indiceEstable = -1;
+        int muestrasIguales = 0;
+        for (int i = 0; i < 50 && muestrasIguales < 3; i++) {
+            int actual = robot.edt(tabs::getSelectedIndex);
+            if (actual == indiceEstable) muestrasIguales++;
+            else { indiceEstable = actual; muestrasIguales = 0; }
+            Thread.sleep(300);
+        }
+        System.out.println("[HISTORIAL] tab estable post-guardado=" + indiceEstable);
 
-        // 2. Ir a Historial
+        // 2. Ir a Historial (la carga post-guardado navega de forma asíncrona;
+        // navegar solo después de que esa navegación se asienta)
+        robot.irAHistorialPedidos(sistema);
         int idxHistorial = robot.edt(() -> tabs.indexOfTab("Historial Pedidos"));
-        robot.edt(() -> { tabs.setSelectedIndex(idxHistorial); return null; });
+        int establesHistorial = 0;
+        for (int i = 0; i < 30 && establesHistorial < 3; i++) {
+            if (robot.edt(() -> tabs.getSelectedIndex() == idxHistorial)) {
+                establesHistorial++;
+            } else {
+                establesHistorial = 0;
+                robot.irAHistorialPedidos(sistema);
+            }
+            Thread.sleep(400);
+        }
+        esperar(robot, () -> robot.edt(() -> tabs.getSelectedIndex() == idxHistorial), "Tab Historial seleccionado estable");
         JTable tblHist = sistema.getTablePedidos();
         esperar(robot, () -> robot.edt(() -> tblHist.getRowCount() > 0), "Tabla de historial cargada");
 
-        // 3. Seleccionar la fila PENDIENTE
+        // 3. Seleccionar la fila PENDIENTE (o CUENTA si tiene pre-factura), por columna de modelo
         int filaPendiente = robot.edt(() -> {
+            int colEstado = tblHist.getModel() instanceof javax.swing.table.DefaultTableModel dtm
+                    ? dtm.findColumn("Estado") : -1;
+            if (colEstado < 0) colEstado = 6;
             for (int r = 0; r < tblHist.getRowCount(); r++) {
-                Object est = tblHist.getValueAt(r, 6);
-                if (est != null && "PENDIENTE".equalsIgnoreCase(est.toString().trim())) return r;
+                int mr = tblHist.convertRowIndexToModel(r);
+                Object est = tblHist.getModel().getValueAt(mr, colEstado);
+                if (est != null && ("PENDIENTE".equalsIgnoreCase(est.toString().trim())
+                        || "CUENTA".equalsIgnoreCase(est.toString().trim()))) return r;
             }
             return 0;
         });
-        robot.clicCelda(tblHist, filaPendiente, 0);
-
-        // 4. Cobrar con botón dedicado en Historial
         JButton btnCobroHist = sistema.getBtnCobrarHistorialModal();
+        robot.clicCelda(tblHist, filaPendiente, 0);
+        String diagnostico = robot.edt(() -> "tabSel=" + tabs.getSelectedIndex()
+                + " filaVista=" + tblHist.getSelectedRow()
+                + " btnEnabled=" + btnCobroHist.isEnabled() + " btnShowing=" + btnCobroHist.isShowing());
+        System.out.println("[HISTORIAL] tras clic " + diagnostico);
         esperar(robot, () -> robot.edt(() -> btnCobroHist != null && btnCobroHist.isShowing() && btnCobroHist.isEnabled()),
                 "Botón Cobrar Historial habilitado");
         robot.clic(btnCobroHist);
