@@ -2,6 +2,7 @@ package Vista;
 
 import java.awt.Component;
 import java.awt.Window;
+import java.awt.event.KeyEvent;
 import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.time.LocalDate;
@@ -144,10 +145,62 @@ public final class DiaCompletoFiscalE2EVirtual {
         PedidoUi fuga = crearPedidoDeFuga(sistema, robot, fixture);
         anularCuentaAbierta(sistema, robot, fuga);
 
+        // Totales esperados de la jornada tras las fases combinatorias
+        // (tasa 42.0000, IVA 10%): se acumulan flujo a flujo.
+        BigDecimal totalBs = new BigDecimal("5783.60");
+        int finalizados = 8;
+        int anulados = 1;
+
         fase = 9;
-        verificarJornadaEnHistorial(sistema, robot, fuga);
+        // 9a TARJETA (Bs) — INC_VES Bs 464.00
+        PedidoUi pTarjeta = crearPedidoSimple(sistema, robot, fixture, 2, "INC_VES");
+        finalizarCobro(sistema, robot, pTarjeta, List.of(new PagoUi("TARJETA", "VES", "464.00")));
+        totalBs = totalBs.add(new BigDecimal("464.00")); finalizados++;
+        // 9b PAGO MOVIL (Bs) — MAS_VES Bs 440.00
+        PedidoUi pMovil = crearPedidoSimple(sistema, robot, fixture, 3, "MAS_VES");
+        finalizarCobro(sistema, robot, pMovil, List.of(new PagoUi("PAGO_MOVIL", "VES", "440.00")));
+        totalBs = totalBs.add(new BigDecimal("440.00")); finalizados++;
+        // 9c TRANSFERENCIA (Bs) — EX_VES Bs 120.00
+        PedidoUi pTransf = crearPedidoSimple(sistema, robot, fixture, 4, "EX_VES");
+        finalizarCobro(sistema, robot, pTransf, List.of(new PagoUi("TRANSFERENCIA", "VES", "120.00")));
+        totalBs = totalBs.add(new BigDecimal("120.00")); finalizados++;
+        // 9d CASHEA — INC_USD $ 11.60 (en Bs 487.20 a tasa 42)
+        PedidoUi pCashea = crearPedidoSimple(sistema, robot, fixture, 5, "INC_USD");
+        finalizarCobro(sistema, robot, pCashea, List.of(new PagoUi("CASHEA", "VES", "487.20")));
+        totalBs = totalBs.add(new BigDecimal("487.20")); finalizados++;
+        // 9e Billete USD con vuelto — EX_USD $ 3.00 con chip $ 5
+        PedidoUi pBillete = crearPedidoSimple(sistema, robot, fixture, 6, "EX_USD");
+        cobrarConBilleteUsd(sistema, robot, pBillete);
+        totalBs = totalBs.add(new BigDecimal("126.00")); finalizados++;
+        // 9f Cortesia 100% — MAS_USD $ 11.00 (Bs 462.00)
+        PedidoUi pCortesia = crearPedidoSimple(sistema, robot, fixture, 7, "MAS_USD");
+        cobrarCortesia(sistema, robot, pCortesia);
+        totalBs = totalBs.add(new BigDecimal("462.00")); finalizados++;
+        // 9g Pre-factura y luego cobro real — EX_VES Bs 120.00 (mesa 8 libre tras la fuga)
+        PedidoUi pPre = crearPedidoSimple(sistema, robot, fixture, 8, "EX_VES");
+        cobrarConPreFactura(sistema, robot, pPre, List.of(new PagoUi("EFECTIVO_BS", "VES", "120.00")));
+        totalBs = totalBs.add(new BigDecimal("120.00")); finalizados++;
+
+        fase = 10;
+        anularFacturaCobradaPorF8(sistema, robot, pTarjeta);
+        finalizados--; anulados++;
+        totalBs = totalBs.subtract(new BigDecimal("464.00"));
+
+        fase = 11;
+        flujoSplitSinCambios(sistema, robot, fixture);
+        totalBs = totalBs.add(new BigDecimal("464.00")); finalizados++;
+
+        fase = 12;
+        flujoVariantesRepetidas(sistema, robot, fixture);
+        totalBs = totalBs.add(new BigDecimal("600.60")); finalizados++;
+
+        fase = 13;
+        verificarPantallasGerencia(sistema, robot);
+
+        fase = 14;
+        verificarJornadaEnHistorial(sistema, robot, fuga, finalizados, anulados, totalBs);
         generarCierreZ(sistema, robot);
-        verificarJornadaEnHistorial(sistema, robot, fuga);
+        verificarJornadaEnHistorial(sistema, robot, fuga, finalizados, anulados, totalBs);
     }
 
     private static void actualizarTasaEIvaPorInterfaz(Sistema sistema, DiaE2ERobot robot,
@@ -662,6 +715,383 @@ public final class DiaCompletoFiscalE2EVirtual {
                 firmasPago(pagos));
     }
 
+
+    private static PedidoUi crearPedidoSimple(Sistema sistema, DiaE2ERobot robot,
+            DiaE2EFixture.Fixture fixture, int mesa, String clave) throws Exception {
+        robot.seleccionarMesa(sistema, fixture.nombreSala(), mesa);
+        robot.seleccionarPlato(sistema, fixture.productos().get(clave).nombre());
+        robot.clic((Component) robot.campo(sistema, "btnGenerarPedido"));
+        return esperarPedido(sistema, robot, fixture, mesa, "PENDIENTE");
+    }
+
+    private static JButton buscarBotonPorTexto(java.awt.Container contenedor, String texto) {
+        for (Component comp : contenedor.getComponents()) {
+            if (comp instanceof JButton boton && boton.getText() != null
+                    && boton.getText().trim().equalsIgnoreCase(texto)) {
+                return boton;
+            }
+            if (comp instanceof java.awt.Container hijo) {
+                JButton encontrado = buscarBotonPorTexto(hijo, texto);
+                if (encontrado != null) return encontrado;
+            }
+        }
+        return null;
+    }
+
+    private static void cobrarConBilleteUsd(Sistema sistema, DiaE2ERobot robot, PedidoUi pedido) throws Exception {
+        robot.abrirPedidoEnHistorial(sistema, Integer.parseInt(pedido.id()), Integer.parseInt(pedido.mesa()));
+        robot.clic((Component) sistema.getBtnFinalizar());
+        DialogoCobroPedido modal = esperarModalCobro(robot);
+        JButton chip5 = buscarBotonPorTexto(modal, "$ 5");
+        if (chip5 == null) throw new AssertionError("sin chip de billete $ 5 en el modal");
+        robot.clic(chip5);
+        JLabel lblVuelto = buscarComponentePorNombre(modal, "lblCobroVuelto", JLabel.class);
+        robot.esperar(() -> {
+            try {
+                return String.valueOf(robot.texto(lblVuelto)).contains("2.00");
+            } catch (Exception e) {
+                return false;
+            }
+        }, "el vuelto del billete de $ 5 sobre $ 3.00 es visible");
+        JButton btnConfirmar = buscarBotonPorNombre(modal, "btnConfirmarCobro");
+        robot.esperar(btnConfirmar::isEnabled, "confirmar habilitado tras aplicar el billete");
+        robot.clic(btnConfirmar);
+        robot.esperar(() -> !modal.isShowing(), "modal cerrado tras cobro con billete");
+        esperarPedidoPorId(sistema, robot, Integer.parseInt(pedido.id()), "FINALIZADO");
+        verificarPagosEnPantalla(sistema, robot, pedido.id(), Integer.parseInt(pedido.mesa()),
+                Set.of("EFECTIVO_USD|USD|3.00"));
+    }
+
+    private static void cobrarCortesia(Sistema sistema, DiaE2ERobot robot, PedidoUi pedido) throws Exception {
+        robot.abrirPedidoEnHistorial(sistema, Integer.parseInt(pedido.id()), Integer.parseInt(pedido.mesa()));
+        robot.clic((Component) sistema.getBtnFinalizar());
+        DialogoCobroPedido modal = esperarModalCobro(robot);
+        robot.clic(buscarBotonPorNombre(modal, "btnCobroCortesia"));
+        robot.llenarDialogoInput("Cortesía", "Test E2E - autorizado por Gerencia");
+        JButton btnConfirmar = buscarBotonPorNombre(modal, "btnConfirmarCobro");
+        robot.esperar(btnConfirmar::isEnabled, "confirmar habilitado tras aplicar la cortesía");
+        robot.clic(btnConfirmar);
+        robot.esperar(() -> !modal.isShowing(), "modal cerrado tras la cortesía");
+        PedidoUi fin = esperarPedidoPorId(sistema, robot, Integer.parseInt(pedido.id()), "FINALIZADO");
+        exigir(fin.id().equals(pedido.id()), "la cortesía finaliza la factura #" + pedido.id());
+    }
+
+    private static void cobrarConPreFactura(Sistema sistema, DiaE2ERobot robot,
+            PedidoUi pedido, List<PagoUi> pagos) throws Exception {
+        robot.abrirPedidoEnHistorial(sistema, Integer.parseInt(pedido.id()), Integer.parseInt(pedido.mesa()));
+        robot.clic((Component) sistema.getBtnFinalizar());
+        DialogoCobroPedido modal = esperarModalCobro(robot);
+        robot.clic(buscarBotonPorNombre(modal, "btnCobroPreFactura"));
+        Thread.sleep(500);
+        robot.tecla(KeyEvent.VK_ENTER); // descarta la confirmación de la pre-factura
+        robot.esperar(modal::isShowing, "el modal sigue abierto tras emitir la pre-factura");
+        JTextField txtMonto = buscarComponentePorNombre(modal, "txtCobroMonto", JTextField.class);
+        for (int i = 0; i < pagos.size(); i++) {
+            if (i < pagos.size() - 1) robot.reemplazarTexto(txtMonto, pagos.get(i).monto());
+            robot.clic(buscarBotonPorNombre(modal, nombreBotonMetodo(pagos.get(i).metodo())));
+        }
+        JButton btnConfirmar = buscarBotonPorNombre(modal, "btnConfirmarCobro");
+        robot.esperar(btnConfirmar::isEnabled, "confirmar habilitado tras la pre-factura");
+        robot.clic(btnConfirmar);
+        robot.esperar(() -> !modal.isShowing(), "modal cerrado tras cobrar con pre-factura previa");
+        esperarPedidoPorId(sistema, robot, Integer.parseInt(pedido.id()), "FINALIZADO");
+        verificarPagosEnPantalla(sistema, robot, pedido.id(), Integer.parseInt(pedido.mesa()),
+                firmasPago(pagos));
+    }
+
+    private static void anularFacturaCobradaPorF8(Sistema sistema, DiaE2ERobot robot,
+            PedidoUi pedido) throws Exception {
+        robot.irAHistorialPedidos(sistema);
+        robot.tecla(KeyEvent.VK_F8);
+        DialogoAnulacionAsistida diag = robot.esperarVentana(DialogoAnulacionAsistida.class);
+        JTextField txtId = (JTextField) robot.campo(diag, "txtIdDocumento");
+        JTextField txtMotivo = (JTextField) robot.campo(diag, "txtMotivo");
+        JButton btnAnular = (JButton) robot.campo(diag, "btnConfirmarAnular");
+        robot.reemplazarTexto(txtId, pedido.id());
+        Thread.sleep(400);
+        robot.esperar(btnAnular::isEnabled, "botón Anular habilitado con la factura cobrada");
+        robot.reemplazarTexto(txtMotivo, "Reversión E2E de factura cobrada");
+        robot.clic(btnAnular);
+        robot.confirmarDialogo("Confirmar Anulación");
+        robot.confirmarDialogo("Anulación Exitosa");
+        robot.esperar(() -> !diag.isShowing(), "diálogo de anulación cerrado");
+        PedidoUi anulada = esperarPedidoPorId(sistema, robot, Integer.parseInt(pedido.id()), "ANULADO");
+        exigir(anulada.estado().equals("ANULADO"),
+                "la factura cobrada #" + pedido.id() + " figura ANULADA con reversión en caja");
+    }
+
+    private static List<JButton> obtenerBotonesMesaSplit(java.awt.Container raiz) {
+        List<JButton> lista = new java.util.ArrayList<>();
+        buscarBotonesMesaSplitRecursivo(raiz, lista);
+        return lista;
+    }
+
+    private static void buscarBotonesMesaSplitRecursivo(Component comp, List<JButton> lista) {
+        if (comp instanceof JButton boton && boton.getClientProperty("numMesa") != null) {
+            lista.add(boton);
+        } else if (comp instanceof java.awt.Container contenedor) {
+            for (Component hijo : contenedor.getComponents()) buscarBotonesMesaSplitRecursivo(hijo, lista);
+        }
+    }
+
+    private static JButton botonMesaSplit(DiaE2ERobot robot, PanelAtencionMesasSplit split, int mesa) throws Exception {
+        List<JButton> botones = obtenerBotonesMesaSplit(split);
+        for (JButton b : botones) {
+            Object prop = b.getClientProperty("numMesa");
+            if (prop != null && String.valueOf(prop).equals(String.valueOf(mesa))) return b;
+        }
+        throw new AssertionError("sin botón de mesa " + mesa + " en split (" + botones.size() + " botones)");
+    }
+
+    private static JButton buscarBotonPorTextoContiene(java.awt.Container contenedor, String fragmento) {
+        for (Component comp : contenedor.getComponents()) {
+            if (comp instanceof JButton boton && boton.getText() != null
+                    && boton.getText().contains(fragmento)) {
+                return boton;
+            }
+            if (comp instanceof java.awt.Container hijo) {
+                JButton encontrado = buscarBotonPorTextoContiene(hijo, fragmento);
+                if (encontrado != null) return encontrado;
+            }
+        }
+        return null;
+    }
+
+    private static void irASalaEnSplit(Sistema sistema, DiaE2ERobot robot,
+            PanelAtencionMesasSplit split, String nombreSala) throws Exception {
+        JButton btnSala = buscarBotonPorTextoContiene(split, nombreSala);
+        if (btnSala == null) {
+            throw new AssertionError("sin botón de sala '" + nombreSala + "' en split; botones mesa="
+                    + obtenerBotonesMesaSplit(split).size());
+        }
+        robot.clic(btnSala);
+        robot.esperar(() -> obtenerBotonesMesaSplit(split).size() >= 8,
+                "grilla de 8 mesas de la sala del fixture cargada en split");
+    }
+
+    private static void flujoSplitSinCambios(Sistema sistema, DiaE2ERobot robot,
+            DiaE2EFixture.Fixture fixture) throws Exception {
+        JComboBox<?> modo = sistema.getCbModoAtencionGlobal();
+        robot.seleccionarComboPorIndice(modo, 2); // OPCION_C
+        robot.clic(sistema.getBtnAtencionDirecta());
+        robot.esperar(() -> "OPCION_C".equals(sistema.getModoAtencionActual()), "modo OPCION_C activo");
+        PanelAtencionMesasSplit split = sistema.getPanelSplitScreen();
+        robot.esperar(() -> split != null && split.isShowing(), "panel split visible");
+        irASalaEnSplit(sistema, robot, split, fixture.nombreSala());
+
+        // Mesa 2 libre (cobrada en 9a): comanda nueva con INC_VES y envío.
+        robot.clic(botonMesaSplit(robot, split, 2));
+        robot.esperar(() -> split.getTablaCatalogo() != null && split.getTablaCatalogo().getRowCount() >= 1,
+                "catálogo split cargado");
+        String nombreIncVes = fixture.productos().get("INC_VES").nombre();
+        int filaCat = robot.filaVistaDeTexto(split.getTablaCatalogo(), 1, nombreIncVes);
+        int colVista = robot.edt(() -> split.getTablaCatalogo().convertColumnIndexToView(1));
+        robot.clicCelda(split.getTablaCatalogo(), filaCat, colVista);
+        Thread.sleep(400);
+        robot.confirmarDialogoSiExiste("Variantes del plato", 400);
+        robot.esperar(() -> split.getCantidadItemsEnCarrito() >= 1, "ítem en carrito split");
+        robot.clic(split.getBtnEnviarCocina());
+        robot.esperar(() -> split.getIdPedidoActivo() > 0, "pedido persistido desde split");
+        int idSplit = split.getIdPedidoActivo();
+
+        // Recargar la mesa ocupada pasando antes por una libre (patrón del
+        // driver de fixes): el split no recarga al re-clicar la misma mesa.
+        robot.clic(botonMesaSplit(robot, split, 3));
+        robot.esperar(() -> split.getCantidadItemsEnCarrito() == 0, "mesa libre: carrito vacío");
+        robot.clic(botonMesaSplit(robot, split, 2));
+        robot.esperar(() -> split.getIdPedidoActivo() == idSplit && split.getCantidadItemsEnCarrito() >= 1,
+                "cuenta persistida recargada sin cambios");
+        robot.esperar(split.getBtnCobrar()::isEnabled, "botón Cobrar habilitado tras recargar");
+        robot.clic(split.getBtnCobrar());
+        // El envío previo al modal es asíncrono: el botón se deshabilita
+        // mientras guarda. Solo si no arrancó ni apareció el modal se
+        // reintenta una vez vía doClick (nunca dos envíos en vuelo).
+        boolean modalOEnProceso = false;
+        for (int i = 0; i < 12 && !modalOEnProceso; i++) {
+            Thread.sleep(500);
+            modalOEnProceso = robot.edt(() -> !split.getBtnCobrar().isEnabled()
+                    || java.util.Arrays.stream(Window.getWindows()).anyMatch(
+                            w -> w.isShowing() && w instanceof DialogoCobroPedido));
+        }
+        if (!modalOEnProceso) {
+            robot.edt(() -> { split.getBtnCobrar().doClick(); return null; });
+        }
+        Thread.sleep(400);
+        // Cerrar hoja de atajos si un atajo global la abrió durante el flujo.
+        robot.edt(() -> {
+            for (Window w : Window.getWindows()) {
+                if (w.isShowing() && w.getClass().getSimpleName().contains("Atajo")) w.dispose();
+            }
+            return null;
+        });
+        DialogoCobroPedido modal = esperarModalCobro(robot);
+        robot.clic(buscarBotonPorNombre(modal, "btnCobroEfectivoBs"));
+        JButton btnConfirmar = buscarBotonPorNombre(modal, "btnConfirmarCobro");
+        robot.esperar(btnConfirmar::isEnabled, "confirmar habilitado en cobro split sin cambios");
+        robot.clic(btnConfirmar);
+        robot.esperar(() -> !modal.isShowing(), "modal cerrado tras cobro split sin cambios");
+        esperarPedidoPorId(sistema, robot, idSplit, "FINALIZADO");
+        System.out.println("OK   split cobró sin cambios (D1) y el pedido #" + idSplit + " quedó FINALIZADO");
+    }
+
+    private static void confirmarDialogoSeleccionVariante(DiaE2ERobot robot) throws Exception {
+        javax.swing.JDialog dialogo = robot.esperarDialogo("Selección");
+        List<JComboBox> combos = new java.util.ArrayList<>();
+        DiaE2ERobot.recolectarComponentes(dialogo, JComboBox.class, combos);
+        if (combos.isEmpty()) throw new AssertionError("sin selector UNICA/MULTIPLE en el diálogo de selección");
+        robot.seleccionarCombo(combos.get(0), "UNICA");
+        List<JButton> botones = new java.util.ArrayList<>();
+        DiaE2ERobot.recolectarComponentes(dialogo, JButton.class, botones);
+        JButton aceptar = null;
+        for (JButton b : botones) {
+            String t = b.getText() == null ? "" : b.getText();
+            if (t.contains("Aceptar") || t.contains("OK") || t.contains("Confirmar")) { aceptar = b; break; }
+        }
+        if (aceptar != null) robot.clic(aceptar); else robot.tecla(KeyEvent.VK_ENTER);
+        robot.esperar(() -> !dialogo.isShowing(), "diálogo de selección cerrado");
+    }
+
+    private static String crearPlatoConVariantes(Sistema sistema, DiaE2ERobot robot,
+            DiaE2EFixture.Fixture fixture) throws Exception {
+        String nombreVar = "DIAVAR" + fixture.sufijo();
+        robot.clic((Component) robot.campo(sistema, "btnPlatos"));
+        JTable tabla = (JTable) robot.campo(sistema, "TablePlatos");
+        robot.clic((Component) robot.campo(sistema, "btnNuevoPlato"));
+        JTextField txtId = (JTextField) robot.campo(sistema, "txtIdPlato");
+        JTextField txtNombre = (JTextField) robot.campo(sistema, "txtNombrePlato");
+        robot.esperar(() -> txtId.getText().isEmpty() && txtNombre.getText().isEmpty(),
+                "ficha limpia para el plato con variantes", 5_000);
+        robot.reemplazarTexto(txtNombre, nombreVar);
+        JComboBox<?> moneda = (JComboBox<?>) robot.campo(sistema, "cbMonedaBasePlato");
+        robot.seleccionarCombo(moneda, "USD");
+        robot.reemplazarTexto((JTextField) robot.campo(sistema, "txtPrecioPlato"), "6.50");
+        JCheckBox aplica = (JCheckBox) robot.campo(sistema, "chkAplicaIvaPlato");
+        if (!robot.edt(aplica::isSelected)) robot.clic(aplica);
+        JCheckBox incluye = (JCheckBox) robot.campo(sistema, "chkPrecioIncluyeIvaPlato");
+        if (robot.edt(incluye::isSelected)) robot.clic(incluye);
+        robot.clic((Component) robot.campo(sistema, "btnGuardarPlato"));
+        robot.esperar(() -> {
+            try {
+                return robot.filaVistaDeTexto(tabla, 1, nombreVar) >= 0;
+            } catch (Exception e) {
+                return false;
+            }
+        }, "plato con variantes visible en la tabla");
+        int fila = robot.filaVistaDeTexto(tabla, 1, nombreVar);
+        int colVista = robot.edt(() -> tabla.convertColumnIndexToView(1));
+        robot.clicCelda(tabla, fila, colVista);
+        robot.esperar(() -> {
+            try {
+                return !robot.texto(txtId).trim().isEmpty();
+            } catch (Exception e) {
+                return false;
+            }
+        }, "código del plato con variantes cargado");
+
+        JTable tblGrupos = (JTable) robot.campo(sistema, "tblGruposVariante");
+        JTable tblOpciones = (JTable) robot.campo(sistema, "tblOpcionesVariante");
+        robot.clic((Component) robot.campo(sistema, "btnAgregarGrupoVariante"));
+        robot.llenarDialogoInput("Nuevo grupo", "Tamaño");
+        confirmarDialogoSeleccionVariante(robot);
+        robot.esperar(() -> tblGrupos.getModel().getRowCount() >= 1
+                && "Tamaño".equals(String.valueOf(tblGrupos.getModel().getValueAt(0, 1))), "grupo Tamaño creado");
+        robot.edt(() -> { tblGrupos.setRowSelectionInterval(0, 0); return null; });
+        int esperadas = 0;
+        for (String opcion : new String[]{"Personal", "Familiar"}) {
+            esperadas++;
+            final int total = esperadas;
+            robot.clic((Component) robot.campo(sistema, "btnAgregarOpcionVariante"));
+            robot.llenarDialogoInput("Nueva opción", opcion);
+            robot.esperar(() -> tblOpciones.getModel().getRowCount() >= total,
+                    "opción creada: " + opcion, 10_000);
+            Thread.sleep(300);
+        }
+        return nombreVar;
+    }
+
+    private static void seleccionarRadioVariante(DiaE2ERobot robot, String texto) throws Exception {
+        javax.swing.JDialog dialogo = robot.esperarDialogo("Variantes del plato");
+        javax.swing.JRadioButton radio = null;
+        List<javax.swing.JRadioButton> radios = new java.util.ArrayList<>();
+        DiaE2ERobot.recolectarComponentes(dialogo, javax.swing.JRadioButton.class, radios);
+        for (javax.swing.JRadioButton rb : radios) {
+            if (rb.getText() != null && rb.getText().contains(texto)) { radio = rb; break; }
+        }
+        if (radio == null) throw new AssertionError("sin radio de variante '" + texto + "' en el diálogo");
+        robot.clic(radio);
+        try {
+            robot.clicarBotonEnDialogo("Variantes del plato", "Aceptar");
+        } catch (AssertionError sinAceptar) {
+            robot.tecla(KeyEvent.VK_ENTER);
+        }
+        robot.esperar(() -> !dialogo.isShowing(), "diálogo de variantes cerrado");
+    }
+
+    private static void flujoVariantesRepetidas(Sistema sistema, DiaE2ERobot robot,
+            DiaE2EFixture.Fixture fixture) throws Exception {
+        String nombreVar = crearPlatoConVariantes(sistema, robot, fixture);
+        PanelAtencionMesasSplit split = sistema.getPanelSplitScreen();
+        robot.esperar(() -> "OPCION_C".equals(sistema.getModoAtencionActual()) && split != null && split.isShowing(),
+                "split activo para comandar variantes");
+        irASalaEnSplit(sistema, robot, split, fixture.nombreSala());
+        JButton btnMesa3 = botonMesaSplit(robot, split, 3);
+        robot.clic(btnMesa3);
+        robot.esperar(() -> split.getTablaCatalogo() != null && split.getTablaCatalogo().getRowCount() >= 1,
+                "catálogo split cargado para variantes");
+        JTable catalogo = split.getTablaCatalogo();
+        for (String opcion : new String[]{"Personal", "Familiar"}) {
+            int fila = robot.filaVistaDeTexto(catalogo, 1, nombreVar);
+            int colVista = robot.edt(() -> catalogo.convertColumnIndexToView(1));
+            robot.clicCelda(catalogo, fila, colVista);
+            seleccionarRadioVariante(robot, opcion);
+            Thread.sleep(400);
+        }
+        robot.esperar(() -> split.getCantidadItemsEnCarrito() >= 2,
+                "dos líneas del mismo plato con variantes distintas en el carrito");
+        robot.clic(split.getBtnEnviarCocina());
+        robot.esperar(() -> split.getIdPedidoActivo() > 0, "comanda de variantes persistida");
+        int idVar = split.getIdPedidoActivo();
+
+        // El detalle de la cuenta muestra ambas variantes en líneas separadas.
+        robot.abrirPedidoEnHistorial(sistema, idVar, 3);
+        JTable detalles = (JTable) robot.campo(sistema, "tableFinalizar");
+        StringBuilder textos = new StringBuilder();
+        robot.edt(() -> {
+            for (int f = 0; f < detalles.getModel().getRowCount(); f++) {
+                for (int c = 0; c < detalles.getModel().getColumnCount(); c++) {
+                    textos.append(detalles.getModel().getValueAt(f, c)).append(' ');
+                }
+                textos.append('\n');
+            }
+            return null;
+        });
+        exigir(textos.toString().contains("Personal") && textos.toString().contains("Familiar"),
+                "el detalle muestra el mismo plato con variantes Personal y Familiar como líneas separadas");
+
+        PedidoUi pedidoVar = esperarPedidoPorId(sistema, robot, idVar, "PENDIENTE");
+        finalizarCobro(sistema, robot, pedidoVar, List.of(new PagoUi("EFECTIVO_USD", "USD", "14.30")));
+
+        // Volver al modo B (mapa) para el cierre de la jornada.
+        robot.seleccionarComboPorIndice(sistema.getCbModoAtencionGlobal(), 1);
+        robot.clic(sistema.getBtnAtencionDirecta());
+        robot.esperar(() -> "OPCION_B".equals(sistema.getModoAtencionActual()), "modo OPCION_B restaurado");
+    }
+
+    private static void verificarPantallasGerencia(Sistema sistema, DiaE2ERobot robot) throws Exception {
+        robot.clic((Component) robot.campo(sistema, "btnDashboard"));
+        int idxDash = robot.edt(() -> sistema.getJTabbedPane1().indexOfTab("Dashboard"));
+        robot.esperar(() -> sistema.getJTabbedPane1().getSelectedIndex() == idxDash,
+                "panel de gerencia (Dashboard) visible");
+        robot.irAHistorialPedidos(sistema);
+        robot.clic((Component) robot.campo(sistema, "btnLibroVentasSeniat"));
+        DialogoLibroVentas libro = robot.esperarVentana(DialogoLibroVentas.class);
+        robot.esperar(libro::isShowing, "Libro de Ventas visible");
+        JButton btnCerrar = buscarBotonPorTexto(libro, "Cerrar");
+        if (btnCerrar != null) robot.clic(btnCerrar);
+        robot.esperar(() -> !libro.isShowing(), "Libro de Ventas cerrado");
+        System.out.println("OK   pantallas de gerencia verificadas (Dashboard y Libro de Ventas)");
+    }
+
     private static PedidoUi crearPedidoPosteriorCambio(Sistema sistema, DiaE2ERobot robot,
             DiaE2EFixture.Fixture fixture) throws Exception {
         robot.seleccionarMesa(sistema, fixture.nombreSala(), 2);
@@ -701,7 +1131,8 @@ public final class DiaCompletoFiscalE2EVirtual {
     }
 
     private static void verificarJornadaEnHistorial(Sistema sistema, DiaE2ERobot robot,
-            PedidoUi fuga) throws Exception {
+            PedidoUi fuga, int finalizadosEsperados, int anuladosEsperados,
+            BigDecimal totalBsEsperado) throws Exception {
         robot.irAHistorialPedidos(sistema);
         JButton btnHoy = (JButton) robot.campo(sistema, "btnFiltroHoy");
         robot.esperar(() -> btnHoy.isShowing() && btnHoy.getWidth() > 0 && btnHoy.getHeight() > 0,
@@ -712,7 +1143,8 @@ public final class DiaCompletoFiscalE2EVirtual {
             robot.clic(btnHoy);
         }
         JTable tabla = sistema.getTablePedidos();
-        robot.esperar(() -> tabla.getRowCount() == 9, "el filtro de hoy muestra las nueve cuentas de la jornada");
+        robot.esperar(() -> tabla.getRowCount() == finalizadosEsperados + anuladosEsperados,
+                "el filtro de hoy muestra todas las cuentas de la jornada");
         List<PedidoUi> filas = robot.edt(() -> {
             List<PedidoUi> resultado = new java.util.ArrayList<>();
             int colSala = columna(tabla, "Sala", 1);
@@ -735,6 +1167,7 @@ public final class DiaCompletoFiscalE2EVirtual {
         int finalizados = 0;
         int anulados = 0;
         int pendientes = 0;
+        boolean fugaVista = false;
         BigDecimal totalFinalizadoBs = BigDecimal.ZERO.setScale(2);
         for (PedidoUi pedido : filas) {
             String estado = pedido.estado();
@@ -743,20 +1176,33 @@ public final class DiaCompletoFiscalE2EVirtual {
                 totalFinalizadoBs = totalFinalizadoBs.add(extraerBs(pedido.total()));
             } else if ("ANULADO".equals(estado)) {
                 anulados++;
-                exigir(fuga.sala().equalsIgnoreCase(pedido.sala()) && fuga.mesa().equals(pedido.mesa()),
-                        "la única cuenta anulada corresponde a la mesa de fuga");
+                if (fuga.sala().equalsIgnoreCase(pedido.sala()) && fuga.mesa().equals(pedido.mesa())) fugaVista = true;
             } else if ("PENDIENTE".equals(estado)) {
                 pendientes++;
             }
         }
-        exigir(finalizados == 8, "el historial de hoy muestra ocho facturas finalizadas");
-        exigir(anulados == 1, "el historial de hoy muestra una cuenta anulada");
+        exigir(fugaVista, "la anulación por fuga figura entre las anuladas de la jornada");
+        exigir(finalizados == finalizadosEsperados,
+                "el historial de hoy muestra " + finalizadosEsperados + " facturas finalizadas");
+        exigir(anulados == anuladosEsperados,
+                "el historial de hoy muestra " + anuladosEsperados + " cuentas anuladas");
         exigir(pendientes == 0, "el historial de hoy no deja cuentas pendientes");
-        monto("suma visible de facturas finalizadas", "5783.60", totalFinalizadoBs);
+        monto("suma visible de facturas finalizadas", totalBsEsperado.toPlainString(), totalFinalizadoBs);
         System.out.println("OK   la UI concilia los importes de la jornada en bolívares");
     }
 
     private static void generarCierreZ(Sistema sistema, DiaE2ERobot robot) throws Exception {
+        // Corte X preliminar (arqueo sin cerrar la jornada) antes del Z.
+        JButton btnParcial = (JButton) robot.campo(sistema, "btnCierreParcial");
+        robot.esperar(() -> btnParcial.isShowing() && btnParcial.getWidth() > 0 && btnParcial.getHeight() > 0,
+                "botón de Cierre Parcial visible en pantalla de pedidos");
+        robot.clic(btnParcial);
+        robot.clicarBotonEnDialogo("CORTE X - CIERRE PARCIAL", "Imprimir Directo");
+        robot.esperar(() -> sistema.getTitle() != null
+                        && sistema.getTitle().contains("Cierre CORTE X - CIERRE PARCIAL procesado"),
+                "la banda de la aplicación confirma el corte X procesado");
+        System.out.println("OK   corte X preliminar solicitado desde la interfaz de caja");
+
         JButton btnCierre = (JButton) robot.campo(sistema, "btnCierreTotal");
         robot.esperar(() -> btnCierre.isShowing() && btnCierre.getWidth() > 0 && btnCierre.getHeight() > 0,
                 "botón de Cierre Total visible en pantalla de pedidos");
