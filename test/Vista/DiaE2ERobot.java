@@ -147,6 +147,22 @@ public final class DiaE2ERobot {
         clicarPunto(punto, false);
     }
 
+    /** Doble clic real (historial: la cuenta se carga con doble clic en la fila). */
+    public void dobleClicCelda(JTable tabla, int filaVista, int columnaVista) throws Exception {
+        java.awt.Rectangle celdaPrevia = edt(() -> tabla.getCellRect(filaVista, columnaVista, true));
+        desplazarAVista(tabla, celdaPrevia);
+        Point punto = edt(() -> {
+            if (!tabla.isShowing() || filaVista < 0 || filaVista >= tabla.getRowCount()
+                    || columnaVista < 0 || columnaVista >= tabla.getColumnCount()) {
+                throw new AssertionError("Celda no visible/valida: fila=" + filaVista + ", columna=" + columnaVista);
+            }
+            java.awt.Rectangle celda = tabla.getCellRect(filaVista, columnaVista, true);
+            Point origen = tabla.getLocationOnScreen();
+            return new Point(origen.x + celda.x + celda.width / 2, origen.y + celda.y + celda.height / 2);
+        });
+        clicarPunto(punto, true);
+    }
+
     public void arrastrarBordeColumna(JTable tabla, int colVista, int dx) throws Exception {
         esperar(tabla::isShowing, "Tabla debe estar visible para arrastrar columna");
         Point puntoInicial = edt(() -> {
@@ -682,14 +698,25 @@ public final class DiaE2ERobot {
         JTable tabla = sistema.getTablePedidos();
         esperar(() -> indiceFilaPorTexto(tabla, 0, String.valueOf(idPedido)) >= 0,
                 "pedido #" + idPedido + " aparece en el historial");
-        int fila = edt(() -> indiceFilaPorTexto(tabla, 0, String.valueOf(idPedido)));
         if (tabla.getColumnCount() == 0) throw new AssertionError("El historial no tiene columnas visibles.");
-        clicCelda(tabla, fila, 0);
         String numeroMesa = String.valueOf(mesa);
         JTextField campoMesa = (JTextField) campo(sistema, "txtNumMesaFinalizar");
-        esperar(() -> sistema.getJTabbedPane1().getSelectedIndex() == 4
-                        && numeroMesa.equals(campoMesa.getText().trim()),
-                "pedido #" + idPedido + " cargado en pantalla de cuenta para mesa " + mesa);
+        // El doble clic Robot es intermitente bajo carga: reintentar hasta
+        // que la cuenta quede cargada en la pantalla de caja (tab 4).
+        AssertionError ultimoFallo = null;
+        for (int intento = 0; intento < 3; intento++) {
+            int fila = edt(() -> indiceFilaPorTexto(tabla, 0, String.valueOf(idPedido)));
+            if (fila >= 0) dobleClicCelda(tabla, fila, 0);
+            try {
+                esperar(() -> sistema.getJTabbedPane1().getSelectedIndex() == 4
+                                && numeroMesa.equals(campoMesa.getText().trim()),
+                        "pedido #" + idPedido + " cargado en pantalla de cuenta para mesa " + mesa, 6_000);
+                return;
+            } catch (AssertionError e) {
+                ultimoFallo = e;
+            }
+        }
+        throw ultimoFallo;
     }
 
     public void clicarBotonEnDialogo(String titulo, String textoBoton) throws Exception {

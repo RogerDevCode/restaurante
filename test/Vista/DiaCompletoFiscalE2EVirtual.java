@@ -556,33 +556,102 @@ public final class DiaCompletoFiscalE2EVirtual {
 
     private static void rechazarMontosIncorrectos(Sistema sistema, DiaE2ERobot robot,
             PedidoUi pedido) throws Exception {
+        // El cobro va por el modal fiscal: pago corto deja Confirmar
+        // deshabilitado con saldo visible; el excedido se ajusta al saldo.
         robot.abrirPedidoEnHistorial(sistema, Integer.parseInt(pedido.id()), Integer.parseInt(pedido.mesa()));
-        JTable pagos = sistema.getTablaPagosFac();
-        robot.seleccionarMedioPago(pagos, 0, "EFECTIVO_USD");
-        robot.reemplazarCelda(pagos, 0, 2, "11.59");
         robot.clic((Component) sistema.getBtnFinalizar());
-        JLabel alerta = (JLabel) robot.campo(sistema, "lblAlertaPagosFac");
-        robot.esperar(() -> alerta.getText() != null && alerta.getText().startsWith("Falta"),
-                "la UI señala el pago por debajo del saldo");
-        exigir(robot.edt(() -> sistema.getBtnFinalizar().isEnabled()),
-                "el pago corto deja la cuenta abierta para corregirla");
+        DialogoCobroPedido modal = esperarModalCobro(robot);
+        robot.esperar(modal::isShowing, "modal de cobro visible para rechazo de montos");
+        JTextField txtMonto = buscarComponentePorNombre(modal, "txtCobroMonto", JTextField.class);
+        JButton btnConfirmar = buscarBotonPorNombre(modal, "btnConfirmarCobro");
+        JButton btnUsd = buscarBotonPorNombre(modal, "btnCobroEfectivoUsd");
+        JLabel lblSaldo = buscarComponentePorNombre(modal, "lblCobroSaldo", JLabel.class);
 
-        robot.reemplazarCelda(pagos, 0, 2, "11.61");
-        robot.clic((Component) sistema.getBtnFinalizar());
-        robot.esperar(() -> alerta.getText() != null && alerta.getText().startsWith("Excede"),
-                "la UI señala el pago por encima del saldo");
-        exigir(robot.edt(() -> sistema.getBtnFinalizar().isEnabled()),
-                "el pago excedido deja la cuenta abierta para corregirla");
+        robot.reemplazarTexto(txtMonto, "11.59");
+        robot.clic(btnUsd);
+        robot.esperar(() -> !btnConfirmar.isEnabled(), "confirmar deshabilitado con pago corto");
+        exigir(String.valueOf(robot.texto(lblSaldo)).contains("0.01"),
+                "el modal señala el saldo restante de 0.01 tras el pago corto");
 
-        robot.reemplazarCelda(pagos, 0, 2, "11.60");
+        JButton btnQuitar = buscarBotonPorNombre(modal, "btnCobroQuitarPago0");
+        robot.clic(btnQuitar);
+
+        // Excedido en efectivo: se aplica con vuelto visible y confirmar
+        // habilitado (el ajuste al saldo exacto es para métodos sin vuelto).
+        robot.reemplazarTexto(txtMonto, "11.61");
+        robot.clic(btnUsd);
+        JLabel lblVuelto = buscarComponentePorNombre(modal, "lblCobroVuelto", JLabel.class);
+        robot.esperar(btnConfirmar::isEnabled, "confirmar habilitado tras el excedido con vuelto");
+        exigir(String.valueOf(robot.texto(lblVuelto)).contains("0.01"),
+                "el excedido en efectivo muestra el vuelto de 0.01");
+        exigir(robot.edt(btnConfirmar::isEnabled),
+                "el pago excedido deja la cuenta lista para confirmar");
+
+        btnQuitar = buscarBotonPorNombre(modal, "btnCobroQuitarPago0");
+        if (btnQuitar != null) robot.clic(btnQuitar);
+        robot.clic(buscarBotonPorNombre(modal, "btnCancelarCobro"));
+        robot.esperar(() -> !modal.isShowing(), "modal cerrado tras validar montos");
         System.out.println("OK   validación visible de pago corto y pago excedido antes del monto exacto");
+    }
+
+    private static String nombreBotonMetodo(String metodo) {
+        return switch (metodo) {
+            case "EFECTIVO_USD" -> "btnCobroEfectivoUsd";
+            case "EFECTIVO_BS" -> "btnCobroEfectivoBs";
+            case "TARJETA" -> "btnCobroTarjeta";
+            case "PAGO_MOVIL" -> "btnCobroPagoMovil";
+            case "TRANSFERENCIA" -> "btnCobroTransferencia";
+            case "CASHEA" -> "btnCobroCashea";
+            case "CORTESIA" -> "btnCobroCortesia";
+            default -> throw new IllegalArgumentException("método sin botón en modal: " + metodo);
+        };
+    }
+
+    private static DialogoCobroPedido esperarModalCobro(DiaE2ERobot robot) throws Exception {
+        DialogoCobroPedido modal = robot.esperarVentana(DialogoCobroPedido.class);
+        robot.esperar(modal::isShowing, "modal de cobro visible");
+        return modal;
+    }
+
+    private static JButton buscarBotonPorNombre(java.awt.Container contenedor, String nombre) {
+        return buscarComponentePorNombre(contenedor, nombre, JButton.class);
+    }
+
+    private static <T extends Component> T buscarComponentePorNombre(java.awt.Container contenedor,
+            String nombre, Class<T> tipo) {
+        for (Component comp : contenedor.getComponents()) {
+            if (tipo.isInstance(comp) && nombre.equals(comp.getName())) return tipo.cast(comp);
+            if (comp instanceof java.awt.Container hijo) {
+                T encontrado = buscarComponentePorNombre(hijo, nombre, tipo);
+                if (encontrado != null) return encontrado;
+            }
+        }
+        return null;
     }
 
     private static void finalizarCobro(Sistema sistema, DiaE2ERobot robot,
             PedidoUi pedido, List<PagoUi> pagos) throws Exception {
+        if (pagos.isEmpty()) throw new IllegalArgumentException("El cobro requiere al menos un medio.");
         robot.abrirPedidoEnHistorial(sistema, Integer.parseInt(pedido.id()), Integer.parseInt(pedido.mesa()));
-        prepararPagos(sistema, robot, pagos);
+        robot.esperar(() -> sistema.getBtnFinalizar().isEnabled(), "botón Finalizar habilitado");
         robot.clic((Component) sistema.getBtnFinalizar());
+        DialogoCobroPedido modal = esperarModalCobro(robot);
+        JTextField txtMonto = buscarComponentePorNombre(modal, "txtCobroMonto", JTextField.class);
+        for (int i = 0; i < pagos.size(); i++) {
+            PagoUi pago = pagos.get(i);
+            JButton btnMetodo = buscarBotonPorNombre(modal, nombreBotonMetodo(pago.metodo()));
+            if (btnMetodo == null) {
+                throw new AssertionError("sin botón de método " + pago.metodo() + " en el modal");
+            }
+            if (i < pagos.size() - 1) {
+                robot.reemplazarTexto(txtMonto, pago.monto());
+            }
+            robot.clic(btnMetodo);
+        }
+        JButton btnConfirmar = buscarBotonPorNombre(modal, "btnConfirmarCobro");
+        robot.esperar(btnConfirmar::isEnabled, "confirmar habilitado con la cuenta cubierta");
+        robot.clic(btnConfirmar);
+        robot.esperar(() -> !modal.isShowing(), "modal cerrado tras el cobro");
         int tabMesas = sistema.getJTabbedPane1().indexOfTab("Mesas");
         robot.esperar(() -> sistema.getJTabbedPane1().getSelectedIndex() == tabMesas,
                 "la UI vuelve al mapa después de finalizar el cobro");
@@ -591,24 +660,6 @@ public final class DiaCompletoFiscalE2EVirtual {
         exigir(actualizado.id().equals(pedido.id()), "pedido " + pedido.id() + " figura FINALIZADO en el historial");
         verificarPagosEnPantalla(sistema, robot, pedido.id(), Integer.parseInt(pedido.mesa()),
                 firmasPago(pagos));
-    }
-
-    private static void prepararPagos(Sistema sistema, DiaE2ERobot robot,
-            List<PagoUi> pagos) throws Exception {
-        if (pagos.isEmpty()) throw new IllegalArgumentException("El cobro requiere al menos un medio.");
-        JTable tabla = sistema.getTablaPagosFac();
-        for (int i = 1; i < pagos.size(); i++) {
-            robot.clic((Component) robot.campo(sistema, "btnAgregarPagoFac"));
-        }
-        robot.esperar(() -> tabla.getRowCount() == pagos.size(), "filas de pago disponibles");
-        for (int i = 0; i < pagos.size(); i++) {
-            PagoUi pago = pagos.get(i);
-            if (!"EFECTIVO_BS".equals(pago.metodo()) || i > 0) robot.seleccionarMedioPago(tabla, i, pago.metodo());
-            int fila = i;
-            robot.esperar(() -> pago.moneda().equals(String.valueOf(tabla.getValueAt(fila, 1))),
-                    "moneda de pago " + pago.moneda() + " en fila " + (fila + 1));
-            robot.reemplazarCelda(tabla, i, 2, pago.monto());
-        }
     }
 
     private static PedidoUi crearPedidoPosteriorCambio(Sistema sistema, DiaE2ERobot robot,
