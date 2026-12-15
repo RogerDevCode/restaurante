@@ -259,6 +259,9 @@
                 <include name="pdfbox-2.0.31.jar"/>
                 <include name="fontbox-2.0.31.jar"/>
                 <include name="commons-logging-1.2.jar"/>
+                <include name="jackson-core-2.23.0.jar"/>
+                <include name="jackson-databind-2.23.0.jar"/>
+                <include name="jackson-annotations-2.23.jar"/>
             </fileset>
         </copy>
     </target>

@@ -26,6 +26,9 @@ BIBLIOTECAS=(
     "pdfbox-2.0.31.jar"
     "fontbox-2.0.31.jar"
     "commons-logging-1.2.jar"
+    "jackson-core-2.23.0.jar"
+    "jackson-databind-2.23.0.jar"
+    "jackson-annotations-2.23.jar"
 )
 FILES=(
     "BD.sql" "actualizar_bd.sql"
