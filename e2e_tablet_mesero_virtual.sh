@@ -157,5 +157,6 @@ curl -fsS "http://127.0.0.1:$PUERTO_API/api/v1/health" >/dev/null \
 echo "BACKEND_OK: $(cat "$WORKDIR/health.json")"
 
 export RESTAURANTE_API_URL="http://127.0.0.1:$PUERTO_API"
-echo "== E2E tablet/mesonero (PWA) =="
-python3 "$ROOT/test/tablet/mesero_pwa_e2e.py"
+PY_E2E="${1:-$ROOT/test/tablet/mesero_pwa_e2e.py}"
+echo "== E2E PWA: $PY_E2E =="
+python3 "$PY_E2E"

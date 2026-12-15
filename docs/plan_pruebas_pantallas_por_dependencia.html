@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plan — Pruebas E2E por pantalla/tabpanel en orden de dependencia</title>
+<style>
+  :root {
+    --bg: #0f1419; --card: #1a2129; --card2: #222b36; --ink: #e8eef4;
+    --muted: #93a4b5; --accent: #e0a458; --accent2: #4f9d8f; --line: #2e3947; --red: #e67e6e;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.6; }
+  main { max-width: 1060px; margin: 0 auto; padding: 2.2rem 1.4rem 3rem; }
+  h1 { font-size: 1.9rem; margin: 0 0 .3rem; }
+  h1 span { color: var(--accent); }
+  h2 { font-size: 1.3rem; margin: 2.2rem 0 .6rem; border-bottom: 1px solid var(--line); padding-bottom: .35rem; }
+  h3 { font-size: 1.05rem; margin: 1.4rem 0 .4rem; }
+  p, li { color: #c9d4df; }
+  .meta { color: var(--muted); font-size: .9rem; margin-bottom: 1.2rem; }
+  .badge { display: inline-block; background: var(--card2); border: 1px solid var(--line); border-radius: 999px; padding: .15rem .7rem; font-size: .8rem; color: var(--muted); margin-right: .4rem; }
+  .badge b { color: var(--ink); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: .8rem; padding: 1rem 1.2rem; margin: 1rem 0; }
+  .callout { border-left: 4px solid var(--accent2); background: #14201d; border-radius: .4rem; padding: .7rem 1rem; margin: 1rem 0; }
+  .warn { border-left-color: var(--accent); background: #241b10; }
+  table { border-collapse: collapse; width: 100%; margin: .8rem 0; font-size: .92rem; }
+  th, td { border: 1px solid var(--line); padding: .5rem .7rem; text-align: left; vertical-align: top; }
+  th { background: var(--card2); }
+  code { background: #0b0f13; border: 1px solid var(--line); border-radius: .3rem; padding: .05rem .35rem; font-size: .88em; color: #ffd9a0; }
+  pre { background: #0b0f13; border: 1px solid var(--line); border-radius: .6rem; padding: .9rem 1rem; overflow-x: auto; font-size: .88rem; }
+  pre code { border: none; background: none; color: #c9d4df; }
+  .ok { color: var(--accent2); font-weight: 700; }
+  .no { color: var(--red); font-weight: 700; }
+  .partial { color: var(--accent); font-weight: 700; }
+  ul.tight li { margin: .2rem 0; }
+  footer { color: var(--muted); font-size: .85rem; margin-top: 2.5rem; border-top: 1px solid var(--line); padding-top: 1rem; }
+</style>
+</head>
+<body>
+<main>
+<h1>Plan — <span>Pruebas E2E por pantalla/tabpanel en orden de dependencia</span></h1>
+<div class="meta">
+  <span class="badge">Estado: <b>aprobado + correcciones redteam incorporadas — en ejecución</b></span>
+  <span class="badge">Fecha: <b>15/12/2026</b></span>
+  <span class="badge">Alcance: <b>Swing completo + PWA · ambos modos (monolito y remoto)</b></span>
+  <span class="badge">Criterio: <b>un test E2E por pantalla/tabpanel, de lo independiente a lo dependiente</b></span>
+</div>
+
+<section class="card">
+  <h2 style="margin-top:.2rem">Conteo (verificado en código)</h2>
+  <table>
+    <tr><th style="width:38%">Concepto</th><th style="width:16%">Cantidad</th><th>Detalle</th></tr>
+    <tr><td>Tabs de la ventana principal (<code>jTabbedPane1</code>)</td><td><b>13</b></td><td>Panel · Salas · Mesas · Platos (toma clásica) · Atención Directa (Split) · Finalizar Pedido · Historial · Datos de la Empresa · Usuarios · Catálogo de Platos · Categorías · Dashboard · Acerca de</td></tr>
+    <tr><td>Tabpanels internos (cada tab = pantalla adicional)</td><td><b>16</b></td><td>Configuración derecha (5) · Dashboard interno (4) · Dashboard izquierdo (2) · Inventario (2) · Guía de Cobro (3)</td></tr>
+    <tr><td>Diálogos/ventanas sin tabs</td><td><b>7</b></td><td>Bootstrap · Login · Cobro · Anulación asistida · Libro de Ventas · Reporte de Anulados · Atajos de teclado</td></tr>
+    <tr><td>PWA (apps web del backend)</td><td><b>3</b></td><td>Mesonero · Cocina (KDS) · Gerencia móvil</td></tr>
+    <tr><td><b>Total de pantallas</b></td><td><b>39</b></td><td>+1 subpanel (Variantes dentro de la ficha de plato, no es tabpanel) = <b>40 ítems de prueba</b></td></tr>
+  </table>
+  <p>Fuera de conteo por decisión: <code>DialogoAlertaLicenciaBroma</code> (chiste interno de arranque) y
+     <code>ToastNotificacion</code> (aviso efímero, no pantalla). La PWA de mesonero cuenta como <b>1 app</b> con vistas
+     internas JS (login PIN, mesas, menú, ronda, comandas); si se quiere granularidad por vista, son +4 ítems (ver correcciones redteam §6).</p>
+</section>
+
+<h2>Orden de ejecución (dependencias)</h2>
+<p>Cada ítem solo depende de los anteriores: primero acceso y configuración (que no necesitan datos de operación),
+   luego estructura (salas/mesas) y catálogo (categorías/platos/inventario), después la operación diaria
+   (toma → cocina → caja), y al final lo que consume todo lo anterior (historial, libros, dashboard, gerencia).
+   La ayuda (Guía/Atajos/Acerca) es independiente y puede adelantarse sin romper el orden.</p>
+
+<section class="card">
+<h3>Bloque 0 — Acceso</h3>
+<table>
+  <tr><th style="width:6%">#</th><th style="width:24%">Pantalla</th><th style="width:16%">Depende de</th><th style="width:22%">Cobertura existente</th><th>Test previsto</th></tr>
+  <tr><td>01</td><td>Bootstrap inicial</td><td>BD vacía</td><td><span class="ok">BootstrapInicialE2EVirtual</span> (mono)</td><td>Reusar. Remoto: N/A (el backend migra; el cliente remoto no bootstrapea)</td></tr>
+  <tr><td>02</td><td>Login</td><td>01 (fixture)</td><td><span class="ok">Todos los E2E</span> (mono + remoto Fase6)</td><td>Reusar como paso 0 de cada test nuevo</td></tr>
+</table>
+
+<h3>Bloque 1 — Configuración y parámetros</h3>
+<table>
+  <tr><th style="width:6%">#</th><th style="width:24%">Pantalla</th><th style="width:16%">Depende de</th><th style="width:22%">Cobertura existente</th><th>Test previsto</th></tr>
+  <tr><td>03</td><td>Datos de la Empresa (formulario tasa/IVA/empresa)</td><td>02</td><td><span class="partial">Parcial</span> — DíaCompleto configura tasa/IVA por UI</td><td><code>ConfiguracionEmpresaE2EVirtual</code> (nuevo): guardar empresa + tasa/IVA/remoto</td></tr>
+  <tr><td>04</td><td>Config · Impresión y Cocina</td><td>03</td><td><span class="no">Sin cobertura</span></td><td>Idem: toggles de impresión/comanda/KDS + guardar</td></tr>
+  <tr><td>05</td><td>Config · Logo e Ícono</td><td>03</td><td><span class="no">Sin cobertura</span></td><td>Idem: tab visible + control principal ejercido</td></tr>
+  <tr><td>06</td><td>Config · Base de Datos y Respaldos</td><td>03</td><td><span class="no">Sin cobertura UI</span> (drills por script sí)</td><td>Idem: crear respaldo por UI y verificar archivo</td></tr>
+  <tr><td>07</td><td>Config · Mesoneros</td><td>03</td><td><span class="partial">Parcial</span> — alta por API en Tablet E2E</td><td><code>UsuariosMesonerosRolesE2EVirtual</code> (nuevo): alta/editar/desactivar por UI; PIN usable en PWA</td></tr>
+  <tr><td>08</td><td>Config · Roles y accesos</td><td>03, 09</td><td><span class="no">Sin cobertura</span></td><td>Idem: matriz de permisos — quitar un permiso y verificar restricción</td></tr>
+</table>
+
+<h3>Bloque 2 — Usuarios</h3>
+<table>
+  <tr><th style="width:6%">#</th><th style="width:24%">Pantalla</th><th style="width:16%">Depende de</th><th style="width:22%">Cobertura existente</th><th>Test previsto</th></tr>
+  <tr><td>09</td><td>Usuarios</td><td>02</td><td><span class="partial">Parcial</span> — CrudTodasPantallasRemoto (remoto)</td><td><code>UsuariosMesonerosRolesE2EVirtual</code>: crear cajero/mesonero, cambiar contraseña, desactivar; login con el nuevo usuario</td></tr>
+</table>
+
+<h3>Bloque 3 — Estructura (salas y mesas)</h3>
+<table>
+  <tr><th style="width:6%">#</th><th style="width:24%">Pantalla</th><th style="width:16%">Depende de</th><th style="width:22%">Cobertura existente</th><th>Test previsto</th></tr>
+  <tr><td>10</td><td>Salas</td><td>02</td><td><span class="ok">DíaCompleto</span> (crear sala por UI)</td><td>Reusar; assert de editar/eliminar sala ahí o en bloque nuevo mínimo</td></tr>
+  <tr><td>11</td><td>Panel (inicio / selección de sala)</td><td>10</td><td><span class="ok">DíaCompleto</span> (implícito)</td><td>Reusar como smoke dentro de DíaCompleto</td></tr>
+  <tr><td>12</td><td>Mesas (mapa)</td><td>10</td><td><span class="ok">DíaCompleto</span> (seleccionarMesa)</td><td>Reusar</td></tr>
+</table>
+
+<h3>Bloque 4 — Catálogo (categorías, platos, variantes, inventario)</h3>
+<table>
+  <tr><th style="width:6%">#</th><th style="width:24%">Pantalla</th><th style="width:16%">Depende de</th><th style="width:22%">Cobertura existente</th><th>Test previsto</th></tr>
+  <tr><td>13</td><td>Categorías</td><td>02</td><td><span class="partial">Parcial</span> — DestinoCocinaE2E (crear con flag)</td><td>Reusar y extender: orden, color, reactivar</td></tr>
+  <tr><td>14</td><td>Catálogo de Platos (CRUD + ficha)</td><td>13</td><td><span class="ok">InventarioE2E + DíaCompleto</span></td><td>Reusar</td></tr>
+  <tr><td>15</td><td>Variantes (subpanel de la ficha)</td><td>14</td><td><span class="ok">DíaCompleto</span> (grupo Tamaño Personal/Familiar)</td><td>Reusar</td></tr>
+  <tr><td>16</td><td>Inventario · Existencias</td><td>14</td><td><span class="ok">InventarioE2EVirtual</span></td><td>Reusar</td></tr>
+  <tr><td>17</td><td>Inventario · Movimientos</td><td>16</td><td><span class="partial">Parcial</span> (entrada en InventarioE2E)</td><td>Extender InventarioE2E: ajuste + historial de movimientos</td></tr>
+</table>
+
+<h3>Bloque 5 — Operación diaria (toma → cocina)</h3>
+<table>
+  <tr><th style="width:6%">#</th><th style="width:24%">Pantalla</th><th style="width:16%">Depende de</th><th style="width:22%">Cobertura existente</th><th>Test previsto</th></tr>
+  <tr><td>18</td><td>Platos / Toma clásica</td><td>12, 14</td><td><span class="ok">DíaCompleto</span> (fases 1–9)</td><td>Reusar</td></tr>
+  <tr><td>19</td><td>Atención Directa (Split)</td><td>12, 14, 15</td><td><span class="ok">DíaCompleto fase 11 + DestinoCocinaE2E</span></td><td>Reusar</td></tr>
+  <tr><td>20</td><td>PWA Mesonero</td><td>07, 12, 14</td><td><span class="ok">Tablet E2E</span> (Playwright)</td><td>Reusar</td></tr>
+  <tr><td>21</td><td>PWA Cocina (KDS)</td><td>20</td><td><span class="no">Sin E2E de pantalla</span> (verificado por API en Tablet E2E)</td><td><code>cocina_gerencia_pwa_e2e.py</code> (nuevo): comanda visible → despachar por UI</td></tr>
+</table>
+
+<h3>Bloque 6 — Caja (finalizar, cobro, anulación, cierre)</h3>
+<table>
+  <tr><th style="width:6%">#</th><th style="width:24%">Pantalla</th><th style="width:16%">Depende de</th><th style="width:22%">Cobertura existente</th><th>Test previsto</th></tr>
+  <tr><td>22</td><td>Finalizar Pedido (caja)</td><td>18, 19</td><td><span class="ok">DíaCompleto</span> (fases 1–14)</td><td>Reusar</td></tr>
+  <tr><td>23</td><td>Diálogo de Cobro</td><td>22</td><td><span class="ok">DíaCompleto + CobroModalCombinatorio</span></td><td>Reusar</td></tr>
+  <tr><td>24</td><td>Diálogo de Anulación asistida</td><td>23</td><td><span class="ok">DíaCompleto fase 10 + AnulacionFacturasCombinatoria</span></td><td>Reusar</td></tr>
+  <tr><td>25</td><td>Cierre de caja (arqueo, Corte X, Cierre Z)</td><td>23, 24</td><td><span class="ok">DíaCompleto fase 14 + Fase6Remota</span></td><td>Reusar; arqueo con diferencia declarada en test nuevo si falta</td></tr>
+</table>
+
+<h3>Bloque 7 — Historial e informes</h3>
+<table>
+  <tr><th style="width:6%">#</th><th style="width:24%">Pantalla</th><th style="width:16%">Depende de</th><th style="width:22%">Cobertura existente</th><th>Test previsto</th></tr>
+  <tr><td>26</td><td>Historial Pedidos</td><td>22</td><td><span class="ok">DíaCompleto</span> (filtros hoy, doble clic)</td><td>Reusar</td></tr>
+  <tr><td>27</td><td>Libro de Ventas (diálogo)</td><td>26</td><td><span class="partial">Parcial</span> — abrir/cerrar en DíaCompleto fase 13</td><td>Extender: generar y exportar (HTML/PDF) verificando archivo</td></tr>
+  <tr><td>28</td><td>Reporte de Anulados (diálogo)</td><td>26</td><td><span class="no">Sin cobertura</span></td><td><code>DialogosPendientesE2EVirtual</code> (nuevo): abrir, filtrar, ver anulados de la jornada</td></tr>
+</table>
+
+<h3>Bloque 8 — Dashboard y gerencia</h3>
+<table>
+  <tr><th style="width:6%">#</th><th style="width:24%">Pantalla</th><th style="width:16%">Depende de</th><th style="width:22%">Cobertura existente</th><th>Test previsto</th></tr>
+  <tr><td>29</td><td>Dashboard · Ventas y Métricas</td><td>26</td><td><span class="partial">Solo apertura</span> en DíaCompleto fase 13</td><td><code>DashboardPantallasE2EVirtual</code> (nuevo): KPIs visibles tras vender</td></tr>
+  <tr><td>30</td><td>Dashboard · Directorio de Clientes</td><td>26</td><td><span class="no">Sin cobertura</span></td><td>Idem: buscar cliente de una venta</td></tr>
+  <tr><td>31</td><td>Dashboard · Rendimiento</td><td>29</td><td><span class="no">Sin cobertura</span></td><td>Idem: tabla de rendimiento cargada</td></tr>
+  <tr><td>32</td><td>Dashboard · Informes <i>(solo admin en remoto)</i></td><td>29</td><td><span class="no">Sin cobertura</span></td><td>Idem (modo remoto): generar un informe</td></tr>
+  <tr><td>33</td><td>Dashboard · Top Platos (tab izquierdo)</td><td>29</td><td><span class="no">Sin cobertura</span></td><td>Idem</td></tr>
+  <tr><td>34</td><td>Dashboard · Mesoneros (tab izquierdo)</td><td>07, 29</td><td><span class="no">Sin cobertura</span></td><td>Idem</td></tr>
+  <tr><td>35</td><td>PWA Gerencia móvil</td><td>29–34, 26</td><td><span class="no">Sin cobertura</span></td><td><code>cocina_gerencia_pwa_e2e.py</code>: login, KPIs, un informe</td></tr>
+</table>
+
+<h3>Bloque 9 — Ayuda y sistema (independientes; pueden adelantarse)</h3>
+<table>
+  <tr><th style="width:6%">#</th><th style="width:24%">Pantalla</th><th style="width:16%">Depende de</th><th style="width:22%">Cobertura existente</th><th>Test previsto</th></tr>
+  <tr><td>36</td><td>Guía de Cobro · Casos Frecuentes</td><td>02</td><td><span class="no">Sin cobertura</span></td><td><code>DialogosPendientesE2EVirtual</code>: abrir guía y recorrer sus 3 tabs (36–38)</td></tr>
+  <tr><td>37</td><td>Guía · Situaciones Especiales &amp; Fuga</td><td>36</td><td><span class="no">Sin cobertura</span></td><td>Idem</td></tr>
+  <tr><td>38</td><td>Guía · Atajos de Teclado</td><td>36</td><td><span class="no">Sin cobertura</span></td><td>Idem</td></tr>
+  <tr><td>39</td><td>Diálogo de Atajos (F1)</td><td>02</td><td><span class="no">Sin cobertura</span></td><td>Idem: abrir con F1 y cerrar</td></tr>
+  <tr><td>40</td><td>Acerca de</td><td>02</td><td><span class="no">Sin cobertura</span></td><td>Smoke dentro de <code>DialogosPendientesE2EVirtual</code></td></tr>
+</table>
+</section>
+
+<h2>Tests nuevos previstos (4 artefactos)</h2>
+<table>
+  <tr><th style="width:30%">Artefacto</th><th style="width:18%">Ítems</th><th>Modos</th></tr>
+  <tr><td><code>ConfiguracionEmpresaE2EVirtual</code> (Java/Robot)</td><td>03–06</td><td>Monolito + Remoto</td></tr>
+  <tr><td><code>UsuariosMesonerosRolesE2EVirtual</code> (Java/Robot)</td><td>07–09</td><td>Monolito + Remoto</td></tr>
+  <tr><td><code>DashboardPantallasE2EVirtual</code> (Java/Robot)</td><td>29–34</td><td>Monolito + Remoto (Informes solo remoto)</td></tr>
+  <tr><td><code>DialogosPendientesE2EVirtual</code> (Java/Robot)</td><td>27–28, 36–40</td><td>Monolito + Remoto</td></tr>
+  <tr><td><code>cocina_gerencia_pwa_e2e.py</code> + wrapper (Playwright)</td><td>21, 35</td><td>Solo backend real (PWA)</td></tr>
+</table>
+<p>El modo remoto reutiliza el arnés de Fase 6 (MySQL efímero + backend Javalin en puerto libre + Swing sin driver
+   MySQL, verificado con <code>unzip -l | grep com/mysql = 0</code>); se generaliza en un wrapper
+   <code>e2e_pantalla_remota_virtual.sh [Clase]</code> para correr cualquier clase en remoto.
+   Todo E2E nuevo se escribe <b>por la interfaz</b> (Robot Xvfb <code>:99</code> o Playwright), sin tocar DAO/BD
+   para preparar ni verificar estado — la disciplina actual de la suite.</p>
+
+<h2>Decisiones registradas</h2>
+<ul class="tight">
+  <li><b>Alcance:</b> Swing completo + PWA (39 pantallas; 40 ítems con el subpanel de variantes).</li>
+  <li><b>Profundidad:</b> E2E de UI real por pantalla/tabpanel, reutilizando la cobertura existente donde ya existe (DíaCompleto, Inventario, Tablet, Fase6, DestinoCocina).</li>
+  <li><b>Orden:</b> por dependencias — configuración → usuarios/mesoneros → salas/mesas → categorías/platos → toma/split → cocina → caja/cobro → historial/reportes → dashboard → PWA gerencia.</li>
+  <li><b>Modos:</b> monolito (BD-test 3307) <i>y</i> remoto (backend separado) por pantalla cuando aplique; Bootstrap es solo monolito.</li>
+  <li><b>Entregable:</b> este plan + ejecución completa en orden, ítem por ítem, con evidencia por corrida.</li>
+</ul>
+
+<h2>Riesgos conocidos</h2>
+<ul class="tight">
+  <li>El arnés remoto empaqueta Maven en cada corrida (~1–2 min); 4 clases × remoto suma tiempo de ejecución, no de autoría.</li>
+  <li>Las corridas E2E repetidas dejan JVM/Xvfb zombis si un fallo interrumpe el <code>finally</code> (ya mitigado en <code>SeedBaseE2EVirtual</code>); cada corrida debe verificar DISPLAY :99 libre.</li>
+  <li>Ítem 32 (Informes) solo existe en remoto+admin: en monolito el tab ni se monta; el test debe ser consciente del modo.</li>
+  <li>Ítem 06 (Respaldos por UI) escribe archivos en el workdir E2E: verificar por existencia de archivo, nunca contra la BD de producción.</li>
+</ul>
+
+<h2>6. Correcciones del redteam (15/12/2026) — incorporadas</h2>
+<table>
+  <tr><th style="width:10%">#</th><th>Observación</th><th style="width:38%">Ajuste al plan</th></tr>
+  <tr><td>C1</td><td>Roles en remoto deshabilitado por diseño (<code>Sistema.java:2995</code>).</td><td>Ítem 08: edición solo monolito; en remoto assert «controles deshabilitados».</td></tr>
+  <tr><td>C2</td><td>Respaldos UI imposible en remoto (JDBC puro); Restaurar reemplaza la BD viva.</td><td>Ítem 06: solo «Crear respaldo» en monolito (diff de directorio); remoto N/A; Restaurar NO-GO (solo drills).</td></tr>
+  <tr><td>C3</td><td>Operación diaria remota inexistente: Fase6/CrudTodas-remoto usan Pedido Rápido, no toma/split.</td><td>Matriz ítem×modo con N/A explícitos (18/19 en remoto = sin cobertura, fuera de este plan salvo port).</td></tr>
+  <tr><td>C4</td><td>Inventario·Movimientos (17) sin cobertura real (InventarioE2E no abre la tab ni registra movimientos).</td><td>Reclasificado «sin E2E»: extender InventarioE2E con Entrada/Ajuste + assert en Movimientos.</td></tr>
+  <tr><td>C5</td><td>Conteo por compensación: Cierre (diálogo inline <code>Sistema.java:10394</code>) no contaba; el contenedor Dashboard sí.</td><td>Conteo corregido: <b>43 ítems</b> (13 + 16 + 7 + 1 Cierre + 1 Variantes + 1 Pedido Rápido + 1 Asignación + 3 PWA). El contenedor Dashboard no es ítem: lo son sus 6 subtabs.</td></tr>
+  <tr><td>C6</td><td>Faltan Pedido Rápido y Asignación de Categoría/favorito como ítems propios.</td><td>Nuevos ítems 41 (Pedido Rápido, tras Toma) y 42 (Asignación, en Categorías). El desglose fiscal no suma ítem (labels dentro de Catálogo).</td></tr>
+  <tr><td>M1</td><td><code>CrudTodasPantallasRemotoE2EVirtual</code> ya cubre en remoto Salas/Platos/Categorías/Usuarios/Mesoneros/Empresa/Historial/Inventario-open.</td><td>Paso 0 ejecutado 15/12/2026: <b>CRUD_REMOTO_E2E_OK</b>. Los tests nuevos no duplican eso; cubren lo que CrudTodas no hace (login con usuario nuevo, tabs de Config, roles mono).</td></tr>
+  <tr><td>M2</td><td>Dashboard/Informes: existe recorrido sin asserts (<code>DashboardTabsE2E</code>) e <code>InformesCompletaRemotaE2E</code> con PASS (ítem 32).</td><td>32 pasa a «cubierto en remoto; reusar». El test nuevo de Dashboard solo añade asserts de valor (KPI/Clientes/Rendimiento).</td></tr>
+  <tr><td>M3</td><td>Usuarios en monolito ya cubierto por <code>UsuariosCrudE2E</code> (incluye cambio de clave modal).</td><td>Hueco real de 09: login con el usuario recién creado (logout→login). Extender ese test, no crear otro de usuarios.</td></tr>
+  <tr><td>M4</td><td>Logo en remoto persiste la ruta <i>local</i> del cliente en la BD del servidor (sin upload).</td><td>05-remoto = smoke (tab + preview); persistencia real solo monolito. Hallazgo de producto anotado.</td></tr>
+  <tr><td>M5</td><td>Dependencias invertidas: Roles cuelga de Usuarios; Guía cuelga del Cobro (F1); Cocina de config+comanda viva; Gerencia de sus endpoints; Anulación de F8/Historial, no de Cobro.</td><td>Reordenado: Usuarios→Roles; Guía dentro del bloque Cobro; Cocina tras operación con dep. real declarada; Gerencia tras datos de venta backend.</td></tr>
+  <tr><td>M6</td><td>El wrapper remoto ya acepta <code>[Clase]</code>; el coste es repetir setup por corrida.</td><td>Sin wrapper nuevo: se reutiliza <code>e2e_fase6_remota_virtual.sh</code> por clase; el de tablet se parametriza con <code>$1</code> opcional.</td></tr>
+  <tr><td>M7</td><td>Tests mutantes sobre 3307 compartido contaminan (tasa, roles, usuarios, logoPath).</td><td>Todo test mutante corre vía wrapper efímero (Compose propio) con restauración en <code>finally</code>; prohibido encadenar mutantes sobre el mismo 3307.</td></tr>
+  <tr><td>m1–m5</td><td>Referencia §5 colgante; F1 según contexto (F11 en Sistema, F1 en Cobro); «sin cobertura» ≠ sin unitarios; exportar dispara confirmación de apertura; aceptación debe precisar BD desechable.</td><td>Todo incorporado: remisión corregida, atajos con contexto, reclasificado «sin E2E Robot», Libro/Anulados por rama CSV/PDF respondiendo «No», comandos exactos 3307 en criterios.</td></tr>
+</table>
+<div class="callout warn"><b>Bloque −1 (nuevo, primero de todos):</b> smoke traversal en ambos modos — abrir cada tab y sub-tab, asertar título/visible/sin diálogo de error, y asertar ausencias donde toque (Informes en monolito, Roles deshabilitado en remoto). Barato y detecta montajes rotos antes de cualquier flujo.<br>
+<b>NO-GO:</b> 06-remoto, 06-Restaurar, 08-edición-remoto, 32-monolito. <b>Smoke-only:</b> 05-remoto, 11 Panel, 33/34, 36–40, «Ver en Navegador».</div>
+
+<ul class="tight">
+  <li>Los 43 ítems figuran <b>VERDE</b> en su modo (o N/A justificado) en la tabla de evidencia del snapshot de cierre; comandos de aceptación exactos siempre sobre BD desechable 3307 (<code>docker compose -p &lt;proyecto&gt; -f docker-compose.e2e.yml</code>) o wrappers efímeros equivalentes.</li>
+  <li>Sin regresión: <code>./mvnw test</code>, <code>ant test</code>, <code>./e2e_dia_completo_virtual.sh</code>, <code>./e2e_tablet_mesero_virtual.sh</code> y <code>./e2e_fase6_remota_virtual.sh</code> en verde.</li>
+  <li>Snapshot en <code>bitacora-contexto-produccion.md</code> con comando → salida → PASS por ítem.</li>
+</ul>
+
+<footer>Plan — Pruebas E2E por pantalla/tabpanel en orden de dependencia · Restaurante 2026 · Documento de planificación (15/12/2026). <b>Corregido con redteam el 15/12/2026 (§6): conteo 43, matriz ítem×modo, bloque −1 smoke. En ejecución por bloques.</b></footer>
+</main>
+</body>
+</html>
