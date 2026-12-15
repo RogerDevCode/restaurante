@@ -407,6 +407,24 @@ Ejecución de `docs/plan_reparacion_suite_ant.html` (R1–R6). Sin cambios de pr
 
 Correcciones por grupo: validaciones fail-fast asertadas donde nacen (constructor/setter); aislamiento save/clear/restore de sysprops `DB_*` y contrato vigente del lector `.env` (líneas sin escapes, error por claves faltantes); token de mesonero único por método (balde de rate-limit propio); tests UX fijados al diseño de cabecera/migas vigente (`getComponentAt` + `uxTituloEncabezado`); `SistemaTabsYVistasTest` espera la carga asíncrona de `conf` y la retención por la seam actual con poll. Hallazgo de entorno: `ajustarScrollHistorial` sobrescribía el ancho preferido (ver snapshot anterior).
 
+## Snapshot 15/12/2026 (4) — Pruebas E2E por pantalla/tabpanel (plan por dependencia ejecutado)
+
+Ejecución de `docs/plan_pruebas_pantallas_por_dependencia.html` con correcciones redteam (§6 del plan: conteo 43, matriz ítem×modo, bloque −1 smoke). Se trabajó sobre el árbol con WIP del operador sin commitear (rediseño de tiles de Cobro, `PrefixAllocator`, fix Modo A): no se tocó ni se commiteó ese WIP; los E2E nuevos se adaptaron a los nombres de componentes vigentes (`btnCobro*` preservados).
+
+| Comando | Salida | Resultado |
+|---|---|---|
+| Paso 0: `./e2e_fase6_remota_virtual.sh Vista.CrudTodasPantallasRemotoE2EVirtual` | consola | **PASS** — `CRUD_REMOTO_E2E_OK` (base de cobertura remota registrada antes de autorar tests nuevos) |
+| `./e2e_virtual.sh Vista.SmokePantallasE2EVirtual` + wrapper remoto | consola | **PASS ambos modos** — 13 tabs + 5 config + dashboard (3+2+Informes) + inventario (2); Informes ausente en mono / presente en remoto asertado |
+| `./e2e_virtual.sh Vista.ConfiguracionEmpresaE2EVirtual` + remoto | consola | **PASS ambos** — empresa guardada, toggle impresión, logo por chooser persistido y restablecido (mono), respaldo .sql creado por UI (mono) |
+| `./e2e_virtual.sh Vista.UsuariosMesonerosRolesE2EVirtual` + remoto | consola | **PASS ambos** — mesonero por UI, cajero creado, COBRAR_PEDIDOS retirado→login restringido→restaurado (mono); roles deshabilitado asertado (remoto) |
+| `./e2e_virtual.sh Vista.DashboardPantallasE2EVirtual` + remoto | consola | **PASS ambos** — KPIs con valores, Clientes 1 fila, Rendimiento/Top/Mesoneros, Informes por modo |
+| `./e2e_virtual.sh Vista.DialogosPendientesE2EVirtual` + remoto | consola | **PASS ambos** — Acerca de, Atajos F11, Guía F1 desde el Cobro (3 tabs), venta cobrada, CSV real del Libro (confirmación «¿abrir?» respondida No), Reporte de Anulados |
+| `./e2e_tablet_mesero_virtual.sh test/tablet/cocina_gerencia_pwa_e2e.py` | consola | **PASS** — comanda visible y despachada en KDS «/cocina»; Gerencia «/gerencia» con login por prompts y KPIs |
+| `./e2e_dia_completo_virtual.sh` (regresión con el rediseño de Cobro del operador) | consola | **PASS — E2E_OK** (16/2/0, Bs 8603.40) |
+| `./mvnw test` | surefire | **PASS** — 305 tests |
+
+Hallazgos para producto (no bloqueantes, anotados): el logo elegido en cliente remoto persiste una ruta local en la BD del servidor (sin upload); el tab Roles en remoto está deshabilitado por diseño («Fase 6») aunque el endpoint HTTP de permisos existe; la operación diaria en remoto solo se ejercita vía Pedido Rápido (toma clásica/split remotos sin cobertura E2E, ítems 18/19-remoto N/A en la matriz).
+
 ## Pendientes de producción conocidos
 
 Consultar `plan-produccion.md` para el desglose por fase. Permanecen gates no acreditados por el host actual: scripts PowerShell y ACL en Windows, restauración y conciliación en una BD secundaria, aceptación con impresora/driver y papel físicos, regeneración e inspección de los artefactos de release del árbol actual, y auditoría completa de permisos/revocación de sesiones. El lock MySQL de mutaciones de Administradores ya quedó implementado y verificado por integración. No declarar el sistema listo para producción mientras falten esos gates.

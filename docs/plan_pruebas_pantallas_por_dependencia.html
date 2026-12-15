@@ -40,7 +40,7 @@
 <main>
 <h1>Plan — <span>Pruebas E2E por pantalla/tabpanel en orden de dependencia</span></h1>
 <div class="meta">
-  <span class="badge">Estado: <b>aprobado + correcciones redteam incorporadas — en ejecución</b></span>
+  <span class="badge">Estado: <b>ejecutado el 15/12/2026 — ver evidencia en §8</b></span>
   <span class="badge">Fecha: <b>15/12/2026</b></span>
   <span class="badge">Alcance: <b>Swing completo + PWA · ambos modos (monolito y remoto)</b></span>
   <span class="badge">Criterio: <b>un test E2E por pantalla/tabpanel, de lo independiente a lo dependiente</b></span>
@@ -218,7 +218,21 @@
   <li>Snapshot en <code>bitacora-contexto-produccion.md</code> con comando → salida → PASS por ítem.</li>
 </ul>
 
-<footer>Plan — Pruebas E2E por pantalla/tabpanel en orden de dependencia · Restaurante 2026 · Documento de planificación (15/12/2026). <b>Corregido con redteam el 15/12/2026 (§6): conteo 43, matriz ítem×modo, bloque −1 smoke. En ejecución por bloques.</b></footer>
+<h2>8. Evidencia de ejecución (15/12/2026)</h2>
+<table>
+  <tr><th style="width:34%">Test</th><th style="width:16%">Ítems</th><th>Resultado</th></tr>
+  <tr><td>Paso 0: <code>CrudTodasPantallasRemotoE2EVirtual</code> vía wrapper Fase 6</td><td>03*, 07, 09, 10, 13, 14, 16</td><td><span class="ok">CRUD_REMOTO_E2E_OK</span></td></tr>
+  <tr><td><code>SmokePantallasE2EVirtual</code> (Bloque −1)</td><td>todos los tabs/subtabs</td><td><span class="ok">SMOKE_PANTALLAS_E2E_OK</span> monolito + remoto (Informes presente solo remoto ✓)</td></tr>
+  <tr><td><code>ConfiguracionEmpresaE2EVirtual</code></td><td>03–06</td><td><span class="ok">CONFIG_EMPRESA_E2E_OK</span> monolito (incl. respaldo creado por UI) + remoto (logo/respaldos smoke)</td></tr>
+  <tr><td><code>UsuariosMesonerosRolesE2EVirtual</code></td><td>07–09</td><td><span class="ok">USUARIOS_MESONEROS_ROLES_E2E_OK</span> monolito (ciclo completo de permiso con restauración) + remoto (roles deshabilitado asertado)</td></tr>
+  <tr><td><code>DashboardPantallasE2EVirtual</code></td><td>29–34</td><td><span class="ok">DASHBOARD_PANTALLAS_E2E_OK</span> monolito + remoto</td></tr>
+  <tr><td><code>DialogosPendientesE2EVirtual</code></td><td>27–28, 36–40</td><td><span class="ok">DIALOGOS_PENDIENTES_E2E_OK</span> monolito + remoto (CSV real del Libro, Guía por F1 en el Cobro)</td></tr>
+  <tr><td><code>cocina_gerencia_pwa_e2e.py</code></td><td>21, 35</td><td><span class="ok">COCINA_GERENCIA_PWA_E2E_OK</span> (comanda despachada desde KDS, KPIs de Gerencia tras login por prompts)</td></tr>
+  <tr><td>Regresiones</td><td>—</td><td><span class="ok">DíaCompleto E2E_OK</span> · <code>./mvnw test</code> 305 verde</td></tr>
+</table>
+<p>*03 en CrudTodas cubre solo el mensaje de empresa; el guardado completo de empresa/tasa/IVA se aserta en <code>ConfiguracionEmpresaE2EVirtual</code>.</p>
+
+<footer>Plan — Pruebas E2E por pantalla/tabpanel en orden de dependencia · Restaurante 2026 · Documento de planificación (15/12/2026), corregido por redteam (§6) y ejecutado el mismo día (§8).</footer>
 </main>
 </body>
 </html>
