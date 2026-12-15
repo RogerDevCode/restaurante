@@ -57,11 +57,11 @@
 - **Trabajo posterior (09–11/12/2026)**: inventario V23 (DTOs en Shared, repositorio y endpoints en Backend, UI y E2E), migración de catálogo, mesoneros y `listarPedidos` a HTTP, PWA con pantallas de cocina/gerencia, barra de migas y logo cuadrado en la UI, instalador 1-clic con pre-flight/offline y E2E remoto que falla rápido si el cliente incluye MySQL.
 - En cada fase actualizar `docs/plan_separacion_backend_frontend.html` con alcance realmente terminado y evidencia de verificación; **no cerrar una fase por tener solo endpoints o compilación**. Volver a ejecutar los gates completos antes de afirmar un cierre.
 
-### Tarea en curso: E2E «día completo» combinatorio (pausada el 14/12/2026)
+### Tarea cerrada: E2E «día completo» combinatorio (completada el 15/12/2026)
 
 - **Documento de continuidad**: `docs/continuidad_dia_completo_e2e.html` — leerlo primero al retomar: trae estado exacto, receta de ejecución, trampas del entorno (Xvfb/lock/3307, jars Jackson) y el orden de pasos que falta.
-- **Estado al pausar**: jornada original VERDE con cobro por modal (`1df3cda`); fases combinatorias 9–11 verdes (métodos de pago restantes, billete/vuelto, cortesía, pre-factura, anulación cobrada F8, split D1); WIP commiteado en `a20f765`, falla en fase 12.
-- **Para terminar la tarea**: 1) fix fase 12 — tras `crearPlatoConVariantes()` volver al split (`btnAtencionDirecta`) antes de esperar `split.isShowing()`; 2) correr `./e2e_dia_completo_virtual.sh` hasta `E2E_OK`, iterando fases 12 (variantes repetidas), 13 (gerente) y 14 (verificación parametrizada 16 finalizados / 2 anulados / Bs 8603.40 + Corte X); 3) regresión `./mvnw test` y snapshot en `bitacora-contexto-produccion.md`; 4) decidir el destino de los jars Jackson copiados (sin trackear) en `librerias/`, necesarios hoy para el classpath del E2E monolito.
+- **Estado**: `./e2e_dia_completo_virtual.sh` → `E2E_OK` (15/12/2026): fases 12–14 cerradas (variantes repetidas con detalle visible, gerente con Libro de Ventas, verificación 16 finalizados / 2 anulados / Bs 8603.40 + Cierre Z). Fixes aplicados: volver al split tras crear el plato, mostrar el snapshot de variantes en Finalizar, restaurar OPCION_B por texto antes del cobro, y ancho preferido honesto del toolbar del historial (scroll horizontal real a 1366px).
+- **Jackson**: los jars 2.23.0 de `librerias/` quedaron trackeados y en el classpath Ant (`nbproject/project.properties`, `build.xml -post-jar`, `generar_restaurante_ejecutable.sh`); `run.test.jvmargs=` declarado para que `ant test` forkée bien.
 
 ### Reglas de implementación
 

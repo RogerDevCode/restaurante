@@ -382,7 +382,18 @@ Implementación del plan `docs/plan_destino_cocina_categoria_plato.html` (herenc
 | JSON legacy tablets (`--api` monolito, `GET /api/v1/platos`) | curl | **PASS** — emite `"enviarCocina":null,"categoriaVaACocina":true` (null literal, no false) |
 | `./mvnw test` | surefire | **PASS** — 305 tests (shared 90 + backend 146 + swing 69), 0 fallos |
 
-Pendiente heredado (no introducido aquí): la continuación del E2E «día completo» fase 12 sigue abierta según `docs/continuidad_dia_completo_e2e.html`.
+Pendiente heredado (no introducido aquí): la continuación del E2E «día completo» fase 12 sigue abierta según `docs/continuidad_dia_completo_e2e.html`. **Cerrado el mismo 15/12/2026** (ver snapshot siguiente).
+
+## Snapshot 15/12/2026 (2) — Cierre de notas honestas: classpath Jackson, suite Ant y E2E día completo verde
+
+| Comando | Salida | Resultado |
+|---|---|---|
+| `ant test-single` (CategoriasSoftDelete, DestinoCocinaLegacyDao, PlatosServicio, PlatosDao, Migrador) tras trackear Jackson 2.23.0 en `librerias/` + classpath en `nbproject/project.properties`/`build.xml` | junit | **PASS** — antes morían con `NoClassDefFoundError: Jackson` (también en HEAD) |
+| `ant test` completo en 3307 (receta AGENTS) | build/test/results | **869 tests, 8 fallos + 9 errores preexistentes** ajenos al cambio: fixture BD-test sin `config` id=1 ni retención 12 (`SistemaTabsYVistasTest`), tabs rediseñadas a migas (`Ux*`), validaciones movidas al constructor (`Adversarial*`), precedencia de sysprops (`Conexion*`), rate-limit compartido (`ServidorRestTabletsAdversarial`) y artefacto stale (resuelto regenerando). Sin `run.test.jvmargs=` la suite ni forkaba (`ClassNotFoundException: ${run.test.jvmargs}`) |
+| `./e2e_dia_completo_virtual.sh` | consola | **PASS — `E2E_OK`**: fases 12–14 cerradas (variantes con snapshot visible en Finalizar, Libro de Ventas tras scroll horizontal real del toolbar a 1366px, 16 finalizados / 2 anulados / Bs 8603.40 / Cierre Z) |
+| `./mvnw test` | surefire | **PASS** — 305 tests |
+
+Diagnóstico de entorno: un JVM zombi de `SeedBaseE2EVirtual` (sin `System.exit` en su catch) bloqueó DISPLAY :99 y degradó corridas repetidas del día completo; corregido en el harness.
 
 ## Pendientes de producción conocidos
 

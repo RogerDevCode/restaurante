@@ -1700,7 +1700,10 @@ public final class Sistema extends javax.swing.JFrame {
         } else {
             jScrollPane5.setBounds(40, 90, Math.max(300, w - 80), Math.max(200, h - 120));
         }
-        jPanel6.setPreferredSize(new java.awt.Dimension(w, h));
+        // El toolbar superior llega a x=1325 (botones en layout absoluto): el ancho
+        // preferido nunca puede bajar de ahí o la pestaña no genera scroll horizontal
+        // y los botones de la derecha quedan inalcanzables en ventanas angostas.
+        jPanel6.setPreferredSize(new java.awt.Dimension(Math.max(w, 1340), h));
         jPanel6.revalidate();
     }
 
@@ -16235,7 +16238,9 @@ public final class Sistema extends javax.swing.JFrame {
         for (int i = 0; i < Listar.size(); i++) {
             DetallePedido det = Listar.get(i);
             ob[0] = det.getId();
-            ob[1] = det.getNombre();
+            ob[1] = det.getNombre()
+                    + (det.getVariantes() != null && !det.getVariantes().isBlank()
+                            ? " (" + det.getVariantes() + ")" : "");
             ob[2] = det.getCantidad();
             BigDecimal precioUsd;
             BigDecimal subtotalPlatoUsd;

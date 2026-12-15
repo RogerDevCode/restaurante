@@ -1030,7 +1030,11 @@ public final class DiaCompletoFiscalE2EVirtual {
     private static void flujoVariantesRepetidas(Sistema sistema, DiaE2ERobot robot,
             DiaE2EFixture.Fixture fixture) throws Exception {
         String nombreVar = crearPlatoConVariantes(sistema, robot, fixture);
+        // crearPlatoConVariantes navega a la pestaña Platos: volver a la pantalla
+        // dividida antes de exigir que el split esté visible (fix fase 12, 15/12/2026).
+        robot.clic(sistema.getBtnAtencionDirecta());
         PanelAtencionMesasSplit split = sistema.getPanelSplitScreen();
+        robot.esperar(() -> split != null && split.isShowing(), "split visible tras volver de Platos");
         robot.esperar(() -> "OPCION_C".equals(sistema.getModoAtencionActual()) && split != null && split.isShowing(),
                 "split activo para comandar variantes");
         irASalaEnSplit(sistema, robot, split, fixture.nombreSala());
@@ -1053,27 +1057,36 @@ public final class DiaCompletoFiscalE2EVirtual {
         int idVar = split.getIdPedidoActivo();
 
         // El detalle de la cuenta muestra ambas variantes en líneas separadas.
+        // La carga es asíncrona (SwingWorker): se espera hasta ver ambos textos.
         robot.abrirPedidoEnHistorial(sistema, idVar, 3);
         JTable detalles = (JTable) robot.campo(sistema, "tableFinalizar");
-        StringBuilder textos = new StringBuilder();
-        robot.edt(() -> {
-            for (int f = 0; f < detalles.getModel().getRowCount(); f++) {
-                for (int c = 0; c < detalles.getModel().getColumnCount(); c++) {
-                    textos.append(detalles.getModel().getValueAt(f, c)).append(' ');
-                }
-                textos.append('\n');
+        robot.esperar(() -> {
+            try {
+                String textos = robot.edt(() -> {
+                    StringBuilder sb = new StringBuilder();
+                    for (int f = 0; f < detalles.getModel().getRowCount(); f++) {
+                        for (int c = 0; c < detalles.getModel().getColumnCount(); c++) {
+                            sb.append(detalles.getModel().getValueAt(f, c)).append(' ');
+                        }
+                        sb.append('\n');
+                    }
+                    return sb.toString();
+                });
+                return textos.contains("Personal") && textos.contains("Familiar");
+            } catch (Exception ex) {
+                return false;
             }
-            return null;
-        });
-        exigir(textos.toString().contains("Personal") && textos.toString().contains("Familiar"),
-                "el detalle muestra el mismo plato con variantes Personal y Familiar como líneas separadas");
+        }, "el detalle muestra el mismo plato con variantes Personal y Familiar como líneas separadas");
 
         PedidoUi pedidoVar = esperarPedidoPorId(sistema, robot, idVar, "PENDIENTE");
+        // El cobro por modal retorna al mapa (modo B); restaurar B antes de cobrar
+        // (igual que las fases 9) en vez de esperar el mapa estando en split.
+        robot.seleccionarCombo(sistema.getCbModoAtencionGlobal(), "Opción B (Mapa + Pestañas)");
+        robot.esperar(() -> "OPCION_B".equals(sistema.getModoAtencionActual()), "modo OPCION_B para el cobro de variantes");
         finalizarCobro(sistema, robot, pedidoVar, List.of(new PagoUi("EFECTIVO_USD", "USD", "14.30")));
 
         // Volver al modo B (mapa) para el cierre de la jornada.
-        robot.seleccionarComboPorIndice(sistema.getCbModoAtencionGlobal(), 1);
-        robot.clic(sistema.getBtnAtencionDirecta());
+        robot.seleccionarCombo(sistema.getCbModoAtencionGlobal(), "Opción B (Mapa + Pestañas)");
         robot.esperar(() -> "OPCION_B".equals(sistema.getModoAtencionActual()), "modo OPCION_B restaurado");
     }
 
@@ -1083,7 +1096,24 @@ public final class DiaCompletoFiscalE2EVirtual {
         robot.esperar(() -> sistema.getJTabbedPane1().getSelectedIndex() == idxDash,
                 "panel de gerencia (Dashboard) visible");
         robot.irAHistorialPedidos(sistema);
-        robot.clic((Component) robot.campo(sistema, "btnLibroVentasSeniat"));
+        JButton btnLibro = (JButton) robot.campo(sistema, "btnLibroVentasSeniat");
+        robot.esperar(btnLibro::isShowing, "botón Libro de Ventas visible en historial");
+        // El botón vive en x=1185 del panel de historial: fuera del viewport a 1366px.
+        // Se desplaza el viewport ancestro para que el clic real caiga sobre el botón.
+        robot.edt(() -> {
+            java.awt.Container ancestro = btnLibro.getParent();
+            while (ancestro != null) {
+                if (ancestro instanceof javax.swing.JViewport vp && vp.getView() instanceof java.awt.Component vista) {
+                    java.awt.Point p = javax.swing.SwingUtilities.convertPoint(btnLibro, 0, 0, vista);
+                    int maxX = Math.max(0, vista.getWidth() - vp.getWidth());
+                    int maxY = Math.max(0, vista.getHeight() - vp.getHeight());
+                    vp.setViewPosition(new java.awt.Point(Math.min(p.x, maxX), Math.min(p.y, maxY)));
+                }
+                ancestro = ancestro.getParent();
+            }
+            return null;
+        });
+        robot.clic(btnLibro);
         DialogoLibroVentas libro = robot.esperarVentana(DialogoLibroVentas.class);
         robot.esperar(libro::isShowing, "Libro de Ventas visible");
         JButton btnCerrar = buscarBotonPorTexto(libro, "Cerrar");
