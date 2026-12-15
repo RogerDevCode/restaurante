@@ -395,6 +395,18 @@ Pendiente heredado (no introducido aquí): la continuación del E2E «día compl
 
 Diagnóstico de entorno: un JVM zombi de `SeedBaseE2EVirtual` (sin `System.exit` en su catch) bloqueó DISPLAY :99 y degradó corridas repetidas del día completo; corregido en el harness.
 
+## Snapshot 15/12/2026 (3) — Reparación de la suite Ant: de 14 fallos preexistentes a 0
+
+Ejecución de `docs/plan_reparacion_suite_ant.html` (R1–R6). Sin cambios de producto: solo tests legacy locales (la suite Ant vive fuera de git por diseño) + este registro.
+
+| Comando | Salida | Resultado |
+|---|---|---|
+| `ant test-single` por grupo reparado (AdversarialValidation/AdversarialModel, Conexion/ProveedorConexion, ServidorRestTabletsAdversarial 28, UxAltoImpacto/UxMejoras, SistemaTabs 20 ×3 anti-race) | junit | **PASS** — los 5 grupos en verde |
+| `ant test` completo (receta 3307, fixture limpio) | build/test/results | **PASS — BUILD SUCCESSFUL, 869 tests, 0 fallos, 0 errores** |
+| `./mvnw test` | surefire | **PASS** — 305 tests |
+
+Correcciones por grupo: validaciones fail-fast asertadas donde nacen (constructor/setter); aislamiento save/clear/restore de sysprops `DB_*` y contrato vigente del lector `.env` (líneas sin escapes, error por claves faltantes); token de mesonero único por método (balde de rate-limit propio); tests UX fijados al diseño de cabecera/migas vigente (`getComponentAt` + `uxTituloEncabezado`); `SistemaTabsYVistasTest` espera la carga asíncrona de `conf` y la retención por la seam actual con poll. Hallazgo de entorno: `ajustarScrollHistorial` sobrescribía el ancho preferido (ver snapshot anterior).
+
 ## Pendientes de producción conocidos
 
 Consultar `plan-produccion.md` para el desglose por fase. Permanecen gates no acreditados por el host actual: scripts PowerShell y ACL en Windows, restauración y conciliación en una BD secundaria, aceptación con impresora/driver y papel físicos, regeneración e inspección de los artefactos de release del árbol actual, y auditoría completa de permisos/revocación de sesiones. El lock MySQL de mutaciones de Administradores ya quedó implementado y verificado por integración. No declarar el sistema listo para producción mientras falten esos gates.
