@@ -26,6 +26,10 @@ public class Platos {
     private boolean controlaStock;
     private int stockActual;
     private int stockMinimo;
+    /** Destino a cocina: null = hereda vaACocina de su categoría; TRUE/FALSE = override del plato. */
+    private Boolean enviarCocina;
+    /** Va a cocina de la categoría asignada (true si no tiene categoría). */
+    private boolean categoriaVaACocina = true;
 
     public Platos() {
     }
@@ -204,5 +208,26 @@ public class Platos {
 
     public void setStockMinimo(int stockMinimo) {
         this.stockMinimo = Math.max(0, stockMinimo);
+    }
+
+    public Boolean getEnviarCocina() {
+        return enviarCocina;
+    }
+
+    public void setEnviarCocina(Boolean enviarCocina) {
+        this.enviarCocina = enviarCocina;
+    }
+
+    public boolean isCategoriaVaACocina() {
+        return categoriaVaACocina;
+    }
+
+    public void setCategoriaVaACocina(boolean categoriaVaACocina) {
+        this.categoriaVaACocina = categoriaVaACocina;
+    }
+
+    /** Resuelve el default «enviar a cocina»: el override del plato manda; null hereda de la categoría. */
+    public boolean enviarCocinaEfectivo() {
+        return enviarCocina != null ? enviarCocina : categoriaVaACocina;
     }
 }

@@ -319,6 +319,9 @@ public final class Sistema extends javax.swing.JFrame {
     private javax.swing.JList<Modelo.Categoria> listaCategorias;
     private javax.swing.DefaultListModel<Modelo.Categoria> modeloListaCategorias;
     private javax.swing.JTextField txtNombreCategoria;
+    private javax.swing.JCheckBox chkVaACocinaCategoria;
+    private javax.swing.JComboBox<String> cbDestinoCocinaPlato;
+    private javax.swing.JLabel lblDestinoCocinaResuelto;
     private javax.swing.JComboBox<String> cbColorCategoria;
     private javax.swing.JButton btnGuardarCategoria;
     private javax.swing.JButton btnEditarCategoria;
@@ -5586,7 +5589,7 @@ public final class Sistema extends javax.swing.JFrame {
                         break;
                     }
                 }
-                Object[] O = new Object[tieneColumnaIva ? 7 : 6];
+                Object[] O = new Object[Math.max(tieneColumnaIva ? 7 : 6, tmp.getColumnCount())];
                 O[0] = idPlato > 0 ? idPlato : ""; 
                 O[1] = nombre;
                 O[2] = det.getCantidad();
@@ -5599,6 +5602,9 @@ public final class Sistema extends javax.swing.JFrame {
                 O[3] = formatearMontoCelda(precio, monedaDet, tasaActual);
                 O[4] = formatearMontoCelda(subtotal, monedaDet, tasaActual);
                 O[5] = det.getComentario();
+                if (tmp.getColumnCount() > 7) {
+                    O[7] = det.isEnviarCocina();
+                }
                 if (tieneColumnaIva) {
                     BigDecimal ivaRef = (ped != null && ped.getIvaPorcentaje() != null)
                             ? ped.getIvaPorcentaje()
@@ -6038,7 +6044,7 @@ public final class Sistema extends javax.swing.JFrame {
             boolean tieneColumnaIva = tmp.getColumnCount() >= 7;
             String mb = (plato != null && plato.getMonedaBase() != null) ? plato.getMonedaBase() : "USD";
             BigDecimal tasaActual = getTasaActual();
-            Object[] O = new Object[tieneColumnaIva ? 7 : 6];
+            Object[] O = new Object[Math.max(tieneColumnaIva ? 7 : 6, tmp.getColumnCount())];
             O[0] = lista.get(1);
             O[1] = lista.get(2);
             O[2] = lista.get(3);
@@ -6048,9 +6054,13 @@ public final class Sistema extends javax.swing.JFrame {
             if (tieneColumnaIva) {
                 O[6] = formatearEtiquetaIva(aplicaIva);
             }
+            if (tmp.getColumnCount() > 7) {
+                O[7] = plato != null ? plato.enviarCocinaEfectivo() : Boolean.TRUE;
+            }
             tmp.addRow(O);
             tableMenu.setModel(tmp);
             Tables.ocultarColumnaModelo(tableMenu, 0); // ID interno oculto tras reconstruir columnas
+            Tables.ocultarColumnaModelo(tableMenu, 7); // CocinaOculta
             Tables.agregarColumnaMoneda(tableMenu, 3, mf -> monedaUbFila(tableMenu, mf));
             TotalPagar(tableMenu, totalMenu);
             actualizarEstadoBotonesCarrito();
@@ -6627,6 +6637,8 @@ public final class Sistema extends javax.swing.JFrame {
             candidato.setAplicaIva(aplicaIva);
             candidato.setPrecioIncluyeIva(aplicaIva && chkPrecioIncluyeIvaPlato != null && chkPrecioIncluyeIvaPlato.isSelected());
             aplicarCamposInventarioEnPlato(candidato);
+            candidato.setEnviarCocina(destinoCocinaSeleccionadoEnFicha());
+            candidato.setCategoriaVaACocina(vaACocinaDeLaCategoriaFicha());
             BigDecimal tasa = getTasaActual();
             FichaCategoriaSnapshot fichaCat = capturarFichaCategoriaEnEdt();
 
@@ -6682,6 +6694,8 @@ public final class Sistema extends javax.swing.JFrame {
             candidato.setAplicaIva(aplicaIva);
             candidato.setPrecioIncluyeIva(aplicaIva && chkPrecioIncluyeIvaPlato != null && chkPrecioIncluyeIvaPlato.isSelected());
             aplicarCamposInventarioEnPlato(candidato);
+            candidato.setEnviarCocina(destinoCocinaSeleccionadoEnFicha());
+            candidato.setCategoriaVaACocina(vaACocinaDeLaCategoriaFicha());
             BigDecimal tasa = getTasaActual();
             String usuarioActor = getNombreUsuarioActual();
             FichaCategoriaSnapshot fichaCat = capturarFichaCategoriaEnEdt();
@@ -6840,6 +6854,42 @@ public final class Sistema extends javax.swing.JFrame {
      * Sincroniza el formulario de plato con la fila indicada (tabla→detalles).
      * La edición inversa vive en {@link #reflejarFormularioEnFilaPlato()}.
      */
+    private Boolean destinoCocinaSeleccionadoEnFicha() {
+        if (cbDestinoCocinaPlato == null) {
+            return null;
+        }
+        return switch (cbDestinoCocinaPlato.getSelectedIndex()) {
+            case 1 -> Boolean.TRUE;
+            case 2 -> Boolean.FALSE;
+            default -> null;
+        };
+    }
+
+    private void aplicarDestinoCocinaPlatoEnFormulario(Platos plato) {
+        if (cbDestinoCocinaPlato == null) {
+            return;
+        }
+        Boolean destino = plato != null ? plato.getEnviarCocina() : null;
+        cbDestinoCocinaPlato.setSelectedIndex(Boolean.TRUE.equals(destino) ? 1 : Boolean.FALSE.equals(destino) ? 2 : 0);
+        refrescarEtiquetaDestinoCocinaPlato();
+    }
+
+    private boolean vaACocinaDeLaCategoriaFicha() {
+        Object sel = cbCategoriaFicha != null ? cbCategoriaFicha.getSelectedItem() : null;
+        return !(sel instanceof Modelo.Categoria c) || c.getId() == 0 || c.isVaACocina();
+    }
+
+    private void refrescarEtiquetaDestinoCocinaPlato() {
+        if (lblDestinoCocinaResuelto == null) {
+            return;
+        }
+        Boolean override = destinoCocinaSeleccionadoEnFicha();
+        boolean efectivo = override != null ? override : vaACocinaDeLaCategoriaFicha();
+        Object sel = cbCategoriaFicha != null ? cbCategoriaFicha.getSelectedItem() : null;
+        String nombreCat = sel instanceof Modelo.Categoria c && c.getId() > 0 ? c.getNombre() : "sin categoría";
+        lblDestinoCocinaResuelto.setText("Efectivo: " + (efectivo ? "Sí" : "No") + " (categoría: " + nombreCat + ")");
+    }
+
     private void cargarPlatoEnFormulario(int filaVista) {
         if (sincronizandoPlatoForm) {
             return;
@@ -6877,6 +6927,7 @@ public final class Sistema extends javax.swing.JFrame {
                     chkFavoritoFicha.setSelected(platoSel.isFavorito());
                 }
                 sincronizarCamposInventarioEnFormulario(platoSel);
+                aplicarDestinoCocinaPlatoEnFormulario(platoSel);
                 actualizarPrecioReferenciaPlato();
             } else {
                 txtPrecioPlato.setText(Tables.valorModelo(TablePlatos, filaVista, 2).toString().replaceAll("[^0-9.]", "").trim());
@@ -6896,6 +6947,7 @@ public final class Sistema extends javax.swing.JFrame {
                     chkFavoritoFicha.setSelected(false);
                 }
                 sincronizarCamposInventarioEnFormulario(null);
+                aplicarDestinoCocinaPlatoEnFormulario(null);
                 actualizarPrecioReferenciaPlato();
             }
         } catch (Exception ignored) {
@@ -8003,7 +8055,7 @@ public final class Sistema extends javax.swing.JFrame {
         boolean tieneColumnaIva = tmp.getColumnCount() >= 7;
         String mb = (plato.getMonedaBase() != null) ? plato.getMonedaBase() : "USD";
         BigDecimal tasaActual = getTasaActual();
-        Object[] O = new Object[tieneColumnaIva ? 7 : 6];
+        Object[] O = new Object[Math.max(tieneColumnaIva ? 7 : 6, tmp.getColumnCount())];
         O[0] = lista.get(1);
         O[1] = lista.get(2);
         O[2] = lista.get(3);
@@ -8013,9 +8065,13 @@ public final class Sistema extends javax.swing.JFrame {
         if (tieneColumnaIva) {
             O[6] = formatearEtiquetaIva(aplicaIva);
         }
+        if (tmp.getColumnCount() > 7) {
+            O[7] = plato.enviarCocinaEfectivo();
+        }
         tmp.addRow(O);
         tableMenu.setModel(tmp);
         Tables.ocultarColumnaModelo(tableMenu, 0);
+        Tables.ocultarColumnaModelo(tableMenu, 7);
         Tables.agregarColumnaMoneda(tableMenu, 3, mf -> monedaUbFila(tableMenu, mf));
         TotalPagar(tableMenu, totalMenu);
         actualizarEstadoBotonesCarrito();
@@ -12152,6 +12208,7 @@ public final class Sistema extends javax.swing.JFrame {
             chkFavoritoFicha.setSelected(false);
         }
         sincronizarCamposInventarioEnFormulario(null);
+        aplicarDestinoCocinaPlatoEnFormulario(null);
         if (TablePlatos != null) {
             TablePlatos.clearSelection();
         }
@@ -12795,6 +12852,20 @@ public final class Sistema extends javax.swing.JFrame {
             chkControlaStock.setToolTipText("Marcar solo para bebidas, cigarros o productos inventariables (no platos de cocina)");
             jPanel11.add(chkControlaStock, new org.netbeans.lib.awtextra.AbsoluteConstraints(12, 345, 130, 25));
 
+            javax.swing.JLabel lblDestinoCocina = new javax.swing.JLabel("Enviar a cocina:");
+            lblDestinoCocina.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 11));
+            jPanel11.add(lblDestinoCocina, new org.netbeans.lib.awtextra.AbsoluteConstraints(12, 375, 110, 25));
+
+            cbDestinoCocinaPlato = new javax.swing.JComboBox<>(new String[]{"Según categoría", "Sí, siempre", "No, nunca"});
+            cbDestinoCocinaPlato.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 11));
+            cbDestinoCocinaPlato.setToolTipText("Destino por defecto del plato. «Según categoría» hereda el flag de la categoría elegida en la ficha; el ítem siempre se puede cambiar en el carrito.");
+            cbDestinoCocinaPlato.addActionListener(e -> refrescarEtiquetaDestinoCocinaPlato());
+            jPanel11.add(cbDestinoCocinaPlato, new org.netbeans.lib.awtextra.AbsoluteConstraints(124, 375, 150, 25));
+
+            lblDestinoCocinaResuelto = new javax.swing.JLabel("Efectivo: —");
+            lblDestinoCocinaResuelto.setFont(new java.awt.Font("Segoe UI", java.awt.Font.ITALIC, 11));
+            jPanel11.add(lblDestinoCocinaResuelto, new org.netbeans.lib.awtextra.AbsoluteConstraints(12, 402, 330, 20));
+
             javax.swing.JLabel lblStockActual = new javax.swing.JLabel("Stock:");
             lblStockActual.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 11));
             jPanel11.add(lblStockActual, new org.netbeans.lib.awtextra.AbsoluteConstraints(144, 345, 42, 25));
@@ -13037,6 +13108,17 @@ public final class Sistema extends javax.swing.JFrame {
         if (tableMenu != null && tableMenu.getModel() instanceof DefaultTableModel modelMenu) {
             if (modelMenu.getColumnCount() == 6) {
                 modelMenu.addColumn("IVA");
+            }
+        }
+
+        // 5b. Columna oculta con el snapshot «enviar a cocina» por línea (v26).
+        //     Sin ella, reeditar en clásica siempre reseteaba la marca a TRUE.
+        if (tableMenu != null && tableMenu.getModel() instanceof DefaultTableModel modelMenuCocina) {
+            if (modelMenuCocina.getColumnCount() == 7) {
+                modelMenuCocina.addColumn("CocinaOculta");
+            }
+            if (modelMenuCocina.getColumnCount() > 7) {
+                Tables.ocultarColumnaModelo(tableMenu, 7);
             }
         }
     }
@@ -13678,10 +13760,12 @@ public final class Sistema extends javax.swing.JFrame {
             Object o = cbCategoriaFicha.getItemAt(i);
             if (o instanceof Modelo.Categoria c && c.getId() == idCategoria) {
                 cbCategoriaFicha.setSelectedIndex(i);
+                refrescarEtiquetaDestinoCocinaPlato();
                 return;
             }
         }
         cbCategoriaFicha.setSelectedIndex(0);
+        refrescarEtiquetaDestinoCocinaPlato();
     }
 
     private void initPanelMesasMejorado() {
@@ -15045,6 +15129,11 @@ public final class Sistema extends javax.swing.JFrame {
         panelCrud.add(txtNombreCategoria, gbc);
         gbc.gridx = 0; gbc.gridy = 2; panelCrud.add(new JLabel("Color:"), gbc);
         gbc.gridx = 1; panelCrud.add(cbColorCategoria, gbc);
+        chkVaACocinaCategoria = new javax.swing.JCheckBox("Va a cocina", true);
+        chkVaACocinaCategoria.setToolTipText("Los platos de esta categoría se preseleccionan para enviar a cocina (el plato puede tener su excepción y el ítem se puede cambiar en el carrito)");
+        chkVaACocinaCategoria.setEnabled(puedeGestionar);
+        gbc.gridx = 0; gbc.gridy = 3; panelCrud.add(new JLabel("Destino:"), gbc);
+        gbc.gridx = 1; panelCrud.add(chkVaACocinaCategoria, gbc);
         JButton btnLimpiarCategoria = new JButton("Limpiar campos");
         btnLimpiarCategoria.setToolTipText("Limpiar el formulario de categorías");
         btnLimpiarCategoria.setEnabled(puedeGestionar);
@@ -15058,7 +15147,7 @@ public final class Sistema extends javax.swing.JFrame {
         accionesCrud.add(btnEliminarCategoria);
         accionesCrud.add(btnReactivarCategoria);
         accionesCrud.add(btnLimpiarCategoria);
-        gbc.gridx = 0; gbc.gridy = 3; gbc.gridwidth = 2;
+        gbc.gridx = 0; gbc.gridy = 4; gbc.gridwidth = 2;
         panelCrud.add(accionesCrud, gbc);
 
         cbPlatoAsignacion = new JComboBox<>();
@@ -15204,6 +15293,9 @@ public final class Sistema extends javax.swing.JFrame {
             return;
         }
         txtNombreCategoria.setText(c.getNombre());
+        if (chkVaACocinaCategoria != null) {
+            chkVaACocinaCategoria.setSelected(c.isVaACocina());
+        }
         refrescarColoresDisponibles();
         if (c.getColor() != null) {
             cbColorCategoria.setSelectedItem(c.getColor());
@@ -15259,6 +15351,7 @@ public final class Sistema extends javax.swing.JFrame {
         Modelo.Categoria c = new Modelo.Categoria();
         c.setNombre(txtNombreCategoria.getText());
         c.setColor((String) cbColorCategoria.getSelectedItem());
+        c.setVaACocina(chkVaACocinaCategoria == null || chkVaACocinaCategoria.isSelected());
         bloquearBotonesCategoriaEnCurso();
         Servicio.ConcurrenciaServicio.ejecutarAsync(
                 () -> categoriaControlador().registrar(c),
@@ -15291,6 +15384,7 @@ public final class Sistema extends javax.swing.JFrame {
         Modelo.Categoria c = new Modelo.Categoria(seleccionada.getId(), txtNombreCategoria.getText(),
                 (String) cbColorCategoria.getSelectedItem(), seleccionada.getOrden());
         c.setActivo(seleccionada.isActivo());
+        c.setVaACocina(chkVaACocinaCategoria == null || chkVaACocinaCategoria.isSelected());
         bloquearBotonesCategoriaEnCurso();
         Servicio.ConcurrenciaServicio.ejecutarAsync(
                 () -> categoriaControlador().modificar(c),
@@ -15502,6 +15596,9 @@ public final class Sistema extends javax.swing.JFrame {
 
     private void limpiarFormularioCategoria() {
         txtNombreCategoria.setText("");
+        if (chkVaACocinaCategoria != null) {
+            chkVaACocinaCategoria.setSelected(true);
+        }
         listaCategorias.clearSelection();
         refrescarColoresDisponibles();
         cargarCategoriaSeleccionadaEnFormulario();
@@ -15820,6 +15917,12 @@ public final class Sistema extends javax.swing.JFrame {
                 detalle.setAplicaIva(aplica);
                 detalle.setPrecioIncluyeIva(Boolean.FALSE);
                 detalle.setIvaPorcentaje(aplica ? ivaPorcentaje : BigDecimal.ZERO.setScale(2));
+            }
+            Object cocinaFila = tableMenu.getModel().getColumnCount() > 7 ? Tables.valorModelo(tableMenu, i, 7) : null;
+            if (cocinaFila instanceof Boolean bCocina) {
+                detalle.setEnviarCocina(bCocina);
+            } else if (plato != null) {
+                detalle.setEnviarCocina(plato.enviarCocinaEfectivo());
             }
             detalles.add(detalle);
         }

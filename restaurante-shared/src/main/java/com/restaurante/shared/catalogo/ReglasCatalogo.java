@@ -102,6 +102,14 @@ public final class ReglasCatalogo {
         return color.trim().toUpperCase(Locale.ROOT);
     }
 
+    /**
+     * Resuelve el default «enviar a cocina» de un ítem nuevo a dos niveles:
+     * el override explícito del plato manda; {@code null} hereda el flag de su categoría.
+     */
+    public static boolean resolverEnviarCocina(Boolean overrideDelPlato, boolean vaACocinaDeLaCategoria) {
+        return overrideDelPlato != null ? overrideDelPlato : vaACocinaDeLaCategoria;
+    }
+
     public static String validarNombrePlato(String nombre) {
         String limpio = nombre != null ? nombre.trim() : "";
         if (limpio.isEmpty()) {

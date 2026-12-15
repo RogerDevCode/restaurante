@@ -273,6 +273,7 @@ CREATE TABLE `platos` (
   `controla_stock` tinyint(1) NOT NULL DEFAULT 0,
   `stock_actual` int(11) NOT NULL DEFAULT 0,
   `stock_minimo` int(11) NOT NULL DEFAULT 0,
+  `enviar_cocina` tinyint(1) DEFAULT NULL COMMENT 'NULL = hereda va_a_cocina de su categoria; 0/1 = override del plato',
   `nombre_clave` varchar(200) GENERATED ALWAYS AS (lower(trim(`nombre`))) STORED,
   PRIMARY KEY (`id`),
   KEY `idx_platos_nombre_clave` (`nombre_clave`),
@@ -725,6 +726,7 @@ CREATE TABLE `categorias` (
   `color` char(7) COLLATE utf8_spanish_ci NOT NULL DEFAULT '#6B7280',
   `orden` int(11) NOT NULL DEFAULT 0,
   `activo` tinyint(1) NOT NULL DEFAULT 1,
+  `va_a_cocina` tinyint(1) NOT NULL DEFAULT 1 COMMENT 'Default de destino a cocina para platos sin override',
   `creado_en` timestamp NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_categorias_nombre` (`nombre`)
@@ -737,15 +739,15 @@ CREATE TABLE `categorias` (
 
 LOCK TABLES `categorias` WRITE;
 /*!40000 ALTER TABLE `categorias` DISABLE KEYS */;
-INSERT INTO `categorias` (`id`, `nombre`, `color`, `orden`) VALUES 
-(1,'Entradas','#E9B10C',1),
-(2,'Platos Fuertes','#E56F1A',2),
-(3,'Parrilla','#E45A4E',3),
-(4,'Bebidas','#558EDD',4),
-(5,'Jugos Naturales','#2E9E4F',5),
-(6,'Postres','#A270DB',6),
-(7,'General','#6B7280',7),
-(8,'Pizzas','#C0392B',1),(9,'Pastas','#E67E22',2),(10,'Hamburguesas','#8E44AD',3),(11,'Pescados y Mariscos','#1ABC9C',4),(12,'Sopas y Cremas','#F1C40F',5),(13,'Ensaladas','#27AE60',6),(14,'Desayunos','#D35400',7),(15,'Panaderia y Reposteria','#B9770E',8),(16,'Cafeteria','#6E2C00',9),(17,'Cocteles y Mocktails','#7D3C98',10),(18,'Vinos y Licores','#922B21',11),(19,'Comida Vegana','#229954',12),(20,'Menu Infantil','#2E86C1',13),(21,'Sushi y Rolls','#884EA0',14);
+INSERT INTO `categorias` (`id`, `nombre`, `color`, `orden`, `va_a_cocina`) VALUES 
+(1,'Entradas','#E9B10C',1,1),
+(2,'Platos Fuertes','#E56F1A',2,1),
+(3,'Parrilla','#E45A4E',3,1),
+(4,'Bebidas','#558EDD',4,0),
+(5,'Jugos Naturales','#2E9E4F',5,0),
+(6,'Postres','#A270DB',6,1),
+(7,'General','#6B7280',7,1),
+(8,'Pizzas','#C0392B',1,1),(9,'Pastas','#E67E22',2,1),(10,'Hamburguesas','#8E44AD',3,1),(11,'Pescados y Mariscos','#1ABC9C',4,1),(12,'Sopas y Cremas','#F1C40F',5,1),(13,'Ensaladas','#27AE60',6,1),(14,'Desayunos','#D35400',7,1),(15,'Panaderia y Reposteria','#B9770E',8,1),(16,'Cafeteria','#6E2C00',9,0),(17,'Cocteles y Mocktails','#7D3C98',10,0),(18,'Vinos y Licores','#922B21',11,0),(19,'Comida Vegana','#229954',12,1),(20,'Menu Infantil','#2E86C1',13,1),(21,'Sushi y Rolls','#884EA0',14,1);
 /*!40000 ALTER TABLE `categorias` ENABLE KEYS */;
 UNLOCK TABLES;
 

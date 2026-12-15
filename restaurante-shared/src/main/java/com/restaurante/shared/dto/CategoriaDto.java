@@ -7,6 +7,16 @@ public record CategoriaDto(
         String color,
         int orden,
         boolean activo,
-        int platosAsociados
+        int platosAsociados,
+        /* Default de destino a cocina para los platos sin override propio.
+           Nullable normalizado: un JSON antiguo sin el campo lee TRUE, nunca FALSE. */
+        Boolean vaACocina
 ) {
+    public CategoriaDto(int id, String nombre, String color, int orden, boolean activo, int platosAsociados) {
+        this(id, nombre, color, orden, activo, platosAsociados, Boolean.TRUE);
+    }
+
+    public CategoriaDto {
+        vaACocina = vaACocina == null || vaACocina;
+    }
 }

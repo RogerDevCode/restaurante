@@ -621,7 +621,8 @@ public final class ServidorRestTablets {
                 try (Connection con = new ProveedorConexionJdbc().getConnection()) {
                     String sql = """
                         SELECT p.id, p.nombre, p.precio_usd, p.precio_ves, p.aplica_iva,
-                               COALESCE(c.nombre, 'General') AS categoria, COALESCE(c.id, 0) AS id_categoria
+                               COALESCE(c.nombre, 'General') AS categoria, COALESCE(c.id, 0) AS id_categoria,
+                               p.enviar_cocina, COALESCE(c.va_a_cocina, 1) AS categoria_va_a_cocina
                         FROM platos p
                         LEFT JOIN plato_categoria pc ON pc.nombre_clave = p.nombre_clave
                         LEFT JOIN categorias c ON c.id = pc.id_categoria
@@ -635,13 +636,18 @@ public final class ServidorRestTablets {
                         while (rs.next()) {
                             if (!primero) sb.append(",");
                             primero = false;
+                            int rawEnviarCocina = rs.getInt("enviar_cocina");
+                            boolean enviarCocinaNulo = rs.wasNull();
                             sb.append("{\"id\":").append(rs.getInt("id"))
                               .append(",\"nombre\":\"").append(escaparJson(rs.getString("nombre"))).append("\"")
                               .append(",\"precio_usd\":").append(rs.getBigDecimal("precio_usd"))
                               .append(",\"precio_ves\":").append(rs.getBigDecimal("precio_ves"))
                               .append(",\"aplica_iva\":").append(rs.getInt("aplica_iva") != 0)
                               .append(",\"id_categoria\":").append(rs.getInt("id_categoria"))
-                              .append(",\"categoria\":\"").append(escaparJson(rs.getString("categoria"))).append("\"}");
+                              .append(",\"categoria\":\"").append(escaparJson(rs.getString("categoria"))).append("\"")
+                              .append(",\"enviarCocina\":").append(enviarCocinaNulo ? "null" : String.valueOf(rawEnviarCocina != 0))
+                              .append(",\"categoriaVaACocina\":").append(rs.getInt("categoria_va_a_cocina") != 0)
+                              .append("}");
                         }
                         sb.append("]");
                         enviarJson(exchange, 200, sb.toString());
@@ -2197,7 +2203,7 @@ public final class ServidorRestTablets {
 
     private static String generarServiceWorkerJs() {
         return """
-            const CACHE_NAME = 'comandera-v5-offline-cache';
+            const CACHE_NAME = 'comandera-v6-offline-cache';
             const ASSETS = [
               '/',
               '/manifest.json'
@@ -2976,7 +2982,7 @@ public final class ServidorRestTablets {
                   if (item) {
                     item.cantidad++;
                   } else {
-                    state.carrito.push({ id: plato.id, nombre: plato.nombre, precio: plato.precio_usd, cantidad: 1, notas: '', idsVariantes: [], enviarCocina: true });
+                    state.carrito.push({ id: plato.id, nombre: plato.nombre, precio: plato.precio_usd, cantidad: 1, notas: '', idsVariantes: [], enviarCocina: plato.enviarCocina != null ? plato.enviarCocina : plato.categoriaVaACocina !== false });
                   }
                   actualizarCarritoUI();
                 }

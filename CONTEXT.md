@@ -55,7 +55,7 @@ El cliente de escritorio es **Java Swing** y puede ejecutarse en dos modos:
 
 - `restaurante/` — **entrypoint**. `Restaurante.main` verifica instancia única (ServerSocket
   49200), configura LAF y `UIManager`, ejecuta la migración de esquema
-  (`MigradorEsquemaJdbc`, versión 23), lanza el backup diario en un hilo virtual y arma el
+  (`MigradorEsquemaJdbc`, versión 26), lanza el backup diario en un hilo virtual y arma el
   árbol de dependencias (DI por constructor) antes de mostrar `FrmLogin` (o
   `FrmBootstrapInicial` en BD virgen). `SimularUsuario.java` y `ServicioSembradorDemo.java`
   son soporte de pruebas/demo.
@@ -123,7 +123,7 @@ MySQL 8.4 en Docker (`docker-compose.yml`, contenedor `restaurante-db-1`), volum
 `restaurante_mysql_data`, con `BD.sql` como esquema base (dump MariaDB adaptado,
 **29 tablas**). `actualizar_bd.sql` y `db/migrations/actualizar_bd.sql` (byte-idénticos,
 verificados por `InstaladoresSeguridadTest`) contienen migraciones idempotentes hasta
-**V25**; `MigradorEsquemaJdbc.VERSION_ESQUEMA = 25` y valida `CHECKSUM_MIGRACION_V25`.
+**V26**; `MigradorEsquemaJdbc.VERSION_ESQUEMA = 26` y valida `CHECKSUM_MIGRACION_V26`.
 
 Tablas en `BD.sql`: `config`, `pedidos`, `pedido_liquidaciones`,
 `pedido_saldos_movimientos`, `auditoria_cambios_precio`, `pedido_pagos`, `clientes`,

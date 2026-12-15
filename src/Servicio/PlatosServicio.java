@@ -191,6 +191,8 @@ public final class PlatosServicio {
         normalizado.setControlaStock(plato.isControlaStock());
         normalizado.setStockActual(plato.isControlaStock() ? plato.getStockActual() : 0);
         normalizado.setStockMinimo(plato.isControlaStock() ? Math.max(0, plato.getStockMinimo()) : 0);
+        normalizado.setEnviarCocina(plato.getEnviarCocina());
+        normalizado.setCategoriaVaACocina(plato.isCategoriaVaACocina());
 
         if (!normalizado.isAplicaIva()) {
             normalizado.setPrecioIncluyeIva(Boolean.FALSE);

@@ -60,7 +60,8 @@ public final class RepositorioCatalogoJdbc implements RepositorioCatalogoBackend
             SELECT p.id, p.nombre, p.precio, p.fecha, p.aplica_iva,
                    p.moneda_base, p.precio_usd, p.precio_ves, p.precio_clasificado,
                    p.precio_incluye_iva, p.activo, p.desactivado_en,
-                   p.controla_stock, p.stock_actual, p.stock_minimo,
+                   p.controla_stock, p.stock_actual, p.stock_minimo, p.enviar_cocina,
+                   COALESCE(c.va_a_cocina, 1) AS categoria_va_a_cocina,
                    COALESCE(pc.id_categoria, 0) AS id_categoria,
                    c.nombre AS categoria_nombre, c.color AS categoria_color,
                    CASE WHEN pf.nombre_clave IS NULL THEN 0 ELSE 1 END AS favorito,
@@ -83,7 +84,7 @@ public final class RepositorioCatalogoJdbc implements RepositorioCatalogoBackend
             """;
 
     private static final String SQL_CATEGORIAS_SELECT = """
-            SELECT c.id, c.nombre, c.color, c.orden, c.activo, COUNT(pc.nombre_clave) AS platos_asociados
+            SELECT c.id, c.nombre, c.color, c.orden, c.activo, c.va_a_cocina, COUNT(pc.nombre_clave) AS platos_asociados
             FROM categorias c
             LEFT JOIN plato_categoria pc ON pc.id_categoria = c.id
             """;
@@ -373,12 +374,13 @@ public final class RepositorioCatalogoJdbc implements RepositorioCatalogoBackend
     public CategoriaDto registrarCategoria(SolicitudGuardarCategoriaDto solicitud) {
         return ejecutarTxConReintentoDeadlock("Error registrando categoría", con -> {
             verificarColorUnicoTx(con, solicitud.color(), -1);
-            String sql = "INSERT INTO categorias (nombre, color, orden, activo) VALUES (?, ?, ?, ?)";
+            String sql = "INSERT INTO categorias (nombre, color, orden, activo, va_a_cocina) VALUES (?, ?, ?, ?, ?)";
             try (PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
                 ps.setString(1, solicitud.nombre());
                 ps.setString(2, solicitud.color());
                 ps.setInt(3, solicitud.orden());
                 ps.setInt(4, solicitud.activo() ? 1 : 0);
+                ps.setInt(5, Boolean.TRUE.equals(solicitud.vaACocina()) ? 1 : 0);
                 ps.executeUpdate();
                 try (ResultSet keys = ps.getGeneratedKeys()) {
                     if (!keys.next()) {
@@ -387,7 +389,7 @@ public final class RepositorioCatalogoJdbc implements RepositorioCatalogoBackend
                     int idGenerado = keys.getInt(1);
                     return buscarCategoriaTx(con, idGenerado)
                             .orElse(new CategoriaDto(idGenerado, solicitud.nombre(), solicitud.color(),
-                                    solicitud.orden(), solicitud.activo(), 0));
+                                    solicitud.orden(), solicitud.activo(), 0, solicitud.vaACocina()));
                 }
             } catch (SQLException ex) {
                 if (ErroresJdbcBackend.esDuplicadoUnique(ex)) {
@@ -415,13 +417,14 @@ public final class RepositorioCatalogoJdbc implements RepositorioCatalogoBackend
                 }
             }
             verificarColorUnicoTx(con, solicitud.color(), id);
-            String sql = "UPDATE categorias SET nombre = ?, color = ?, orden = ?, activo = ? WHERE id = ?";
+            String sql = "UPDATE categorias SET nombre = ?, color = ?, orden = ?, activo = ?, va_a_cocina = ? WHERE id = ?";
             try (PreparedStatement ps = con.prepareStatement(sql)) {
                 ps.setString(1, solicitud.nombre());
                 ps.setString(2, solicitud.color());
                 ps.setInt(3, solicitud.orden());
                 ps.setInt(4, solicitud.activo() ? 1 : 0);
-                ps.setInt(5, id);
+                ps.setInt(5, Boolean.TRUE.equals(solicitud.vaACocina()) ? 1 : 0);
+                ps.setInt(6, id);
                 ps.executeUpdate();
             } catch (SQLException ex) {
                 if (ErroresJdbcBackend.esDuplicadoUnique(ex)) {
@@ -618,8 +621,8 @@ public final class RepositorioCatalogoJdbc implements RepositorioCatalogoBackend
                     INSERT INTO platos (
                         nombre, precio, fecha, aplica_iva, moneda_base,
                         precio_usd, precio_ves, precio_clasificado, precio_incluye_iva,
-                        controla_stock, stock_actual, stock_minimo
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?)
+                        controla_stock, stock_actual, stock_minimo, enviar_cocina
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?)
                     """;
             try (PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
                 ps.setString(1, solicitud.nombre());
@@ -633,6 +636,11 @@ public final class RepositorioCatalogoJdbc implements RepositorioCatalogoBackend
                 ps.setInt(9, solicitud.controlaStock() ? 1 : 0);
                 ps.setInt(10, solicitud.controlaStock() ? solicitud.stockActual() : 0);
                 ps.setInt(11, solicitud.controlaStock() ? solicitud.stockMinimo() : 0);
+                if (solicitud.enviarCocina() == null) {
+                    ps.setNull(12, java.sql.Types.TINYINT);
+                } else {
+                    ps.setInt(12, solicitud.enviarCocina() ? 1 : 0);
+                }
                 ps.executeUpdate();
                 try (ResultSet keys = ps.getGeneratedKeys()) {
                     if (!keys.next()) {
@@ -1204,7 +1212,7 @@ public final class RepositorioCatalogoJdbc implements RepositorioCatalogoBackend
     }
 
     private static String huellaSolicitudPlato(SolicitudGuardarPlatoDto sol) {
-        String payload = sol.nombre() + "|" + sol.fecha() + "|" + sol.aplicaIva() + "|" + Boolean.TRUE.equals(sol.precioIncluyeIva());
+        String payload = sol.nombre() + "|" + sol.fecha() + "|" + sol.aplicaIva() + "|" + Boolean.TRUE.equals(sol.precioIncluyeIva()) + "|cocina=" + sol.enviarCocina();
         try {
             byte[] hash = MessageDigest.getInstance("SHA-256").digest(payload.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(hash).substring(0, 16);
@@ -1281,7 +1289,8 @@ public final class RepositorioCatalogoJdbc implements RepositorioCatalogoBackend
                     precio_usd = ?, precio_ves = ?, precio_clasificado = 1, precio_incluye_iva = ?,
                     stock_actual = CASE WHEN ? = 0 THEN 0 WHEN controla_stock = 0 THEN ? ELSE stock_actual END,
                     stock_minimo = ?,
-                    controla_stock = ?
+                    controla_stock = ?,
+                    enviar_cocina = ?
                 WHERE id = ?
                 """;
         try (PreparedStatement ps = con.prepareStatement(sql)) {
@@ -1298,7 +1307,12 @@ public final class RepositorioCatalogoJdbc implements RepositorioCatalogoBackend
             ps.setInt(10, sol.controlaStock() ? sol.stockActual() : 0);
             ps.setInt(11, sol.controlaStock() ? sol.stockMinimo() : 0);
             ps.setInt(12, controla);
-            ps.setInt(13, id);
+            if (sol.enviarCocina() == null) {
+                ps.setNull(13, java.sql.Types.TINYINT);
+            } else {
+                ps.setInt(13, sol.enviarCocina() ? 1 : 0);
+            }
+            ps.setInt(14, id);
             if (ps.executeUpdate() != 1) {
                 throw new ExcepcionApi(CodigoErrorApi.NO_ENCONTRADO, "Plato no encontrado: #" + id);
             }
@@ -1521,7 +1535,8 @@ public final class RepositorioCatalogoJdbc implements RepositorioCatalogoBackend
                 rs.getString("color"),
                 rs.getInt("orden"),
                 rs.getInt("activo") != 0,
-                rs.getInt("platos_asociados")
+                rs.getInt("platos_asociados"),
+                rs.getInt("va_a_cocina") != 0
         );
     }
 
@@ -1563,8 +1578,15 @@ public final class RepositorioCatalogoJdbc implements RepositorioCatalogoBackend
                 rs.getBigDecimal("rango_total"),
                 rs.getInt("controla_stock") != 0,
                 rs.getInt("stock_actual"),
-                rs.getInt("stock_minimo")
+                rs.getInt("stock_minimo"),
+                leerEnviarCocina(rs),
+                rs.getInt("categoria_va_a_cocina") != 0
         );
+    }
+
+    private static Boolean leerEnviarCocina(ResultSet rs) throws SQLException {
+        int raw = rs.getInt("enviar_cocina");
+        return rs.wasNull() ? null : (raw != 0);
     }
 
     private static boolean esAptoParaVenta(PlatoDto plato) {

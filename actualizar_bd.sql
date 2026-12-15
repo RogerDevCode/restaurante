@@ -1229,6 +1229,24 @@ BEGIN
         ALTER TABLE detalle_pedidos ADD COLUMN enviar_cocina TINYINT(1) NOT NULL DEFAULT 1 COMMENT 'Indica si la linea se envia a cocina';
     END IF;
 
+    -- 58. Destino a cocina por categoria y plato (v26): va_a_cocina en categorias,
+    --     enviar_cocina NULL=hereda en platos (solo el override explicito se guarda)
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = DATABASE() AND table_name = 'categorias' AND column_name = 'va_a_cocina'
+    ) THEN
+        ALTER TABLE categorias ADD COLUMN va_a_cocina TINYINT(1) NOT NULL DEFAULT 1 COMMENT 'Default de destino a cocina para platos sin override';
+        UPDATE categorias SET va_a_cocina = 0
+        WHERE nombre IN ('Bebidas', 'Jugos Naturales', 'Cocteles y Mocktails', 'Vinos y Licores', 'Cafeteria');
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = DATABASE() AND table_name = 'platos' AND column_name = 'enviar_cocina'
+    ) THEN
+        ALTER TABLE platos ADD COLUMN enviar_cocina TINYINT(1) NULL DEFAULT NULL COMMENT 'NULL = hereda va_a_cocina de su categoria; 0/1 = override del plato';
+    END IF;
+
 END$$
 DELIMITER ;
 

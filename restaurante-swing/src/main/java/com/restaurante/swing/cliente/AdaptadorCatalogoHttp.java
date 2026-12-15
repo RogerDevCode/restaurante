@@ -125,7 +125,8 @@ public final class AdaptadorCatalogoHttp {
                 CategoriaDto creada = cliente.registrarCategoria(
                         requerirToken(),
                         new SolicitudGuardarCategoriaDto(
-                                categoria.getNombre(), categoria.getColor(), categoria.getOrden(), categoria.isActivo())
+                                categoria.getNombre(), categoria.getColor(), categoria.getOrden(), categoria.isActivo(),
+                                categoria.isVaACocina() ? Boolean.TRUE : Boolean.FALSE)
                 );
                 categoria.setId(creada.id());
                 return creada.id();
@@ -141,7 +142,8 @@ public final class AdaptadorCatalogoHttp {
                         requerirToken(),
                         categoria.getId(),
                         new SolicitudGuardarCategoriaDto(
-                                categoria.getNombre(), categoria.getColor(), categoria.getOrden(), categoria.isActivo())
+                                categoria.getNombre(), categoria.getColor(), categoria.getOrden(), categoria.isActivo(),
+                                categoria.isVaACocina() ? Boolean.TRUE : Boolean.FALSE)
                 );
                 return true;
             } catch (ExcepcionApi ex) {
@@ -432,12 +434,15 @@ public final class AdaptadorCatalogoHttp {
                 idempotencyKey,
                 plato.isControlaStock(),
                 plato.getStockActual(),
-                plato.getStockMinimo()
+                plato.getStockMinimo(),
+                plato.getEnviarCocina()
         );
     }
 
     private static Categoria aModeloCategoria(CategoriaDto dto) {
-        return new Categoria(dto.id(), dto.nombre(), dto.color(), dto.orden(), dto.activo());
+        Categoria categoria = new Categoria(dto.id(), dto.nombre(), dto.color(), dto.orden(), dto.activo());
+        categoria.setVaACocina(!Boolean.FALSE.equals(dto.vaACocina()));
+        return categoria;
     }
 
     private static Platos aModeloPlato(PlatoDto dto) {
@@ -472,6 +477,8 @@ public final class AdaptadorCatalogoHttp {
         destino.setControlaStock(dto.controlaStock());
         destino.setStockActual(dto.stockActual());
         destino.setStockMinimo(dto.stockMinimo());
+        destino.setEnviarCocina(dto.enviarCocina());
+        destino.setCategoriaVaACocina(!Boolean.FALSE.equals(dto.categoriaVaACocina()));
     }
 
     private static ErrorAplicacionException traducirExcepcion(ExcepcionApi ex) {

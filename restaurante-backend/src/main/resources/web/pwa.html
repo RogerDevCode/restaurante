@@ -795,7 +795,7 @@
       if (item) {
         item.cantidad++;
       } else {
-        state.carrito.push({ lineaId: nuevaLineaId(), id: plato.id, nombre: plato.nombre, precio: plato.precio_usd, cantidad: 1, notas: '', idsVariantes: [], enviarCocina: true });
+        state.carrito.push({ lineaId: nuevaLineaId(), id: plato.id, nombre: plato.nombre, precio: plato.precio_usd, cantidad: 1, notas: '', idsVariantes: [], enviarCocina: plato.enviarCocina != null ? plato.enviarCocina : plato.categoriaVaACocina !== false });
       }
       actualizarCarritoUI();
     }

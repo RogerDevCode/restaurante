@@ -99,6 +99,7 @@ INSERT INTO salas (nombre, mesas, tipo) VALUES
 INSERT INTO categorias (nombre) VALUES
  ('Entradas'),('Platos Fuertes'),('Parrilla'),('Bebidas'),('Jugos Naturales'),('Postres'),
  ('Pizzas'),('Pastas'),('Hamburguesas'),('Pescados y Mariscos'),('Sopas y Cremas'),('Ensaladas'),('Desayunos'),('Panaderia y Reposteria'),('Cafeteria'),('Cocteles y Mocktails'),('Vinos y Licores'),('Comida Vegana'),('Menu Infantil'),('Sushi y Rolls');
+UPDATE categorias SET va_a_cocina = 0 WHERE nombre IN ('Bebidas','Jugos Naturales','Cocteles y Mocktails','Vinos y Licores','Cafeteria');
 INSERT INTO platos (nombre,precio,fecha,activo,aplica_iva,moneda_base,precio_usd,precio_ves,precio_clasificado,precio_incluye_iva) VALUES
  ('POLLO ASADO',45.00,CURDATE(),1,1,'USD',45.00,1642.50,1,0),('LOMO SALTADO',32.50,CURDATE(),1,1,'USD',32.50,1186.25,1,0),('PARRILLA MIXTA',55.00,CURDATE(),1,1,'USD',55.00,2007.50,1,0),
  ('ARROZ CON POLLO',10.00,CURDATE(),1,1,'USD',10.00,365.00,1,0),('CHAUFA',20.00,CURDATE(),1,1,'USD',20.00,730.00,1,0),('PABELLON CRIOLLO',16.00,CURDATE(),1,1,'USD',16.00,584.00,1,0),

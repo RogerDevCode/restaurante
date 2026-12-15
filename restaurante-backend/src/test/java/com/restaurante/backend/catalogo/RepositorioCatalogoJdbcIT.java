@@ -349,4 +349,43 @@ class RepositorioCatalogoJdbcIT {
             }
         }
     }
+    @Test
+    void destinoCocinaCategoriaYPlatoPersisteYHeredaConMysql84() throws Exception {
+        MysqlDataSource ds = dataSourceIntegracion();
+        RepositorioCatalogoJdbc repo = new RepositorioCatalogoJdbc(ds);
+
+        // Categoría «no cocina» y su vuelta a «sí cocina» persisten.
+        CategoriaDto bebidas = repo.registrarCategoria(new SolicitudGuardarCategoriaDto(
+                "Bebidas Destino IT", "#12AB35", 30, true, Boolean.FALSE));
+        assertThat(bebidas.vaACocina()).isFalse();
+        CategoriaDto bebidasSi = repo.modificarCategoria(bebidas.id(), new SolicitudGuardarCategoriaDto(
+                "Bebidas Destino IT", "#12AB35", 30, true, Boolean.TRUE));
+        assertThat(bebidasSi.vaACocina()).isTrue();
+        repo.modificarCategoria(bebidas.id(), new SolicitudGuardarCategoriaDto(
+                "Bebidas Destino IT", "#12AB35", 30, true, Boolean.FALSE));
+
+        // Plato heredado (override null) en categoría «no cocina» ⇒ resuelve a false.
+        PlatoDto heredado = repo.registrarPlato(new SolicitudGuardarPlatoDto(
+                "Gaseosa Destino IT", "USD", new BigDecimal("3.00"), "2026-12-15", false, Boolean.FALSE, null,
+                false, 0, 0, null));
+        assertThat(repo.asignarCategoriaPlato("Gaseosa Destino IT", bebidas.id())).isTrue();
+        PlatoDto leido = repo.buscarPlatoActivoPorNombre("Gaseosa Destino IT").orElseThrow();
+        assertThat(leido.enviarCocina()).isNull();
+        assertThat(leido.categoriaVaACocina()).isFalse();
+        assertThat(ReglasCatalogo.resolverEnviarCocina(leido.enviarCocina(), leido.categoriaVaACocina())).isFalse();
+
+        // Override explícito del plato gana sobre su categoría en ambos sentidos.
+        PlatoDto forzado = repo.modificarPlato(heredado.id(), new SolicitudGuardarPlatoDto(
+                "Gaseosa Destino IT", "USD", new BigDecimal("3.00"), "2026-12-15", false, Boolean.FALSE, null,
+                false, 0, 0, Boolean.TRUE));
+        assertThat(forzado.enviarCocina()).isTrue();
+        assertThat(forzado.categoriaVaACocina()).isFalse();
+        PlatoDto releido = repo.buscarPlatoActivoPorNombre("Gaseosa Destino IT").orElseThrow();
+        assertThat(ReglasCatalogo.resolverEnviarCocina(releido.enviarCocina(), releido.categoriaVaACocina())).isTrue();
+
+        PlatoDto volverHeredar = repo.modificarPlato(heredado.id(), new SolicitudGuardarPlatoDto(
+                "Gaseosa Destino IT", "USD", new BigDecimal("3.00"), "2026-12-15", false, Boolean.FALSE, null,
+                false, 0, 0, null));
+        assertThat(volverHeredar.enviarCocina()).isNull();
+    }
 }

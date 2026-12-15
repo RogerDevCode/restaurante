@@ -1,4 +1,4 @@
-const CACHE_NAME = 'comandera-v7-offline-cache';
+const CACHE_NAME = 'comandera-v8-offline-cache';
 const ASSETS = [
   '/',
   '/manifest.json'

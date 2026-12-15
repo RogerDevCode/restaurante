@@ -264,6 +264,7 @@ CREATE TABLE `platos` (
   `controla_stock` tinyint(1) NOT NULL DEFAULT 0,
   `stock_actual` int(11) NOT NULL DEFAULT 0,
   `stock_minimo` int(11) NOT NULL DEFAULT 0,
+  `enviar_cocina` tinyint(1) DEFAULT NULL COMMENT 'NULL = hereda va_a_cocina de su categoria; 0/1 = override del plato',
   `nombre_clave` varchar(200) GENERATED ALWAYS AS (lower(trim(`nombre`))) STORED,
   PRIMARY KEY (`id`),
   KEY `idx_platos_nombre_clave` (`nombre_clave`),
@@ -557,6 +558,7 @@ CREATE TABLE `categorias` (
   `color` char(7) COLLATE utf8_spanish_ci NOT NULL DEFAULT '#6B7280',
   `orden` int(11) NOT NULL DEFAULT 0,
   `activo` tinyint(1) NOT NULL DEFAULT 1,
+  `va_a_cocina` tinyint(1) NOT NULL DEFAULT 1 COMMENT 'Default de destino a cocina para platos sin override',
   `creado_en` timestamp NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_categorias_nombre` (`nombre`)

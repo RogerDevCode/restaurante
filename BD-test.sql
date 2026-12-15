@@ -146,7 +146,7 @@ INSERT INTO `configuracion_sistema` VALUES ('tasa_dolar','40.0000',NULL,'2026-10
 INSERT INTO `usuarios` (`id`, `nombre`, `correo`, `pass`, `rol`, `activo`) VALUES (1,'Administrador','admin','pbkdf2-sha256$600000$gdHjWufhlI/lTNae8WPDJQ$aT6IQO/osYq2TOCoV6tpDtDs9YAqa1/wknGp4T75Bnk','Administrador',1);
 INSERT INTO `clientes` VALUES (2,'V-00000000','Consumidor Final',NULL,NULL,'2026-10-22 17:00:34');
 INSERT INTO `salas` VALUES (1,'Sala Principal',4,'SALON');
-INSERT INTO `categorias` VALUES (9,'E2ESEED-CAT','#E45A4E',0,1,'2026-10-22 17:01:48');
+INSERT INTO `categorias` VALUES (9,'E2ESEED-CAT','#E45A4E',0,1,1,'2026-10-22 17:01:48');
 INSERT INTO `platos` (`id`, `nombre`, `precio`, `moneda_base`, `precio_usd`, `precio_ves`, `precio_clasificado`, `precio_incluye_iva`, `fecha`, `activo`, `desactivado_en`, `aplica_iva`) VALUES (4,'E2ESEED-POLLO',5.00,'USD',5.00,200.00,1,0,'2026-10-22',1,NULL,0);
 INSERT INTO `platos` (`id`, `nombre`, `precio`, `moneda_base`, `precio_usd`, `precio_ves`, `precio_clasificado`, `precio_incluye_iva`, `fecha`, `activo`, `desactivado_en`, `aplica_iva`) VALUES (5,'E2ESEED-USD-EXE-01',3.00,'USD',3.00,120.00,1,0,'2026-10-22',1,NULL,0);
 INSERT INTO `platos` (`id`, `nombre`, `precio`, `moneda_base`, `precio_usd`, `precio_ves`, `precio_clasificado`, `precio_incluye_iva`, `fecha`, `activo`, `desactivado_en`, `aplica_iva`) VALUES (6,'E2ESEED-USD-EXE-02',3.50,'USD',3.50,140.00,1,0,'2026-10-22',1,NULL,0);

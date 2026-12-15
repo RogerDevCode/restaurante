@@ -27,7 +27,7 @@ import java.util.logging.Logger;
 public final class MigradorEsquemaJdbc {
 
     private static final Logger LOGGER = Logger.getLogger(MigradorEsquemaJdbc.class.getName());
-    private static final int VERSION_ESQUEMA = 25;
+    private static final int VERSION_ESQUEMA = 26;
     private static final String DEFINICION_MIGRACION_V1 = "v1:clients,pedidos,config,platos,indices,config-kv,auditoria,cierres,generated-pending,unique-email,config-ruc30-phone30-userpass255";
     private static final String CHECKSUM_MIGRACION_V1 = calcularChecksum(DEFINICION_MIGRACION_V1);
     private static final String DEFINICION_MIGRACION_V2 = "v2:mesoneros,pedidos_mesonero";
@@ -74,7 +74,9 @@ public final class MigradorEsquemaJdbc {
     private static final String CHECKSUM_MIGRACION_V24 = calcularChecksum(DEFINICION_MIGRACION_V24);
     private static final String DEFINICION_MIGRACION_V25 = "v25:detalle_pedidos_enviar_cocina";
     private static final String CHECKSUM_MIGRACION_V25 = calcularChecksum(DEFINICION_MIGRACION_V25);
-    private static final String NOMBRE_MIGRACION = "sincronizacion_esquema_v25";
+    private static final String DEFINICION_MIGRACION_V26 = "v26:categorias_va_a_cocina,platos_enviar_cocina_nullable_hereda,seed_bebidas_jugos_cocteles_vinos_cafeteria_no_cocina";
+    private static final String CHECKSUM_MIGRACION_V26 = calcularChecksum(DEFINICION_MIGRACION_V26);
+    private static final String NOMBRE_MIGRACION = "sincronizacion_esquema_v26";
     private static final String LOCK_MIGRACION = "restaurante_schema_migration";
 
     public static int versionEsquemaActual() { return VERSION_ESQUEMA; }
@@ -212,7 +214,7 @@ public final class MigradorEsquemaJdbc {
             if (!rs.next()) return false;
             String checksum = rs.getString("checksum");
             String estado = rs.getString("estado");
-            if (!CHECKSUM_MIGRACION_V25.equals(checksum)) {
+            if (!CHECKSUM_MIGRACION_V26.equals(checksum)) {
                 throw new SQLException("El checksum de la migración aplicada no coincide. No se modificará el historial; se requiere una nueva migración.");
             }
             return "APLICADA".equalsIgnoreCase(estado);
@@ -249,7 +251,7 @@ public final class MigradorEsquemaJdbc {
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8
                 """);
             st.executeUpdate("INSERT INTO schema_migrations (version,nombre,checksum,estado,paso_actual) VALUES ("
-                    + VERSION_ESQUEMA + ", '" + NOMBRE_MIGRACION + "', '" + CHECKSUM_MIGRACION_V25 + "', 'EN_CURSO', 'asegurar_esquema') "
+                    + VERSION_ESQUEMA + ", '" + NOMBRE_MIGRACION + "', '" + CHECKSUM_MIGRACION_V26 + "', 'EN_CURSO', 'asegurar_esquema') "
                     + "ON DUPLICATE KEY UPDATE checksum=VALUES(checksum), estado='EN_CURSO', paso_actual='asegurar_esquema', iniciada_en=CURRENT_TIMESTAMP");
         }
     }
@@ -316,6 +318,8 @@ public final class MigradorEsquemaJdbc {
                 ,{"platos", "stock_minimo"}
                 ,{"detalle_pedidos", "variantes"}
                 ,{"detalle_pedidos", "enviar_cocina"}
+                ,{"categorias", "va_a_cocina"}
+                ,{"platos", "enviar_cocina"}
                 ,{"comandas_marchas_detalle", "variantes"}
         }) {
             if (!columnaExiste(meta, catalogo, par[0], par[1])) {
@@ -708,6 +712,28 @@ public final class MigradorEsquemaJdbc {
         asegurarColumna(con, meta, catalogo, "detalle_pedidos", "enviar_cocina", "TINYINT(1) NOT NULL DEFAULT 1");
         asegurarColumna(con, meta, catalogo, "comandas_marchas_detalle", "variantes", "VARCHAR(500) NULL DEFAULT NULL");
         asegurarTablasVariantesPlato(con);
+        asegurarDestinoCocinaV26(con, meta, catalogo);
+    }
+
+    /**
+     * V26: destino a cocina a dos niveles. {@code categorias.va_a_cocina} es la regla del grupo;
+     * {@code platos.enviar_cocina} NULL hereda de su categoría (solo el override explícito se guarda).
+     * La semilla por nombre corre únicamente cuando la columna de categorías se acaba de crear:
+     * nunca pisa el flag que el admin haya cambiado después.
+     */
+    private static void asegurarDestinoCocinaV26(Connection con, DatabaseMetaData meta, String catalogo) throws SQLException {
+        boolean vaACocinaEsNueva = !columnaExiste(meta, catalogo, "categorias", "va_a_cocina");
+        asegurarColumna(con, meta, catalogo, "categorias", "va_a_cocina", "TINYINT(1) NOT NULL DEFAULT 1");
+        asegurarColumna(con, meta, catalogo, "platos", "enviar_cocina", "TINYINT(1) NULL DEFAULT NULL");
+        if (vaACocinaEsNueva) {
+            try (Statement st = con.createStatement()) {
+                st.executeUpdate("""
+                    UPDATE categorias SET va_a_cocina = 0
+                    WHERE nombre IN ('Bebidas', 'Jugos Naturales', 'Cocteles y Mocktails', 'Vinos y Licores', 'Cafeteria')
+                    """);
+            }
+            LOGGER.info("Semilla V26 aplicada: Bebidas/Jugos/Cocteles/Vinos/Cafeteria sin destino a cocina por defecto.");
+        }
     }
 
     private static void asegurarTablasVariantesPlato(Connection con) throws SQLException {
@@ -1528,6 +1554,7 @@ public final class MigradorEsquemaJdbc {
                     color CHAR(7) NOT NULL DEFAULT '#6B7280',
                     orden INT NOT NULL DEFAULT 0,
                     activo TINYINT(1) NOT NULL DEFAULT 1,
+                    va_a_cocina TINYINT(1) NOT NULL DEFAULT 1,
                     creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_spanish_ci
                 """);

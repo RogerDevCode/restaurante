@@ -1668,7 +1668,7 @@ public class PanelAtencionMesasSplit extends JPanel {
                 Sistema.formatearMontoCelda(precio, moneda, tasa),
                 "",          // Columna 5: Comentario libre del ítem
                 variantesStr, // Columna 6 (oculta): IDs de opciones de variantes seleccionadas
-                Boolean.TRUE  // Columna 7: enviar este ítem a cocina
+                platoObj != null ? platoObj.enviarCocinaEfectivo() : Boolean.TRUE  // Columna 7: enviar este ítem a cocina (resuelto plato/categoría)
         });
         int indexNuevo = modeloCarrito.getRowCount() - 1;
         tblCarrito.setRowSelectionInterval(indexNuevo, indexNuevo);
@@ -2769,7 +2769,9 @@ public class PanelAtencionMesasSplit extends JPanel {
                 1,
                 Sistema.formatearMontoCelda(precio, moneda, tasa),
                 Sistema.formatearMontoCelda(precio, moneda, tasa),
-                ""
+                "",
+                "",
+                platoObj.enviarCocinaEfectivo()  // Columna 7: enviar este ítem a cocina (resuelto plato/categoría)
         });
         int indexNuevoDirecto = modeloCarrito.getRowCount() - 1;
         tblCarrito.setRowSelectionInterval(indexNuevoDirecto, indexNuevoDirecto);

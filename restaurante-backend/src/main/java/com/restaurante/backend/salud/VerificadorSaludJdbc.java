@@ -15,7 +15,7 @@ import java.util.function.BooleanSupplier;
 public final class VerificadorSaludJdbc implements BooleanSupplier {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(VerificadorSaludJdbc.class);
-    public static final int VERSION_ESQUEMA_MINIMA = 25;
+    public static final int VERSION_ESQUEMA_MINIMA = 26;
 
     private final DataSource dataSource;
     private final int timeoutSegundos;
@@ -28,7 +28,7 @@ public final class VerificadorSaludJdbc implements BooleanSupplier {
         this.timeoutSegundos = timeoutSegundos;
     }
 
-    /** Verifica al arranque que la BD tenga al menos esquema v25 (por schema_migrations o marcadores DDL v25). */
+    /** Verifica al arranque que la BD tenga al menos esquema v26 (por schema_migrations o marcadores DDL v26). */
     public static void verificarEsquemaCompatible(DataSource dataSource) {
         if (dataSource == null) {
             return;
@@ -44,10 +44,10 @@ public final class VerificadorSaludJdbc implements BooleanSupplier {
                                 + ", requerida >= " + VERSION_ESQUEMA_MINIMA
                                 + ". Ejecute actualizar_bd.bat o --migrate-db.");
             }
-            if (!existenColumnasV24(con)) {
+            if (!existenMarcadoresV26(con)) {
                 throw new IllegalStateException(
                         "Esquema de base de datos sin marcadores v" + VERSION_ESQUEMA_MINIMA
-                                + " (plato_grupo_variantes / plato_variante_opcion / detalle_pedidos.variantes). "
+                                + " (plato_grupo_variantes / plato_variante_opcion / detalle_pedidos.variantes / categorias.va_a_cocina / platos.enviar_cocina). "
                                 + "Ejecute actualizar_bd.bat o --migrate-db.");
             }
         } catch (SQLException ex) {
@@ -65,7 +65,7 @@ public final class VerificadorSaludJdbc implements BooleanSupplier {
         }
     }
 
-    private static boolean existenColumnasV24(Connection con) throws SQLException {
+    private static boolean existenMarcadoresV26(Connection con) throws SQLException {
         String sql = """
                 SELECT (
                     SELECT COUNT(*) FROM information_schema.tables
@@ -75,12 +75,14 @@ public final class VerificadorSaludJdbc implements BooleanSupplier {
                     WHERE table_schema = DATABASE()
                       AND ((table_name = 'detalle_pedidos' AND column_name = 'variantes')
                         OR (table_name = 'comandas_marchas_detalle' AND column_name = 'variantes')
-                        OR (table_name = 'detalle_pedidos' AND column_name = 'enviar_cocina'))
+                        OR (table_name = 'detalle_pedidos' AND column_name = 'enviar_cocina')
+                        OR (table_name = 'categorias' AND column_name = 'va_a_cocina')
+                        OR (table_name = 'platos' AND column_name = 'enviar_cocina'))
                 )
                 """;
         try (PreparedStatement ps = con.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
-            return rs.next() && rs.getInt(1) >= 5;
+            return rs.next() && rs.getInt(1) >= 7;
         }
     }
 

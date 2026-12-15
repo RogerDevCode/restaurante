@@ -40,8 +40,8 @@ public class PlatosDao implements PlatosRepositorio {
     public boolean registrar(Platos pla) {
         validarPlato(pla);
         String sql = """
-            INSERT INTO platos (nombre, precio, fecha, aplica_iva, moneda_base, precio_usd, precio_ves, precio_clasificado, precio_incluye_iva, controla_stock, stock_actual, stock_minimo)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO platos (nombre, precio, fecha, aplica_iva, moneda_base, precio_usd, precio_ves, precio_clasificado, precio_incluye_iva, controla_stock, stock_actual, stock_minimo, enviar_cocina)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """;
         try (Connection conexion = conexiones.getConnection();
                 PreparedStatement sentencia = conexion.prepareStatement(sql)) {
@@ -61,6 +61,11 @@ public class PlatosDao implements PlatosRepositorio {
             sentencia.setInt(10, pla.isControlaStock() ? 1 : 0);
             sentencia.setInt(11, pla.isControlaStock() ? pla.getStockActual() : 0);
             sentencia.setInt(12, pla.isControlaStock() ? pla.getStockMinimo() : 0);
+            if (pla.getEnviarCocina() == null) {
+                sentencia.setNull(13, java.sql.Types.TINYINT);
+            } else {
+                sentencia.setInt(13, pla.getEnviarCocina() ? 1 : 0);
+            }
             return ErrorAplicacionException.resultadoUnaFila(
                     sentencia.executeUpdate(), "registrar plato");
         } catch (SQLException ex) {
@@ -83,7 +88,7 @@ public class PlatosDao implements PlatosRepositorio {
             ? """
               SELECT p.id, p.nombre, p.precio, p.fecha, p.aplica_iva,
                      p.moneda_base, p.precio_usd, p.precio_ves, p.precio_clasificado, p.precio_incluye_iva,
-                     p.controla_stock, p.stock_actual, p.stock_minimo,
+                     p.controla_stock, p.stock_actual, p.stock_minimo, p.enviar_cocina, COALESCE(c.va_a_cocina, 1) AS categoria_va_a_cocina,
                      pc.id_categoria, c.nombre AS categoria_nombre, c.color AS categoria_color,
                      CASE WHEN pf.nombre_clave IS NULL THEN 0 ELSE 1 END AS favorito,
                      r.total AS rango_total
@@ -108,7 +113,7 @@ public class PlatosDao implements PlatosRepositorio {
             : """
               SELECT p.id, p.nombre, p.precio, p.fecha, p.aplica_iva,
                      p.moneda_base, p.precio_usd, p.precio_ves, p.precio_clasificado, p.precio_incluye_iva,
-                     p.controla_stock, p.stock_actual, p.stock_minimo,
+                     p.controla_stock, p.stock_actual, p.stock_minimo, p.enviar_cocina, COALESCE(c.va_a_cocina, 1) AS categoria_va_a_cocina,
                      pc.id_categoria, c.nombre AS categoria_nombre, c.color AS categoria_color,
                      CASE WHEN pf.nombre_clave IS NULL THEN 0 ELSE 1 END AS favorito,
                      r.total AS rango_total
@@ -166,7 +171,7 @@ public class PlatosDao implements PlatosRepositorio {
             ? """
               SELECT p.id, p.nombre, p.precio, p.fecha, p.aplica_iva,
                      p.moneda_base, p.precio_usd, p.precio_ves, p.precio_clasificado, p.precio_incluye_iva,
-                     p.controla_stock, p.stock_actual, p.stock_minimo,
+                     p.controla_stock, p.stock_actual, p.stock_minimo, p.enviar_cocina, COALESCE(c.va_a_cocina, 1) AS categoria_va_a_cocina,
                      pc.id_categoria, c.nombre AS categoria_nombre, c.color AS categoria_color,
                      CASE WHEN pf.nombre_clave IS NULL THEN 0 ELSE 1 END AS favorito,
                      r.total AS rango_total
@@ -191,7 +196,7 @@ public class PlatosDao implements PlatosRepositorio {
             : """
               SELECT p.id, p.nombre, p.precio, p.fecha, p.aplica_iva,
                      p.moneda_base, p.precio_usd, p.precio_ves, p.precio_clasificado, p.precio_incluye_iva,
-                     p.controla_stock, p.stock_actual, p.stock_minimo,
+                     p.controla_stock, p.stock_actual, p.stock_minimo, p.enviar_cocina, COALESCE(c.va_a_cocina, 1) AS categoria_va_a_cocina,
                      pc.id_categoria, c.nombre AS categoria_nombre, c.color AS categoria_color,
                      CASE WHEN pf.nombre_clave IS NULL THEN 0 ELSE 1 END AS favorito,
                      r.total AS rango_total
@@ -282,6 +287,13 @@ public class PlatosDao implements PlatosRepositorio {
         } catch (SQLException ignored) {
             // Esquema anterior sin inventario
         }
+        try {
+            int rawCocina = resultados.getInt("enviar_cocina");
+            plato.setEnviarCocina(resultados.wasNull() ? null : (rawCocina != 0));
+            plato.setCategoriaVaACocina(resultados.getInt("categoria_va_a_cocina") != 0);
+        } catch (SQLException ignored) {
+            // Esquema anterior a v26: enviarCocina queda null (hereda) y categoría va = true
+        }
         return plato;
     }
 
@@ -358,11 +370,14 @@ public class PlatosDao implements PlatosRepositorio {
             return java.util.Optional.empty();
         }
         String sql = """
-            SELECT id, nombre, precio, fecha,
-                   moneda_base, precio_usd, precio_ves, precio_clasificado, precio_incluye_iva
-            FROM platos
-            WHERE TRIM(LOWER(nombre)) = TRIM(LOWER(?)) AND activo = 1
-            ORDER BY id ASC
+            SELECT p.id, p.nombre, p.precio, p.fecha,
+                   p.moneda_base, p.precio_usd, p.precio_ves, p.precio_clasificado, p.precio_incluye_iva,
+                   p.enviar_cocina, COALESCE(c.va_a_cocina, 1) AS categoria_va_a_cocina
+            FROM platos p
+            LEFT JOIN plato_categoria pc ON pc.nombre_clave = p.nombre_clave
+            LEFT JOIN categorias c ON c.id = pc.id_categoria
+            WHERE TRIM(LOWER(p.nombre)) = TRIM(LOWER(?)) AND p.activo = 1
+            ORDER BY p.id ASC
             LIMIT 1
             """;
         try (Connection conexion = conexiones.getConnection();
@@ -384,6 +399,11 @@ public class PlatosDao implements PlatosRepositorio {
                         if (!resultados.wasNull()) {
                             plato.setPrecioIncluyeIva(incIva != 0);
                         }
+                    } catch (SQLException ignored) {}
+                    try {
+                        int rawCocina = resultados.getInt("enviar_cocina");
+                        plato.setEnviarCocina(resultados.wasNull() ? null : (rawCocina != 0));
+                        plato.setCategoriaVaACocina(resultados.getInt("categoria_va_a_cocina") != 0);
                     } catch (SQLException ignored) {}
                     BigDecimal precioBd = resultados.getBigDecimal("precio");
                     if ("VES".equalsIgnoreCase(plato.getMonedaBase()) && plato.getPrecioVes() != null) {
@@ -407,7 +427,7 @@ public class PlatosDao implements PlatosRepositorio {
         List<Platos> platos = new ArrayList<>();
         String sql = """
             SELECT id, nombre, precio, fecha, desactivado_en,
-                   moneda_base, precio_usd, precio_ves, precio_clasificado, precio_incluye_iva
+                   moneda_base, precio_usd, precio_ves, precio_clasificado, precio_incluye_iva, enviar_cocina
             FROM platos
             WHERE activo = 0
             ORDER BY desactivado_en DESC
@@ -434,6 +454,10 @@ public class PlatosDao implements PlatosRepositorio {
                     if (!resultados.wasNull()) {
                         plato.setPrecioIncluyeIva(incIva != 0);
                     }
+                } catch (SQLException ignored) {}
+                try {
+                    int rawCocina = resultados.getInt("enviar_cocina");
+                    plato.setEnviarCocina(resultados.wasNull() ? null : (rawCocina != 0));
                 } catch (SQLException ignored) {}
                 BigDecimal precioBd = resultados.getBigDecimal("precio");
                 if ("VES".equalsIgnoreCase(plato.getMonedaBase()) && plato.getPrecioVes() != null) {
@@ -545,7 +569,8 @@ public class PlatosDao implements PlatosRepositorio {
             SET nombre = ?, precio = ?, aplica_iva = ?, moneda_base = ?, precio_usd = ?, precio_ves = ?, precio_clasificado = ?, precio_incluye_iva = ?,
                 stock_actual = CASE WHEN ? = 0 THEN 0 WHEN controla_stock = 0 THEN ? ELSE stock_actual END,
                 stock_minimo = ?,
-                controla_stock = ?
+                controla_stock = ?,
+                enviar_cocina = ?
             WHERE id = ?
             """;
         try {
@@ -568,7 +593,12 @@ public class PlatosDao implements PlatosRepositorio {
                         sentencia.setInt(10, plato.isControlaStock() ? plato.getStockActual() : 0);
                         sentencia.setInt(11, plato.isControlaStock() ? plato.getStockMinimo() : 0);
                         sentencia.setInt(12, controla);
-                        sentencia.setInt(13, plato.getId());
+                        if (plato.getEnviarCocina() == null) {
+                            sentencia.setNull(13, java.sql.Types.TINYINT);
+                        } else {
+                            sentencia.setInt(13, plato.getEnviarCocina() ? 1 : 0);
+                        }
+                        sentencia.setInt(14, plato.getId());
                     }),
                     "modificar plato " + pla.getId());
         } catch (SQLException ex) {

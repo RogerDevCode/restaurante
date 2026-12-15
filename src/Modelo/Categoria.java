@@ -7,6 +7,8 @@ public class Categoria {
     private String color;
     private int orden;
     private boolean activo = true;
+    /** Default de destino a cocina para los platos de esta categoría sin override propio. */
+    private boolean vaACocina = true;
 
     public Categoria() {
     }
@@ -61,6 +63,14 @@ public class Categoria {
 
     public void setActivo(boolean activo) {
         this.activo = activo;
+    }
+
+    public boolean isVaACocina() {
+        return vaACocina;
+    }
+
+    public void setVaACocina(boolean vaACocina) {
+        this.vaACocina = vaACocina;
     }
 
     /** Indica si esta categoría es la categoría canónica 'General' del sistema. */

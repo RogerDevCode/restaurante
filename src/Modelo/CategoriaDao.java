@@ -42,13 +42,14 @@ public class CategoriaDao implements CategoriaRepositorio {
     @Override
     public int registrar(Categoria categoria) {
         validarCategoria(categoria);
-        String sql = "INSERT INTO categorias (nombre, color, orden, activo) VALUES (?, ?, ?, ?)";
+        String sql = "INSERT INTO categorias (nombre, color, orden, activo, va_a_cocina) VALUES (?, ?, ?, ?, ?)";
         try (Connection con = conexiones.getConnection();
              PreparedStatement st = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             st.setString(1, categoria.getNombre());
             st.setString(2, categoria.getColor());
             st.setInt(3, categoria.getOrden());
             st.setInt(4, categoria.isActivo() ? 1 : 0);
+            st.setInt(5, categoria.isVaACocina() ? 1 : 0);
             st.executeUpdate();
             try (ResultSet rs = st.getGeneratedKeys()) {
                 if (rs.next()) {
@@ -81,14 +82,15 @@ public class CategoriaDao implements CategoriaRepositorio {
                 throw ErrorAplicacionException.validacion("La categoría 'General' es obligatoria y no se puede desactivar.");
             }
         }
-        String sql = "UPDATE categorias SET nombre = ?, color = ?, orden = ?, activo = ? WHERE id = ?";
+        String sql = "UPDATE categorias SET nombre = ?, color = ?, orden = ?, activo = ?, va_a_cocina = ? WHERE id = ?";
         try (Connection con = conexiones.getConnection();
              PreparedStatement st = con.prepareStatement(sql)) {
             st.setString(1, categoria.getNombre());
             st.setString(2, categoria.getColor());
             st.setInt(3, categoria.getOrden());
             st.setInt(4, categoria.isActivo() ? 1 : 0);
-            st.setInt(5, categoria.getId());
+            st.setInt(5, categoria.isVaACocina() ? 1 : 0);
+            st.setInt(6, categoria.getId());
             return st.executeUpdate() > 0;
         } catch (SQLException ex) {
             if (ex.getErrorCode() == 1062) {
@@ -192,7 +194,7 @@ public class CategoriaDao implements CategoriaRepositorio {
         if (id <= 0) {
             return null;
         }
-        String sql = "SELECT id, nombre, color, orden, activo FROM categorias WHERE id = ?";
+        String sql = "SELECT id, nombre, color, orden, activo, va_a_cocina FROM categorias WHERE id = ?";
         try (Connection con = conexiones.getConnection();
              PreparedStatement st = con.prepareStatement(sql)) {
             st.setInt(1, id);
@@ -212,7 +214,7 @@ public class CategoriaDao implements CategoriaRepositorio {
         if (nombre == null || nombre.trim().isEmpty()) {
             return null;
         }
-        String sql = "SELECT id, nombre, color, orden, activo FROM categorias WHERE LOWER(TRIM(nombre)) = LOWER(TRIM(?)) LIMIT 1";
+        String sql = "SELECT id, nombre, color, orden, activo, va_a_cocina FROM categorias WHERE LOWER(TRIM(nombre)) = LOWER(TRIM(?)) LIMIT 1";
         try (Connection con = conexiones.getConnection();
              PreparedStatement st = con.prepareStatement(sql)) {
             st.setString(1, nombre.trim());
@@ -252,7 +254,7 @@ public class CategoriaDao implements CategoriaRepositorio {
     @Override
     public List<Categoria> listar() {
         List<Categoria> lista = new ArrayList<>();
-        String sql = "SELECT id, nombre, color, orden, activo FROM categorias WHERE activo = 1 ORDER BY orden ASC, nombre ASC";
+        String sql = "SELECT id, nombre, color, orden, activo, va_a_cocina FROM categorias WHERE activo = 1 ORDER BY orden ASC, nombre ASC";
         try (Connection con = conexiones.getConnection();
              PreparedStatement st = con.prepareStatement(sql);
              ResultSet rs = st.executeQuery()) {
@@ -271,7 +273,7 @@ public class CategoriaDao implements CategoriaRepositorio {
     @Override
     public List<Categoria> listarTodas() {
         List<Categoria> lista = new ArrayList<>();
-        String sql = "SELECT id, nombre, color, orden, activo FROM categorias ORDER BY orden ASC, nombre ASC";
+        String sql = "SELECT id, nombre, color, orden, activo, va_a_cocina FROM categorias ORDER BY orden ASC, nombre ASC";
         try (Connection con = conexiones.getConnection();
              PreparedStatement st = con.prepareStatement(sql);
              ResultSet rs = st.executeQuery()) {
@@ -351,12 +353,18 @@ public class CategoriaDao implements CategoriaRepositorio {
         } catch (SQLException ignored) {
             // si la consulta no incluye activo, asume activo por defecto
         }
-        return new Categoria(
+        Categoria categoria = new Categoria(
                 rs.getInt("id"),
                 rs.getString("nombre"),
                 rs.getString("color"),
                 rs.getInt("orden"),
                 activo);
+        try {
+            categoria.setVaACocina(rs.getInt("va_a_cocina") != 0);
+        } catch (SQLException ignored) {
+            // Consulta anterior a v26: va a cocina por defecto
+        }
+        return categoria;
     }
 
     private void validarCategoria(Categoria categoria) {

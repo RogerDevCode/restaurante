@@ -165,7 +165,8 @@ public class PreciosPedidosDao {
                 String sqlUpdatePlato = """
                     UPDATE platos
                     SET nombre = ?, precio = ?, aplica_iva = ?, moneda_base = ?,
-                        precio_usd = ?, precio_ves = ?, precio_clasificado = ?, precio_incluye_iva = ?
+                        precio_usd = ?, precio_ves = ?, precio_clasificado = ?, precio_incluye_iva = ?,
+                        enviar_cocina = ?
                     WHERE id = ?
                     """;
                 try (PreparedStatement ps = con.prepareStatement(sqlUpdatePlato)) {
@@ -184,7 +185,12 @@ public class PreciosPedidosDao {
                     } else {
                         ps.setNull(8, java.sql.Types.TINYINT);
                     }
-                    ps.setInt(9, plato.getId());
+                    if (plato.getEnviarCocina() == null) {
+                        ps.setNull(9, java.sql.Types.TINYINT);
+                    } else {
+                        ps.setInt(9, plato.getEnviarCocina() ? 1 : 0);
+                    }
+                    ps.setInt(10, plato.getId());
                     if (ps.executeUpdate() != 1) {
                         throw ErrorAplicacionException.validacion("No se pudo actualizar el plato en el catálogo.");
                     }

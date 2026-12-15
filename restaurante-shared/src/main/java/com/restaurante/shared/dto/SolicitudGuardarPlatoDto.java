@@ -18,7 +18,9 @@ public record SolicitudGuardarPlatoDto(
         String idempotencyKey,
         boolean controlaStock,
         int stockActual,
-        int stockMinimo
+        int stockMinimo,
+        /* Destino a cocina del plato: null = hereda vaACocina de su categoría; TRUE/FALSE = override. */
+        Boolean enviarCocina
 ) {
     public SolicitudGuardarPlatoDto(
             String nombre,
@@ -29,7 +31,23 @@ public record SolicitudGuardarPlatoDto(
             Boolean precioIncluyeIva,
             String idempotencyKey
     ) {
-        this(nombre, monedaBase, precio, fecha, aplicaIva, precioIncluyeIva, idempotencyKey, false, 0, 0);
+        this(nombre, monedaBase, precio, fecha, aplicaIva, precioIncluyeIva, idempotencyKey, false, 0, 0, null);
+    }
+
+    public SolicitudGuardarPlatoDto(
+            String nombre,
+            String monedaBase,
+            BigDecimal precio,
+            String fecha,
+            boolean aplicaIva,
+            Boolean precioIncluyeIva,
+            String idempotencyKey,
+            boolean controlaStock,
+            int stockActual,
+            int stockMinimo
+    ) {
+        this(nombre, monedaBase, precio, fecha, aplicaIva, precioIncluyeIva, idempotencyKey,
+                controlaStock, stockActual, stockMinimo, null);
     }
 
     public SolicitudGuardarPlatoDto {

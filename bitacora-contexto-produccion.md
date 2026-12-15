@@ -365,6 +365,25 @@ Validación redteam (solo tests nuevos + 2 correcciones de producto halladas por
 | `./e2e_virtual.sh Vista.ModosPagoCombinatorioE2EVirtual` | `/tmp/opencode/modos-e2e3.log` | **PASS** — OPCION_B edición cantidad, OPCION_A libre y ocupada por código, CLASICO menú salas, split pre-factura → historial CUENTA → cobro |
 | `./e2e_virtual.sh Vista.OpcionCSplitE2EVirtual` | `/tmp/opencode/opcionc-e2e.log` | **PASS** — regresión split/fuga sin cambios |
 
+## Snapshot 15/12/2026 — Destino a cocina por categoría y por plato (V26)
+
+Implementación del plan `docs/plan_destino_cocina_categoria_plato.html` (herencia con override: `categorias.va_a_cocina` NOT NULL + `platos.enviar_cocina` NULL=hereda; resolución en `ReglasCatalogo.resolverEnviarCocina`), con revisión redteam previa (21 observaciones; 4 críticas aplicadas: snapshot en clásica vía columna oculta, `Boolean` nullable normalizado, `PreciosPedidosDao` como vía real de edición, `VerificadorSaludJdbc` mínima 26). Semilla V26 gateada por columna nueva (no pisa cambios del admin en reintentos, verificado en BD efímera).
+
+| Comando | Salida | Resultado |
+|---|---|---|
+| `./mvnw -pl restaurante-shared test -Dtest=DestinoCocinaContratosTest` (RED→GREEN TDD) | surefire | **PASS** — 8 tests: matriz del resolver, defaults de compatibilidad, JSON viejo sin campo ⇒ true |
+| `ant test-single -Dtest.class=infraestructura.MigradorEsquemaJdbcTest` (RED→GREEN) | build/test/results | **PASS** — 7 tests, incluye aserción V26 |
+| `RepositorioCatalogoJdbcIT#destinoCocinaCategoriaYPlatoPersisteYHeredaConMysql84` (3307, RED→GREEN) | surefire | **PASS** — categoría/plato persisten; heredado resuelve false; override gana en ambos sentidos |
+| `ant test-single Servicio.PlatosServicioTest` + `Modelo.DestinoCocinaLegacyDaoTest` (manual con classpath completo: `ant test-single` no incluye Jackson, limitación preexistente que también afecta a `AceptacionCategoriasSoftDeleteTest`) | junit | **PASS** — normalizar preserva el flag (16 tests); DAO roundtrip incl. vía `modificarProductoYRecalcularPendientes` |
+| Migración V26 en BD efímera (`--migrate-db` sobre 3307): upgrade desde columnas ausentes + reintento con cambio del admin | consola | **PASS** — semilla Bebidas=0/Parrilla=1; el reintento no pisa el cambio manual |
+| `./e2e_virtual.sh Vista.DestinoCocinaE2EVirtual` (Xvfb :99, mouse/teclado virtuales) | consola | **PASS** — `DESTINO_COCINA_E2E_OK`: categoría sin cocina por UI, plato heredado y forzado con etiqueta resuelta, split con Cocina=false/true y pedido guardado |
+| `./e2e_tablet_mesero_virtual.sh` (PWA backend + backend real) | consola | **PASS** — `TABLET_MESONERO_E2E_OK` |
+| `./e2e_fase6_remota_virtual.sh` (Swing separado sin driver MySQL) | consola | **PASS** — `FASE6_REMOTA_E2E_OK` |
+| JSON legacy tablets (`--api` monolito, `GET /api/v1/platos`) | curl | **PASS** — emite `"enviarCocina":null,"categoriaVaACocina":true` (null literal, no false) |
+| `./mvnw test` | surefire | **PASS** — 305 tests (shared 90 + backend 146 + swing 69), 0 fallos |
+
+Pendiente heredado (no introducido aquí): la continuación del E2E «día completo» fase 12 sigue abierta según `docs/continuidad_dia_completo_e2e.html`.
+
 ## Pendientes de producción conocidos
 
 Consultar `plan-produccion.md` para el desglose por fase. Permanecen gates no acreditados por el host actual: scripts PowerShell y ACL en Windows, restauración y conciliación en una BD secundaria, aceptación con impresora/driver y papel físicos, regeneración e inspección de los artefactos de release del árbol actual, y auditoría completa de permisos/revocación de sesiones. El lock MySQL de mutaciones de Administradores ya quedó implementado y verificado por integración. No declarar el sistema listo para producción mientras falten esos gates.
