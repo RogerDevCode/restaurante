@@ -198,6 +198,78 @@ public final class RepositorioAutenticacionJdbc implements RepositorioAutenticac
         return ErroresJdbcBackend.traducirErrorSql(operacion, ex);
     }
 
+    @Override
+    public void guardarCorteRevocacionUsuario(int usuarioId, long corteMs) {
+        if (usuarioId <= 0) {
+            return;
+        }
+        guardarCorteConfiguracion("seguridad.revocacion.usuario." + usuarioId, corteMs,
+                "Corte durable de revocación de sesiones para usuario #" + usuarioId);
+    }
+
+    @Override
+    public long obtenerCorteRevocacionUsuario(int usuarioId) {
+        if (usuarioId <= 0) {
+            return 0L;
+        }
+        return obtenerCorteConfiguracion("seguridad.revocacion.usuario." + usuarioId);
+    }
+
+    @Override
+    public void guardarCorteRevocacionRol(String rol, long corteMs) {
+        if (rol == null || rol.isBlank()) {
+            return;
+        }
+        String clave = "seguridad.revocacion.rol." + rol.trim().toLowerCase(java.util.Locale.ROOT);
+        guardarCorteConfiguracion(clave, corteMs, "Corte durable de revocación de sesiones para rol " + rol.trim());
+    }
+
+    @Override
+    public long obtenerCorteRevocacionRol(String rol) {
+        if (rol == null || rol.isBlank()) {
+            return 0L;
+        }
+        return obtenerCorteConfiguracion("seguridad.revocacion.rol." + rol.trim().toLowerCase(java.util.Locale.ROOT));
+    }
+
+    private void guardarCorteConfiguracion(String clave, long corteMs, String descripcion) {
+        String sql = "INSERT INTO configuracion_sistema (clave, valor, descripcion) VALUES (?, ?, ?) "
+                + "ON DUPLICATE KEY UPDATE valor = GREATEST(CAST(COALESCE(NULLIF(valor, ''), '0') AS UNSIGNED), CAST(VALUES(valor) AS UNSIGNED))";
+        try (Connection con = dataSource.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, clave);
+            ps.setString(2, String.valueOf(Math.max(0L, corteMs)));
+            ps.setString(3, descripcion);
+            ps.executeUpdate();
+        } catch (SQLException ex) {
+            throw traducirErrorSql("Error persistiendo corte de revocación de sesión", ex);
+        }
+    }
+
+    private long obtenerCorteConfiguracion(String clave) {
+        String sql = "SELECT valor FROM configuracion_sistema WHERE clave = ?";
+        try (Connection con = dataSource.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, clave);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    return 0L;
+                }
+                String raw = rs.getString(1);
+                if (raw == null || raw.isBlank()) {
+                    return 0L;
+                }
+                try {
+                    return Long.parseLong(raw.trim());
+                } catch (NumberFormatException ex) {
+                    return 0L;
+                }
+            }
+        } catch (SQLException ex) {
+            throw traducirErrorSql("Error leyendo corte de revocación de sesión", ex);
+        }
+    }
+
     private static boolean esDeadlock(SQLException ex) {
         return ErroresJdbcBackend.esDeadlock(ex);
     }

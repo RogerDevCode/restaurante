@@ -647,17 +647,8 @@ public final class ClienteHttpBackend implements AutoCloseable {
         return ejecutarListaConBearer("GET", ruta.toString(), null, bearerToken, AuditoriaPedidoDto.class);
     }
 
-    public List<MesoneroResumenDto> listarMesonerosActivos() {
-        HttpResponse<String> response = ejecutar("GET", "api/v1/mesoneros", null, null);
-        if (response.statusCode() == 200) {
-            try {
-                var tipoLista = mapper.getTypeFactory().constructCollectionType(List.class, MesoneroResumenDto.class);
-                return mapper.readValue(response.body(), tipoLista);
-            } catch (Exception ex) {
-                throw new IllegalStateException("Error deserializando mesoneros desde backend: " + ex.getMessage(), ex);
-            }
-        }
-        throw traducirErrorHttp(response.statusCode(), response.body());
+    public List<MesoneroResumenDto> listarMesonerosActivos(String bearerToken) {
+        return ejecutarListaConBearer("GET", "api/v1/mesoneros", null, bearerToken, MesoneroResumenDto.class);
     }
 
     public List<MesoneroDetalleDto> listarMesonerosTodos(String bearerToken) {

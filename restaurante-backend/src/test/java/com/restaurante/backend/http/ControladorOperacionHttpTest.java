@@ -84,8 +84,10 @@ class ControladorOperacionHttpTest {
         JavalinTest.test(app, (server, client) -> {
             // Sin token -> 401
             assertThat(client.get("/api/v1/usuarios").code()).isEqualTo(401);
-            // Mesoneros es público para selector PIN
-            assertThat(client.get("/api/v1/mesoneros").code()).isEqualTo(200);
+            // Mesoneros activos requiere sesión autenticada (evita enumeración de cédulas sin token)
+            assertThat(client.get("/api/v1/mesoneros").code()).isEqualTo(401);
+            assertThat(client.get("/api/v1/mesoneros", req -> req.header("Authorization", "Bearer tok-admin")).code())
+                    .isEqualTo(200);
             // Cajero sin GESTIONAR_USUARIOS -> 403
             assertThat(client.get("/api/v1/usuarios", req -> req.header("Authorization", "Bearer tok-cajero")).code())
                     .isEqualTo(403);

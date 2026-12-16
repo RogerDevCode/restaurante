@@ -108,7 +108,7 @@ public final class AdaptadorOperacionHttp {
     }
 
     public List<MesoneroResumenDto> listarMesonerosActivos() {
-        return clienteHttp.listarMesonerosActivos();
+        return clienteHttp.listarMesonerosActivos(tokenActivo());
     }
 
     public List<MesoneroDetalleDto> listarMesonerosTodos() {

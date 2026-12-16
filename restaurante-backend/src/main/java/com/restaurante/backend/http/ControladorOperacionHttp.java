@@ -68,7 +68,7 @@ public final class ControladorOperacionHttp {
         routes.get("/api/v1/auditoria/pedidos", this::listarAuditoriaPedidos, RolRuta.CONSULTAR_HISTORIAL);
 
         // Mesoneros, Telemetría y Cocina KDS (unificación de ServidorRestTablets)
-        routes.get("/api/v1/mesoneros", this::listarMesoneros, RolRuta.PUBLICO);
+        routes.get("/api/v1/mesoneros", this::listarMesoneros, RolRuta.PEDIDOS_HIBRIDO);
         routes.get("/api/v1/mesoneros/todos", this::listarMesonerosTodos, RolRuta.EDITAR_CONFIGURACION);
         routes.post("/api/v1/mesoneros", this::registrarMesonero, RolRuta.EDITAR_CONFIGURACION);
         routes.put("/api/v1/mesoneros/{id}", this::modificarMesonero, RolRuta.EDITAR_CONFIGURACION);

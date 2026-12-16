@@ -34,6 +34,7 @@ PROYECTO="restaurante-secundaria-drill-$$-$(date +%s)"
 WORKDIR="$(mktemp -d "${TMPDIR:-/tmp}/restaurante-secundaria-XXXXXX")"
 EVIDENCIA="$ROOT/evidencias/produccion/$(date +%Y-%m-%d)"
 mkdir -p "$EVIDENCIA"
+exec > >(tee "$EVIDENCIA/drill_secundaria.log") 2>&1
 
 COMPOSE=(docker compose -p "$PROYECTO" -f "$WORKDIR/compose.yml")
 
@@ -283,8 +284,8 @@ ok "todas las tablas base conservan el mismo conteo en la secundaria"
 echo "== 7. Invariantes post-restauración en la secundaria =="
 MAX_O="$("${MYSQL_O[@]}" -e "SELECT COALESCE(MAX(version),0) FROM schema_migrations WHERE estado='APLICADA'")"
 MAX_S="$("${MYSQL_S[@]}" -e "SELECT COALESCE(MAX(version),0) FROM schema_migrations WHERE estado='APLICADA'")"
-[ "$MAX_O" = "$MAX_S" ] || fail "versiones de migración distinta (origen=$MAX_O secundaria=$MAX_S)"
-ok "migración máx aplicada v$MAX_S idéntica en ambos servidores"
+[ "$MAX_O" = "26" ] && [ "$MAX_S" = "26" ] || fail "versiones de migración esperadas v26 (origen=$MAX_O secundaria=$MAX_S)"
+ok "migración máx aplicada v$MAX_S (pin v26) idéntica en ambos servidores"
 ESTADO="$("${MYSQL_S[@]}" -e 'SELECT estado FROM restaurante_control WHERE id=1')"
 [ "$ESTADO" = "OPERATIVO" ] || fail "restaurante_control quedó $ESTADO en la secundaria"
 ok "restaurante_control=OPERATIVO en la secundaria"
@@ -311,6 +312,8 @@ ok "VERIFICACION_OK en el tercer servidor MySQL independiente"
 
 echo "== 10. Fail-closed en la secundaria: respaldo corrupto y truncado NO se restauran =="
 cp -f "$ORIGINAL" "$WORKDIR/corrupto.sql"
+[ -f "$ORIGINAL.sha256" ] && cp -f "$ORIGINAL.sha256" "$WORKDIR/corrupto.sql.sha256"
+[ -f "$ORIGINAL.manifest" ] && cp -f "$ORIGINAL.manifest" "$WORKDIR/corrupto.sql.manifest"
 TAMANO="$(stat -c %s "$WORKDIR/corrupto.sql")"
 printf '\\xff' | dd of="$WORKDIR/corrupto.sql" bs=1 seek=$((TAMANO/2)) conv=notrunc 2>/dev/null
 if run_cli "$WORKDIR" env DB_URL="$SQL_SECUNDARIA" DB_USER='admin_restaurar' DB_PASSWORD='admin_restore_pass' DB_NAME='restaurante_secundaria' \
@@ -319,18 +322,26 @@ if run_cli "$WORKDIR" env DB_URL="$SQL_SECUNDARIA" DB_USER='admin_restaurar' DB_
         > "$WORKDIR/restauracion_corrupto.log" 2>&1; then
     fail "la restauración aceptó un respaldo corrupto"
 fi
-ok "respaldo corrupto rechazado por la secundaria"
+if grep -qi "no tiene checksum" "$WORKDIR/restauracion_corrupto.log"; then
+    fail "la prueba negativa de corrupción falló por falta de sidecar .sha256 y no por integridad"
+fi
+ok "respaldo corrupto rechazado por integridad/HMAC en la secundaria"
 
 TRUNCADO=$((TAMANO - 300))
 [ "$TRUNCADO" -gt 0 ] || TRUNCADO=$((TAMANO/2))
 head -c "$TRUNCADO" "$ORIGINAL" > "$WORKDIR/truncado.sql"
+[ -f "$ORIGINAL.sha256" ] && cp -f "$ORIGINAL.sha256" "$WORKDIR/truncado.sql.sha256"
+[ -f "$ORIGINAL.manifest" ] && cp -f "$ORIGINAL.manifest" "$WORKDIR/truncado.sql.manifest"
 if run_cli "$WORKDIR" env DB_URL="$SQL_SECUNDARIA" DB_USER='admin_restaurar' DB_PASSWORD='admin_restore_pass' DB_NAME='restaurante_secundaria' \
         MYSQL_USER='admin_restaurar' MYSQL_PASSWORD='admin_restore_pass' MYSQL_DATABASE='restaurante_secundaria' \
         BACKUP_HMAC_KEY="$HMAC_TEST" "${CLASE_JAVA[@]}" --restaurar-respaldo "$WORKDIR/truncado.sql" \
         > "$WORKDIR/restauracion_truncado.log" 2>&1; then
     fail "la restauración aceptó un respaldo truncado"
 fi
-ok "respaldo truncado rechazado por la secundaria"
+if grep -qi "no tiene checksum" "$WORKDIR/restauracion_truncado.log"; then
+    fail "la prueba negativa de truncamiento falló por falta de sidecar .sha256 y no por integridad"
+fi
+ok "respaldo truncado rechazado por integridad/HMAC en la secundaria"
 
 PEDIDOS_DESPUES="$("${MYSQL_S[@]}" -e 'SELECT COUNT(*) FROM pedidos')"
 [ "$PEDIDOS_DESPUES" = "$PEDIDOS_ANTES" ] || fail "la BD secundaria cambió tras los intentos fallidos ($PEDIDOS_ANTES -> $PEDIDOS_DESPUES)"

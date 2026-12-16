@@ -162,5 +162,7 @@ export E2E_SIN_DRIVER_MYSQL='SI'
 export E2E_CLASSPATH_EXTRA="$ROOT/restaurante-swing/target/restaurante-swing-2.0.0-SNAPSHOT.jar"
 
 CLASE="${1:-Vista.Fase6RemotaE2EVirtual}"
+EVIDENCIA_E2E="$ROOT/evidencias/produccion/$(date +%Y-%m-%d)"
+mkdir -p "$EVIDENCIA_E2E"
 echo "== E2E remoto ($CLASE) =="
-./e2e_virtual.sh "$CLASE"
+./e2e_virtual.sh "$CLASE" 2>&1 | tee "$EVIDENCIA_E2E/e2e_remoto_${CLASE}.log"

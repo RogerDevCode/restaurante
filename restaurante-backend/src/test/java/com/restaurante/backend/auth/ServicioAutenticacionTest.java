@@ -206,6 +206,33 @@ class ServicioAutenticacionTest {
                 .isInstanceOf(ExcepcionApi.class);
     }
 
+    @Test
+    void revocacionDurableSobreviveReinicioDeBackendConMismoSecreto() {
+        repo.guardarUsuario(new RepositorioAutenticacion.UsuarioAuthRegistro(
+                12, "Cajero", "cajero@rest.com", codificador.hash("Clave123!".toCharArray()), "Cajero", true));
+        repo.permisosPorRol.put("Cajero", Set.of("COBRAR_PEDIDOS"));
+
+        Clock reloj = Clock.fixed(relojRef.get(), ZoneOffset.UTC);
+        byte[] secretoCompartido = SECRETO.clone();
+        ServicioAutenticacion instanciaA = new ServicioAutenticacion(
+                repo, codificador, new ServicioTokensSesion(secretoCompartido, reloj, Duration.ofHours(8)), reloj);
+
+        String tokenPrevio = instanciaA.iniciarSesion(new SolicitudLoginDto("cajero@rest.com", "Clave123!", "CAJA-1")).token();
+        instanciaA.revocarSesionesDeUsuario(12);
+
+        // Simula reinicio de backend o segunda instancia con nuevo ServicioTokensSesion y mismo secreto + misma BD
+        ServicioAutenticacion instanciaB = new ServicioAutenticacion(
+                repo, codificador, new ServicioTokensSesion(secretoCompartido, reloj, Duration.ofHours(8)), reloj);
+
+        assertThatThrownBy(() -> instanciaB.consultarSesionActual(tokenPrevio))
+                .isInstanceOf(ExcepcionApi.class)
+                .extracting("codigo")
+                .isEqualTo(CodigoErrorApi.NO_AUTORIZADO);
+
+        String tokenNuevo = instanciaB.iniciarSesion(new SolicitudLoginDto("cajero@rest.com", "Clave123!", "CAJA-1")).token();
+        assertThat(instanciaB.consultarSesionActual(tokenNuevo).id()).isEqualTo(12);
+    }
+
     private static final class RepoAuthEnMemoria implements RepositorioAutenticacion {
         final Map<Integer, UsuarioAuthRegistro> usuariosPorId = new ConcurrentHashMap<>();
         final Map<Integer, long[]> intentos = new ConcurrentHashMap<>();
@@ -263,6 +290,29 @@ class ServicioAutenticacionTest {
         @Override
         public Set<String> cargarPermisosRol(String rol) {
             return permisosPorRol.getOrDefault(rol, Set.of());
+        }
+
+        private final Map<Integer, Long> cortesUsuario = new ConcurrentHashMap<>();
+        private final Map<String, Long> cortesRol = new ConcurrentHashMap<>();
+
+        @Override
+        public void guardarCorteRevocacionUsuario(int usuarioId, long corteMs) {
+            cortesUsuario.merge(usuarioId, corteMs, Math::max);
+        }
+
+        @Override
+        public long obtenerCorteRevocacionUsuario(int usuarioId) {
+            return cortesUsuario.getOrDefault(usuarioId, 0L);
+        }
+
+        @Override
+        public void guardarCorteRevocacionRol(String rol, long corteMs) {
+            cortesRol.merge(rol.trim().toLowerCase(java.util.Locale.ROOT), corteMs, Math::max);
+        }
+
+        @Override
+        public long obtenerCorteRevocacionRol(String rol) {
+            return cortesRol.getOrDefault(rol.trim().toLowerCase(java.util.Locale.ROOT), 0L);
         }
     }
 }

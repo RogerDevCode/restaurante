@@ -88,6 +88,10 @@ public final class ServicioTokensSesion {
     }
 
     public TokenEmitido emitir(int usuarioId, String rol, String caja) {
+        return emitir(usuarioId, rol, caja, 0L);
+    }
+
+    public TokenEmitido emitir(int usuarioId, String rol, String caja, long iatMinimoMs) {
         if (usuarioId <= 0) {
             throw new IllegalArgumentException("usuarioId debe ser positivo");
         }
@@ -95,14 +99,15 @@ public final class ServicioTokensSesion {
             throw new IllegalArgumentException("rol es obligatorio");
         }
         Instant ahora = clock.instant();
-        Instant expira = ahora.plus(ttl);
+        long iatMs = Math.max(ahora.toEpochMilli(), iatMinimoMs);
+        Instant expira = Instant.ofEpochMilli(iatMs).plus(ttl);
         long seq = secuenciaTokens.incrementAndGet();
         PayloadToken payload = new PayloadToken(
                 UUID.randomUUID().toString(),
                 usuarioId,
                 rol.trim(),
                 caja == null ? "" : caja.trim(),
-                ahora.toEpochMilli(),
+                iatMs,
                 expira.toEpochMilli(),
                 seq
         );
@@ -204,7 +209,8 @@ public final class ServicioTokensSesion {
                 payload.rol().trim(),
                 payload.caja() == null ? "" : payload.caja().trim(),
                 Instant.ofEpochMilli(payload.exp()),
-                payload.seq()
+                payload.seq(),
+                payload.iat()
         );
     }
 
@@ -231,10 +237,15 @@ public final class ServicioTokensSesion {
             String rol,
             String caja,
             Instant expiraEn,
-            long secuencia
+            long secuencia,
+            long emitidoEnMs
     ) {
         public DatosTokenSesion(String idToken, int usuarioId, String rol, String caja, Instant expiraEn) {
-            this(idToken, usuarioId, rol, caja, expiraEn, 0L);
+            this(idToken, usuarioId, rol, caja, expiraEn, 0L, 0L);
+        }
+
+        public DatosTokenSesion(String idToken, int usuarioId, String rol, String caja, Instant expiraEn, long secuencia) {
+            this(idToken, usuarioId, rol, caja, expiraEn, secuencia, 0L);
         }
     }
 

@@ -78,10 +78,21 @@ public final class ServicioAutenticacion {
                 throw noAutorizado();
             }
 
+            long cortePrevio = Math.max(
+                    repositorio.obtenerCorteRevocacionUsuario(usuario.id()),
+                    repositorio.obtenerCorteRevocacionRol(rolNormalizado));
+
             boolean claveValida = ejecutarPbkdf2Acotado(() -> verificarClaveTiempoUniforme(clave, usuario.passwordGuardada()));
             if (!claveValida) {
                 repositorio.registrarIntentoFallidoAtomico(
                         usuario.id(), MAX_INTENTOS_FALLIDOS, DURACION_BLOQUEO.toMillis(), ahoraMs);
+                throw noAutorizado();
+            }
+
+            long corteTrasVerif = Math.max(
+                    repositorio.obtenerCorteRevocacionUsuario(usuario.id()),
+                    repositorio.obtenerCorteRevocacionRol(rolNormalizado));
+            if (corteTrasVerif > cortePrevio) {
                 throw noAutorizado();
             }
 
@@ -93,7 +104,9 @@ public final class ServicioAutenticacion {
             }
 
             Set<String> permisos = repositorio.cargarPermisosRol(rolNormalizado);
-            ServicioTokensSesion.TokenEmitido emitido = tokens.emitir(usuario.id(), rolNormalizado, solicitud.caja());
+            long iatMinimo = corteTrasVerif > 0 ? corteTrasVerif + 1 : 0L;
+            ServicioTokensSesion.TokenEmitido emitido = tokens.emitir(
+                    usuario.id(), rolNormalizado, solicitud.caja(), iatMinimo);
 
             UsuarioSesionDto usuarioDto = new UsuarioSesionDto(
                     usuario.id(),
@@ -120,6 +133,12 @@ public final class ServicioAutenticacion {
                 || usuario.nombre() == null || usuario.nombre().isBlank()) {
             throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO, "Sesión inválida o revocada");
         }
+        long corteDurable = Math.max(
+                repositorio.obtenerCorteRevocacionUsuario(usuario.id()),
+                repositorio.obtenerCorteRevocacionRol(rolNormalizado));
+        if (corteDurable > 0 && datos.emitidoEnMs() <= corteDurable) {
+            throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO, "Sesión revocada");
+        }
         Set<String> permisos = repositorio.cargarPermisosRol(rolNormalizado);
         return new UsuarioSesionDto(
                 usuario.id(),
@@ -135,14 +154,18 @@ public final class ServicioAutenticacion {
         tokens.revocar(bearerToken);
     }
 
-    /** Revoca en caliente todas las sesiones activas del usuario indicado. */
+    /** Revoca en caliente (y de forma durable en BD) todas las sesiones activas del usuario indicado. */
     public void revocarSesionesDeUsuario(int usuarioId) {
+        long ahoraMs = clock.instant().toEpochMilli();
         tokens.revocarPorUsuario(usuarioId);
+        repositorio.guardarCorteRevocacionUsuario(usuarioId, ahoraMs);
     }
 
-    /** Revoca en caliente todas las sesiones activas del rol indicado. */
+    /** Revoca en caliente (y de forma durable en BD) todas las sesiones activas del rol indicado. */
     public void revocarSesionesDeRol(String rol) {
+        long ahoraMs = clock.instant().toEpochMilli();
         tokens.revocarPorRol(rol);
+        repositorio.guardarCorteRevocacionRol(rol, ahoraMs);
     }
 
     private <T> T ejecutarPbkdf2Acotado(java.util.function.Supplier<T> tarea) {

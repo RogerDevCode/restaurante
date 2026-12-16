@@ -20,6 +20,20 @@ public interface RepositorioAutenticacion {
 
     Set<String> cargarPermisosRol(String rol);
 
+    default void guardarCorteRevocacionUsuario(int usuarioId, long corteMs) {
+    }
+
+    default long obtenerCorteRevocacionUsuario(int usuarioId) {
+        return 0L;
+    }
+
+    default void guardarCorteRevocacionRol(String rol, long corteMs) {
+    }
+
+    default long obtenerCorteRevocacionRol(String rol) {
+        return 0L;
+    }
+
     record UsuarioAuthRegistro(
             int id,
             String nombre,
