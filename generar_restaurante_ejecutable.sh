@@ -13,6 +13,7 @@ ZIP_FILE="$DIR/Restaurante_Ejecutable.zip"
 DIST_JAR="$DIR/dist/Restaurante.jar"
 DIST_BACKEND_JAR="$DIR/dist/RestauranteBackend.jar"
 DIST_CLIENTE_JAR="$DIR/dist/RestauranteCliente.jar"
+DIST_LAUNCHER_JAR="$DIR/restaurante-launcher/target/restaurante-launcher-2.0.0-SNAPSHOT.jar"
 LIB_DIR="$DIR/librerias"
 MANIFIESTO="ARTEFACTOS.sha256"
 ZIP_STAGING=""
@@ -73,13 +74,14 @@ if [ "${SKIP_COMPILE:-NO}" = "SI" ]; then
     done
     echo "[1/6] Usando JARs compilados previamente en dist/..."
 else
-    echo "[1/6] Compilando proyecto con Ant..."
+    echo "[1/6] Compilando proyecto con Ant y empaquetando RestauranteLauncher..."
     ant jar
+    ./mvnw -q -pl restaurante-launcher -am -DskipTests package
 fi
 
 echo "[2/6] Eliminando artefactos gestionados anteriores (evita archivos obsoletos)..."
 mkdir -p "$OUTPUT_DIR/lib"
-rm -f "$OUTPUT_DIR/Restaurante.jar" "$OUTPUT_DIR/RestauranteBackend.jar" "$OUTPUT_DIR/RestauranteCliente.jar"
+rm -f "$OUTPUT_DIR/Restaurante.jar" "$OUTPUT_DIR/RestauranteBackend.jar" "$OUTPUT_DIR/RestauranteCliente.jar" "$OUTPUT_DIR/RestauranteLauncher.jar"
 for library in "${BIBLIOTECAS[@]}"; do
     rm -f "$OUTPUT_DIR/lib/$library"
 done
@@ -98,6 +100,7 @@ echo "[4/6] Copiando archivos y dependencias..."
 cp -f "$DIST_JAR" "$OUTPUT_DIR/Restaurante.jar"
 cp -f "$DIST_BACKEND_JAR" "$OUTPUT_DIR/RestauranteBackend.jar"
 cp -f "$DIST_CLIENTE_JAR" "$OUTPUT_DIR/RestauranteCliente.jar"
+[ ! -f "$DIST_LAUNCHER_JAR" ] || cp -f "$DIST_LAUNCHER_JAR" "$OUTPUT_DIR/RestauranteLauncher.jar"
 for library in "${BIBLIOTECAS[@]}"; do
     [ ! -f "$LIB_DIR/$library" ] || cp -f "$LIB_DIR/$library" "$OUTPUT_DIR/lib/"
 done
@@ -126,6 +129,7 @@ echo "[5/6] Calculando inventario SHA-256 del artefacto..."
     echo "$(sha256sum "$OUTPUT_DIR/Restaurante.jar" | cut -d' ' -f1)  Restaurante.jar"
     echo "$(sha256sum "$OUTPUT_DIR/RestauranteBackend.jar" | cut -d' ' -f1)  RestauranteBackend.jar"
     echo "$(sha256sum "$OUTPUT_DIR/RestauranteCliente.jar" | cut -d' ' -f1)  RestauranteCliente.jar"
+    [ ! -f "$OUTPUT_DIR/RestauranteLauncher.jar" ] || echo "$(sha256sum "$OUTPUT_DIR/RestauranteLauncher.jar" | cut -d' ' -f1)  RestauranteLauncher.jar"
     for library in "${BIBLIOTECAS[@]}"; do
         [ ! -f "$OUTPUT_DIR/lib/$library" ] || echo "$(sha256sum "$OUTPUT_DIR/lib/$library" | cut -d' ' -f1)  lib/$library"
     done
@@ -145,6 +149,7 @@ construir_zip() {
     cp -f "$OUTPUT_DIR/Restaurante.jar" "$ZIP_STAGING/Restaurante_Ejecutable/"
     cp -f "$OUTPUT_DIR/RestauranteBackend.jar" "$ZIP_STAGING/Restaurante_Ejecutable/"
     cp -f "$OUTPUT_DIR/RestauranteCliente.jar" "$ZIP_STAGING/Restaurante_Ejecutable/"
+    [ ! -f "$OUTPUT_DIR/RestauranteLauncher.jar" ] || cp -f "$OUTPUT_DIR/RestauranteLauncher.jar" "$ZIP_STAGING/Restaurante_Ejecutable/"
     for library in "${BIBLIOTECAS[@]}"; do
         [ ! -f "$OUTPUT_DIR/lib/$library" ] || cp -f "$OUTPUT_DIR/lib/$library" "$ZIP_STAGING/Restaurante_Ejecutable/lib/"
     done

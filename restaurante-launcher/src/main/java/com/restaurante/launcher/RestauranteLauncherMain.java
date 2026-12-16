@@ -1,0 +1,115 @@
+package com.restaurante.launcher;
+
+import javax.swing.SwingUtilities;
+import java.nio.file.Path;
+
+/**
+ * Punto de entrada único de RestauranteLauncher.jar (GUI Swing sin argumentos, o CLI headless con subcomando).
+ */
+public final class RestauranteLauncherMain {
+
+    private RestauranteLauncherMain() {
+    }
+
+    public static void main(String[] args) {
+        Path appDir = resolverAppDir();
+        if (args == null || args.length == 0) {
+            SwingUtilities.invokeLater(() -> new CentroControlLauncherFrame(appDir).setVisible(true));
+            return;
+        }
+        int exit = ejecutarCli(appDir, args);
+        if (exit != 0) {
+            System.exit(exit);
+        }
+    }
+
+    public static int ejecutarCli(Path appDir, String... args) {
+        String cmd = args[0].trim();
+        try {
+            return switch (cmd) {
+                case "--help", "-h" -> {
+                    imprimirAyuda();
+                    yield 0;
+                }
+                case "--instalar" -> InstaladorWindowsJava.instalarYMigrar(appDir);
+                case "--proteger-env" -> {
+                    ProtectorAclNtfs.proteger(appDir.resolve(".env"));
+                    System.out.println("ACL_PROTEGIDO_OK");
+                    yield 0;
+                }
+                case "--iniciar-monolito" -> {
+                    LanzadorProcesos.iniciarMonolito(appDir, true);
+                    yield 0;
+                }
+                case "--iniciar-backend" -> {
+                    Process p = LanzadorProcesos.iniciarBackend(appDir);
+                    yield p.waitFor();
+                }
+                case "--iniciar-cliente" -> {
+                    LanzadorProcesos.iniciarClienteRemoto(appDir, true, true);
+                    yield 0;
+                }
+                case "--migrar" -> LanzadorProcesos.ejecutarCliRestaurante(appDir, "--migrate-db");
+                case "--respaldar" -> args.length > 1
+                        ? LanzadorProcesos.ejecutarCliRestaurante(appDir, "--respaldar", args[1])
+                        : LanzadorProcesos.ejecutarCliRestaurante(appDir, "--respaldar");
+                case "--limpiar-hoy" -> {
+                    EjecutorMantenimientoSql.ejecutarConRespaldoPrevio(appDir, "limpiar_para_comenzar_hoy.sql");
+                    yield 0;
+                }
+                case "--eliminar-ventas" -> {
+                    EjecutorMantenimientoSql.ejecutarConRespaldoPrevio(appDir, "eliminar_ventas_y_tickets.sql");
+                    yield 0;
+                }
+                case "--seed-demo" -> LanzadorProcesos.ejecutarCliRestaurante(appDir, "--seed-demo");
+                case "--listar-impresoras" -> {
+                    for (var imp : ServicioImpresoras.listarImpresoras()) {
+                        System.out.println(imp.nombre() + (imp.predeterminada() ? " [PREDETERMINADA]" : ""));
+                    }
+                    yield 0;
+                }
+                default -> {
+                    System.err.println("Subcomando desconocido: " + cmd);
+                    imprimirAyuda();
+                    yield 2;
+                }
+            };
+        } catch (Exception ex) {
+            System.err.println("[ERROR] " + ex.getMessage());
+            return 1;
+        }
+    }
+
+    private static Path resolverAppDir() {
+        try {
+            var source = RestauranteLauncherMain.class.getProtectionDomain().getCodeSource();
+            if (source != null && source.getLocation() != null) {
+                Path p = Path.of(source.getLocation().toURI());
+                if (p.toString().endsWith(".jar")) {
+                    return p.getParent().toAbsolutePath().normalize();
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return Path.of("").toAbsolutePath().normalize();
+    }
+
+    private static void imprimirAyuda() {
+        System.out.println("""
+                RestauranteLauncher - Alternativa Java 21 a scripts Windows 10/11
+                Uso sin argumentos: abre la interfaz gráfica Centro de Control.
+                Subcomandos CLI:
+                  --instalar            Aprovisiona .env con claves aleatorias, aplica ACL y migra BD
+                  --proteger-env        Aplica ACL estricta sobre .env
+                  --iniciar-monolito    Inicia Restaurante.jar sin consola
+                  --iniciar-backend     Inicia RestauranteBackend.jar
+                  --iniciar-cliente     Inicia RestauranteCliente.jar (auto-inicia backend local si falta)
+                  --migrar              Ejecuta migraciones de BD (--migrate-db)
+                  --respaldar [dir]     Genera respaldo firmado HMAC
+                  --limpiar-hoy         Respaldo previo + limpiar_para_comenzar_hoy.sql + migrar
+                  --eliminar-ventas     Respaldo previo + eliminar_ventas_y_tickets.sql + migrar
+                  --seed-demo           Siembra datos demo de 7 días
+                  --listar-impresoras   Lista impresoras instaladas en el sistema
+                """);
+    }
+}

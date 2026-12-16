@@ -16,6 +16,7 @@
         <module>restaurante-shared</module>
         <module>restaurante-backend</module>
         <module>restaurante-swing</module>
+        <module>restaurante-launcher</module>
     </modules>
 
     <properties>
