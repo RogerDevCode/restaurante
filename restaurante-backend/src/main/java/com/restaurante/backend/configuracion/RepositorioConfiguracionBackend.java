@@ -21,6 +21,8 @@ public interface RepositorioConfiguracionBackend {
 
     EmpresaConfigDto actualizarEmpresa(SolicitudActualizarEmpresaDto solicitud);
 
+    void actualizarLogoPath(String logoPath);
+
     ConfiguracionOperativaDto consultarConfiguracionOperativa();
 
     ConfiguracionOperativaDto actualizarConfiguracionOperativa(SolicitudActualizarConfiguracionDto solicitud);

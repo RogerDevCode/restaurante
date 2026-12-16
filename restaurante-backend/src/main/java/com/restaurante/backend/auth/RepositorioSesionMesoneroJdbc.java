@@ -70,29 +70,62 @@ public final class RepositorioSesionMesoneroJdbc implements RepositorioSesionMes
     }
 
     @Override
-    public Optional<MesoneroActivoRow> buscarMesoneroActivoPorCodigo(String codigoRaw) {
-        if (codigoRaw == null || codigoRaw.isBlank()) {
-            return Optional.empty();
-        }
-        String codigo = codigoRaw.trim();
-        String soloDigitos = codigo.replaceAll("[^0-9]", "");
-        String sql = "SELECT id, cedula, nombre_completo FROM mesoneros WHERE activo=1 AND eliminado=0 ORDER BY id ASC";
+    public java.util.List<MesoneroActivoRow> listarMesonerosActivosConPin() {
+        String sql = "SELECT m.id, m.cedula, m.nombre_completo, cs.valor AS pin_hash "
+                + "FROM mesoneros m "
+                + "LEFT JOIN configuracion_sistema cs ON cs.clave = CONCAT('seguridad.mesonero.pin.', m.id) "
+                + "WHERE m.activo = 1 AND m.eliminado = 0 ORDER BY m.id ASC";
+        java.util.List<MesoneroActivoRow> lista = new java.util.ArrayList<>();
         try (Connection con = dataSource.getConnection();
              PreparedStatement ps = con.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
-                int id = rs.getInt("id");
-                String cedula = rs.getString("cedula") != null ? rs.getString("cedula").trim() : "";
-                String nombre = rs.getString("nombre_completo");
-                String digitosCedula = cedula.replaceAll("[^0-9]", "");
-                if ((cedula.length() >= 4 && cedula.equalsIgnoreCase(codigo))
-                        || (!soloDigitos.isEmpty() && soloDigitos.length() >= 4 && soloDigitos.equals(digitosCedula))) {
-                    return Optional.of(new MesoneroActivoRow(id, cedula, nombre));
-                }
+                String pinHash = rs.getString("pin_hash");
+                lista.add(new MesoneroActivoRow(
+                        rs.getInt("id"),
+                        rs.getString("cedula") != null ? rs.getString("cedula").trim() : "",
+                        rs.getString("nombre_completo"),
+                        pinHash != null ? pinHash.trim() : ""
+                ));
             }
-            return Optional.empty();
+            return lista;
         } catch (SQLException ex) {
-            throw ErroresJdbcBackend.traducirErrorSql("Error buscando mesonero por código o cédula", ex);
+            throw ErroresJdbcBackend.traducirErrorSql("Error cargando mesoneros activos", ex);
+        }
+    }
+
+    @Override
+    public void registrarTokenMesoneroRevocado(String jti, long expiraEnMs) {
+        if (jti == null || jti.isBlank()) {
+            return;
+        }
+        String sql = "INSERT INTO configuracion_sistema (clave, valor, descripcion) VALUES (?, ?, ?) "
+                + "ON DUPLICATE KEY UPDATE valor = GREATEST(CAST(COALESCE(NULLIF(valor, ''), '0') AS UNSIGNED), CAST(VALUES(valor) AS UNSIGNED))";
+        try (Connection con = dataSource.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, "seguridad.revocacion.mesonero.jti." + jti.trim());
+            ps.setString(2, String.valueOf(Math.max(0L, expiraEnMs)));
+            ps.setString(3, "Token PWA de mesonero revocado por cierre de sesión");
+            ps.executeUpdate();
+        } catch (SQLException ex) {
+            throw ErroresJdbcBackend.traducirErrorSql("Error revocando token de mesonero", ex);
+        }
+    }
+
+    @Override
+    public boolean esTokenMesoneroRevocado(String jti) {
+        if (jti == null || jti.isBlank()) {
+            return false;
+        }
+        String sql = "SELECT valor FROM configuracion_sistema WHERE clave = ?";
+        try (Connection con = dataSource.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, "seguridad.revocacion.mesonero.jti." + jti.trim());
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        } catch (SQLException ex) {
+            throw ErroresJdbcBackend.traducirErrorSql("Error verificando revocación de token mesonero", ex);
         }
     }
 

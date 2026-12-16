@@ -217,11 +217,12 @@ public final class GestorTokensApi {
         String cedula = extraerString(json, "cedula");
         String nombre = extraerString(json, "nombre");
         String rol = extraerString(json, "rol");
+        long iat = extraerLong(json, "iat");
         long exp = extraerLong(json, "exp");
         if (sub <= 0 || exp <= 0) {
             return null;
         }
-        return new SesionMesonero(sub, cedula, nombre, rol, exp);
+        return new SesionMesonero(sub, cedula, nombre, rol, exp, iat);
     }
 
     private static int extraerInt(String json, String campo) {
@@ -251,6 +252,10 @@ public final class GestorTokensApi {
             String cedula,
             String nombre,
             String rol,
-            long expira) {
+            long expira,
+            long iat) {
+        public SesionMesonero(int idMesonero, String cedula, String nombre, String rol, long expira) {
+            this(idMesonero, cedula, nombre, rol, expira, 0L);
+        }
     }
 }

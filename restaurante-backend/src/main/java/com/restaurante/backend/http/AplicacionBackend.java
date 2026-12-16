@@ -18,6 +18,7 @@ import com.restaurante.shared.dto.RespuestaSaludDto;
 import io.javalin.Javalin;
 import io.javalin.json.JavalinJackson;
 
+import java.nio.file.Path;
 import java.time.Clock;
 import java.util.Objects;
 
@@ -32,6 +33,7 @@ public final class AplicacionBackend {
     private final ServicioSesionMesoneroBackend servicioSesionMesonero;
     private final ServicioOperacionBackend servicioOperacion;
     private ServicioInformesBackend servicioInformes;
+    private Path carpetaLogos = Path.of("config");
     private final BusEventos busEventos = new BusEventos();
     private final Clock clock;
     private final int maxIntentosLoginPorMinuto;
@@ -166,13 +168,20 @@ public final class AplicacionBackend {
         return this;
     }
 
+    /** Sobrescribe la carpeta donde se almacenan/sirven logos (útil para tests herméticos). */
+    public AplicacionBackend conCarpetaLogos(Path carpetaLogos) {
+        this.carpetaLogos = Objects.requireNonNull(carpetaLogos, "carpetaLogos es obligatorio");
+        return this;
+    }
+
     public Javalin crearApp() {
         boolean usarVirtualThreads = true;
         ManejadorErroresHttp manejadorErrores = new ManejadorErroresHttp(clock);
         ManejadorAccesoHttp manejadorAcceso = new ManejadorAccesoHttp(servicioAutenticacion, servicioSesionMesonero);
         ControladorAuthHttp controladorAuth = new ControladorAuthHttp(
                 servicioAutenticacion, servicioSesionMesonero, maxIntentosLoginPorMinuto, clock);
-        ControladorConfiguracionHttp controladorConfiguracion = new ControladorConfiguracionHttp(servicioConfiguracion);
+        ControladorConfiguracionHttp controladorConfiguracion = new ControladorConfiguracionHttp(
+                servicioConfiguracion, carpetaLogos);
         ControladorCatalogoHttp controladorCatalogo = new ControladorCatalogoHttp(servicioCatalogo);
         ControladorPedidosHttp controladorPedidos = new ControladorPedidosHttp(servicioPedidos);
         ControladorOperacionHttp controladorOperacion = new ControladorOperacionHttp(

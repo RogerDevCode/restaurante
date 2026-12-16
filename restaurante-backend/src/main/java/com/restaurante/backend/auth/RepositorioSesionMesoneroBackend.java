@@ -5,7 +5,11 @@ import java.util.Optional;
 /** Lectura/aseguramiento de la clave PWA HMAC y búsqueda del estado actual del mesonero. */
 public interface RepositorioSesionMesoneroBackend {
 
-    record MesoneroActivoRow(int id, String cedula, String nombre) { }
+    record MesoneroActivoRow(int id, String cedula, String nombre, String pinHash) {
+        public MesoneroActivoRow(int id, String cedula, String nombre) {
+            this(id, cedula, nombre, "");
+        }
+    }
 
     Optional<String> claveActualHex();
 
@@ -15,16 +19,9 @@ public interface RepositorioSesionMesoneroBackend {
         return claveActualHex();
     }
 
-    default Optional<MesoneroActivoRow> buscarMesoneroActivoPorCodigo(String codigo) {
-        if (codigo == null || codigo.isBlank()) {
-            return Optional.empty();
-        }
-        try {
-            int id = Integer.parseInt(codigo.trim());
-            return nombreMesoneroActivo(id).map(n -> new MesoneroActivoRow(id, String.valueOf(id), n));
-        } catch (NumberFormatException ignored) {
-            return Optional.empty();
-        }
+    /** Lista los mesoneros activos con su hash PBKDF2 de PIN (si fue enrolado). */
+    default java.util.List<MesoneroActivoRow> listarMesonerosActivosConPin() {
+        return java.util.List.of();
     }
 
     default void guardarCorteRevocacionMesonero(int idMesonero, long corteMs) {
@@ -32,5 +29,12 @@ public interface RepositorioSesionMesoneroBackend {
 
     default long obtenerCorteRevocacionMesonero(int idMesonero) {
         return 0L;
+    }
+
+    default void registrarTokenMesoneroRevocado(String jti, long expiraEnMs) {
+    }
+
+    default boolean esTokenMesoneroRevocado(String jti) {
+        return false;
     }
 }

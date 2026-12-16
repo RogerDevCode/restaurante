@@ -143,4 +143,24 @@ class RepositorioAutenticacionJdbcTest {
         assertThatThrownBy(() -> repo.buscarPorIdentificador("a")).isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> new RepositorioAutenticacionJdbc(null)).isInstanceOf(NullPointerException.class);
     }
+
+    @Test
+    void purgaJtiExpiradosYFallaCerradoAnteValorCorruptoDeCorte() throws Exception {
+        java.time.Clock relojFijo = java.time.Clock.fixed(java.time.Instant.ofEpochMilli(500_000L), java.time.ZoneOffset.UTC);
+        when(dataSource.getConnection()).thenReturn(connection);
+        when(connection.prepareStatement(anyString())).thenReturn(statement);
+        when(statement.executeQuery()).thenReturn(resultSet);
+
+        RepositorioAutenticacionJdbc repo = new RepositorioAutenticacionJdbc(dataSource, relojFijo);
+        repo.registrarTokenRevocado("jti-nuevo", 900_000L);
+        verify(connection).prepareStatement(contains("DELETE FROM configuracion_sistema WHERE clave LIKE 'seguridad.revocacion.jti.%'"));
+        verify(statement).setLong(1, 500_000L);
+        verify(statement).setString(1, "seguridad.revocacion.jti.jti-nuevo");
+        verify(statement).setString(2, "900000");
+
+        when(resultSet.next()).thenReturn(true, true);
+        when(resultSet.getString(1)).thenReturn("corrupto-no-numerico", "-15");
+        assertThat(repo.obtenerCorteRevocacionUsuario(9)).isEqualTo(Long.MAX_VALUE);
+        assertThat(repo.obtenerCorteRevocacionRol("Cajero")).isEqualTo(Long.MAX_VALUE);
+    }
 }

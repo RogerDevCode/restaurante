@@ -92,7 +92,7 @@ public final class ServicioAutenticacion {
             long corteTrasVerif = Math.max(
                     repositorio.obtenerCorteRevocacionUsuario(usuario.id()),
                     repositorio.obtenerCorteRevocacionRol(rolNormalizado));
-            if (corteTrasVerif > cortePrevio) {
+            if (corteTrasVerif > cortePrevio || corteTrasVerif == Long.MAX_VALUE) {
                 throw noAutorizado();
             }
 
@@ -158,22 +158,28 @@ public final class ServicioAutenticacion {
     }
 
     public void cerrarSesion(String bearerToken) {
-        ServicioTokensSesion.DatosTokenSesion datos = tokens.revocar(bearerToken);
-        repositorio.registrarTokenRevocado(datos.idToken(), datos.expiraEn().toEpochMilli());
+        ServicioTokensSesion.DatosTokenSesion datos = tokens.registrarRevocadoSinExcederCapacidad(bearerToken);
+        if (clock.instant().isBefore(datos.expiraEn())) {
+            repositorio.registrarTokenRevocado(datos.idToken(), datos.expiraEn().toEpochMilli());
+        }
     }
 
     /** Revoca en caliente (y de forma durable en BD) todas las sesiones activas del usuario indicado. */
     public void revocarSesionesDeUsuario(int usuarioId) {
-        long corte = Math.max(clock.instant().toEpochMilli(),
-                repositorio.obtenerCorteRevocacionUsuario(usuarioId) + 1);
+        long cortePrevio = repositorio.obtenerCorteRevocacionUsuario(usuarioId);
+        long corte = cortePrevio >= Long.MAX_VALUE - 1
+                ? Long.MAX_VALUE
+                : Math.max(clock.instant().toEpochMilli(), cortePrevio + 1);
         tokens.revocarPorUsuario(usuarioId);
         repositorio.guardarCorteRevocacionUsuario(usuarioId, corte);
     }
 
     /** Revoca en caliente (y de forma durable en BD) todas las sesiones activas del rol indicado. */
     public void revocarSesionesDeRol(String rol) {
-        long corte = Math.max(clock.instant().toEpochMilli(),
-                repositorio.obtenerCorteRevocacionRol(rol) + 1);
+        long cortePrevio = repositorio.obtenerCorteRevocacionRol(rol);
+        long corte = cortePrevio >= Long.MAX_VALUE - 1
+                ? Long.MAX_VALUE
+                : Math.max(clock.instant().toEpochMilli(), cortePrevio + 1);
         tokens.revocarPorRol(rol);
         repositorio.guardarCorteRevocacionRol(rol, corte);
     }

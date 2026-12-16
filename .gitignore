@@ -73,3 +73,6 @@ a1*.sql
 # Capturas/referencias locales de trabajo (nunca versionar)
 img.jpeg
 cocina_preview.png
+
+# Artefactos runtime de logo en pruebas/desarrollo
+config/

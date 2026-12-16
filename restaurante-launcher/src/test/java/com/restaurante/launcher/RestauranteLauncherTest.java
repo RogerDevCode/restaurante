@@ -88,6 +88,21 @@ class RestauranteLauncherTest {
         assertThat(RestauranteLauncherMain.ejecutarCli(dir, "--help")).isEqualTo(0);
         assertThat(RestauranteLauncherMain.ejecutarCli(dir, "--proteger-env")).isEqualTo(0);
         assertThat(RestauranteLauncherMain.ejecutarCli(dir, "--listar-impresoras")).isEqualTo(0);
+        assertThat(RestauranteLauncherMain.ejecutarCli(dir, "--limpiar-hoy")).isEqualTo(2);
+        assertThat(RestauranteLauncherMain.ejecutarCli(dir, "--eliminar-ventas")).isEqualTo(2);
         assertThat(RestauranteLauncherMain.ejecutarCli(dir, "--comando-inexistente")).isEqualTo(2);
+    }
+
+    @Test
+    void instaladorPreservaClaveRealCuandoFaltaSoloAuthSecretEnEnv(@TempDir Path dir) throws Exception {
+        Files.writeString(dir.resolve(".env"),
+                "DB_HOST=10.1.2.3\nDB_PASSWORD=MiClaveRealSegura99\nBACKUP_HMAC_KEY=deadbeef\nAUTH_TOKEN_SECRET=CAMBIAR_POR_CLAVE_LOCAL_APP\n",
+                StandardCharsets.UTF_8);
+        Path env = InstaladorWindowsJava.inicializarOProtegerEnv(dir, "127.0.0.1", "3306", "restaurante", "restaurante_app");
+        String actualizado = Files.readString(env, StandardCharsets.UTF_8);
+        assertThat(actualizado).contains("DB_HOST=10.1.2.3");
+        assertThat(actualizado).contains("DB_PASSWORD=MiClaveRealSegura99");
+        assertThat(actualizado).contains("BACKUP_HMAC_KEY=deadbeef");
+        assertThat(actualizado).doesNotContain("CAMBIAR_POR_CLAVE_LOCAL_APP");
     }
 }

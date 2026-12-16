@@ -87,6 +87,8 @@ TRUNCATE TABLE ledger_fiscal;
 DELETE FROM ledger_fiscal_ancla;
 TRUNCATE TABLE usuarios;
 TRUNCATE TABLE config;
+-- Acoplamiento intencional: al vaciar usuarios se reinician también las claves de corte/JTI
+-- (seguridad.revocacion.*) junto con la configuración operativa al hacer inicio fresco completo.
 TRUNCATE TABLE configuracion_sistema;
 SET FOREIGN_KEY_CHECKS=1;
 EOSQL

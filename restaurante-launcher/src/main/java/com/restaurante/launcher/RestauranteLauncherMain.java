@@ -54,10 +54,16 @@ public final class RestauranteLauncherMain {
                         ? LanzadorProcesos.ejecutarCliRestaurante(appDir, "--respaldar", args[1])
                         : LanzadorProcesos.ejecutarCliRestaurante(appDir, "--respaldar");
                 case "--limpiar-hoy" -> {
+                    if (!confirmarAccionDestructiva("limpiar_para_comenzar_hoy.sql", args)) {
+                        yield 2;
+                    }
                     EjecutorMantenimientoSql.ejecutarConRespaldoPrevio(appDir, "limpiar_para_comenzar_hoy.sql");
                     yield 0;
                 }
                 case "--eliminar-ventas" -> {
+                    if (!confirmarAccionDestructiva("eliminar_ventas_y_tickets.sql", args)) {
+                        yield 2;
+                    }
                     EjecutorMantenimientoSql.ejecutarConRespaldoPrevio(appDir, "eliminar_ventas_y_tickets.sql");
                     yield 0;
                 }
@@ -78,6 +84,26 @@ public final class RestauranteLauncherMain {
             System.err.println("[ERROR] " + ex.getMessage());
             return 1;
         }
+    }
+
+    private static boolean confirmarAccionDestructiva(String descripcion, String... args) {
+        for (int i = 1; i < args.length; i++) {
+            String a = args[i] != null ? args[i].trim() : "";
+            if ("--si".equals(a) || "-y".equals(a) || "--yes".equals(a)) {
+                return true;
+            }
+        }
+        var console = System.console();
+        if (console != null) {
+            String resp = console.readLine("Accion destructiva (%s). Escriba CONFIRMAR para continuar: ", descripcion);
+            if (resp != null && "CONFIRMAR".equalsIgnoreCase(resp.trim())) {
+                return true;
+            }
+            System.err.println("Operacion cancelada por el usuario.");
+            return false;
+        }
+        System.err.println("Se requiere confirmacion explicita (--si) en modo no interactivo para: " + descripcion);
+        return false;
     }
 
     private static Path resolverAppDir() {
@@ -106,8 +132,8 @@ public final class RestauranteLauncherMain {
                   --iniciar-cliente     Inicia RestauranteCliente.jar (auto-inicia backend local si falta)
                   --migrar              Ejecuta migraciones de BD (--migrate-db)
                   --respaldar [dir]     Genera respaldo firmado HMAC
-                  --limpiar-hoy         Respaldo previo + limpiar_para_comenzar_hoy.sql + migrar
-                  --eliminar-ventas     Respaldo previo + eliminar_ventas_y_tickets.sql + migrar
+                  --limpiar-hoy --si    Respaldo previo + limpiar_para_comenzar_hoy.sql + migrar
+                  --eliminar-ventas --si Respaldo previo + eliminar_ventas_y_tickets.sql + migrar
                   --seed-demo           Siembra datos demo de 7 días
                   --listar-impresoras   Lista impresoras instaladas en el sistema
                 """);

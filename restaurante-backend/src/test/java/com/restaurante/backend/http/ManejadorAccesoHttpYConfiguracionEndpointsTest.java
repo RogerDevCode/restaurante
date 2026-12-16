@@ -26,11 +26,15 @@ import com.restaurante.shared.seguridad.CodificadorContrasenaPbkdf2;
 import io.javalin.Javalin;
 import io.javalin.testtools.JavalinTest;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
+import java.io.ByteArrayOutputStream;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -94,6 +98,16 @@ class ManejadorAccesoHttpYConfiguracionEndpointsTest {
                     s.mesesRetencionPedidos(), s.imprimirLogoTicket(),
                     s.impresoraTickets(), s.modoSalidaTickets(), s.modoAtencion());
             return empresa;
+        }
+
+        @Override
+        public void actualizarLogoPath(String logoPath) {
+            empresa = new EmpresaConfigDto(
+                    empresa.id(), empresa.rif(), empresa.nombre(), empresa.telefono(), empresa.direccion(),
+                    empresa.mensaje(), empresa.tasaDolar(), empresa.ivaPorcentaje(), logoPath,
+                    empresa.clienteDefaultNombre(), empresa.clienteDefaultDocumento(),
+                    empresa.mesesRetencionPedidos(), empresa.imprimirLogoTicket(),
+                    empresa.impresoraTickets(), empresa.modoSalidaTickets(), empresa.modoAtencion());
         }
 
         @Override
@@ -458,13 +472,16 @@ class ManejadorAccesoHttpYConfiguracionEndpointsTest {
     }
 
     @Test
-    void logoPostYGetRechazanPayloadsInvalidosYPathTraversal() {
+    void logoPostYGetRechazanPayloadsInvalidosYPathTraversal(@TempDir Path tempDir) throws Exception {
+        Path carpetaLogos = tempDir.resolve("logos");
         EstadoRepoMemoria repoConfig = new EstadoRepoMemoria();
         ServicioConfiguracionBackend srvConfig = new ServicioConfiguracionBackend(repoConfig, reloj, ZoneOffset.UTC);
         ServicioAutenticacion auth = crearAuth(new AtomicReference<>(Set.of("COBRAR_PEDIDOS")));
         String tokenAdmin = auth.iniciarSesion(new SolicitudLoginDto("admin@rest.local", "clave123", "CAJA-1")).token();
         ServicioSaludBackend salud = new ServicioSaludBackend(() -> true, reloj, "restaurante-backend", "dev");
-        Javalin app = new AplicacionBackend(salud, auth, srvConfig, null, null, null, reloj).crearApp();
+        Javalin app = new AplicacionBackend(salud, auth, srvConfig, null, null, null, reloj)
+                .conCarpetaLogos(carpetaLogos)
+                .crearApp();
 
         JavalinTest.test(app, (server, client) -> {
             // POST sin imagen válida -> 400
@@ -473,12 +490,23 @@ class ManejadorAccesoHttpYConfiguracionEndpointsTest {
                     "{\"nombreArchivo\":\"x.png\",\"contenidoBase64\":\"" + basuraB64 + "\"}",
                     req -> req.header("Authorization", "Bearer " + tokenAdmin)).code()).isEqualTo(400);
 
-            // PUT /empresa con path traversal -> 400
-            assertThat(client.put("/api/v1/empresa",
-                    "{\"rif\":\"J-1\",\"nombre\":\"Rest\",\"telefono\":\"\",\"direccion\":\"\",\"mensaje\":\"\",\"tasaDolar\":1,\"ivaPorcentaje\":16,\"logoPath\":\"../../.env\"}",
+            // POST imagen > 4096 px -> 400 (bomba de dimensiones)
+            var imgGigante = new java.awt.image.BufferedImage(4097, 1, java.awt.image.BufferedImage.TYPE_INT_RGB);
+            ByteArrayOutputStream baosGigante = new ByteArrayOutputStream();
+            javax.imageio.ImageIO.write(imgGigante, "png", baosGigante);
+            String giganteB64 = Base64.getEncoder().encodeToString(baosGigante.toByteArray());
+            assertThat(client.post("/api/v1/configuracion/logo",
+                    "{\"nombreArchivo\":\"gigante.png\",\"contenidoBase64\":\"" + giganteB64 + "\"}",
                     req -> req.header("Authorization", "Bearer " + tokenAdmin)).code()).isEqualTo(400);
 
-            // POST con PNG 1x1 válido -> 200
+            // PUT /empresa con rutas fuera de config/logo_empresa.* -> 400
+            for (String rutaMala : List.of("../../.env", "/etc/passwd.png", "config/otro.png")) {
+                assertThat(client.put("/api/v1/empresa",
+                        "{\"rif\":\"J-1\",\"nombre\":\"Rest\",\"telefono\":\"\",\"direccion\":\"\",\"mensaje\":\"\",\"tasaDolar\":1,\"ivaPorcentaje\":16,\"logoPath\":\"" + rutaMala + "\"}",
+                        req -> req.header("Authorization", "Bearer " + tokenAdmin)).code()).isEqualTo(400);
+            }
+
+            // POST con PNG 1x1 válido -> 200 y persiste logo_path en empresa + GET devuelve mismo PNG
             byte[] png1x1 = Base64.getDecoder().decode(
                     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
             String pngB64 = Base64.getEncoder().encodeToString(png1x1);
@@ -487,6 +515,22 @@ class ManejadorAccesoHttpYConfiguracionEndpointsTest {
                     req -> req.header("Authorization", "Bearer " + tokenAdmin));
             assertThat(postOk.code()).isEqualTo(200);
             assertThat(postOk.body().string()).contains("config/logo_empresa.png");
+            assertThat(repoConfig.empresa.logoPath()).isEqualTo("config/logo_empresa.png");
+            assertThat(Files.isRegularFile(carpetaLogos.resolve("logo_empresa.png"))).isTrue();
+
+            var getOk = client.get("/api/v1/configuracion/logo",
+                    req -> req.header("Authorization", "Bearer " + tokenAdmin));
+            assertThat(getOk.code()).isEqualTo(200);
+            String getBody = getOk.body().string();
+            assertThat(getBody).contains("config/logo_empresa.png").contains(pngB64);
+
+            // Symlink escape fuera de carpetaLogos -> 404
+            Path secretoExterno = tempDir.resolve("externo.png");
+            Files.write(secretoExterno, png1x1);
+            Files.deleteIfExists(carpetaLogos.resolve("logo_empresa.png"));
+            Files.createSymbolicLink(carpetaLogos.resolve("logo_empresa.png"), secretoExterno);
+            assertThat(client.get("/api/v1/configuracion/logo",
+                    req -> req.header("Authorization", "Bearer " + tokenAdmin)).code()).isEqualTo(404);
         });
     }
 

@@ -27,6 +27,7 @@ import urllib.error
 
 BASE = os.environ["RESTAURANTE_API_URL"].rstrip("/")
 CEDULA = "12345678"
+PIN_MESONERO = "951753"
 NOMBRE_PLATO_CON_COCINA = "E2ESEED-POLLO"
 NOMBRE_PLATO_SIN_COCINA = "E2ESEED-USD-EXE-01"
 NOMBRE_MESONERO = "Mesonero E2E Tablet"
@@ -89,7 +90,7 @@ def preparar_por_api():
 
     status, mesonero = http("POST", "/api/v1/mesoneros", {
         "nombreCompleto": NOMBRE_MESONERO, "cedula": CEDULA,
-        "telefono": "", "activo": True}, token=token)
+        "telefono": "", "activo": True, "pin": PIN_MESONERO}, token=token)
     exigir(status in (200, 201) and mesonero.get("ok") is not False,
            f"crear mesonero fallo: HTTP {status} {mesonero}")
 
@@ -163,7 +164,7 @@ def main():
         except Exception:
             pagina.locator("button.btn-user").click()
             pagina.locator("#modalPin.open").wait_for(timeout=15000)
-        for digito in CEDULA:
+        for digito in PIN_MESONERO:
             pagina.locator(f".keypad-btn:text-is(\"{digito}\")").click()
         pagina.locator('.keypad-btn.action[onclick="confirmarPin()"]').click()
         pagina.wait_for_function(

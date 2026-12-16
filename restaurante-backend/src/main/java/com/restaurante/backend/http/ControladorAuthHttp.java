@@ -53,6 +53,7 @@ public final class ControladorAuthHttp {
     public void registrar(JavalinDefaultRoutingApi routes) {
         routes.post("/api/v1/auth/login", this::login, RolRuta.PUBLICO);
         routes.post("/api/v1/auth/mesonero-pin", this::loginMesoneroPin, RolRuta.PUBLICO);
+        routes.post("/api/v1/auth/mesonero-logout", this::logoutMesonero, RolRuta.PEDIDOS_HIBRIDO);
         routes.get("/api/v1/auth/me", this::me, RolRuta.AUTENTICADO);
         routes.post("/api/v1/auth/logout", this::logout, RolRuta.SOLO_BEARER);
     }
@@ -103,6 +104,14 @@ public final class ControladorAuthHttp {
         ServicioAutenticacion servicio = requerirServicio();
         String token = ManejadorAccesoHttp.tokenActual(ctx);
         servicio.cerrarSesion(token);
+        ctx.status(204);
+    }
+
+    private void logoutMesonero(Context ctx) {
+        if (servicioSesionMesonero != null) {
+            String token = ManejadorAccesoHttp.tokenActual(ctx);
+            servicioSesionMesonero.cerrarSesionMesonero(token);
+        }
         ctx.status(204);
     }
 

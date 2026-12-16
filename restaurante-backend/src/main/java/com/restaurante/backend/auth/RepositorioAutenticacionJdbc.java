@@ -8,6 +8,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Clock;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -20,9 +21,15 @@ public final class RepositorioAutenticacionJdbc implements RepositorioAutenticac
     private static final int MAX_REINTENTOS_DEADLOCK = 3;
 
     private final DataSource dataSource;
+    private final Clock clock;
 
     public RepositorioAutenticacionJdbc(DataSource dataSource) {
+        this(dataSource, Clock.systemUTC());
+    }
+
+    public RepositorioAutenticacionJdbc(DataSource dataSource, Clock clock) {
         this.dataSource = Objects.requireNonNull(dataSource, "dataSource es obligatorio");
+        this.clock = Objects.requireNonNull(clock, "clock es obligatorio");
     }
 
     @Override
@@ -237,8 +244,26 @@ public final class RepositorioAutenticacionJdbc implements RepositorioAutenticac
         if (idToken == null || idToken.isBlank()) {
             return;
         }
-        guardarCorteConfiguracion("seguridad.revocacion.jti." + idToken.trim(), expiraEnMs,
-                "Token Bearer revocado por cierre de sesión");
+        String sqlPurga = "DELETE FROM configuracion_sistema WHERE clave LIKE 'seguridad.revocacion.jti.%' "
+                + "AND valor REGEXP '^[0-9]+$' AND CAST(valor AS UNSIGNED) <= ?";
+        String sqlUpsert = "INSERT INTO configuracion_sistema (clave, valor, descripcion) VALUES (?, ?, ?) "
+                + "ON DUPLICATE KEY UPDATE valor = GREATEST("
+                + "IF(valor REGEXP '^[0-9]+$', CAST(valor AS UNSIGNED), 0), CAST(VALUES(valor) AS UNSIGNED))";
+        long ahoraMs = clock.instant().toEpochMilli();
+        try (Connection con = dataSource.getConnection()) {
+            try (PreparedStatement psPurga = con.prepareStatement(sqlPurga)) {
+                psPurga.setLong(1, ahoraMs);
+                psPurga.executeUpdate();
+            }
+            try (PreparedStatement psUpsert = con.prepareStatement(sqlUpsert)) {
+                psUpsert.setString(1, "seguridad.revocacion.jti." + idToken.trim());
+                psUpsert.setString(2, String.valueOf(Math.max(0L, expiraEnMs)));
+                psUpsert.setString(3, "Token Bearer revocado por cierre de sesión");
+                psUpsert.executeUpdate();
+            }
+        } catch (SQLException ex) {
+            throw traducirErrorSql("Error persistiendo corte de revocación de sesión", ex);
+        }
     }
 
     @Override
@@ -251,7 +276,8 @@ public final class RepositorioAutenticacionJdbc implements RepositorioAutenticac
 
     private void guardarCorteConfiguracion(String clave, long corteMs, String descripcion) {
         String sql = "INSERT INTO configuracion_sistema (clave, valor, descripcion) VALUES (?, ?, ?) "
-                + "ON DUPLICATE KEY UPDATE valor = GREATEST(CAST(COALESCE(NULLIF(valor, ''), '0') AS UNSIGNED), CAST(VALUES(valor) AS UNSIGNED))";
+                + "ON DUPLICATE KEY UPDATE valor = GREATEST("
+                + "IF(valor REGEXP '^[0-9]+$', CAST(valor AS UNSIGNED), 0), CAST(VALUES(valor) AS UNSIGNED))";
         try (Connection con = dataSource.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, clave);
@@ -277,9 +303,10 @@ public final class RepositorioAutenticacionJdbc implements RepositorioAutenticac
                     return 0L;
                 }
                 try {
-                    return Long.parseLong(raw.trim());
+                    long parsed = Long.parseLong(raw.trim());
+                    return parsed < 0L ? Long.MAX_VALUE : parsed;
                 } catch (NumberFormatException ex) {
-                    return 0L;
+                    return Long.MAX_VALUE;
                 }
             }
         } catch (SQLException ex) {

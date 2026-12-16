@@ -467,7 +467,8 @@ public class LoginDao implements AutenticacionRepositorio {
             st.setInt(2, idUsuario);
             boolean actualizado = st.executeUpdate() > 0;
             if (actualizado) {
-                registrarCorteRevocacionUsuario(con, idUsuario);
+                registrarCorteRevocacionUsuario(con, idUsuario,
+                        "Corte durable de revocación de sesión por cambio de contraseña");
             }
             return actualizado;
         } catch (SQLException ex) {
@@ -475,13 +476,15 @@ public class LoginDao implements AutenticacionRepositorio {
         }
     }
 
-    private static void registrarCorteRevocacionUsuario(Connection con, int idUsuario) {
+    private static void registrarCorteRevocacionUsuario(Connection con, int idUsuario, String descripcion) {
         String sql = "INSERT INTO configuracion_sistema (clave, valor, descripcion) VALUES (?, ?, ?) "
-                + "ON DUPLICATE KEY UPDATE valor = GREATEST(CAST(COALESCE(NULLIF(valor, ''), '0') AS UNSIGNED), CAST(VALUES(valor) AS UNSIGNED))";
+                + "ON DUPLICATE KEY UPDATE valor = GREATEST("
+                + "IF(valor REGEXP '^[0-9]+$', CAST(valor AS UNSIGNED) + 1, 1), "
+                + "CAST(VALUES(valor) AS UNSIGNED))";
         try (PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, "seguridad.revocacion.usuario." + idUsuario);
             ps.setString(2, String.valueOf(System.currentTimeMillis()));
-            ps.setString(3, "Corte durable de revocación de sesión por cambio de contraseña");
+            ps.setString(3, descripcion);
             ps.executeUpdate();
         } catch (SQLException ignored) {
             // Best-effort: si configuracion_sistema no existe en algún test unitario mínimo, no bloquea el cambio.
@@ -629,6 +632,10 @@ public class LoginDao implements AutenticacionRepositorio {
                         try (PreparedStatement stMutacion = con.prepareStatement(sqlMutacion)) {
                             stMutacion.setInt(1, idUsuario);
                             filas = stMutacion.executeUpdate();
+                        }
+                        if (filas > 0) {
+                            registrarCorteRevocacionUsuario(con, idUsuario,
+                                    "Corte durable de revocación de sesión por acción de administración: " + accion);
                         }
 
                         con.commit();

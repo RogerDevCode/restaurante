@@ -66,6 +66,11 @@ public final class ServicioConfiguracionBackend {
         return actualizada;
     }
 
+    public void actualizarLogoPath(String logoPath) {
+        repositorio.actualizarLogoPath(logoPath);
+        publicarConfiguracion();
+    }
+
     public ConfiguracionOperativaDto consultarConfiguracionOperativa() {
         ConfiguracionOperativaDto cruda = repositorio.consultarConfiguracionOperativa();
         return aislarClavesVisibles(cruda);

@@ -70,6 +70,45 @@ class ServicioSesionMesoneroBackendTest {
         assertThat(servicio.validar(tokenPrevio)).isEmpty();
     }
 
+    @Test
+    void autenticarPorCodigoExigePinPbkdf2YRechazaIdOCedulaOInactivo() {
+        var codificador = new com.restaurante.shared.seguridad.CodificadorContrasenaPbkdf2();
+        String pinHash = codificador.hash("951753".toCharArray());
+        var jtiRevocados = new java.util.concurrent.ConcurrentHashMap<String, Long>();
+        var rowConPin = new RepositorioSesionMesoneroBackend.MesoneroActivoRow(12, "V-12345678", "Ana Pérez", pinHash);
+        var rowSinPin = new RepositorioSesionMesoneroBackend.MesoneroActivoRow(13, "V-87654321", "Luis SinPin", "");
+
+        var servicio = new ServicioSesionMesoneroBackend(
+                new RepositorioSesionMesoneroBackend() {
+                    @Override public Optional<String> claveActualHex() { return Optional.of(CLAVE); }
+                    @Override public Optional<String> nombreMesoneroActivo(int id) {
+                        return id == 12 ? Optional.of("Ana Pérez") : Optional.empty();
+                    }
+                    @Override public java.util.List<MesoneroActivoRow> listarMesonerosActivosConPin() {
+                        return java.util.List.of(rowConPin, rowSinPin);
+                    }
+                    @Override public void registrarTokenMesoneroRevocado(String jti, long exp) { jtiRevocados.put(jti, exp); }
+                    @Override public boolean esTokenMesoneroRevocado(String jti) { return jtiRevocados.containsKey(jti); }
+                }, new ObjectMapper(), clock);
+
+        // Rechaza ID secuencial ("1", "12") y cédula ("12345678", "87654321")
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> servicio.autenticarPorCodigo("12"))
+                .isInstanceOf(com.restaurante.shared.error.ExcepcionApi.class);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> servicio.autenticarPorCodigo("12345678"))
+                .isInstanceOf(com.restaurante.shared.error.ExcepcionApi.class);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> servicio.autenticarPorCodigo("87654321"))
+                .isInstanceOf(com.restaurante.shared.error.ExcepcionApi.class);
+
+        // Acepta PIN PBKDF2 correcto
+        var emitido = servicio.autenticarPorCodigo("951753");
+        assertThat(emitido.idMesonero()).isEqualTo(12);
+        assertThat(servicio.validar(emitido.token())).isPresent();
+
+        // Logout durable revoca el JTI del token de mesonero
+        servicio.cerrarSesionMesonero(emitido.token());
+        assertThat(servicio.validar(emitido.token())).isEmpty();
+    }
+
     private static String token(String payload) throws Exception {
         String encoded = Base64.getUrlEncoder().withoutPadding().encodeToString(payload.getBytes(StandardCharsets.UTF_8));
         Mac mac = Mac.getInstance("HmacSHA256");

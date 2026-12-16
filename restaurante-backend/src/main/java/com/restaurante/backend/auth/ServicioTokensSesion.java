@@ -178,6 +178,18 @@ public final class ServicioTokensSesion {
         return datos;
     }
 
+    /** Verifica firma y registra en caché en memoria solo si hay capacidad disponible (el caller persiste en BD). */
+    public DatosTokenSesion registrarRevocadoSinExcederCapacidad(String token) {
+        DatosTokenSesion datos = verificarFirmaYDecodificar(token);
+        Instant ahora = clock.instant();
+        purgarRevocadosExpirados(ahora);
+        if (ahora.isBefore(datos.expiraEn())
+                && (revocadosPorId.size() < maxRevocadosEnMemoria || revocadosPorId.containsKey(datos.idToken()))) {
+            revocadosPorId.put(datos.idToken(), datos.expiraEn());
+        }
+        return datos;
+    }
+
     private DatosTokenSesion verificarFirmaYDecodificar(String token) {
         if (token == null || token.isBlank()) {
             throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO, "Token de sesión inválido o ausente");

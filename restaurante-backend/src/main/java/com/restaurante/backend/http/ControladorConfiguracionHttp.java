@@ -21,6 +21,9 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Base64;
 import java.util.Iterator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
 import javax.imageio.stream.ImageInputStream;
@@ -31,11 +34,18 @@ public final class ControladorConfiguracionHttp {
     private static final int MAX_BYTES_LOGO = 2 * 1024 * 1024;
     private static final int MAX_BASE64_LEN = ((MAX_BYTES_LOGO + 2) / 3) * 4 + 16;
     private static final int MAX_DIMENSION_LOGO_PX = 4096;
-    private static final Path CARPETA_LOGOS = Path.of("config").toAbsolutePath().normalize();
+    private static final List<String> EXTENSIONES_LOGO = List.of(".png", ".jpg", ".jpeg");
     private final ServicioConfiguracionBackend servicioConfiguracion;
+    private final Path carpetaLogos;
 
     public ControladorConfiguracionHttp(ServicioConfiguracionBackend servicioConfiguracion) {
+        this(servicioConfiguracion, Path.of("config"));
+    }
+
+    public ControladorConfiguracionHttp(ServicioConfiguracionBackend servicioConfiguracion, Path carpetaLogos) {
         this.servicioConfiguracion = servicioConfiguracion;
+        this.carpetaLogos = Objects.requireNonNull(carpetaLogos, "carpetaLogos es obligatorio")
+                .toAbsolutePath().normalize();
     }
 
     public void registrar(JavalinDefaultRoutingApi routes) {
@@ -69,12 +79,13 @@ public final class ControladorConfiguracionHttp {
         if (logoPath == null || logoPath.isBlank()) {
             return;
         }
-        String norm = logoPath.trim().replace('\\', '/');
-        String lower = norm.toLowerCase();
-        boolean extOk = lower.endsWith(".png") || lower.endsWith(".jpg") || lower.endsWith(".jpeg");
-        if (norm.contains("..") || !extOk) {
+        String norm = logoPath.trim().replace('\\', '/').toLowerCase(Locale.ROOT);
+        boolean canonico = norm.equals("config/logo_empresa.png")
+                || norm.equals("config/logo_empresa.jpg")
+                || norm.equals("config/logo_empresa.jpeg");
+        if (!canonico) {
             throw new ExcepcionApi(CodigoErrorApi.VALIDACION,
-                    "Ruta de logo inválida: solo se permiten rutas de imagen (.png/.jpg/.jpeg) sin '..'");
+                    "Ruta de logo inválida: solo se permiten 'config/logo_empresa.png', '.jpg' o '.jpeg'");
         }
     }
 
@@ -107,7 +118,7 @@ public final class ControladorConfiguracionHttp {
     }
 
     private void subirLogo(Context ctx) {
-        requerirServicio();
+        ServicioConfiguracionBackend servicio = requerirServicio();
         SolicitudSubirLogoDto sol = leerBody(ctx, SolicitudSubirLogoDto.class,
                 "El cuerpo JSON del logo es obligatorio");
         if (sol.contenidoBase64().isEmpty()) {
@@ -130,13 +141,14 @@ public final class ControladorConfiguracionHttp {
             throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "Solo se permiten imágenes PNG o JPEG válidas");
         }
         try {
-            Files.createDirectories(CARPETA_LOGOS);
+            Files.createDirectories(carpetaLogos);
+            Path carpetaReal = carpetaLogos.toRealPath();
             String nombreArchivo = "logo_empresa" + ext;
-            Path destino = CARPETA_LOGOS.resolve(nombreArchivo).normalize();
-            if (!destino.startsWith(CARPETA_LOGOS)) {
+            Path destino = carpetaReal.resolve(nombreArchivo).normalize();
+            if (!destino.startsWith(carpetaReal) || Files.isSymbolicLink(destino)) {
                 throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "Ruta de destino inválida");
             }
-            Path tmp = Files.createTempFile(CARPETA_LOGOS, "logo_", ".tmp");
+            Path tmp = Files.createTempFile(carpetaReal, "logo_", ".tmp");
             try {
                 Files.write(tmp, bytes);
                 try {
@@ -144,10 +156,17 @@ public final class ControladorConfiguracionHttp {
                 } catch (AtomicMoveNotSupportedException ex) {
                     Files.move(tmp, destino, StandardCopyOption.REPLACE_EXISTING);
                 }
+                for (String otraExt : EXTENSIONES_LOGO) {
+                    if (!otraExt.equals(ext)) {
+                        Files.deleteIfExists(carpetaReal.resolve("logo_empresa" + otraExt));
+                    }
+                }
             } finally {
                 Files.deleteIfExists(tmp);
             }
-            ctx.status(200).json(new RespuestaLogoDto("config/" + nombreArchivo, null));
+            String rutaRelativa = "config/" + nombreArchivo;
+            servicio.actualizarLogoPath(rutaRelativa);
+            ctx.status(200).json(new RespuestaLogoDto(rutaRelativa, null));
         } catch (IOException ex) {
             throw new ExcepcionApi(CodigoErrorApi.SERVICIO_NO_DISPONIBLE,
                     "No se pudo guardar el logo en el servidor");
@@ -161,19 +180,29 @@ public final class ControladorConfiguracionHttp {
             ctx.status(404).json(new RespuestaLogoDto("", ""));
             return;
         }
+        String norm = logoPath.trim().replace('\\', '/');
+        if (!norm.startsWith("config/")) {
+            ctx.status(404).json(new RespuestaLogoDto("", ""));
+            return;
+        }
+        String nombreArchivo = norm.substring("config/".length());
+        if (nombreArchivo.isEmpty() || nombreArchivo.contains("/") || nombreArchivo.contains("..")) {
+            ctx.status(404).json(new RespuestaLogoDto("", ""));
+            return;
+        }
         try {
-            if (!Files.isDirectory(CARPETA_LOGOS)) {
+            if (!Files.isDirectory(carpetaLogos)) {
                 ctx.status(404).json(new RespuestaLogoDto("", ""));
                 return;
             }
-            Path carpetaReal = CARPETA_LOGOS.toRealPath();
-            Path p = Path.of(logoPath).toAbsolutePath().normalize();
-            if (!Files.isRegularFile(p)) {
+            Path carpetaReal = carpetaLogos.toRealPath();
+            Path p = carpetaReal.resolve(nombreArchivo).normalize();
+            if (!p.startsWith(carpetaReal) || Files.isSymbolicLink(p) || !Files.isRegularFile(p)) {
                 ctx.status(404).json(new RespuestaLogoDto("", ""));
                 return;
             }
             Path real = p.toRealPath();
-            String nombre = real.getFileName() != null ? real.getFileName().toString().toLowerCase() : "";
+            String nombre = real.getFileName() != null ? real.getFileName().toString().toLowerCase(Locale.ROOT) : "";
             boolean extPng = nombre.endsWith(".png");
             boolean extJpg = nombre.endsWith(".jpg") || nombre.endsWith(".jpeg");
             if (!real.startsWith(carpetaReal) || (!extPng && !extJpg)) {

@@ -360,6 +360,9 @@ public final class ServicioOperacionBackend {
         if (solicitud.cedula().isBlank()) {
             throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "La cédula o documento del mesonero es obligatorio.");
         }
+        if (!solicitud.pin().isBlank() && (solicitud.pin().length() < 4 || solicitud.pin().length() > 40)) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "El PIN del mesonero debe tener entre 4 y 40 caracteres.");
+        }
     }
 
     public EstadoCocinaDto obtenerEstadoCocina(boolean habilitada) {

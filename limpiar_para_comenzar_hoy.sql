@@ -20,31 +20,31 @@
 
 SET FOREIGN_KEY_CHECKS = 0;
 
--- 1. Vaciar pedidos y consumo
-TRUNCATE TABLE `comandas_marchas_detalle`;
-TRUNCATE TABLE `comandas_marchas`;
-TRUNCATE TABLE `detalle_pedidos`;
-TRUNCATE TABLE `pedido_pagos`;
-TRUNCATE TABLE `pedido_liquidaciones`;
-TRUNCATE TABLE `pedido_saldos_movimientos`;
-TRUNCATE TABLE `pedidos`;
+-- 1. Vaciar pedidos y consumo (DELETE FROM evita privilegio DROP requerido por TRUNCATE)
+DELETE FROM `comandas_marchas_detalle`;
+DELETE FROM `comandas_marchas`;
+DELETE FROM `detalle_pedidos`;
+DELETE FROM `pedido_pagos`;
+DELETE FROM `pedido_liquidaciones`;
+DELETE FROM `pedido_saldos_movimientos`;
+DELETE FROM `pedidos`;
 
 -- 2. Vaciar historial contable, auditorias y preferencias
-TRUNCATE TABLE `cierres_caja`;
-TRUNCATE TABLE `auditoria_pedidos`;
-TRUNCATE TABLE `auditoria_cambios_precio`;
-TRUNCATE TABLE `login_intentos`;
-TRUNCATE TABLE `preferencias_tabla`;
+DELETE FROM `cierres_caja`;
+DELETE FROM `auditoria_pedidos`;
+DELETE FROM `auditoria_cambios_precio`;
+DELETE FROM `login_intentos`;
+DELETE FROM `preferencias_tabla`;
 
 -- 2b. Vaciar ledger fiscal e inventario_movimientos si existen
 SET @existe_inv = (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'inventario_movimientos');
-SET @sql_inv = IF(@existe_inv > 0, 'TRUNCATE TABLE `inventario_movimientos`', 'SELECT 1');
+SET @sql_inv = IF(@existe_inv > 0, 'DELETE FROM `inventario_movimientos`', 'SELECT 1');
 PREPARE stmt_inv FROM @sql_inv;
 EXECUTE stmt_inv;
 DEALLOCATE PREPARE stmt_inv;
 
 SET @existe_ledger = (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'ledger_fiscal');
-SET @sql_ledger = IF(@existe_ledger > 0, 'TRUNCATE TABLE `ledger_fiscal`', 'SELECT 1');
+SET @sql_ledger = IF(@existe_ledger > 0, 'DELETE FROM `ledger_fiscal`', 'SELECT 1');
 PREPARE stmt_ledger FROM @sql_ledger;
 EXECUTE stmt_ledger;
 DEALLOCATE PREPARE stmt_ledger;

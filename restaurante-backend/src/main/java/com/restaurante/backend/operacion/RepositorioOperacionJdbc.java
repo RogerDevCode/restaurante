@@ -22,6 +22,7 @@ import com.restaurante.shared.dto.UsuarioResumenDto;
 import com.restaurante.shared.error.CodigoErrorApi;
 import com.restaurante.shared.error.ExcepcionApi;
 import com.restaurante.shared.seguridad.CatalogoRolesPermisos;
+import com.restaurante.shared.seguridad.CodificadorContrasenaPbkdf2;
 
 import javax.sql.DataSource;
 import java.math.BigDecimal;
@@ -947,8 +948,12 @@ public final class RepositorioOperacionJdbc implements RepositorioOperacionBacke
             ps.executeUpdate();
             try (ResultSet rs = ps.getGeneratedKeys()) {
                 if (rs.next()) {
+                    int nuevoId = rs.getInt(1);
+                    if (!solicitud.pin().isBlank()) {
+                        guardarPinMesonero(con, nuevoId, solicitud.pin());
+                    }
                     return new MesoneroDetalleDto(
-                            rs.getInt(1),
+                            nuevoId,
                             solicitud.nombreCompleto(),
                             solicitud.cedula(),
                             solicitud.telefono(),
@@ -978,6 +983,9 @@ public final class RepositorioOperacionJdbc implements RepositorioOperacionBacke
             if (ps.executeUpdate() == 0) {
                 throw new ExcepcionApi(CodigoErrorApi.NO_ENCONTRADO, "Mesonero no encontrado.");
             }
+            if (!solicitud.pin().isBlank()) {
+                guardarPinMesonero(con, id, solicitud.pin());
+            }
             return new MesoneroDetalleDto(
                     id, solicitud.nombreCompleto(), solicitud.cedula(), solicitud.telefono(), solicitud.activo());
         } catch (SQLException ex) {
@@ -986,6 +994,23 @@ public final class RepositorioOperacionJdbc implements RepositorioOperacionBacke
                         "Ya existe otro mesonero con la cédula '" + solicitud.cedula() + "'.");
             }
             throw new IllegalStateException("No se pudo actualizar el mesonero: " + ex.getMessage(), ex);
+        }
+    }
+
+    private static void guardarPinMesonero(Connection con, int idMesonero, String pin) throws SQLException {
+        char[] chars = pin.trim().toCharArray();
+        try {
+            String hash = new CodificadorContrasenaPbkdf2().hash(chars);
+            String sqlPin = "INSERT INTO configuracion_sistema (clave, valor, descripcion) VALUES (?, ?, ?) "
+                    + "ON DUPLICATE KEY UPDATE valor = VALUES(valor)";
+            try (PreparedStatement ps = con.prepareStatement(sqlPin)) {
+                ps.setString(1, "seguridad.mesonero.pin." + idMesonero);
+                ps.setString(2, hash);
+                ps.setString(3, "PIN PBKDF2 de acceso PWA para mesonero #" + idMesonero);
+                ps.executeUpdate();
+            }
+        } finally {
+            java.util.Arrays.fill(chars, '\0');
         }
     }
 

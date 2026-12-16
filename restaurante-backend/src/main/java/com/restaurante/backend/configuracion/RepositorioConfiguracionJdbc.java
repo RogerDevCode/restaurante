@@ -230,6 +230,28 @@ public final class RepositorioConfiguracionJdbc implements RepositorioConfigurac
     }
 
     @Override
+    public void actualizarLogoPath(String logoPath) {
+        ejecutarConReintentoDeadlock("Error actualizando ruta de logo de empresa", con -> {
+            int idObjetivo;
+            try (PreparedStatement psLock = con.prepareStatement("SELECT id FROM config ORDER BY id ASC LIMIT 1 FOR UPDATE");
+                 ResultSet rs = psLock.executeQuery()) {
+                if (!rs.next()) {
+                    throw new ExcepcionApi(CodigoErrorApi.NO_ENCONTRADO,
+                            "No existe la configuración de empresa");
+                }
+                idObjetivo = rs.getInt("id");
+            }
+            try (PreparedStatement psUpdate = con.prepareStatement("UPDATE config SET logo_path = ? WHERE id = ?")) {
+                psUpdate.setString(1, logoPath);
+                psUpdate.setInt(2, idObjetivo);
+                psUpdate.executeUpdate();
+            }
+            con.commit();
+            return null;
+        });
+    }
+
+    @Override
     public ConfiguracionOperativaDto consultarConfiguracionOperativa() {
         Map<String, String> valores = new LinkedHashMap<>();
         Map<String, Instant> actualizadoEn = new LinkedHashMap<>();

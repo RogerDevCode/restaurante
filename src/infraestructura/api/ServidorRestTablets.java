@@ -64,6 +64,12 @@ public final class ServidorRestTablets {
         if (activo) {
             return;
         }
+        String legacyEnv = System.getenv("RESTAURANTE_TABLETS_LEGACY");
+        String legacyProp = System.getProperty("restaurante.tablets.legacy");
+        if (!"SI".equalsIgnoreCase(legacyEnv) && !"true".equalsIgnoreCase(legacyProp)) {
+            LOGGER.info("ServidorRestTablets legado deshabilitado por defecto (use RESTAURANTE_TABLETS_LEGACY=SI si se requiere).");
+            return;
+        }
         int puerto = PUERTO_DEFAULT;
         String puertoEnv = System.getenv("API_PORT");
         if (puertoEnv == null || puertoEnv.isBlank()) {
@@ -208,10 +214,8 @@ public final class ServidorRestTablets {
             String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
             Map<String, String> params = parsearJsonSimple(body);
             String codigo = params.get("codigo");
-            String idStr = params.get("id_mesonero");
-
-            if ((codigo == null || codigo.isBlank()) && (idStr == null || idStr.isBlank())) {
-                enviarError(exchange, 400, "Debe ingresar el código o ID de mesonero.");
+            if (codigo == null || codigo.isBlank() || codigo.trim().length() < 4) {
+                enviarError(exchange, 400, "Debe ingresar un PIN de mesonero válido.");
                 return;
             }
 
@@ -222,17 +226,25 @@ public final class ServidorRestTablets {
                 }
                 try {
                     MesoneroDao dao = new MesoneroDao(new ProveedorConexionJdbc());
+                    ConfiguracionServicio cfg = new ConfiguracionServicio();
+                    com.restaurante.shared.seguridad.CodificadorContrasenaPbkdf2 codificador =
+                            new com.restaurante.shared.seguridad.CodificadorContrasenaPbkdf2();
                     Mesonero encontrado = null;
-                    List<Mesonero> activos = dao.listarActivos();
-                    for (Mesonero m : activos) {
-                        if (idStr != null && String.valueOf(m.getId()).equals(idStr.trim())) {
-                            encontrado = m;
-                            break;
+                    char[] pinChars = codigo.trim().toCharArray();
+                    try {
+                        List<Mesonero> activos = dao.listarActivos();
+                        for (Mesonero m : activos) {
+                            String hash = cfg.getString("seguridad.mesonero.pin." + m.getId(), "").trim();
+                            if (!hash.isEmpty() && codificador.esHashSoportado(hash) && codificador.verificar(pinChars, hash)) {
+                                encontrado = m;
+                                break;
+                            }
                         }
-                        if (codigo != null && (m.getCedula().equalsIgnoreCase(codigo.trim()) || String.valueOf(m.getId()).equals(codigo.trim()))) {
-                            encontrado = m;
-                            break;
+                        if (encontrado == null) {
+                            codificador.verificarDummyAntiTiming(pinChars);
                         }
+                    } finally {
+                        java.util.Arrays.fill(pinChars, '\0');
                     }
 
                     if (encontrado == null) {
@@ -264,6 +276,10 @@ public final class ServidorRestTablets {
                 enviarCorsOk(exchange);
                 return;
             }
+            if (autenticarMesonero(exchange) == null) {
+                enviarError(exchange, 401, "Sesión requerida para listar mesoneros.");
+                return;
+            }
             try {
                 if (!DB_THROTTLE.tryAcquire(5, TimeUnit.SECONDS)) {
                     enviarError(exchange, 503, "Servidor ocupado.");
@@ -278,7 +294,7 @@ public final class ServidorRestTablets {
                         if (i > 0) sb.append(",");
                         sb.append("{\"id\":").append(m.getId())
                           .append(",\"nombre\":\"").append(escaparJson(m.getNombreCompleto())).append("\"")
-                          .append(",\"cedula\":\"").append(escaparJson(m.getCedula())).append("\"}");
+                          .append(",\"cedula\":\"\"}");
                     }
                     sb.append("]");
                     enviarJson(exchange, 200, sb.toString());
@@ -3358,17 +3374,36 @@ public final class ServidorRestTablets {
         if (token == null || token.isBlank()) {
             return null;
         }
-        return GestorTokensApi.validarToken(token);
+        GestorTokensApi.SesionMesonero sesion = GestorTokensApi.validarToken(token);
+        if (sesion == null) {
+            return null;
+        }
+        String backendUrl = System.getProperty("restaurante.backend.url");
+        if (backendUrl != null && !backendUrl.isBlank()) {
+            return sesion;
+        }
+        try {
+            ConfiguracionServicio cfg = new ConfiguracionServicio();
+            String corteStr = cfg.getString("seguridad.revocacion.mesonero." + sesion.idMesonero(), "").trim();
+            if (!corteStr.isEmpty()) {
+                long corteMs = Long.parseLong(corteStr);
+                if (sesion.iat() <= corteMs) {
+                    return null;
+                }
+            }
+            Mesonero m = new MesoneroDao(new ProveedorConexionJdbc()).buscarPorId(sesion.idMesonero());
+            if (m != null && (!m.isActivo() || m.isEliminado())) {
+                return null;
+            }
+        } catch (Exception ex) {
+            return null;
+        }
+        return sesion;
     }
 
     private static String obtenerIpCliente(HttpExchange exchange) {
         if (exchange == null) {
             return "127.0.0.1";
-        }
-        String xff = exchange.getRequestHeaders().getFirst("X-Forwarded-For");
-        if (xff != null && !xff.isBlank()) {
-            int idx = xff.indexOf(',');
-            return (idx > 0 ? xff.substring(0, idx) : xff).trim();
         }
         InetSocketAddress remote = exchange.getRemoteAddress();
         if (remote != null && remote.getAddress() != null) {

@@ -3113,6 +3113,11 @@ public final class Sistema extends javax.swing.JFrame {
     }
 
     private void guardarPermisosRolSeleccionado() {
+        if (adaptadorConfigHttp != null && adaptadorOperacionHttp == null) {
+            btnGuardarPermisosRol.setEnabled(false);
+            lblEstadoPermisosRol.setText("En modo remoto, los roles requieren adaptador de operación HTTP.");
+            return;
+        }
         String rol = cbRolAccesos != null ? (String) cbRolAccesos.getSelectedItem() : null;
         if (!politicaAcceso.esAdministrador()
                 || !politicaAcceso.permite(PoliticaAcceso.Accion.GESTIONAR_ROLES_ACCESOS)
@@ -8396,13 +8401,23 @@ public final class Sistema extends javax.swing.JFrame {
             if (archivoSeleccionado != null && archivoSeleccionado.isFile()) {
                 if (adaptadorConfigHttp != null) {
                     String rutaPrevia = txtRutaLogo != null ? txtRutaLogo.getText() : null;
-                    String previewLocal = archivoSeleccionado.getAbsolutePath();
-                    actualizarLogoEIcono(previewLocal);
+                    final java.io.File archivoFinal = archivoSeleccionado;
                     Servicio.ConcurrenciaServicio.ejecutarAsync(
-                            () -> adaptadorConfigHttp.subirLogo(archivoSeleccionado.toPath()),
-                            rutaServidor -> {
+                            () -> {
+                                String rutaSrv = adaptadorConfigHttp.subirLogo(archivoFinal.toPath());
+                                Image preview = leerImagenLocal(archivoFinal.toPath());
+                                return new Object[]{rutaSrv, preview};
+                            },
+                            res -> {
+                                String rutaServidor = (String) res[0];
+                                java.awt.Image preview = (java.awt.Image) res[1];
                                 if (txtRutaLogo != null && rutaServidor != null && !rutaServidor.isBlank()) {
                                     txtRutaLogo.setText(rutaServidor);
+                                }
+                                if (preview != null) {
+                                    aplicarImagenLogo(preview);
+                                } else {
+                                    actualizarLogoEIcono(rutaServidor);
                                 }
                                 mostrarAvisoEnBanda("Logo subido al servidor; pulse Guardar para confirmar.");
                             },
@@ -8444,17 +8459,26 @@ public final class Sistema extends javax.swing.JFrame {
         Image imagenBase = null;
         if (rutaPersonalizada != null && !rutaPersonalizada.isBlank()) {
             java.nio.file.Path p = java.nio.file.Path.of(rutaPersonalizada);
-            if (java.nio.file.Files.isRegularFile(p)) {
+            boolean forzarDescargaRemota = adaptadorConfigHttp != null
+                    && !rutaPersonalizada.contains("logo_remoto_cache")
+                    && !p.isAbsolute();
+            if (!forzarDescargaRemota && java.nio.file.Files.isRegularFile(p)) {
                 try {
                     imagenBase = new ImageIcon(p.toAbsolutePath().toString()).getImage();
                 } catch (Exception ignored) {
                 }
             } else if (adaptadorConfigHttp != null && !rutaPersonalizada.contains("logo_remoto_cache")) {
                 Servicio.ConcurrenciaServicio.ejecutarAsync(
-                        adaptadorConfigHttp::descargarLogoCacheado,
-                        descargado -> {
-                            if (descargado != null && java.nio.file.Files.isRegularFile(descargado)) {
-                                actualizarLogoEIcono(descargado.toAbsolutePath().toString());
+                        () -> {
+                            java.nio.file.Path descargado = adaptadorConfigHttp.descargarLogoCacheado();
+                            if (descargado == null || !java.nio.file.Files.isRegularFile(descargado)) {
+                                return null;
+                            }
+                            return leerImagenLocal(descargado);
+                        },
+                        imgRemota -> {
+                            if (imgRemota != null) {
+                                aplicarImagenLogo(imgRemota);
                             }
                         },
                         ignored -> { }
@@ -8468,20 +8492,38 @@ public final class Sistema extends javax.swing.JFrame {
             }
         }
         if (imagenBase != null) {
-            try {
-                this.setIconImage(imagenBase);
-            } catch (Exception ignored) {
-            }
-            if (labelLogo != null && labelLogo.getWidth() > 0 && labelLogo.getHeight() > 0) {
-                Image escalada = imagenBase.getScaledInstance(labelLogo.getWidth(), labelLogo.getHeight(), Image.SCALE_SMOOTH);
-                labelLogo.setIcon(new ImageIcon(escalada));
-            }
-            if (lblLogoPreview != null) {
-                int w = Math.max(lblLogoPreview.getWidth(), 180);
-                int h = Math.max(lblLogoPreview.getHeight(), 130);
-                Image previa = imagenBase.getScaledInstance(w, h, Image.SCALE_SMOOTH);
-                lblLogoPreview.setIcon(new ImageIcon(previa));
-            }
+            aplicarImagenLogo(imagenBase);
+        }
+    }
+
+    private static Image leerImagenLocal(java.nio.file.Path archivo) {
+        if (archivo == null || !java.nio.file.Files.isRegularFile(archivo)) {
+            return null;
+        }
+        try {
+            return javax.imageio.ImageIO.read(archivo.toFile());
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    private void aplicarImagenLogo(Image imagenBase) {
+        if (imagenBase == null) {
+            return;
+        }
+        try {
+            this.setIconImage(imagenBase);
+        } catch (Exception ignored) {
+        }
+        if (labelLogo != null && labelLogo.getWidth() > 0 && labelLogo.getHeight() > 0) {
+            Image escalada = imagenBase.getScaledInstance(labelLogo.getWidth(), labelLogo.getHeight(), Image.SCALE_SMOOTH);
+            labelLogo.setIcon(new ImageIcon(escalada));
+        }
+        if (lblLogoPreview != null) {
+            int w = Math.max(lblLogoPreview.getWidth(), 180);
+            int h = Math.max(lblLogoPreview.getHeight(), 130);
+            Image previa = imagenBase.getScaledInstance(w, h, Image.SCALE_SMOOTH);
+            lblLogoPreview.setIcon(new ImageIcon(previa));
         }
     }
 

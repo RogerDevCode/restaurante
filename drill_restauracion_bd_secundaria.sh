@@ -34,7 +34,8 @@ PROYECTO="restaurante-secundaria-drill-$$-$(date +%s)"
 WORKDIR="$(mktemp -d "${TMPDIR:-/tmp}/restaurante-secundaria-XXXXXX")"
 EVIDENCIA="$ROOT/evidencias/produccion/$(date +%Y-%m-%d)"
 mkdir -p "$EVIDENCIA"
-exec > >(tee "$EVIDENCIA/drill_secundaria.log") 2>&1
+exec > >(tee -a "$EVIDENCIA/drill_secundaria.log") 2>&1
+echo "==== RUN drill_restauracion_bd_secundaria $(date -Iseconds) ===="
 
 COMPOSE=(docker compose -p "$PROYECTO" -f "$WORKDIR/compose.yml")
 
@@ -147,7 +148,9 @@ cleanup() {
         echo "FALLO: no se pudieron eliminar los contenedores/volúmenes efímeros de $PROYECTO" >&2
         codigo=1
     fi
-    if (( codigo == 0 )); then
+    if [ "${SECUNDARIA_KEEP:-0}" = "1" ]; then
+        echo "SECUNDARIA_KEEP=1: WORKDIR conservado en $WORKDIR"
+    elif (( codigo == 0 )); then
         rm -rf -- "$WORKDIR"
         echo "Servidores MySQL efímeros eliminados. Evidencia en: $EVIDENCIA"
     fi
@@ -202,8 +205,7 @@ if grep -q 'INSERT INTO `pedidos`' "$SEED"; then
     [ "$OK_FK" = "0" ] || fail "la siembra dejó referencias huérfanas ($OK_FK)"
     ok "siembra real: datos financieros de producción cargados en el origen con referencias consistentes (solo lectura)"
 else
-    SEMILLA="vacía (la BD de producción no tenía pedidos activos; conciliación con sumas vacías)"
-    ok "BD de producción sin pedidos vivos; el respaldo y la conciliación seguirán con sumas vacías"
+    fail "semilla vacía: no se puede certificar conciliación no vacía (prohibido pass VACIO==VACIO)"
 fi
 echo "  SEMILLA_FINANCIERA=$SEMILLA"
 
@@ -270,24 +272,33 @@ LISTA_RAW="$("${MYSQL_O[@]}" -e "SELECT table_name FROM information_schema.table
     || { echo "LISTA_FALLO: $LISTA_RAW" >&2; fail "no pude listar las tablas base del origen"; }
 TABLAS="$LISTA_RAW"
 [ -n "$TABLAS" ] || fail "sin tablas base en el origen"
+TOTAL_TABLAS="$(printf '%s\n' "$TABLAS" | sed '/^$/d' | wc -l | tr -d '[:space:]')"
+[ "$TOTAL_TABLAS" -ge 29 ] || fail "se esperaban al menos 29 tablas base V26 en origen, encontradas=$TOTAL_TABLAS"
 mismatch=0
 while IFS= read -r tabla; do
     [ -n "$tabla" ] || continue
     CA="$("${MYSQL_O[@]}" -e "SELECT COUNT(*) FROM \`$tabla\`" 2>/dev/null)" || { echo "  ERROR conteo en origen: $tabla"; mismatch=$((mismatch+1)); continue; }
     CS="$("${MYSQL_S[@]}" -e "SELECT COUNT(*) FROM \`$tabla\`" 2>/dev/null)" || { echo "  ERROR conteo en secundaria: $tabla"; mismatch=$((mismatch+1)); continue; }
+    echo "  tabla=$tabla origen=$CA secundaria=$CS"
     if [ "$CA" != "$CS" ]; then
         echo "  DIFERENCIA: $tabla origen=$CA secundaria=$CS"
         mismatch=$((mismatch+1))
     fi
 done <<< "$TABLAS"
 [ "$mismatch" -eq 0 ] || fail "$mismatch tablas difieren o fallaron entre origen y secundaria"
-ok "todas las tablas base conservan el mismo conteo en la secundaria"
+ok "todas las $TOTAL_TABLAS tablas base conservan el mismo conteo en la secundaria"
 
-echo "== 7. Invariantes post-restauración en la secundaria =="
+echo "== 7. Invariantes post-restauración y paridad de esquema/migraciones =="
 MAX_O="$("${MYSQL_O[@]}" -e "SELECT COALESCE(MAX(version),0) FROM schema_migrations WHERE estado='APLICADA'")"
 MAX_S="$("${MYSQL_S[@]}" -e "SELECT COALESCE(MAX(version),0) FROM schema_migrations WHERE estado='APLICADA'")"
 [ "$MAX_O" = "26" ] && [ "$MAX_S" = "26" ] || fail "versiones de migración esperadas v26 (origen=$MAX_O secundaria=$MAX_S)"
-ok "migración máx aplicada v$MAX_S (pin v26) idéntica en ambos servidores"
+"${MYSQL_O[@]}" -e "SELECT version, estado, COALESCE(checksum,'') FROM schema_migrations ORDER BY version" > "$WORKDIR/mig_origen.tsv"
+"${MYSQL_S[@]}" -e "SELECT version, estado, COALESCE(checksum,'') FROM schema_migrations ORDER BY version" > "$WORKDIR/mig_sec.tsv"
+diff -u "$WORKDIR/mig_origen.tsv" "$WORKDIR/mig_sec.tsv" || fail "diferencia en schema_migrations (version/estado/checksum) entre origen y secundaria"
+"${MYSQL_O[@]}" -e "SELECT table_name, column_name, column_type, is_nullable, COALESCE(column_default,'') FROM information_schema.columns WHERE table_schema='restaurante_origen' ORDER BY table_name, ordinal_position" > "$WORKDIR/cols_origen.tsv"
+"${MYSQL_S[@]}" -e "SELECT table_name, column_name, column_type, is_nullable, COALESCE(column_default,'') FROM information_schema.columns WHERE table_schema='restaurante_secundaria' ORDER BY table_name, ordinal_position" > "$WORKDIR/cols_sec.tsv"
+diff -u "$WORKDIR/cols_origen.tsv" "$WORKDIR/cols_sec.tsv" || fail "diferencia estructural de columnas entre origen y secundaria"
+ok "migración máx aplicada v$MAX_S (pin v26), checksums de schema_migrations y columnas 100% idénticas en ambos servidores"
 ESTADO="$("${MYSQL_S[@]}" -e 'SELECT estado FROM restaurante_control WHERE id=1')"
 [ "$ESTADO" = "OPERATIVO" ] || fail "restaurante_control quedó $ESTADO en la secundaria"
 ok "restaurante_control=OPERATIVO en la secundaria"

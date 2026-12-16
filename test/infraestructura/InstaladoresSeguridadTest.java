@@ -169,6 +169,18 @@ public class InstaladoresSeguridadTest {
         assertTrue(ps1.contains("profile=private,public remoteip=localsubnet"));
         assertFalse(ps1.contains("SecurityProtocolType]::Tls11"));
         assertFalse(ps1.contains("mariadb-*-winx64.zip"));
+        assertFalse("restaurante_app no debe recibir DROP", ps1.contains("DELETE, DROP,") || ps1.contains("GRANT ALL PRIVILEGES ON restaurante"));
+        assertTrue("Protect-EnvFileAcl debe purgar ACL", ps1.contains("RemoveAccessRule") && ps1.contains("SetAccessRuleProtection($true, $false)"));
+
+        String configMysql = Files.readString(Path.of("configurar_mysql.ps1"));
+        assertFalse("configurar_mysql.ps1 no debe otorgar DROP a restaurante_app", configMysql.contains("DELETE, DROP,") || configMysql.contains("GRANT ALL PRIVILEGES ON restaurante"));
+        assertTrue("configurar_mysql.ps1 debe purgar ACL", configMysql.contains("RemoveAccessRule") && configMysql.contains("SetAccessRuleProtection($true, $false)"));
+
+        for (String sqlMantenimiento : new String[]{"limpiar_para_comenzar_hoy.sql", "eliminar_ventas_y_tickets.sql"}) {
+            String sqlTxt = Files.readString(Path.of(sqlMantenimiento));
+            assertFalse(sqlMantenimiento + " no debe usar TRUNCATE TABLE (requiere privilegio DROP)",
+                    sqlTxt.toUpperCase(java.util.Locale.ROOT).contains("TRUNCATE TABLE"));
+        }
     }
 
     @Test
