@@ -277,8 +277,8 @@ TOTAL_TABLAS="$(printf '%s\n' "$TABLAS" | sed '/^$/d' | wc -l | tr -d '[:space:]
 mismatch=0
 while IFS= read -r tabla; do
     [ -n "$tabla" ] || continue
-    CA="$("${MYSQL_O[@]}" -e "SELECT COUNT(*) FROM \`$tabla\`" 2>/dev/null)" || { echo "  ERROR conteo en origen: $tabla"; mismatch=$((mismatch+1)); continue; }
-    CS="$("${MYSQL_S[@]}" -e "SELECT COUNT(*) FROM \`$tabla\`" 2>/dev/null)" || { echo "  ERROR conteo en secundaria: $tabla"; mismatch=$((mismatch+1)); continue; }
+    CA="$("${MYSQL_O[@]}" -e "SELECT COUNT(*) FROM \`$tabla\`" </dev/null 2>/dev/null)" || { echo "  ERROR conteo en origen: $tabla"; mismatch=$((mismatch+1)); continue; }
+    CS="$("${MYSQL_S[@]}" -e "SELECT COUNT(*) FROM \`$tabla\`" </dev/null 2>/dev/null)" || { echo "  ERROR conteo en secundaria: $tabla"; mismatch=$((mismatch+1)); continue; }
     echo "  tabla=$tabla origen=$CA secundaria=$CS"
     if [ "$CA" != "$CS" ]; then
         echo "  DIFERENCIA: $tabla origen=$CA secundaria=$CS"
@@ -307,7 +307,7 @@ echo "== 8. CHECK TABLE EXTENDED en todas las tablas de la secundaria =="
 mal_check=0
 while IFS= read -r tabla; do
     [ -n "$tabla" ] || continue
-    RESULTADO="$("${MYSQL_S[@]}" -e "CHECK TABLE \`$tabla\` EXTENDED" | awk -F'\t' 'NF>=3 {print $(NF)}' | tr '[:upper:]' '[:lower:]')"
+    RESULTADO="$("${MYSQL_S[@]}" -e "CHECK TABLE \`$tabla\` EXTENDED" </dev/null | awk -F'\t' 'NF>=3 {print $(NF)}' | tr '[:upper:]' '[:lower:]')"
     if [ "$RESULTADO" != "ok" ] && [ "$RESULTADO" != "note" ] && [ "$RESULTADO" != "table is already up to date" ]; then
         echo "  fallo de integridad: $tabla -> $RESULTADO"
         mal_check=$((mal_check+1))
