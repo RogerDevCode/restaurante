@@ -141,11 +141,15 @@ cleanup() {
     if (( codigo != 0 )); then
         "${COMPOSE[@]}" logs --no-color db_origen db_secundaria db_verificador >&2 || true
         echo "DIR de trabajo conservado: $WORKDIR" >&2
-    else
-        rm -rf -- "$WORKDIR"
     fi
-    "${COMPOSE[@]}" down --volumes --remove-orphans >/dev/null 2>&1 || true
-    echo "Servidores MySQL efímeros eliminados. Evidencia en: $EVIDENCIA"
+    if ! "${COMPOSE[@]}" down --volumes --remove-orphans >/dev/null 2>&1; then
+        echo "FALLO: no se pudieron eliminar los contenedores/volúmenes efímeros de $PROYECTO" >&2
+        codigo=1
+    fi
+    if (( codigo == 0 )); then
+        rm -rf -- "$WORKDIR"
+        echo "Servidores MySQL efímeros eliminados. Evidencia en: $EVIDENCIA"
+    fi
     return "$codigo"
 }
 trap cleanup EXIT

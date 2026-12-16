@@ -219,7 +219,10 @@ $libreriasRuntime = @(
     "mysql-connector-j-8.0.31.jar",
     "pdfbox-2.0.31.jar",
     "fontbox-2.0.31.jar",
-    "commons-logging-1.2.jar"
+    "commons-logging-1.2.jar",
+    "jackson-core-2.23.0.jar",
+    "jackson-databind-2.23.0.jar",
+    "jackson-annotations-2.23.jar"
 )
 
 foreach ($lib in $libreriasRuntime) {

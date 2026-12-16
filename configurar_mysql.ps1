@@ -34,6 +34,9 @@ if (-not (Test-Path -LiteralPath $sqlFile -PathType Leaf)) {
 function Protect-EnvFileAcl([string]$path) {
     $acl = Get-Acl -LiteralPath $path
     $acl.SetAccessRuleProtection($true, $false)
+    foreach ($existing in @($acl.Access)) {
+        [void]$acl.RemoveAccessRule($existing)
+    }
     $identities = @(
         [Security.Principal.WindowsIdentity]::GetCurrent().User,
         (New-Object Security.Principal.SecurityIdentifier("S-1-5-18")),

@@ -175,12 +175,13 @@ public final class AplicacionBackend {
         ControladorConfiguracionHttp controladorConfiguracion = new ControladorConfiguracionHttp(servicioConfiguracion);
         ControladorCatalogoHttp controladorCatalogo = new ControladorCatalogoHttp(servicioCatalogo);
         ControladorPedidosHttp controladorPedidos = new ControladorPedidosHttp(servicioPedidos);
-        ControladorOperacionHttp controladorOperacion = new ControladorOperacionHttp(servicioOperacion);
+        ControladorOperacionHttp controladorOperacion = new ControladorOperacionHttp(servicioOperacion, servicioAutenticacion);
         ControladorInformesHttp controladorInformes = new ControladorInformesHttp(servicioInformes);
         ControladorWebPwaHttp controladorWebPwa = new ControladorWebPwaHttp();
         ControladorEventosHttp controladorEventos = new ControladorEventosHttp(busEventos);
         return Javalin.create(config -> {
             config.concurrency.useVirtualThreads = usarVirtualThreads;
+            config.http.maxRequestSize = 4L * 1024 * 1024;
             config.jsonMapper(new JavalinJackson(crearObjectMapper(), usarVirtualThreads));
 
             manejadorErrores.registrar(config.routes);

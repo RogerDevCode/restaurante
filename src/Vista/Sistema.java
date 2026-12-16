@@ -3050,14 +3050,14 @@ public final class Sistema extends javax.swing.JFrame {
 
     private void cargarPermisosRolSeleccionado() {
         if (cbRolAccesos == null || pnlListaPermisosRol == null) return;
-        if (adaptadorConfigHttp != null) {
+        if (adaptadorConfigHttp != null && adaptadorOperacionHttp == null) {
             cbRolAccesos.setEnabled(false);
             for (javax.swing.JCheckBox check : checksPermisosRol.values()) {
                 check.setSelected(false);
                 check.setEnabled(false);
             }
             btnGuardarPermisosRol.setEnabled(false);
-            lblEstadoPermisosRol.setText("En modo remoto, los roles se administrarán vía API en Fase 6.");
+            lblEstadoPermisosRol.setText("En modo remoto, los roles requieren adaptador de operación HTTP.");
             return;
         }
         final String rol = (String) cbRolAccesos.getSelectedItem();
@@ -3126,22 +3126,33 @@ public final class Sistema extends javax.swing.JFrame {
         for (var entrada : checksPermisosRol.entrySet()) {
             cambios.put(entrada.getKey(), entrada.getValue().isSelected());
         }
-        try {
-            if (adaptadorOperacionHttp != null) {
-                java.util.Map<String, Boolean> mapa = new java.util.LinkedHashMap<>();
-                cambios.forEach((k, v) -> mapa.put(k.name(), v));
-                adaptadorOperacionHttp.guardarPermisosRol(rol, mapa);
-            } else {
-                configuracionAccesos.guardarPermisos(rol, cambios, politicaAcceso,
-                        usuarioActual != null ? usuarioActual.getId() : 0);
-            }
-            lblEstadoPermisosRol.setText("Permisos guardados; se aplicarán en el próximo inicio de sesión.");
-            mostrarAvisoEnBanda("Permisos del rol " + rol + " guardados exitosamente.");
-        } catch (RuntimeException ex) {
-            lblEstadoPermisosRol.setText("No se pudieron guardar los permisos.");
-            JOptionPane.showMessageDialog(this, "No se pudieron guardar los permisos. No se aplicaron cambios.",
-                    "Error al guardar", JOptionPane.ERROR_MESSAGE);
-        }
+        btnGuardarPermisosRol.setEnabled(false);
+        lblEstadoPermisosRol.setText("Guardando permisos...");
+        Servicio.ConcurrenciaServicio.ejecutarAsync(
+                () -> {
+                    if (adaptadorOperacionHttp != null) {
+                        java.util.Map<String, Boolean> mapa = new java.util.LinkedHashMap<>();
+                        cambios.forEach((k, v) -> mapa.put(k.name(), v));
+                        adaptadorOperacionHttp.guardarPermisosRol(rol, mapa);
+                    } else {
+                        configuracionAccesos.guardarPermisos(rol, cambios, politicaAcceso,
+                                usuarioActual != null ? usuarioActual.getId() : 0);
+                    }
+                    return null;
+                },
+                ignorado -> {
+                    btnGuardarPermisosRol.setEnabled(true);
+                    lblEstadoPermisosRol.setText("Permisos guardados; se aplicarán en el próximo inicio de sesión.");
+                    mostrarAvisoEnBanda("Permisos del rol " + rol + " guardados exitosamente.");
+                },
+                ex -> {
+                    btnGuardarPermisosRol.setEnabled(true);
+                    lblEstadoPermisosRol.setText("No se pudieron guardar los permisos.");
+                    JOptionPane.showMessageDialog(this, "No se pudieron guardar los permisos. No se aplicaron cambios.",
+                            "Error al guardar", JOptionPane.ERROR_MESSAGE);
+                    cargarPermisosRolSeleccionado();
+                }
+        );
     }
 
     @SuppressWarnings("unchecked")
@@ -8383,6 +8394,23 @@ public final class Sistema extends javax.swing.JFrame {
         if (resultado == javax.swing.JFileChooser.APPROVE_OPTION) {
             java.io.File archivoSeleccionado = selector.getSelectedFile();
             if (archivoSeleccionado != null && archivoSeleccionado.isFile()) {
+                if (adaptadorConfigHttp != null) {
+                    String previewLocal = archivoSeleccionado.getAbsolutePath();
+                    actualizarLogoEIcono(previewLocal);
+                    Servicio.ConcurrenciaServicio.ejecutarAsync(
+                            () -> adaptadorConfigHttp.subirLogo(archivoSeleccionado.toPath()),
+                            rutaServidor -> {
+                                if (txtRutaLogo != null && rutaServidor != null && !rutaServidor.isBlank()) {
+                                    txtRutaLogo.setText(rutaServidor);
+                                }
+                                mostrarAvisoEnBanda("Logo subido al servidor; pulse Guardar para confirmar.");
+                            },
+                            ex -> JOptionPane.showMessageDialog(this,
+                                    "No se pudo subir el logo al servidor: " + ex.getMessage(),
+                                    "Error al subir logo", JOptionPane.ERROR_MESSAGE)
+                    );
+                    return;
+                }
                 try {
                     java.nio.file.Path carpetaConfig = java.nio.file.Path.of("config");
                     java.nio.file.Files.createDirectories(carpetaConfig);

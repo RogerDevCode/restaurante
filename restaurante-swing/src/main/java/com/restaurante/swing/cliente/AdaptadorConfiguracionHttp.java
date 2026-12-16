@@ -9,17 +9,23 @@ import Modelo.ResultadoActualizacionPrecios;
 import com.restaurante.shared.dto.ConfiguracionOperativaDto;
 import com.restaurante.shared.dto.EmpresaConfigDto;
 import com.restaurante.shared.dto.EstadoTasaCambioDto;
+import com.restaurante.shared.dto.RespuestaLogoDto;
 import com.restaurante.shared.dto.ResultadoTasaCambioDto;
 import com.restaurante.shared.dto.SolicitudActualizarConfiguracionDto;
 import com.restaurante.shared.dto.SolicitudActualizarEmpresaDto;
 import com.restaurante.shared.dto.SolicitudActualizarTasaDto;
+import com.restaurante.shared.dto.SolicitudSubirLogoDto;
 import com.restaurante.shared.error.CodigoErrorApi;
 import com.restaurante.shared.error.ExcepcionApi;
 
 import javax.swing.SwingUtilities;
+import java.io.IOException;
 import java.math.BigDecimal;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -232,6 +238,21 @@ public final class AdaptadorConfiguracionHttp implements ConfiguracionRepositori
                     ? fechasOperativasCache.get().get(limpia)
                     : consultarOperativasConCacheFechas().actualizadoEn().get(limpia);
             return instante != null ? Timestamp.from(instante) : null;
+        } catch (ExcepcionApi ex) {
+            throw traducirExcepcion(ex);
+        }
+    }
+
+    public String subirLogo(Path archivo) {
+        Objects.requireNonNull(archivo, "archivo es obligatorio");
+        try {
+            byte[] bytes = Files.readAllBytes(archivo);
+            String b64 = Base64.getEncoder().encodeToString(bytes);
+            RespuestaLogoDto resp = cliente.subirLogo(requerirToken(),
+                    new SolicitudSubirLogoDto(archivo.getFileName().toString(), b64));
+            return resp != null ? resp.logoPath() : "";
+        } catch (IOException ex) {
+            throw new ErrorAplicacionException("No se pudo leer el archivo de logo: " + ex.getMessage(), ex);
         } catch (ExcepcionApi ex) {
             throw traducirExcepcion(ex);
         }

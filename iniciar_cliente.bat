@@ -63,8 +63,8 @@ if exist "%~dp0iniciar_backend.bat" if exist "%~dp0RestauranteBackend.jar" (
         "function Test-Port([int]$p) { $c = New-Object Net.Sockets.TcpClient; try { $ar = $c.BeginConnect('127.0.0.1',$p,$null,$null); return ($ar.AsyncWaitHandle.WaitOne(400,$false) -and $c.Connected) } catch { return $false } finally { $c.Close() } }; " ^
         "if (Test-Port $port) { exit 0 }; " ^
         "Write-Host '[INFO] Iniciando Servidor Backend local automaticamente...'; " ^
-        "$q = [char]34; $arg = '/c ' + $q + $q + $env:CD + '\iniciar_backend.bat' + $q + $q; " ^
-        "Start-Process 'cmd.exe' -ArgumentList $arg -WorkingDirectory $env:CD -WindowStyle Minimized | Out-Null; " ^
+        "$q = [char]34; $wd = (Get-Location).Path; $arg = '/c ' + $q + $q + (Join-Path $wd 'iniciar_backend.bat') + $q + $q; " ^
+        "Start-Process 'cmd.exe' -ArgumentList $arg -WorkingDirectory $wd -WindowStyle Minimized | Out-Null; " ^
         "for ($i=0; $i -lt 40; $i++) { if (Test-Port $port) { exit 0 }; Start-Sleep -Milliseconds 500 }"
 )
 

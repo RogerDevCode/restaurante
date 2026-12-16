@@ -134,8 +134,10 @@ public final class EnsambladorLoginSwing implements AutoCloseable {
             }
             return new PoliticaAcceso(usuario, adaptadorHttp::sesionActivaYVerificada, adaptadorHttp::permisosActuales);
         }
-        Set<PoliticaAcceso.Accion> permisos = new ConfiguracionAccesosServicio()
-                .cargarPermisos(usuario != null ? usuario.getRol() : null);
+        ConfiguracionAccesosServicio accesosServicio = new ConfiguracionAccesosServicio();
+        final java.util.concurrent.atomic.AtomicReference<Set<PoliticaAcceso.Accion>> cachePermisos =
+                new java.util.concurrent.atomic.AtomicReference<>();
+        final java.util.concurrent.atomic.AtomicLong ultimaCargaMs = new java.util.concurrent.atomic.AtomicLong(0L);
         return new PoliticaAcceso(usuario, () -> {
             if (usuario == null || usuario.getId() <= 0) {
                 return false;
@@ -147,7 +149,24 @@ public final class EnsambladorLoginSwing implements AutoCloseable {
                         + " en la BD; acceso denegado por seguridad: " + ex.getMessage());
                 return false;
             }
-        }, permisos);
+        }, () -> {
+            long ahora = System.currentTimeMillis();
+            Set<PoliticaAcceso.Accion> cached = cachePermisos.get();
+            if (cached != null && (ahora - ultimaCargaMs.get()) < 5_000L) {
+                return cached;
+            }
+            try {
+                Set<PoliticaAcceso.Accion> cargados = accesosServicio.cargarPermisos(
+                        usuario != null ? usuario.getRol() : null);
+                cachePermisos.set(cargados);
+                ultimaCargaMs.set(ahora);
+                return cargados;
+            } catch (Exception ex) {
+                LOGGER.warning("No se pudieron recargar permisos del rol; acceso denegado por seguridad: "
+                        + ex.getMessage());
+                return Set.of();
+            }
+        });
     }
 
     /**

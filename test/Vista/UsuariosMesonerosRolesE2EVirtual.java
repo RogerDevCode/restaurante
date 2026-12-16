@@ -22,8 +22,8 @@ import javax.swing.UIManager;
 /**
  * E2E de las pantallas de administración de personas (ítems 07–09 del plan):
  * alta de mesonero por la UI de Configuración, creación de usuario Cajero y
- * login con él, y edición de la matriz de Roles (solo monolito: en remoto los
- * controles están deshabilitados por diseño y así se aserta).
+ * login con él, y edición de la matriz de Roles (tanto en monolito como en
+ * remoto vía API).
  * Imprime USUARIOS_MESONEROS_ROLES_E2E_OK.
  */
 public class UsuariosMesonerosRolesE2EVirtual {
@@ -114,85 +114,75 @@ public class UsuariosMesonerosRolesE2EVirtual {
                     "cajero creado visible en TableUsuarios");
             System.out.println("OK   usuario Cajero creado: " + correoCajero);
 
-            if (remoto) {
-                System.out.println("== [UsuariosRoles] Paso 4 (remoto): Roles deshabilitado por diseño ==");
-                robot.clic((Component) robot.campo(sistema, "btnConfig"));
-                robot.seleccionarPestaña(tabConfig, "Roles y accesos");
-                JComboBox<?> cbRol = (JComboBox<?>) robot.campo(sistema, "cbRolAccesos");
-                JButton btnGuardarPermisos = (JButton) robot.campo(sistema, "btnGuardarPermisosRol");
-                robot.esperar(() -> !cbRol.isEnabled() && !btnGuardarPermisos.isEnabled(),
-                        "controles de Roles deshabilitados en remoto");
-                System.out.println("OK   roles: edición deshabilitada en remoto (por diseño)");
-            } else {
-                System.out.println("== [UsuariosRoles] Paso 4 (mono): quitar COBRAR_PEDIDOS y CONSULTAR_HISTORIAL al Cajero ==");
-                robot.clic((Component) robot.campo(sistema, "btnConfig"));
-                robot.seleccionarPestaña(tabConfig, "Roles y accesos");
-                JComboBox<?> cbRol = (JComboBox<?>) robot.campo(sistema, "cbRolAccesos");
-                robot.esperar(cbRol::isShowing, "tab Roles visible");
-                robot.seleccionarCombo(cbRol, "Cajero");
-                JCheckBox chkCobrar = checkDePermiso(robot, sistema, PoliticaAcceso.Accion.COBRAR_PEDIDOS);
-                JCheckBox chkHistorial = checkDePermiso(robot, sistema, PoliticaAcceso.Accion.CONSULTAR_HISTORIAL);
-                robot.esperar(chkCobrar::isEnabled, "checks de permisos habilitados");
-                if (robot.edt(chkCobrar::isSelected)) {
-                    robot.clic(chkCobrar);
-                }
-                if (robot.edt(chkHistorial::isSelected)) {
-                    robot.clic(chkHistorial);
-                }
-                robot.clic((JButton) robot.campo(sistema, "btnGuardarPermisosRol"));
-                JLabel lblEstado = (JLabel) robot.campo(sistema, "lblEstadoPermisosRol");
-                robot.esperar(() -> {
-                    try {
-                        return robot.edt(lblEstado::getText).contains("guardados");
-                    } catch (Exception ex) {
-                        return false;
-                    }
-                }, "permisos guardados");
-                System.out.println("OK   COBRAR_PEDIDOS y CONSULTAR_HISTORIAL retirados al rol Cajero");
-
-                System.out.println("== [UsuariosRoles] Paso 5 (mono): login como Cajero sin permisos de cobro/historial ==");
-                final Sistema sistemaACerrar = sistema;
-                robot.edt(() -> { sistemaACerrar.dispose(); return null; });
-                final Sistema sesionCajero = login(robot, correoCajero, claveCajero);
-                robot.esperar(() -> {
-                    try {
-                        return !sesionCajero.getBtnFinalizar().isEnabled()
-                                && !((Component) robot.campo(sesionCajero, "btnVentas")).isEnabled();
-                    } catch (Exception ex) {
-                        return false;
-                    }
-                }, "Finalizar y Historial (btnVentas) deshabilitados para Cajero sin permisos");
-                System.out.println("OK   login con usuario nuevo y restricciones múltiples visibles en UI");
-
-                System.out.println("== [UsuariosRoles] Paso 6 (mono): restaurar permisos como admin ==");
-                robot.edt(() -> { sesionCajero.dispose(); return null; });
-                sistema = login(robot,
-                        SeedBaseE2EVirtual.credencialObligatoria("E2E_LOGIN_USERNAME"),
-                        SeedBaseE2EVirtual.credencialObligatoria("E2E_LOGIN_PASSWORD"));
-                robot.clic((Component) robot.campo(sistema, "btnConfig"));
-                tabConfig = (JTabbedPane) robot.campo(sistema, "tabConfigDerecha");
-                robot.seleccionarPestaña(tabConfig, "Roles y accesos");
-                robot.seleccionarCombo((JComboBox<?>) robot.campo(sistema, "cbRolAccesos"), "Cajero");
-                JCheckBox chkCobrar2 = checkDePermiso(robot, sistema, PoliticaAcceso.Accion.COBRAR_PEDIDOS);
-                JCheckBox chkHistorial2 = checkDePermiso(robot, sistema, PoliticaAcceso.Accion.CONSULTAR_HISTORIAL);
-                robot.esperar(chkCobrar2::isEnabled, "checks de permisos habilitados (restauración)");
-                if (!robot.edt(chkCobrar2::isSelected)) {
-                    robot.clic(chkCobrar2);
-                }
-                if (!robot.edt(chkHistorial2::isSelected)) {
-                    robot.clic(chkHistorial2);
-                }
-                robot.clic((JButton) robot.campo(sistema, "btnGuardarPermisosRol"));
-                JLabel lblEstado2 = (JLabel) robot.campo(sistema, "lblEstadoPermisosRol");
-                robot.esperar(() -> {
-                    try {
-                        return robot.edt(lblEstado2::getText).contains("guardados");
-                    } catch (Exception ex) {
-                        return false;
-                    }
-                }, "permisos restaurados");
-                System.out.println("OK   COBRAR_PEDIDOS restaurado al rol Cajero");
+            System.out.println("== [UsuariosRoles] Paso 4 (" + (remoto ? "remoto" : "mono")
+                    + "): quitar COBRAR_PEDIDOS y CONSULTAR_HISTORIAL al Cajero ==");
+            robot.clic((Component) robot.campo(sistema, "btnConfig"));
+            robot.seleccionarPestaña(tabConfig, "Roles y accesos");
+            JComboBox<?> cbRol = (JComboBox<?>) robot.campo(sistema, "cbRolAccesos");
+            robot.esperar(cbRol::isShowing, "tab Roles visible");
+            robot.seleccionarCombo(cbRol, "Cajero");
+            JCheckBox chkCobrar = checkDePermiso(robot, sistema, PoliticaAcceso.Accion.COBRAR_PEDIDOS);
+            JCheckBox chkHistorial = checkDePermiso(robot, sistema, PoliticaAcceso.Accion.CONSULTAR_HISTORIAL);
+            robot.esperar(chkCobrar::isEnabled, "checks de permisos habilitados");
+            if (robot.edt(chkCobrar::isSelected)) {
+                robot.clic(chkCobrar);
             }
+            if (robot.edt(chkHistorial::isSelected)) {
+                robot.clic(chkHistorial);
+            }
+            robot.clic((JButton) robot.campo(sistema, "btnGuardarPermisosRol"));
+            JLabel lblEstado = (JLabel) robot.campo(sistema, "lblEstadoPermisosRol");
+            robot.esperar(() -> {
+                try {
+                    return robot.edt(lblEstado::getText).contains("guardados");
+                } catch (Exception ex) {
+                    return false;
+                }
+            }, "permisos guardados");
+            System.out.println("OK   COBRAR_PEDIDOS y CONSULTAR_HISTORIAL retirados al rol Cajero");
+
+            System.out.println("== [UsuariosRoles] Paso 5: login como Cajero sin permisos de cobro/historial ==");
+            final Sistema sistemaACerrar = sistema;
+            robot.edt(() -> { sistemaACerrar.dispose(); return null; });
+            final Sistema sesionCajero = login(robot, correoCajero, claveCajero);
+            robot.esperar(() -> {
+                try {
+                    return !sesionCajero.getBtnFinalizar().isEnabled()
+                            && !((Component) robot.campo(sesionCajero, "btnVentas")).isEnabled();
+                } catch (Exception ex) {
+                    return false;
+                }
+            }, "Finalizar y Historial (btnVentas) deshabilitados para Cajero sin permisos");
+            System.out.println("OK   login con usuario nuevo y restricciones múltiples visibles en UI");
+
+            System.out.println("== [UsuariosRoles] Paso 6: restaurar permisos como admin ==");
+            robot.edt(() -> { sesionCajero.dispose(); return null; });
+            sistema = login(robot,
+                    SeedBaseE2EVirtual.credencialObligatoria("E2E_LOGIN_USERNAME"),
+                    SeedBaseE2EVirtual.credencialObligatoria("E2E_LOGIN_PASSWORD"));
+            robot.clic((Component) robot.campo(sistema, "btnConfig"));
+            tabConfig = (JTabbedPane) robot.campo(sistema, "tabConfigDerecha");
+            robot.seleccionarPestaña(tabConfig, "Roles y accesos");
+            robot.seleccionarCombo((JComboBox<?>) robot.campo(sistema, "cbRolAccesos"), "Cajero");
+            JCheckBox chkCobrar2 = checkDePermiso(robot, sistema, PoliticaAcceso.Accion.COBRAR_PEDIDOS);
+            JCheckBox chkHistorial2 = checkDePermiso(robot, sistema, PoliticaAcceso.Accion.CONSULTAR_HISTORIAL);
+            robot.esperar(chkCobrar2::isEnabled, "checks de permisos habilitados (restauración)");
+            if (!robot.edt(chkCobrar2::isSelected)) {
+                robot.clic(chkCobrar2);
+            }
+            if (!robot.edt(chkHistorial2::isSelected)) {
+                robot.clic(chkHistorial2);
+            }
+            robot.clic((JButton) robot.campo(sistema, "btnGuardarPermisosRol"));
+            JLabel lblEstado2 = (JLabel) robot.campo(sistema, "lblEstadoPermisosRol");
+            robot.esperar(() -> {
+                try {
+                    return robot.edt(lblEstado2::getText).contains("guardados");
+                } catch (Exception ex) {
+                    return false;
+                }
+            }, "permisos restaurados");
+            System.out.println("OK   COBRAR_PEDIDOS restaurado al rol Cajero");
 
             System.out.println("USUARIOS_MESONEROS_ROLES_E2E_OK");
         } catch (Throwable t) {

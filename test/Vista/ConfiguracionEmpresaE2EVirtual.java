@@ -155,47 +155,43 @@ public class ConfiguracionEmpresaE2EVirtual {
             JButton btnCambiarLogo = (JButton) robot.campo(sistema, "btnCambiarLogo");
             JTextField txtRutaLogo = (JTextField) robot.campo(sistema, "txtRutaLogo");
             robot.esperar(btnCambiarLogo::isShowing, "tab Logo visible");
-            if (remoto) {
-                System.out.println("OK   logo (remoto): tab y botón visibles (persistencia solo monolito)");
-            } else {
-                Path logo = dirE2E.resolve("logo-e2e.png");
-                Files.write(logo, PNG_1X1);
-                robot.clic(btnCambiarLogo);
-                JDialog chooser = robot.esperarDialogo("Seleccionar Logo del Negocio");
-                robot.esperar(chooser::isShowing, "chooser de logo visible");
-                JTextField campoArchivo = buscarCampoArchivo(chooser);
-                exigir(campoArchivo != null, "campo de archivo del chooser no localizado");
-                robot.reemplazarTexto(campoArchivo, logo.toString());
-                String txtAbrir = javax.swing.UIManager.getString("FileChooser.openDialogApproveButtonText");
-                JButton btnAbrir = txtAbrir != null ? buscarBotonPorTexto(chooser, txtAbrir) : null;
-                if (btnAbrir == null) {
-                    btnAbrir = buscarBotonPorTexto(chooser, "Abrir");
-                }
-                if (btnAbrir == null) {
-                    btnAbrir = buscarBotonPorTexto(chooser, "Open");
-                }
-                exigir(btnAbrir != null, "botón Abrir del chooser no localizado");
-                robot.clic(btnAbrir);
-                robot.esperar(() -> {
-                    try {
-                        return robot.edt(txtRutaLogo::getText).contains("logo_empresa");
-                    } catch (Exception ex) {
-                        return false;
-                    }
-                }, "ruta del logo refleja el archivo elegido");
-                robot.clic(btnActualizar);
-                robot.esperar(() -> {
-                    Config conf = (Config) confDe(robot, sistema);
-                    return conf != null && conf.getLogoPath() != null
-                            && conf.getLogoPath().contains("logo_empresa");
-                }, "logoPath persistido en conf");
-                System.out.println("OK   logo: imagen elegida por chooser y persistida");
-                JButton btnRestablecer = (JButton) robot.campo(sistema, "btnRestablecerLogo");
-                robot.clic(btnRestablecer);
-                robot.clic(btnActualizar);
-                Thread.sleep(1200);
-                System.out.println("OK   logo: restablecido al predeterminado");
+            Path logo = dirE2E.resolve("logo-e2e.png");
+            Files.write(logo, PNG_1X1);
+            robot.clic(btnCambiarLogo);
+            JDialog chooser = robot.esperarDialogo("Seleccionar Logo del Negocio");
+            robot.esperar(chooser::isShowing, "chooser de logo visible");
+            JTextField campoArchivo = buscarCampoArchivo(chooser);
+            exigir(campoArchivo != null, "campo de archivo del chooser no localizado");
+            robot.reemplazarTexto(campoArchivo, logo.toString());
+            String txtAbrir = javax.swing.UIManager.getString("FileChooser.openDialogApproveButtonText");
+            JButton btnAbrir = txtAbrir != null ? buscarBotonPorTexto(chooser, txtAbrir) : null;
+            if (btnAbrir == null) {
+                btnAbrir = buscarBotonPorTexto(chooser, "Abrir");
             }
+            if (btnAbrir == null) {
+                btnAbrir = buscarBotonPorTexto(chooser, "Open");
+            }
+            exigir(btnAbrir != null, "botón Abrir del chooser no localizado");
+            robot.clic(btnAbrir);
+            robot.esperar(() -> {
+                try {
+                    return robot.edt(txtRutaLogo::getText).contains("logo_empresa");
+                } catch (Exception ex) {
+                    return false;
+                }
+            }, "ruta del logo refleja el archivo elegido");
+            robot.clic(btnActualizar);
+            robot.esperar(() -> {
+                Config conf = (Config) confDe(robot, sistema);
+                return conf != null && conf.getLogoPath() != null
+                        && conf.getLogoPath().contains("logo_empresa");
+            }, "logoPath persistido en conf");
+            System.out.println("OK   logo (" + (remoto ? "remoto" : "mono") + "): imagen elegida por chooser y persistida");
+            JButton btnRestablecer = (JButton) robot.campo(sistema, "btnRestablecerLogo");
+            robot.clic(btnRestablecer);
+            robot.clic(btnActualizar);
+            Thread.sleep(1200);
+            System.out.println("OK   logo: restablecido al predeterminado");
 
             System.out.println("== [ConfigEmpresa] Paso 5: Base de Datos y Respaldos ==");
             robot.seleccionarPestaña(tabConfig, "Base de Datos y Respaldos");

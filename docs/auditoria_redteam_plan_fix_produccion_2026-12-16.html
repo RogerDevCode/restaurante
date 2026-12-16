@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Auditoría Red Team — Plan Fix Producción 16/12/2026 · Restaurante 2026</title>
+<style>
+  :root{
+    --bg:#0b1120; --surface:#111a2e; --surface-alt:#182642; --border:#26385c;
+    --text:#e8effc; --muted:#93a7c9; --accent:#38bdf8;
+    --crit:#ef4444; --alta:#f97316; --media:#f59e0b; --ok:#22c55e; --warn:#fbbf24;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.62;padding:2rem 1.25rem}
+  .container{max-width:1160px;margin:0 auto}
+  header{background:linear-gradient(135deg,#2b1116 0%,#111a2e 55%,#0f172a 100%);border:1px solid #5b2530;border-radius:14px;padding:1.9rem 2rem;margin-bottom:1.5rem}
+  h1{margin:0 0 .4rem;font-size:1.68rem;color:#fff}
+  .subtitle{color:var(--muted);font-size:.95rem;margin:0}
+  .verdict{display:inline-block;margin-top:1rem;padding:.5rem 1.1rem;border-radius:9px;background:rgba(239,68,68,.16);border:1px solid rgba(239,68,68,.55);color:#fecaca;font-weight:700;font-size:1.02rem;letter-spacing:.02em}
+  .meta-row{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1rem}
+  .badge{display:inline-block;padding:.22rem .7rem;border-radius:999px;font-size:.78rem;font-weight:600;background:var(--surface-alt);border:1px solid var(--border);color:var(--text)}
+  .badge-crit{background:rgba(239,68,68,.16);color:#fca5a5;border-color:rgba(239,68,68,.45)}
+  .badge-ok{background:rgba(34,197,94,.14);color:#86efac;border-color:rgba(34,197,94,.4)}
+  .badge-warn{background:rgba(245,158,11,.15);color:#fcd34d;border-color:rgba(245,158,11,.42)}
+  section{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1.5rem 1.75rem;margin-bottom:1.4rem}
+  .phase-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem;border-bottom:1px solid var(--border);padding-bottom:.85rem;margin-bottom:1rem}
+  .phase-header h2{margin:0;font-size:1.28rem;color:#fff}
+  h3{color:var(--accent);margin:1.2rem 0 .45rem;font-size:1.02rem}
+  h4{margin:1rem 0 .4rem;font-size:.94rem;color:var(--text)}
+  p,li{font-size:.93rem}
+  ul,ol{margin:.35rem 0 .85rem 1.25rem;padding:0}
+  li{margin-bottom:.42rem}
+  code{font-family:'JetBrains Mono','Fira Code',monospace;font-size:.83em;background:#070d1d;color:#7dd3fc;padding:.12rem .38rem;border-radius:5px;border:1px solid #1e293b}
+  pre{background:#070d1d;border:1px solid var(--border);border-radius:8px;padding:.85rem 1rem;overflow-x:auto;font-size:.8rem;color:#dbe7ff;margin:.6rem 0}
+  table{width:100%;border-collapse:collapse;margin-top:.7rem;font-size:.88rem}
+  th,td{text-align:left;padding:.55rem .7rem;border-bottom:1px solid var(--border);vertical-align:top}
+  th{background:var(--surface-alt);color:#fff;font-weight:600}
+  .finding{border:1px solid var(--border);border-left:5px solid var(--crit);border-radius:10px;padding:1rem 1.15rem;margin-bottom:1rem;background:rgba(239,68,68,.05)}
+  .finding.alta{border-left-color:var(--alta);background:rgba(249,115,22,.05)}
+  .finding h3{margin:0 0 .45rem;color:#fff;font-size:1.02rem}
+  .finding p{margin:.35rem 0}
+  .sev{display:inline-block;padding:.14rem .6rem;border-radius:999px;font-size:.72rem;font-weight:700;letter-spacing:.03em;vertical-align:middle;margin-left:.5rem}
+  .sev-crit{background:rgba(239,68,68,.2);color:#fca5a5;border:1px solid rgba(239,68,68,.5)}
+  .sev-alta{background:rgba(249,115,22,.18);color:#fdba74;border:1px solid rgba(249,115,22,.5)}
+  .sev-media{background:rgba(245,158,11,.16);color:#fcd34d;border:1px solid rgba(245,158,11,.45)}
+  .box-ok{padding:.85rem 1rem;border-radius:9px;background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.35);font-size:.9rem;margin-top:.8rem}
+  .box-warn{padding:.85rem 1rem;border-radius:9px;background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.38);font-size:.9rem;margin-top:.8rem}
+  .box-crit{padding:.85rem 1rem;border-radius:9px;background:rgba(239,68,68,.09);border:1px solid rgba(239,68,68,.42);font-size:.9rem;margin-top:.8rem}
+  .checklist{list-style:none;margin-left:.2rem}
+  .checklist li{padding-left:1.6rem;position:relative}
+  .checklist li::before{content:'☐';position:absolute;left:0;color:var(--accent);font-size:1.05rem;line-height:1.4}
+  .muted{color:var(--muted)}
+  .small{font-size:.83rem}
+  footer{text-align:center;color:var(--muted);font-size:.82rem;margin-top:2rem}
+  @media (max-width:720px){body{padding:1rem .7rem}section,header{padding:1.1rem}}
+</style>
+</head>
+<body>
+<div class="container">
+
+<header>
+  <h1>Auditoría Red Team — Plan Fix para Producción (Puntos 1, 3, 4 y 5)</h1>
+  <p class="subtitle">Verificación adversarial, línea por línea, del documento <code>docs/plan_fix_produccion_2026-12-16.html</code> contra el código real, el diff sin commitear, los contenedores vivos y la evidencia en disco. Nada se dio por bueno sin evidencia ejecutable.</p>
+  <div><span class="verdict">⛔ VEREDICTO: NO-GO — los badges «CERRADO» no se sostienen</span></div>
+  <div class="meta-row">
+    <span class="badge">Fecha de auditoría: 16/12/2026 ~09:52 -03</span>
+    <span class="badge badge-crit">6 hallazgos críticos</span>
+    <span class="badge badge-warn">Commit base: 122c86b (todo el fix sin commitear)</span>
+    <span class="badge badge-warn">⚠ Workspace y plan mutando durante la auditoría</span>
+  </div>
+</header>
+
+<section>
+  <div class="phase-header"><h2>0. Foto del snapshot auditado (transparencia)</h2></div>
+  <table>
+    <thead><tr><th>Campo</th><th>Estado verificado</th></tr></thead>
+    <tbody>
+      <tr><td>HEAD del repo</td><td><code>122c86b feat(ui,variantes,test): mejoras UI/UX, modal unificado de variantes y cobertura E2E</code> — ninguno de los fixes está commiteado.</td></tr>
+      <tr><td>Árbol de trabajo</td><td>28 entradas en <code>git status --porcelain -u</code>: 15 archivos modificados + DTOs del logo, plan y evidencias <b>untracked</b>, más scratch en raíz (<code>Pedro-icon.jpeg</code>, <code>error-1.ogg</code>).</td></tr>
+      <tr><td>Plan auditado</td><td>Modificado a las <b>09:47</b> y otra vez a las <b>09:49:43</b> durante la propia auditoría; los instaladores Windows se tocaron a las 09:46. Toda cita a líneas del plan corresponde a la versión de 273 líneas.</td></tr>
+      <tr><td>Contenedores del drill</td><td>Los 3 MySQL efímeros (3307/3308/3309) seguían <b>Up (healthy)</b> a las 09:52, 10 minutos después de emitirse <code>RESTAURACION_SECUNDARIA_OK</code>.</td></tr>
+      <tr><td>ZIP entregable</td><td><code>Restaurante_Ejecutable.zip</code> de las 09:22, <b>anterior</b> a todos los fixes (código 09:29–09:32, instaladores 09:46).</td></tr>
+      <tr><td>Limitación declarada</td><td>No se re-ejecutó <code>./mvnw clean test</code> completo: workspace mutando en vivo y puertos 3307–3309 ocupados. Sí se reprodujo <code>ServicioTokensSesionTest</code> (7/7 verdes). Los conteos «Shared 94 / Swing 69» del plan quedan <b>no verificados</b> independientemente.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <div class="phase-header"><h2>1. Resumen ejecutivo: lo que afirma el plan vs. la realidad</h2><span class="badge badge-crit">3 de 3 cierres, sobrevendidos</span></div>
+  <table>
+    <thead><tr><th style="width:16%">Punto</th><th style="width:26%">Afirma el plan</th><th>Realidad verificada</th></tr></thead>
+    <tbody>
+      <tr><td><b>4 · Revocación</b></td><td>«CERRADO (Linux)», invalidación «determinística… incluso con <code>Clock.fixed</code>», auditoría de rutas <code>PUBLICO</code> completa.</td><td>Mecanismo secuencial correcto <b>solo dentro de un proceso</b>. Tras restart (con secreto persistente) los tokens revocados resucitan. La ruta pública bendecida (<code>GET /mesoneros</code>) expone la credencial de login de mesonero: no hay PIN.</td></tr>
+      <tr><td><b>5a · Logo remoto</b></td><td>«Máx. 2 MB, validación estricta de magic-bytes PNG/JPEG», E2E <code>CONFIG_EMPRESA_E2E_OK</code>.</td><td>2 MB <b>inalcanzable</b> (sin override, Javalin corta a 1.000.000 B). Magic-bytes = <b>prefijo de 4 bytes</b>: polyglot pasa. El <b>GET</b> del logo lee cualquier fichero del servidor sin containment. Sin artefactos de la corrida E2E.</td></tr>
+      <tr><td><b>5b · Tab Roles</b></td><td>«Paridad remota vía API», E2E <code>USUARIOS_MESONEROS_ROLES_E2E_OK</code>.</td><td>Código real y correcto (condición y llamadas HTTP confirmadas), pero el guardado es <b>síncrono en el EDT</b> y la corrida carece de artefactos archivados.</td></tr>
+      <tr><td><b>5c · Mesas/Split</b></td><td>Badge y card: «E2E remoto de Mesas + Split», Punto 5 CERRADO.</td><td>Solo se ejecutó <b>Mesas clásico</b>. Split remoto es imposible con ese runner (nunca siembra las salas P/T/B). La «nota» del plan lo admite; el badge lo contradice.</td></tr>
+      <tr><td><b>3 · BD secundaria</b></td><td>«CERRADO (Drill V26)», «<code>RESTAURACION_SECUNDARIA_OK</code> archivado en <code>evidencias/</code>».</td><td>La corrida <b>sí ocurrió</b> y los números son reales, pero: limpieza rota (**3 MySQL vivos ahora**), el directorio de evidencia **no contiene** el marcador ni sumas/conteos/CHECK/v26, las pruebas negativas son huecas y el drill no detectaría deriva de esquema.</td></tr>
+      <tr><td><b>1 · Windows</b></td><td>«PENDIENTE HOST WINDOWS» (honesto). Checklist paso 1: ZIP «generado tras estos fixes».</td><td>Pendiente declarado con honestidad ✔ y estática en raíz correcta ✔. Pero el ZIP es <b>anterior a los fixes</b> y contiene el <code>Protect-EnvFileAcl</code> vulnerable sin la purga: QA certificaría el artefacto equivocado.</td></tr>
+    </tbody>
+  </table>
+  <div class="box-crit"><strong>Conclusión del resumen:</strong> la implementación de fondo es mayoritariamente real (revocación mono-proceso, Roles por HTTP, drill ejecutado, estática Windows), pero <b>ninguno de los tres cierres es firmable</b> en el estado actual: entregable sin trackear, una ruta pública que es credencial, un GET que lee ficheros arbitrarios, revocaciones que no sobreviven un restart, un ZIP stale con código vulnerable y evidencia E2E/drill sin artefactos que la prueben.</div>
+</section>
+
+<section>
+  <div class="phase-header"><h2>2. Hallazgos críticos</h2><span class="badge badge-crit">C1–C6 · bloqueantes de producción</span></div>
+
+  <div class="finding">
+    <h3>C1 · Entregable fantasma: «CERRADO» sin commitear, el árbol limpio no compila<span class="sev sev-crit">CRÍTICA</span></h3>
+    <p>Los DTOs <code>SolicitudSubirLogoDto</code> y <code>RespuestaLogoDto</code> (<code>restaurante-shared/…/dto/</code>), el propio plan y las evidencias del drill están <b>untracked</b> (<code>??</code>), mientras código tracked ya modificado los referencia: <code>ControladorConfiguracionHttp.java:4,8</code> (<code>import …RespuestaLogoDto / …SolicitudSubirLogoDto</code>). <code>git ls-files --error-unmatch</code> sobre ambos DTOs → <em>did not match any file(s) known to git</em>.</p>
+    <p><b>Impacto:</b> un checkout limpio, CI o cualquier clon <b>no compila</b>. Declarar CERRADO un estado que no existe en el repositorio invalida la cadena de custodia completa del fix. Además conviven en raíz scratch peligrosos (<code>Pedro-icon.jpeg</code>, <code>error-1.ogg</code>) a un <code>git add .</code> de entrar.</p>
+    <pre>git status --porcelain -u        # DTOs, plan y evidencias en ??
+git ls-files --error-unmatch restaurante-shared/src/main/java/com/restaurante/shared/dto/SolicitudSubirLogoDto.java  # exit 1</pre>
+  </div>
+
+  <div class="finding">
+    <h3>C2 · Login de mesonero sin secreto: el endpoint PUBLICO expone la credencial<span class="sev sev-crit">CRÍTICA</span></h3>
+    <p class="muted small">Preexistente al diff, pero el plan lo declara auditado y cerrado («sin PIN, teléfono ni credenciales… para selector de tablet»).</p>
+    <p><code>GET /api/v1/mesoneros</code> es <code>RolRuta.PUBLICO</code> (<code>ControladorOperacionHttp.java:71</code>) y devuelve <code>id</code> + <code>cedula</code> + nombre de los mesoneros activos. Y el «código/PIN» de login acepta <b>el id como string, la cédula, o los dígitos de la cédula</b>:</p>
+    <pre>// RepositorioSesionMesoneroJdbc.java:88-90
+if (String.valueOf(id).equals(codigo)
+        || cedula.equalsIgnoreCase(codigo)
+        || (!soloDigitos.isEmpty() && soloDigitos.length() >= 4 && soloDigitos.equals(digitosCedula)))</pre>
+    <p><b>Cadena de explotación sin autenticación:</b> <code>GET /mesoneros</code> → <code>POST /api/v1/auth/mesonero-pin</code> con la cédula pública → token MESONERO de 12 h (<code>ServicioSesionMesoneroBackend.java</code>). El rate-limit (30/min) es irrelevante: basta <b>un</b> intento. No existe PIN alguno almacenado. Agravante: los tokens de mesonero viven en otro namespace (<code>PG:PAL</code>) y <b>escapan por completo</b> a la revocación nueva por usuario/rol del Punto 4.</p>
+    <p><b>Verificado a favor:</b> el DTO público no filtra teléfono ni hash (no existen) ni inactivos (filtro SQL). El hueco no es fuga de campos: es que el campo expuesto <b>es</b> la credencial.</p>
+  </div>
+
+  <div class="finding">
+    <h3>C3 · <code>GET /configuracion/logo</code> lee cualquier fichero del servidor<span class="sev sev-crit">CRÍTICA</span></h3>
+    <pre>// ControladorConfiguracionHttp.java:36 y 116-135
+routes.get("/api/v1/configuracion/logo", this::descargarLogo, RolRuta.AUTENTICADO);
+…
+String logoPath = empresa.logoPath();          // viene de BD
+Path p = Path.of(logoPath);                     // sin containment
+byte[] bytes = Files.readAllBytes(p);           // sin revalidar magic/tamaño</pre>
+    <p><code>logoPath</code> es plantable vía <code>PUT /empresa</code> (rol <code>EDITAR_CONFIGURACION</code>) con validación de <b>solo-longitud ≤255</b> (<code>SolicitudActualizarEmpresaDto.java:50-52</code>). Cadena: path plantado (<code>../../.env</code>, ruta absoluta…) + GET con <b>cualquier</b> rol autenticado (Cajero incluido) = Base64 de cualquier fichero legible por el backend — <code>.env</code> con credenciales MySQL y claves HMAC incluido. Sin allowlist de extensión, sin verificar que el destino esté bajo <code>config/</code>, sin tope de tamaño.</p>
+    <p>El POST valida; el GET —introducido en este mismo fix— no valida nada. Es una escalada de privilegio de rol bajo a lectura del filesystem del servidor.</p>
+  </div>
+
+  <div class="finding">
+    <h3>C4 · El ZIP «generado tras estos fixes» es anterior a los fixes y contiene el código vulnerable<span class="sev sev-crit">CRÍTICA</span></h3>
+    <p>El plan (l.254) ordena a QA descomprimir <code>Restaurante_Ejecutable.zip</code> «(generado tras estos fixes)». Verificación:</p>
+    <pre>stat:  Restaurante_Ejecutable.zip        2026-12-16 09:22:00   (49.914.966 B)
+       instalador_inteligente_1clic.ps1  2026-12-16 09:46:48   (fix ACL)
+       código Punto 4/5                   09:29 – 09:32
+md5 instalador (raíz)  a0beeac1fef2708b161997f451c751f9
+md5 instalador (zip)   ba8243a44b7782d845473df5cc3026a2   ← copia vieja, difieren</pre>
+    <p>El <code>Protect-EnvFileAcl</code> <b>dentro del ZIP</b> carece del loop de purga explícita de <code>$acl.Access</code> añadido hoy en raíz (<code>instalador_inteligente_1clic.ps1:1014-1016</code>): tras <code>SetAccessRuleProtection</code> salta directo a conceder SIDs, con lo que ACEs explícitos previos de <code>Users</code>/<code>Everyone</code> sobreviven — exactamente el bug que el plan dice corregido y que el paso 3 de su checklist manda verificar con <code>icacls</code>. <code>Restaurante_Ejecutable/</code> en disco está igual de stale (09:21). <b>QA certificaría un artefacto distinto al auditado, con el agujero abierto.</b></p>
+  </div>
+
+  <div class="finding">
+    <h3>C5 · La revocación no sobrevive a un restart ni escala a multi-instancia<span class="sev sev-alta">ALTA</span></h3>
+    <pre>// ServicioTokensSesion.java:40-44
+private final ConcurrentHashMap&lt;String, Instant&gt; revocadosPorId = …;
+private final ConcurrentHashMap&lt;Integer, Long&gt; revocadosPorUsuarioHastaSeq = …;
+private final ConcurrentHashMap&lt;String, Long&gt; revocadosPorRolHastaSeq = …;
+private final AtomicLong secuenciaTokens = new AtomicLong();</pre>
+    <p>Todo el estado de revocación es <b>memoria volátil del proceso</b>. Con <code>AUTH_TOKEN_SECRET</code> persistente (plantilla en <code>.env.example</code>), tras reiniciar el backend un token revocado por usuario —y también uno cerrado con logout— <b>vuelve a validar</b> hasta su expiración (TTL 14 h). Demostrado en scratch contra las clases compiladas: instancia A revoca → instancia B con el mismo secreto responde <code>validar ⇒ OK</code>. Solo el secreto efímero no configurado salva el caso por accidente de firma. Multi-instancia: la revocación jamás sale del proceso que la ejecutó.</p>
+    <p><b>TOCTOU adicional:</b> <code>iniciarSesion</code> verifica la contraseña y <em>después</em> emite (<code>ServicioAutenticacion.java:81-96</code>); un reset+revocación entre ambos pasos deja un login en vuelo con la contraseña <b>vieja</b> y <code>seq</code> posterior al corte: válido. La «determinística» del plan no cubre concurrencia login-vs-revocación.</p>
+  </div>
+
+  <div class="finding alta">
+    <h3>C6 · Drill de restauración: limpieza rota en éxito — 3 MySQL de producción siguen vivos<span class="sev sev-alta">ALTA</span></h3>
+    <pre># drill_restauracion_bd_secundaria.sh:139-150 (extracto)
+cleanup() {
+    …
+    else
+        rm -rf -- "$WORKDIR"        # ← borra compose.yml ANTES del down
+    fi
+    "${COMPOSE[@]}" down --volumes --remove-orphans &gt;/dev/null 2&gt;&amp;1 || true
+    echo "Servidores MySQL efímeros eliminados..."   # ← falso en éxito
+}</pre>
+    <p><code>COMPOSE</code> referencia <code>-f "$WORKDIR/compose.yml"</code> (l.38); en el camino de éxito el <code>down</code> falla con <em>no such file</em>, el <code>|| true</code> lo silencia y el script imprime «eliminados» mintiendo. Confirmado en vivo por esta auditoría:</p>
+    <pre>docker ps | grep secundaria
+restaurante-secundaria-drill-58489-…-db_origen-1      Up (healthy) 127.0.0.1:3307-&gt;3306
+restaurante-secundaria-drill-58489-…-db_secundaria-1  Up (healthy) 127.0.0.1:3308-&gt;3306
+restaurante-secundaria-drill-58489-…-db_verificador-1 Up (healthy) 127.0.0.1:3309-&gt;3306</pre>
+    <p><b>Consecuencias:</b> puertos 3307–3309 ocupados bloquean la siguiente corrida (guarda del propio script l.17-22: un segundo drill falla por «puerto ocupado» y maldiagnostica la causa); volúmenes con la semilla de <b>producción real</b> (pedido 13) persisten indefinidamente en disco; la var documentada <code>SECUNDARIA_KEEP=1</code> (l.8) ni siquiera está implementada. Y la rama de fallback del script copia un volcado SQL fresco de producción <em>dentro</em> de <code>evidencias/</code> (l.388) — el diseño contradice la garantía «sin volcados SQL» del plan, aunque esta vez no se disparó.</p>
+  </div>
+</section>
+
+<section>
+  <div class="phase-header"><h2>3. Hallazgos altos y medios</h2><span class="badge badge-warn">cobertura · límites · concurrencia</span></div>
+  <table>
+    <thead><tr><th style="width:9%">Sev.</th><th style="width:33%">Hallazgo</th><th>Evidencia</th></tr></thead>
+    <tbody>
+      <tr><td><span class="sev sev-alta">ALTA</span></td><td><b>Evidencia E2E/drill inexistente como artefacto.</b> Las tres corridas del Punto 5 y el <code>RESTAURACION_SECUNDARIA_OK</code> no existen en <code>evidencias/</code> ni <code>logs/</code>: grep de los tres marcadores = <b>0 hits</b> (verificado). El runner remoto crea WORKDIR con <code>mktemp</code>, lo borra en cleanup y solo vuelca <code>backend.log</code> en fallo: <b>por diseño no queda prueba</b>. Los 7 logs del drill (138–822 B) no contienen sumas, conteos, CHECK, v26 ni TZ: el stdout del drill nunca se persiste (<code>drill…sh:385-390</code>).</td><td>Las corridas son <b>NO VERIFICABLES</b> hoy. Solo existen como <code>println</code> en las fuentes de test.</td></tr>
+      <tr><td><span class="sev sev-alta">ALTA</span></td><td><b>Split remoto no demostrado.</b> <code>AtencionDirectaCompletoE2EVirtual</code> y <code>OpcionCSplitE2EVirtual</code> exigen salas P/T/B sembradas por <code>SeedBaseE2EVirtual</code> por UI; el runner <code>e2e_fase6_remota_virtual.sh</code> nunca lo ejecuta y <code>BD-test.sql:148</code> trae solo la sala 1.</td><td>Lo remoto probado es Mesas clásico. Badge «Punto 5 CERRADO» + card «Mesas + Split» = sobreventa bajo una «nota» menor.</td></tr>
+      <tr><td><span class="sev sev-media">MEDIA</span></td><td><b>Límite de 2 MB inalcanzable y chequeo tras el decode.</b> <code>bytes.length &gt; MAX</code> se evalúa <em>después</em> de <code>Base64.decode</code> (<code>ControladorConfiguracionHttp.java:93-98</code>, DTO sin <code>@Size</code>), pero <code>AplicacionBackend.java:182-184</code> nunca fija <code>maxRequestSize</code>: grep en backend = <b>0 overrides</b> → default Javalin 1.000.000 B (verificado con <code>javap HttpConfig</code>) corta antes del handler. Límite útil ≈750 KB; el E2E usa un PNG 1×1 y no lo detecta. Si mañana alguien sube el límite sin chequeo pre-decode, el payload se materializa entero en RAM (DoS latente).</td><td>«Máx. 2 MB» es falso en ambos sentidos: hoy rechaza de más por la vía equivocada; mañana aceptaría DoS.</td></tr>
+      <tr><td><span class="sev sev-media">MEDIA</span></td><td><b>Magic-bytes = prefijo.</b> PNG: 4 bytes (<code>89 50 4E 47</code>) con <code>length&gt;=8</code> — ni siquiera la firma completa de 8 B; JPEG: 3 bytes. Sin decode <code>ImageIO</code>. Un polyglot PNG+HTML/JS arbitrario se persiste como <code>.png</code>. «Estricta» (plan l.191) es falso. Suma: escritura no atómica (<code>Files.write</code> directo, crash intermedio = logo corrupto) y la respuesta filtra la <b>ruta absoluta del servidor</b> (<code>:109</code>).</td><td><code>ControladorConfiguracionHttp.java:105-109,137-147</code>.</td></tr>
+      <tr><td><span class="sev sev-media">MEDIA</span></td><td><b>Logo remoto huérfano en el cliente.</b> <code>ClienteHttpBackend.descargarLogo</code> (<code>ClienteHttpBackend.java:573-576</code>) tiene <b>cero callers</b> (grep en swing y <code>src/</code>). Otro cliente o un re-login nunca descarga el logo: <code>Sistema.actualizarLogoEIcono</code> busca el path del servidor en el FS local y cae al logo por defecto. El E2E pasa porque la preview usa el fichero del chooser local.</td><td>La «paridad remota» del logo es de subida, no de consumo.</td></tr>
+      <tr><td><span class="sev sev-media">MEDIA</span></td><td><b>Pruebas negativas del drill huecas.</b> Corrupto/truncado copian <b>solo el <code>.sql</code></b>, sin <code>.sha256</code>/<code>.manifest</code> (<code>drill…sh:309,322</code>): ambos mueren idénticos en «El respaldo no tiene checksum» (<code>ServicioRespaldoBaseDatos.java:428-431</code>) <b>antes de parsear una sentencia</b>. Se prueba «rechaza un .sql sin sidecar», no corrupción/truncamiento/HMAC. La intactness post-fallo solo compara <code>COUNT(*) pedidos</code> + <code>restaurante_control</code>.</td><td>Dos logs archivados de 822 B, byte-idénticos en el error.</td></tr>
+      <tr><td><span class="sev sev-media">MEDIA</span></td><td><b>El drill no detecta deriva de esquema.</b> Solo conteos por tabla <em>del origen</em> (tabla extra en secundaria = invisible) + <code>MAX(version)</code> comparado entre servidores <b>sin pin a 26</b> ni comparación de checksums de <code>schema_migrations</code> (l.261-283). Columna extra, tipo/checksum V26 distinto o tabla fantasma: PASS. El título «Comparación exacta de contenido» (l.261) es un sobreclaim.</td><td>Que sea v26 se confirmó por query directa de esta auditoría, no por aserción del drill.</td></tr>
+      <tr><td><span class="sev sev-media">MEDIA</span></td><td><b>Semilla dependiente de BD viva con PASS vacío.</b> Los valores <code>52.20 / 52930.80 / 45.00</code> salen de <code>mysqldump --where="id=13"</code> desde <code>restaurante-db-1</code> en vivo (l.177-189); ningún fixture los contiene ni el drill los aserta (grep en script = 0). Si prod no responde, <code>docker_has_pedido</code> cae a 0 enmascarado y la rama «semilla vacía» concilia <code>VACIO==VACIO</code> → PASS sin conciliar nada.</td><td>El PASS del drill no implica datos financieros reales.</td></tr>
+      <tr><td><span class="sev sev-media">MEDIA</span></td><td><b>Cross-mode sin revocación.</b> El monolito cambia contraseña/elimina usuarios por DAO directo (<code>Sistema.java:11995,12086</code>; <code>LoginDao.java:457,515</code>) sin revocar tokens Bearer del backend sobre la misma BD; <code>consultarSesionActual</code> nunca re-verifica el hash. El Punto 4 solo cubre el camino HTTP.</td><td>Desactivación/cambio de rol ya morían por re-chequeo por request: la revocación nueva solo es <em>load-bearing</em> para contraseña… y el plan sobre-atribuye el efecto a los otros tres casos.</td></tr>
+      <tr><td><span class="sev sev-media">MEDIA</span></td><td><b>Proveedor vivo frágil en el EDT.</b> <code>EnsambladorLoginSwing.java:150</code> pasa <code>() -&gt; accesosServicio.cargarPermisos(rolUsuario)</code>: rol <b>congelado</b> mientras la sesión usa <code>usuario.getRol()</code> vivo (<code>:144</code>) y <code>PoliticaAcceso</code> congela el suyo — tres fuentes. Si la BD cae, <code>cargarPermisos</code> <b>lanza</b> <code>DataAccessException</code> y <code>PoliticaAcceso.permite</code> no captura: excepción no controlada en el EDT en vez de denegación limpia; además cada <code>permite()</code> = SELECT completo sin caché, síncrono en el hilo llamante.</td><td>Fail-closed en sesión ✔; fail-explota en permisos ✗.</td></tr>
+      <tr><td><span class="sev sev-media">MEDIA</span></td><td><b>EDT bloqueado en guardado de Roles.</b> <code>guardarPermisosRolSeleccionado</code> invoca HTTP <b>síncrono en el EDT</b> (<code>Sistema.java:3133</code>, sin <code>ejecutarAsync</code> que sí usa la carga). La «paridad» vende la carga async y calla el guardado congelante. El guard de modo mixto tampoco existe en guardar (solo en cargar, <code>:3053</code>).</td><td>Preexistente, pero invisible en el plan.</td></tr>
+      <tr><td><span class="sev sev-media">BAJA</span></td><td><b>Menores acumulados (síntoma de auditoría cosmética):</b> (a) <code>revocarPorRol("cajero")</code> no revoca tokens <code>Cajero</code> y <code>null</code>/vacío = no-op silencioso (<code>ServicioTokensSesion.java:151-157</code>, demostrado en scratch); (b) privilegio <code>DROP</code> presente en <code>$privs</code> (<code>instalador_inteligente_1clic.ps1:1814</code>) contra el «sin <code>DROP DATABASE</code>» del checklist (plan l.260) — inducirá rechazo/confusión en QA; (c) «32 archivos» verificados sin base identificable: el test enumera 14 scripts y en raíz hay 16 <code>.bat/.ps1/.vbs</code>; (d) constructor 1-arg de <code>ControladorOperacionHttp</code> con guarda <code>if != null</code>: fail-open silencioso para futuros ensamblajes; (e) <code>POST /auth/logout</code> pasa el middleware sin validar (pública de facto no declarada); (f) campo JSON real de mesoneros es <code>nombre</code>, no <code>nombre_completo</code> como dice el plan.</td><td>Tests de tokens: prueban mismo-ms/<code>Clock.fixed</code>/no-afecta-otros; <b>no</b> cubren casing, null, legacy <code>seq=0</code>, restart, cambio de rol de usuario, concurrencia ni que los PUT HTTP disparen la revocación.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <div class="phase-header"><h2>4. Lo que sí está bien (justicia redteam)</h2><span class="badge badge-ok">verificado, no bendecido</span></div>
+  <ul>
+    <li><b>Mecanismo de secuencia (mono-proceso): correcto.</b> <code>secuenciaTokens</code> atómica, <code>seq</code> por token, cortes <code>HastaSeq</code> por usuario y rol, comparación <code>&lt;=</code> sin off-by-one (cada revocación consume un incremento; ningún token emitido comparte el <code>seq</code> del corte). Tokens legacy sin <code>seq</code> deserializan a 0 y quedan revocados a la primera revocación. <code>ServicioTokensSesionTest</code> reproducido en esta auditoría: <b>7/7 verdes</b>, incluidos los 2 tests nuevos nombrados en el plan.</li>
+    <li><b>Cableado HTTP real y orden correcto:</b> misma instancia de <code>ServicioAutenticacion</code> compartida (<code>RestauranteBackendMain.java:83-87,120</code> → <code>AplicacionBackend.java:178</code>); revocación <em>tras</em> commit en los 4 endpoints (contraseña, estado-desactivar, delete, permisos de rol): si la BD falla, no revoca. Sin endpoints HTTP alternativos que eludan la revocación (grep exhaustivo; el <code>PUT /configuracion</code> genérico excluye <code>seguridad.rol.*</code> por whitelist).</li>
+    <li><b>Inventario <code>RolRuta.PUBLICO</code> completo (9/9):</b> health, login, mesonero-pin, 5 assets PWA y <code>GET /mesoneros</code>. El único problema es <em>qué</em> expone el noveno (C2), no rutas ocultas.</li>
+    <li><b>POST logo: autorización sólida.</b> Solo Administrador en la práctica (<code>EDITAR_CONFIGURACION</code> es <code>soloAdministrador</code> en <code>CatalogoRolesPermisos.java:44,112-114</code>, doble cerrojo en UI); Base64 inválido → 400 (no 500); nombre de archivo del cliente ignorado en servidor (sin traversal); subida asíncrona fuera del EDT en rama remota (<code>ConcurrenciaServicio.ejecutarAsync</code>); cero driver MySQL en la ruta nueva.</li>
+    <li><b>Tab Roles remoto: código confirmado.</b> Condición literal <code>adaptadorConfigHttp != null &amp;&amp; adaptadorOperacionHttp == null</code> (<code>Sistema.java:3053</code>); carga/guardado por <code>AdaptadorOperacionHttp</code> reales sin fallback a DAO en remoto completo; el diff del E2E unifica ambos modos de verdad (no es cosmético).</li>
+    <li><b>El drill ocurrió y sus números son reales:</b> queries de solo lectura de esta auditoría sobre los contenedores vivos — origen y secundaria: <code>maxver=26, control=OPERATIVO, pedidos=1, total=52.20, total_bs=52930.80, detalle=45.00, 29 tablas</code> (secundaria TZ −04). El respaldo de producción citado existe (116.936 B, 12/12) con manifiesto y sha256, <b>no está trackeado en git</b> (ignorado por <code>.gitignore:11,44</code>) y la evidencia actual no contiene secretos ni volcados.</li>
+    <li><b>Punto 1 honesto y estática en raíz sólida:</b> el plan <b>no</b> declara cierre en Windows; BOM/CRLF/ASCII verificados binariamente (0 lone-LF), paridad SQL byte-idéntica (<code>md5 b4cd45f2…</code> en ambos), <code>InstaladoresSeguridadTest</code> 9/9 con reporte fresco de hoy, y en raíz <code>Protect-EnvFileAcl</code> sí purga y concede solo usuario actual + SYSTEM + Administrators. El problema es exclusivamente que <b>nada de esto está en el ZIP</b> (C4).</li>
+    <li><b>Respaldo real:</b> elegido por el drill como «más nuevo en <code>respaldos/</code>» (<code>ls -t | head -1</code>, l.341) — en esta corrida era el citado, pero el plan afirma un uso determinístico que el script no garantiza.</li>
+  </ul>
+</section>
+
+<section>
+  <div class="phase-header"><h2>5. Bloqueantes antes de firmar cualquier «CERRADO»</h2><span class="badge badge-crit">orden de ejecución sugerido</span></div>
+  <ol class="checklist">
+    <li><b>Limpiar y congelar ya (minutos):</b> bajar los 3 contenedores del drill (<code>docker compose -p restaurante-secundaria-drill-58489-1797424905 down --volumes</code>); detener la mutación concurrente del workspace; <code>git add</code> de DTOs, plan y evidencias (o revertir las referencias) y verificar que un checkout limpio compila.</li>
+    <li><b>C2 — Secreto de mesonero real:</b> PIN hasheado por mesonero independiente de id/cédula, o retirar <code>id</code>/<code>cedula</code> del endpoint público (p. ej. selector por token de tablet). Incluir tokens de mesonero en el régimen de revocación.</li>
+    <li><b>C3 — Endurecer <code>descargarLogo</code>:</b> containment bajo <code>config/</code> (resolución canónica), allowlist <code>.png/.jpg</code>, revalidación magic-bytes y tope de tamaño; <code>logoPath</code> jamás libre desde el cliente (servidor genera el nombre).</li>
+    <li><b>C5 — Revocación durable:</b> persistir cortes por usuario/rol y la secuencia en BD (tabla de revocaciones) para sobrevivir restart y multi-instancia; test de restart; cerrar el TOCTOU login-vs-revocación (re-leer corte tras emitir o emitir antes de responder con seq atómico).</li>
+    <li><b>Logo POST:</b> fijar <code>maxRequestSize</code> coherente con el límite anunciado <em>más</em> chequeo de longitud Base64 pre-decode y <code>@Size</code> en DTO; magic completo + decode <code>ImageIO</code>; escritura atómica (temp + move); no filtrar rutas absolutas en respuestas.</li>
+    <li><b>Consumo del logo:</b> cablear <code>descargarLogo</code> en el cliente Swing (carga remota tras login) o retirar el endpoint GET huérfano.</li>
+    <li><b>Drill:</b> <code>compose down</code> <b>antes</b> de <code>rm -rf</code> y fallar si down falla (sin <code>|| true</code>); persistir el stdout completo del drill en <code>evidencias/</code> (incl. <code>RESTAURACION_SECUNDARIA_OK</code>, sumas, conteos, CHECK, TZ asertadas); negativas <b>con</b> sidecars válidos (corrupción real de contenido y truncamiento con sha256 presente); pin de versión = 26 + comparación de checksums de <code>schema_migrations</code> + diff <code>SHOW CREATE</code>; semilla desde fixture versionado, no desde la BD viva (eliminar el PASS <code>VACIO==VACIO</code>); implementar o eliminar <code>SECUNDARIA_KEEP</code>.</li>
+    <li><b>ZIP (C4):</b> regenerar <code>Restaurante_Ejecutable.zip</code> <em>después</em> de commitear los fixes y verificar md5 de cada fichero crítico dentro del ZIP contra la raíz (en particular <code>instalador_inteligente_1clic.ps1</code> y <code>configurar_mysql.ps1</code>); corregir el checklist de privilegios (el «sin DROP DATABASE» vs el <code>DROP</code> real en <code>$privs</code>).</li>
+    <li><b>Evidencia E2E reproducible:</b> que el runner remoto preserve logs con los marcadores <code>OK</code> a un directorio de evidencias (hoy los borra por diseño); sembrar salas P/T/B en el runner remoto y ejecutar Split real — o bajar el badge a «Mesas clásico verificado».</li>
+    <li><b>Recortar el lenguaje a lo probado:</b> «determinística» → «determinística dentro del proceso»; «comparación exacta» → «conteos + agregados»; «estricta magic-bytes» → «prefijo»; «32 archivos» → cifra real del test. <b>Bajar los badges de CERRADO a EN CURSO</b> hasta cerrar 1–9 y re-auditar sobre un commit.</li>
+  </ol>
+  <div class="box-warn"><strong>Nota de método:</strong> esta auditoría se ejecutó en modo solo-lectura (sin ediciones), con tres frentes paralelos (Punto 4 revocación, Punto 5 logo/Roles/E2E, Puntos 3+1 drill/Windows) y re-verificación propia de los hallazgos críticos (md5 del ZIP, <code>docker ps</code>, lectura de <code>descargarLogo</code> y del login de mesonero, grep de marcadores y de <code>maxRequestSize</code>). Donde un hallazgo descansa en prueba scratch de un frente (resurrección tras restart, casing de rol), se indica expresamente.</div>
+</section>
+
+<section>
+  <div class="phase-header"><h2>6. Comandos de evidencia (reproducibles)</h2></div>
+  <pre># Estado / entregable
+git status --porcelain=v1 -u
+git ls-files --error-unmatch restaurante-shared/src/main/java/com/restaurante/shared/dto/SolicitudSubirLogoDto.java  # exit 1
+git log --oneline -1   # 122c86b — ningún fix commiteado
+
+# C2: credencial pública de mesonero
+grep -n "buscarMesoneroActivoPorCodigo" -A 22 restaurante-backend/src/main/java/com/restaurante/backend/auth/RepositorioSesionMesoneroJdbc.java
+
+# C3: GET logo sin containment
+grep -n "descargarLogo\|PUBLICO\|AUTENTICADO" restaurante-backend/src/main/java/com/restaurante/backend/http/ControladorConfiguracionHttp.java
+
+# C4: ZIP stale
+stat -c '%y %s %n' Restaurante_Ejecutable.zip instalador_inteligente_1clic.ps1
+md5sum instalador_inteligente_1clic.ps1
+unzip -p Restaurante_Ejecutable.zip &lt;ruta-interna&gt;/instalador_inteligente_1clic.ps1 | md5sum   # difieren
+
+# C5: revocación en memoria
+grep -n "AtomicLong\|revocadosPor" restaurante-backend/src/main/java/com/restaurante/backend/auth/ServicioTokensSesion.java
+
+# C6 + evidencia ausente
+docker ps --format '{{.Names}} {{.Status}}' | grep -i secundaria
+grep -rn "CONFIG_EMPRESA_E2E_OK\|USUARIOS_MESONEROS_ROLES_E2E_OK\|RESTAURACION_SECUNDARIA_OK" evidencias/ logs/   # 0 hits
+grep -rn maxRequestSize restaurante-backend/src/main/java/   # sin override
+
+# Tests reproducidos en esta auditoría
+./mvnw -pl restaurante-backend -am test -Dtest=ServicioTokensSesionTest   # 7/7 verdes</pre>
+</section>
+
+<footer>
+  Auditoría Red Team adversarial · 16/12/2026 · Documento bajo revisión — no commiteado aún.<br>
+  Base: <code>122c86b</code> + árbol sin commitear al 16/12 09:52 -03 · Plan auditado: <code>docs/plan_fix_produccion_2026-12-16.html</code> (modificado en curso durante la auditoría).
+</footer>
+
+</div>
+</body>
+</html>

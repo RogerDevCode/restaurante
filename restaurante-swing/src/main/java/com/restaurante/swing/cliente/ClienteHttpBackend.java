@@ -14,6 +14,7 @@ import com.restaurante.shared.dto.EstadoTasaCambioDto;
 import com.restaurante.shared.dto.MesaDto;
 import com.restaurante.shared.dto.PlatoDto;
 import com.restaurante.shared.dto.RespuestaLoginDto;
+import com.restaurante.shared.dto.RespuestaLogoDto;
 import com.restaurante.shared.dto.RespuestaSaludDto;
 import com.restaurante.shared.dto.ResultadoActualizacionPreciosPlatoDto;
 import com.restaurante.shared.dto.ResultadoReenvioComandaDto;
@@ -34,6 +35,7 @@ import com.restaurante.shared.dto.SolicitudGuardarSalaDto;
 import com.restaurante.shared.dto.SolicitudInformeDto;
 import com.restaurante.shared.dto.SolicitudLoginDto;
 import com.restaurante.shared.dto.SolicitudReasignarCategoriaDto;
+import com.restaurante.shared.dto.SolicitudSubirLogoDto;
 import com.restaurante.shared.dto.ArqueoCajaDto;
 import com.restaurante.shared.dto.AuditoriaPedidoDto;
 import com.restaurante.shared.dto.ClienteResumenDto;
@@ -560,6 +562,17 @@ public final class ClienteHttpBackend implements AutoCloseable {
         Objects.requireNonNull(solicitud, "solicitud es obligatoria");
         return ejecutarJsonConBearer("PUT", "api/v1/roles/" + codificar(rol) + "/permisos",
                 solicitud, bearerToken, MatrizPermisosRolDto.class);
+    }
+
+    public RespuestaLogoDto subirLogo(String bearerToken, SolicitudSubirLogoDto solicitud) {
+        Objects.requireNonNull(solicitud, "solicitud es obligatoria");
+        return ejecutarJsonConBearer("POST", "api/v1/configuracion/logo",
+                solicitud, bearerToken, RespuestaLogoDto.class);
+    }
+
+    public RespuestaLogoDto descargarLogo(String bearerToken) {
+        return ejecutarJsonConBearer("GET", "api/v1/configuracion/logo",
+                null, bearerToken, RespuestaLogoDto.class);
     }
 
     public DashboardGerencialDto obtenerDashboardGerencial(String bearerToken) {

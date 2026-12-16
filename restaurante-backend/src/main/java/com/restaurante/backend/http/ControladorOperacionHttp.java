@@ -1,5 +1,6 @@
 package com.restaurante.backend.http;
 
+import com.restaurante.backend.auth.ServicioAutenticacion;
 import com.restaurante.backend.operacion.ServicioOperacionBackend;
 import com.restaurante.shared.dto.MatrizPermisosRolDto;
 import com.restaurante.shared.dto.PreferenciaTablaDto;
@@ -25,9 +26,15 @@ import java.util.Map;
 public final class ControladorOperacionHttp {
 
     private final ServicioOperacionBackend servicio;
+    private final ServicioAutenticacion servicioAutenticacion;
 
     public ControladorOperacionHttp(ServicioOperacionBackend servicio) {
+        this(servicio, null);
+    }
+
+    public ControladorOperacionHttp(ServicioOperacionBackend servicio, ServicioAutenticacion servicioAutenticacion) {
         this.servicio = servicio;
+        this.servicioAutenticacion = servicioAutenticacion;
     }
 
     public void registrar(RoutesConfig routes) {
@@ -106,6 +113,9 @@ public final class ControladorOperacionHttp {
         int id = parsearIdPositivo(ctx.pathParam("id"), "usuario");
         SolicitudCambiarContrasenaDto sol = ctx.bodyAsClass(SolicitudCambiarContrasenaDto.class);
         servicio.cambiarContrasena(id, sol);
+        if (servicioAutenticacion != null) {
+            servicioAutenticacion.revocarSesionesDeUsuario(id);
+        }
         ctx.status(204);
     }
 
@@ -114,7 +124,11 @@ public final class ControladorOperacionHttp {
         SolicitudEstadoUsuarioDto sol = ctx.bodyAsClass(SolicitudEstadoUsuarioDto.class);
         UsuarioSesionDto sesion = ManejadorAccesoHttp.sesionActual(ctx);
         int actorId = sesion != null ? sesion.id() : 0;
-        servicio.cambiarEstadoUsuario(id, actorId, sol != null && sol.activo());
+        boolean activo = sol != null && sol.activo();
+        servicio.cambiarEstadoUsuario(id, actorId, activo);
+        if (!activo && servicioAutenticacion != null) {
+            servicioAutenticacion.revocarSesionesDeUsuario(id);
+        }
         ctx.status(204);
     }
 
@@ -123,6 +137,9 @@ public final class ControladorOperacionHttp {
         UsuarioSesionDto sesion = ManejadorAccesoHttp.sesionActual(ctx);
         int actorId = sesion != null ? sesion.id() : 0;
         servicio.eliminarUsuario(id, actorId);
+        if (servicioAutenticacion != null) {
+            servicioAutenticacion.revocarSesionesDeUsuario(id);
+        }
         ctx.status(204);
     }
 
@@ -131,8 +148,13 @@ public final class ControladorOperacionHttp {
     }
 
     private void guardarPermisosRol(Context ctx) {
+        String rol = ctx.pathParam("rol");
         MatrizPermisosRolDto sol = ctx.bodyAsClass(MatrizPermisosRolDto.class);
-        ctx.json(servicio.guardarPermisosRol(ctx.pathParam("rol"), sol));
+        MatrizPermisosRolDto guardado = servicio.guardarPermisosRol(rol, sol);
+        if (servicioAutenticacion != null) {
+            servicioAutenticacion.revocarSesionesDeRol(rol);
+        }
+        ctx.json(guardado);
     }
 
     private void obtenerDashboard(Context ctx) {

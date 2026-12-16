@@ -197,6 +197,44 @@ class ServicioTokensSesionTest {
         assertThat(validacionesOk.get()).isGreaterThan(0);
     }
 
+    @Test
+    void revocarPorUsuarioInvalidaTokensPreviosSinAfectarOtrosNiNuevosLogins() {
+        Instant t0 = Instant.parse("2026-12-02T15:00:00Z");
+        ServicioTokensSesion servicio = new ServicioTokensSesion(SECRETO, Clock.fixed(t0, ZoneOffset.UTC), Duration.ofHours(1));
+        String tokenPrevioU7 = servicio.emitir(7, "Cajero", "Caja-1").token();
+        String tokenOtroU8 = servicio.emitir(8, "Cajero", "Caja-2").token();
+
+        servicio.revocarPorUsuario(7);
+
+        assertThatThrownBy(() -> servicio.validar(tokenPrevioU7))
+                .isInstanceOf(ExcepcionApi.class)
+                .extracting("codigo")
+                .isEqualTo(CodigoErrorApi.NO_AUTORIZADO);
+        assertThat(servicio.validar(tokenOtroU8).usuarioId()).isEqualTo(8);
+
+        String tokenNuevoU7 = servicio.emitir(7, "Cajero", "Caja-1").token();
+        assertThat(servicio.validar(tokenNuevoU7).usuarioId()).isEqualTo(7);
+    }
+
+    @Test
+    void revocarPorRolInvalidaSesionesDelRolSinAfectarOtrosRoles() {
+        Instant t0 = Instant.parse("2026-12-02T15:00:00Z");
+        ServicioTokensSesion servicio = new ServicioTokensSesion(SECRETO, Clock.fixed(t0, ZoneOffset.UTC), Duration.ofHours(1));
+        String tokenCajero = servicio.emitir(10, "Cajero", "Caja-1").token();
+        String tokenAdmin = servicio.emitir(1, "Administrador", "Caja-0").token();
+
+        servicio.revocarPorRol("cajero");
+
+        assertThatThrownBy(() -> servicio.validar(tokenCajero))
+                .isInstanceOf(ExcepcionApi.class)
+                .extracting("codigo")
+                .isEqualTo(CodigoErrorApi.NO_AUTORIZADO);
+        assertThat(servicio.validar(tokenAdmin).usuarioId()).isEqualTo(1);
+
+        String tokenCajeroNuevo = servicio.emitir(10, "Cajero", "Caja-1").token();
+        assertThat(servicio.validar(tokenCajeroNuevo).usuarioId()).isEqualTo(10);
+    }
+
     private static String firmarPayloadManual(String jsonPayload) throws Exception {
         String payloadB64 = Base64.getUrlEncoder().withoutPadding()
                 .encodeToString(jsonPayload.getBytes(StandardCharsets.UTF_8));

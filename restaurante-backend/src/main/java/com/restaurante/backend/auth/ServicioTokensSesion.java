@@ -16,10 +16,12 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 
 /** Emite, valida y revoca tokens Bearer firmados con HMAC-SHA256 para sesiones multi-caja. */
 public final class ServicioTokensSesion {
@@ -37,7 +39,10 @@ public final class ServicioTokensSesion {
     private final Duration ttl;
     private final int maxRevocadosEnMemoria;
     private final ConcurrentHashMap<String, Instant> revocadosPorId = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<Integer, Long> revocadosPorUsuarioHastaSeq = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, Long> revocadosPorRolHastaSeq = new ConcurrentHashMap<>();
     private final AtomicInteger contadorValidaciones = new AtomicInteger();
+    private final AtomicLong secuenciaTokens = new AtomicLong();
 
     public ServicioTokensSesion(byte[] claveSecreta, Clock clock, Duration ttl) {
         this(claveSecreta, clock, ttl, MAX_REVOCADOS_EN_MEMORIA);
@@ -91,13 +96,15 @@ public final class ServicioTokensSesion {
         }
         Instant ahora = clock.instant();
         Instant expira = ahora.plus(ttl);
+        long seq = secuenciaTokens.incrementAndGet();
         PayloadToken payload = new PayloadToken(
                 UUID.randomUUID().toString(),
                 usuarioId,
                 rol.trim(),
                 caja == null ? "" : caja.trim(),
                 ahora.toEpochMilli(),
-                expira.toEpochMilli()
+                expira.toEpochMilli(),
+                seq
         );
         try {
             byte[] jsonBytes = MAPPER.writeValueAsBytes(payload);
@@ -121,7 +128,33 @@ public final class ServicioTokensSesion {
         if (revocadosPorId.containsKey(datos.idToken())) {
             throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO, "Sesión revocada");
         }
+        Long corteUsuario = revocadosPorUsuarioHastaSeq.get(datos.usuarioId());
+        if (corteUsuario != null && datos.secuencia() <= corteUsuario) {
+            throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO, "Sesión revocada para el usuario");
+        }
+        Long corteRol = revocadosPorRolHastaSeq.get(datos.rol().toLowerCase(Locale.ROOT));
+        if (corteRol != null && datos.secuencia() <= corteRol) {
+            throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO, "Sesión revocada por cambio de permisos del rol");
+        }
         return datos;
+    }
+
+    /** Revoca en caliente todos los tokens emitidos hasta este instante para un usuario. */
+    public void revocarPorUsuario(int usuarioId) {
+        if (usuarioId <= 0) {
+            return;
+        }
+        long corte = secuenciaTokens.incrementAndGet();
+        revocadosPorUsuarioHastaSeq.merge(usuarioId, corte, Math::max);
+    }
+
+    /** Revoca en caliente todos los tokens emitidos hasta este instante para un rol. */
+    public void revocarPorRol(String rol) {
+        if (rol == null || rol.isBlank()) {
+            return;
+        }
+        long corte = secuenciaTokens.incrementAndGet();
+        revocadosPorRolHastaSeq.merge(rol.trim().toLowerCase(Locale.ROOT), corte, Math::max);
     }
 
     /** Revoca el token de forma idempotente tras comprobar su firma criptográfica. */
@@ -170,7 +203,8 @@ public final class ServicioTokensSesion {
                 payload.sub(),
                 payload.rol().trim(),
                 payload.caja() == null ? "" : payload.caja().trim(),
-                Instant.ofEpochMilli(payload.exp())
+                Instant.ofEpochMilli(payload.exp()),
+                payload.seq()
         );
     }
 
@@ -196,8 +230,13 @@ public final class ServicioTokensSesion {
             int usuarioId,
             String rol,
             String caja,
-            Instant expiraEn
-    ) { }
+            Instant expiraEn,
+            long secuencia
+    ) {
+        public DatosTokenSesion(String idToken, int usuarioId, String rol, String caja, Instant expiraEn) {
+            this(idToken, usuarioId, rol, caja, expiraEn, 0L);
+        }
+    }
 
     private record PayloadToken(
             String jti,
@@ -205,6 +244,7 @@ public final class ServicioTokensSesion {
             String rol,
             String caja,
             long iat,
-            long exp
+            long exp,
+            long seq
     ) { }
 }

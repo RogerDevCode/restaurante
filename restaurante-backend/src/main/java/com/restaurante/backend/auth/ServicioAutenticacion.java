@@ -135,6 +135,16 @@ public final class ServicioAutenticacion {
         tokens.revocar(bearerToken);
     }
 
+    /** Revoca en caliente todas las sesiones activas del usuario indicado. */
+    public void revocarSesionesDeUsuario(int usuarioId) {
+        tokens.revocarPorUsuario(usuarioId);
+    }
+
+    /** Revoca en caliente todas las sesiones activas del rol indicado. */
+    public void revocarSesionesDeRol(String rol) {
+        tokens.revocarPorRol(rol);
+    }
+
     private <T> T ejecutarPbkdf2Acotado(java.util.function.Supplier<T> tarea) {
         boolean adquirido = false;
         try {
