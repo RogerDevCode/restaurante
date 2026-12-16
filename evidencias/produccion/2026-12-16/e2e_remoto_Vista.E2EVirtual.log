@@ -1,0 +1,31 @@
+== Compilando tests ==
+Trying to override old definition of task http://www.netbeans.org/ns/j2se-project/3:test-impl
+
+BUILD SUCCESSFUL
+Total time: 21 seconds
+== Xvfb :99 (1366x711x24) ==
+1366 711
+== E2E: Vista.E2EVirtual (DISPLAY=:99) ==
+== Modo estricto cliente remoto: SIN mysql-connector-j ni DB_URL ==
+== [E2E] Paso 1: Lanzamiento de la aplicación y Login interactivo ==
+== [E2E] Paso 2: Espera de la ventana principal de Sistema ==
+Dec 16, 2026 1:31:03 PM com.restaurante.shared.seguridad.SoporteCifradoLicencia cargarDesdeSistema
+INFO: No se encontró archivo 'licencia.lic'. Operando en modo predeterminado.
+Dec 16, 2026 1:31:04 PM java.util.prefs.FileSystemPreferences$1 run
+INFO: Created user preferences directory.
+== [E2E] Paso 3: Navegación al mapa de mesas (Atención Directa) ==
+OK   Mesa 1 libre y lista
+== [E2E] Paso 4: Abrir Mesa 1 y tomar comanda (Ronda 1: 1 Pollo) ==
+OK   Carrito con 1 pollo en ronda 1
+== [E2E] Paso 5: Enviar a cocina -> Mesa pasa a OCUPADA ==
+OK   Mesa 1 marcada como OCUPADA
+== [E2E] Paso 6: Reabrir Mesa 1 -> Cuenta en Caja muestra 1 pollo ==
+OK   Cuenta en pantalla confirma 1 pollo
+== [E2E] Paso 7: Ronda 2 -> Modificar pedido y agregar 2 pollos más ==
+OK   Carrito suma 3 pollos (1 inicial + 2 nueva ronda)
+== [E2E] Paso 8: Actualizar comanda en cocina ==
+== [E2E] Paso 9: Reabrir Mesa 1 -> Verificar 3 pollos en la cuenta ==
+OK   Cuenta en pantalla confirma 3 pollos actualizados
+== [E2E] Paso 10: Liberar mesa por UI (Anular Cuenta / Fuga) ==
+OK   Mesa 1 liberada limpiamente a través de la interfaz
+E2E_OK

@@ -8395,6 +8395,7 @@ public final class Sistema extends javax.swing.JFrame {
             java.io.File archivoSeleccionado = selector.getSelectedFile();
             if (archivoSeleccionado != null && archivoSeleccionado.isFile()) {
                 if (adaptadorConfigHttp != null) {
+                    String rutaPrevia = txtRutaLogo != null ? txtRutaLogo.getText() : null;
                     String previewLocal = archivoSeleccionado.getAbsolutePath();
                     actualizarLogoEIcono(previewLocal);
                     Servicio.ConcurrenciaServicio.ejecutarAsync(
@@ -8405,9 +8406,12 @@ public final class Sistema extends javax.swing.JFrame {
                                 }
                                 mostrarAvisoEnBanda("Logo subido al servidor; pulse Guardar para confirmar.");
                             },
-                            ex -> JOptionPane.showMessageDialog(this,
-                                    "No se pudo subir el logo al servidor: " + ex.getMessage(),
-                                    "Error al subir logo", JOptionPane.ERROR_MESSAGE)
+                            ex -> {
+                                actualizarLogoEIcono(rutaPrevia);
+                                JOptionPane.showMessageDialog(this,
+                                        "No se pudo subir el logo al servidor: " + ex.getMessage(),
+                                        "Error al subir logo", JOptionPane.ERROR_MESSAGE);
+                            }
                     );
                     return;
                 }
@@ -8445,6 +8449,16 @@ public final class Sistema extends javax.swing.JFrame {
                     imagenBase = new ImageIcon(p.toAbsolutePath().toString()).getImage();
                 } catch (Exception ignored) {
                 }
+            } else if (adaptadorConfigHttp != null && !rutaPersonalizada.contains("logo_remoto_cache")) {
+                Servicio.ConcurrenciaServicio.ejecutarAsync(
+                        adaptadorConfigHttp::descargarLogoCacheado,
+                        descargado -> {
+                            if (descargado != null && java.nio.file.Files.isRegularFile(descargado)) {
+                                actualizarLogoEIcono(descargado.toAbsolutePath().toString());
+                            }
+                        },
+                        ignored -> { }
+                );
             }
         }
         if (imagenBase == null) {

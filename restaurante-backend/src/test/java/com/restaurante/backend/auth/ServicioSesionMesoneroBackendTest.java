@@ -47,6 +47,29 @@ class ServicioSesionMesoneroBackendTest {
         assertThat(servicio.validar(token("{\"sub\":12,\"nombre\":\"Activo\",\"rol\":\"ADMIN\",\"exp\":1796310000000}"))).isEmpty();
     }
 
+    @Test
+    void revocacionDurableInvalidaTokenPrevioDeMesonero() throws Exception {
+        var cuts = new java.util.concurrent.ConcurrentHashMap<Integer, Long>();
+        var servicio = new ServicioSesionMesoneroBackend(
+                new RepositorioSesionMesoneroBackend() {
+                    @Override public Optional<String> claveActualHex() { return Optional.of(CLAVE); }
+                    @Override public Optional<String> nombreMesoneroActivo(int id) { return Optional.of("Ana Pérez"); }
+                    @Override public void guardarCorteRevocacionMesonero(int id, long corteMs) {
+                        cuts.merge(id, corteMs, Math::max);
+                    }
+                    @Override public long obtenerCorteRevocacionMesonero(int id) {
+                        return cuts.getOrDefault(id, 0L);
+                    }
+                }, new ObjectMapper(), clock);
+
+        String tokenPrevio = token("{\"sub\":12,\"nombre\":\"Ana Pérez\",\"rol\":\"MESONERO\",\"iat\":"
+                + clock.millis() + ",\"exp\":" + (clock.millis() + 60_000) + "}");
+        assertThat(servicio.validar(tokenPrevio)).isPresent();
+
+        servicio.revocarSesionesDeMesonero(12);
+        assertThat(servicio.validar(tokenPrevio)).isEmpty();
+    }
+
     private static String token(String payload) throws Exception {
         String encoded = Base64.getUrlEncoder().withoutPadding().encodeToString(payload.getBytes(StandardCharsets.UTF_8));
         Mac mac = Mac.getInstance("HmacSHA256");

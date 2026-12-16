@@ -1,6 +1,7 @@
 package com.restaurante.backend.http;
 
 import com.restaurante.backend.auth.ServicioAutenticacion;
+import com.restaurante.backend.auth.ServicioSesionMesoneroBackend;
 import com.restaurante.backend.operacion.ServicioOperacionBackend;
 import com.restaurante.shared.dto.MatrizPermisosRolDto;
 import com.restaurante.shared.dto.PreferenciaTablaDto;
@@ -27,14 +28,24 @@ public final class ControladorOperacionHttp {
 
     private final ServicioOperacionBackend servicio;
     private final ServicioAutenticacion servicioAutenticacion;
+    private final ServicioSesionMesoneroBackend servicioSesionMesonero;
 
     public ControladorOperacionHttp(ServicioOperacionBackend servicio) {
-        this(servicio, null);
+        this(servicio, null, null);
     }
 
     public ControladorOperacionHttp(ServicioOperacionBackend servicio, ServicioAutenticacion servicioAutenticacion) {
+        this(servicio, servicioAutenticacion, null);
+    }
+
+    public ControladorOperacionHttp(
+            ServicioOperacionBackend servicio,
+            ServicioAutenticacion servicioAutenticacion,
+            ServicioSesionMesoneroBackend servicioSesionMesonero
+    ) {
         this.servicio = servicio;
         this.servicioAutenticacion = servicioAutenticacion;
+        this.servicioSesionMesonero = servicioSesionMesonero;
     }
 
     public void registrar(RoutesConfig routes) {
@@ -290,19 +301,30 @@ public final class ControladorOperacionHttp {
     private void modificarMesonero(Context ctx) {
         int id = parsearIdPositivo(ctx.pathParam("id"), "mesonero");
         SolicitudMesoneroDto sol = ctx.bodyAsClass(SolicitudMesoneroDto.class);
-        ctx.json(servicio.modificarMesonero(id, sol));
+        var res = servicio.modificarMesonero(id, sol);
+        if (servicioSesionMesonero != null) {
+            servicioSesionMesonero.revocarSesionesDeMesonero(id);
+        }
+        ctx.json(res);
     }
 
     private void cambiarEstadoMesonero(Context ctx) {
         int id = parsearIdPositivo(ctx.pathParam("id"), "mesonero");
         SolicitudEstadoUsuarioDto sol = ctx.bodyAsClass(SolicitudEstadoUsuarioDto.class);
-        servicio.cambiarEstadoMesonero(id, sol != null && sol.activo());
+        boolean activo = sol != null && sol.activo();
+        servicio.cambiarEstadoMesonero(id, activo);
+        if (!activo && servicioSesionMesonero != null) {
+            servicioSesionMesonero.revocarSesionesDeMesonero(id);
+        }
         ctx.status(204);
     }
 
     private void eliminarMesonero(Context ctx) {
         int id = parsearIdPositivo(ctx.pathParam("id"), "mesonero");
         servicio.eliminarMesonero(id);
+        if (servicioSesionMesonero != null) {
+            servicioSesionMesonero.revocarSesionesDeMesonero(id);
+        }
         ctx.status(204);
     }
 

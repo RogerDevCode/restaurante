@@ -107,6 +107,12 @@ public final class ServicioAutenticacion {
             long iatMinimo = corteTrasVerif > 0 ? corteTrasVerif + 1 : 0L;
             ServicioTokensSesion.TokenEmitido emitido = tokens.emitir(
                     usuario.id(), rolNormalizado, solicitud.caja(), iatMinimo);
+            long cortePostEmision = Math.max(
+                    repositorio.obtenerCorteRevocacionUsuario(usuario.id()),
+                    repositorio.obtenerCorteRevocacionRol(rolNormalizado));
+            if (cortePostEmision > corteTrasVerif) {
+                throw noAutorizado();
+            }
 
             UsuarioSesionDto usuarioDto = new UsuarioSesionDto(
                     usuario.id(),
@@ -136,7 +142,8 @@ public final class ServicioAutenticacion {
         long corteDurable = Math.max(
                 repositorio.obtenerCorteRevocacionUsuario(usuario.id()),
                 repositorio.obtenerCorteRevocacionRol(rolNormalizado));
-        if (corteDurable > 0 && datos.emitidoEnMs() <= corteDurable) {
+        if ((corteDurable > 0 && datos.emitidoEnMs() <= corteDurable)
+                || repositorio.esTokenRevocado(datos.idToken())) {
             throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO, "Sesión revocada");
         }
         Set<String> permisos = repositorio.cargarPermisosRol(rolNormalizado);
@@ -151,21 +158,24 @@ public final class ServicioAutenticacion {
     }
 
     public void cerrarSesion(String bearerToken) {
-        tokens.revocar(bearerToken);
+        ServicioTokensSesion.DatosTokenSesion datos = tokens.revocar(bearerToken);
+        repositorio.registrarTokenRevocado(datos.idToken(), datos.expiraEn().toEpochMilli());
     }
 
     /** Revoca en caliente (y de forma durable en BD) todas las sesiones activas del usuario indicado. */
     public void revocarSesionesDeUsuario(int usuarioId) {
-        long ahoraMs = clock.instant().toEpochMilli();
+        long corte = Math.max(clock.instant().toEpochMilli(),
+                repositorio.obtenerCorteRevocacionUsuario(usuarioId) + 1);
         tokens.revocarPorUsuario(usuarioId);
-        repositorio.guardarCorteRevocacionUsuario(usuarioId, ahoraMs);
+        repositorio.guardarCorteRevocacionUsuario(usuarioId, corte);
     }
 
     /** Revoca en caliente (y de forma durable en BD) todas las sesiones activas del rol indicado. */
     public void revocarSesionesDeRol(String rol) {
-        long ahoraMs = clock.instant().toEpochMilli();
+        long corte = Math.max(clock.instant().toEpochMilli(),
+                repositorio.obtenerCorteRevocacionRol(rol) + 1);
         tokens.revocarPorRol(rol);
-        repositorio.guardarCorteRevocacionRol(rol, ahoraMs);
+        repositorio.guardarCorteRevocacionRol(rol, corte);
     }
 
     private <T> T ejecutarPbkdf2Acotado(java.util.function.Supplier<T> tarea) {

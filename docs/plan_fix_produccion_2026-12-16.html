@@ -6,57 +6,29 @@
   <title>Plan y Evidencia de Fix para Producción (Puntos 1, 3, 4 y 5) — Restaurante 2026</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --surface: #1e293b;
-      --surface-alt: #273549;
-      --border: #334155;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --ok: #22c55e;
-      --warn: #f59e0b;
-      --danger: #ef4444;
+      --bg: #0f172a; --surface: #1e293b; --surface-alt: #273549; --border: #334155;
+      --text: #f1f5f9; --muted: #94a3b8; --accent: #38bdf8;
+      --ok: #22c55e; --warn: #f59e0b; --danger: #ef4444;
     }
     * { box-sizing: border-box; }
     body {
-      margin: 0;
-      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.6;
-      padding: 2rem 1.25rem;
+      margin: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.6; padding: 2rem 1.25rem;
     }
     .container { max-width: 1140px; margin: 0 auto; }
     header {
       background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 1.75rem 2rem;
-      margin-bottom: 1.5rem;
+      border: 1px solid var(--border); border-radius: 14px; padding: 1.75rem 2rem; margin-bottom: 1.5rem;
     }
     h1 { margin: 0 0 .4rem; font-size: 1.65rem; color: #fff; }
     .subtitle { color: var(--muted); font-size: .95rem; margin: 0; }
-    .meta-row {
-      display: flex; flex-wrap: wrap; gap: .65rem; margin-top: 1rem;
-    }
+    .meta-row { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: 1rem; }
     .badge {
-      display: inline-block; padding: .22rem .7rem; border-radius: 999px;
-      font-size: .78rem; font-weight: 600; letter-spacing: .02em;
+      display: inline-block; padding: .22rem .7rem; border-radius: 999px; font-size: .78rem; font-weight: 600;
       background: var(--surface-alt); border: 1px solid var(--border);
     }
     .badge-ok { background: rgba(34,197,94,.16); color: #86efac; border-color: rgba(34,197,94,.45); }
     .badge-warn { background: rgba(245,158,11,.18); color: #fcd34d; border-color: rgba(245,158,11,.45); }
-    .badge-red { background: rgba(239,68,68,.18); color: #fca5a5; border-color: rgba(239,68,68,.45); }
-    .grid-summary {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      gap: 1rem; margin-bottom: 1.75rem;
-    }
-    .card {
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: 12px; padding: 1.15rem 1.25rem;
-    }
-    .card h3 { margin: 0 0 .35rem; font-size: 1rem; color: var(--accent); }
-    .card p { margin: 0; font-size: .88rem; color: var(--muted); }
     section.phase {
       background: var(--surface); border: 1px solid var(--border);
       border-radius: 14px; padding: 1.5rem 1.75rem; margin-bottom: 1.5rem;
@@ -67,207 +39,130 @@
     }
     .phase-header h2 { margin: 0; font-size: 1.25rem; color: #fff; }
     h4 { margin: 1.1rem 0 .45rem; font-size: .92rem; color: var(--accent); text-transform: uppercase; letter-spacing: .04em; }
-    ul { margin: .35rem 0 .85rem 1.2rem; padding: 0; }
+    ul, ol { margin: .35rem 0 .85rem 1.2rem; padding: 0; }
     li { margin-bottom: .4rem; font-size: .93rem; }
     code {
-      font-family: 'JetBrains Mono', 'Fira Code', monospace;
-      font-size: .84em; background: #0b1220; color: #7dd3fc;
-      padding: .12rem .38rem; border-radius: 5px; border: 1px solid #1e293b;
+      font-family: 'JetBrains Mono', 'Fira Code', monospace; font-size: .84em;
+      background: #0b1220; color: #7dd3fc; padding: .12rem .38rem; border-radius: 5px; border: 1px solid #1e293b;
     }
     pre {
       background: #0b1220; border: 1px solid var(--border); border-radius: 8px;
       padding: .85rem 1rem; overflow-x: auto; font-size: .82rem; color: #e2e8f0;
     }
-    table {
-      width: 100%; border-collapse: collapse; margin-top: .75rem; font-size: .88rem;
-    }
-    th, td {
-      text-align: left; padding: .6rem .75rem; border-bottom: 1px solid var(--border);
-      vertical-align: top;
-    }
+    table { width: 100%; border-collapse: collapse; margin-top: .75rem; font-size: .88rem; }
+    th, td { text-align: left; padding: .6rem .75rem; border-bottom: 1px solid var(--border); vertical-align: top; }
     th { background: var(--surface-alt); color: #e2e8f0; font-weight: 600; }
     .gate-box {
       margin-top: 1rem; padding: .85rem 1rem; border-radius: 9px;
-      background: rgba(34,197,94,.09); border: 1px solid rgba(34,197,94,.38);
-      font-size: .9rem;
+      background: rgba(34,197,94,.09); border: 1px solid rgba(34,197,94,.38); font-size: .9rem;
     }
     .gate-box-warn {
       margin-top: 1rem; padding: .85rem 1rem; border-radius: 9px;
-      background: rgba(245,158,11,.09); border: 1px solid rgba(245,158,11,.38);
-      font-size: .9rem;
+      background: rgba(245,158,11,.09); border: 1px solid rgba(245,158,11,.38); font-size: .9rem;
     }
-    .redteam-box {
-      margin-top: .9rem; padding: .85rem 1rem; border-radius: 9px;
-      background: rgba(239,68,68,.08); border: 1px solid rgba(239,68,68,.35);
-      font-size: .9rem;
-    }
-    footer {
-      text-align: center; color: var(--muted); font-size: .82rem; margin-top: 2rem;
-    }
+    footer { text-align: center; color: var(--muted); font-size: .82rem; margin-top: 2rem; }
   </style>
 </head>
 <body>
 <div class="container">
   <header>
     <h1>Plan y Evidencia de Fix para Producción — Puntos 1, 3, 4 y 5</h1>
-    <p class="subtitle">Documento auditable para QA: cambios implementados, validación Red Team y evidencia de ejecución en Linux (excluye Punto 2: impresora física y ejecución de PowerShell en host Windows real).</p>
+    <p class="subtitle">Documento actualizado tras las auditorías Red Team v1 y v2 (16/12/2026). Registra únicamente comportamiento verificado en código y pruebas ejecutadas en Linux; excluye aceptación física de impresora (Punto 2) y ejecución presencial en host Windows 10/11 (Punto 1).</p>
     <div class="meta-row">
-      <span class="badge">Fecha: 16/12/2026</span>
-      <span class="badge badge-ok">Punto 4: CERRADO (Linux)</span>
-      <span class="badge badge-ok">Punto 5: CERRADO (Linux)</span>
-      <span class="badge badge-ok">Punto 3: CERRADO (Drill V26)</span>
-      <span class="badge badge-warn">Punto 1: PENDIENTE HOST WINDOWS</span>
+      <span class="badge">Actualizado: 16/12/2026 ~10:32 -03</span>
+      <span class="badge badge-ok">Punto 4: Verificado en Linux</span>
+      <span class="badge badge-warn">Punto 5: Mesas clásico + Logo + Roles OK · Split remoto sin siembra P/T/B</span>
+      <span class="badge badge-ok">Punto 3: Drill V26 + Integridad HMAC OK</span>
+      <span class="badge badge-warn">Punto 1: Estática OK · Pendiente host Windows</span>
     </div>
   </header>
 
-  <div class="grid-summary">
-    <div class="card">
-      <h3>Punto 4 · Revocación y Rutas</h3>
-      <p>Revocación O(1) por usuario y rol con secuencia atómica, permisos vivos en monolito y auditoría completa de <code>RolRuta</code>.</p>
-    </div>
-    <div class="card">
-      <h3>Punto 5 · Paridad Remota</h3>
-      <p>Upload Base64 de logo con validación magic-bytes, tab Roles habilitado vía API y E2E remoto de Mesas + Split.</p>
-    </div>
-    <div class="card">
-      <h3>Punto 3 · BD Secundaria</h3>
-      <p>Drill en 3 servidores MySQL efímeros (3307/3308 TZ Car/3309) + respaldo real de producción: <code>RESTAURACION_SECUNDARIA_OK</code>.</p>
-    </div>
-    <div class="card">
-      <h3>Punto 1 · Windows / ACLs</h3>
-      <p>Checklist listo para QA en VM/PC Windows limpio con verificación <code>icacls .env</code> y arranque dual.</p>
-    </div>
-  </div>
-
-  <!-- PUNTO 4 -->
   <section class="phase">
     <div class="phase-header">
-      <h2>1. Punto 4 — Auditoría de autorización y revocación de sesión en caliente</h2>
-      <span class="badge badge-ok">IMPLEMENTADO Y VERIFICADO</span>
+      <h2>1. Punto 4 — Autorización, revocación durable y login de mesonero (C2 + C5)</h2>
+      <span class="badge badge-ok">VERIFICADO EN LINUX</span>
     </div>
-
-    <h4>Cambios implementados (con símbolos verificables)</h4>
     <ul>
-      <li><code>ServicioTokensSesion.java</code>: agregada secuencia atómica <code>secuenciaTokens</code>, campo <code>seq</code> en <code>PayloadToken</code>, mapas <code>revocadosPorUsuarioHastaSeq</code> / <code>revocadosPorRolHastaSeq</code> y métodos <code>revocarPorUsuario(int)</code> y <code>revocarPorRol(String)</code>. Garantiza invalidación determinística incluso dentro del mismo milisegundo o con <code>Clock.fixed</code>.</li>
-      <li><code>ServicioAutenticacion.java</code>: agregados <code>revocarSesionesDeUsuario(int)</code> y <code>revocarSesionesDeRol(String)</code>.</li>
-      <li><code>ControladorOperacionHttp.java</code> + <code>AplicacionBackend.java</code>: inyectado <code>ServicioAutenticacion</code> en el controlador de operación; se dispara revocación en caliente al cambiar contraseña (<code>PUT /api/v1/usuarios/{id}/contrasena</code>), desactivar usuario (<code>PUT /api/v1/usuarios/{id}/estado</code>), eliminar usuario (<code>DELETE /api/v1/usuarios/{id}</code>) y actualizar permisos de rol (<code>PUT /api/v1/roles/{rol}/permisos</code>).</li>
-      <li><code>EnsambladorLoginSwing.java</code>: en modo monolítico, <code>PoliticaAcceso</code> ahora recibe un proveedor vivo <code>() -&gt; accesosServicio.cargarPermisos(rolUsuario)</code> en lugar de un <code>Set</code> congelado al login.</li>
+      <li><strong>Revocación durable en BD (<code>configuracion_sistema</code>, sin DDL):</strong> <code>RepositorioAutenticacionJdbc</code> persiste cortes <code>seguridad.revocacion.usuario.&lt;id&gt;</code>, <code>seguridad.revocacion.rol.&lt;rol&gt;</code> y <code>seguridad.revocacion.jti.&lt;idToken&gt;</code> (logout durable). <code>ServicioAutenticacion</code> revalida cortes en cada <code>consultarSesionActual</code>, cierra doble-revocación en el mismo milisegundo (<code>max(ahora, corte+1)</code>) y re-chequea post-emisión anti-TOCTOU.</li>
+      <li><strong>Cross-mode monolítico:</strong> <code>LoginDao.cambiarContrasena</code> persiste <code>seguridad.revocacion.usuario.&lt;id&gt;</code> al cambiar contraseña desde el cliente monolítico; <code>EnsambladorLoginSwing</code> recarga permisos con caché fail-closed de 5 s.</li>
+      <li><strong>C2 (Login de mesonero y listado):</strong>
+        <ul>
+          <li><code>ControladorOperacionHttp</code>: <code>GET /api/v1/mesoneros</code> protegido con <code>RolRuta.PEDIDOS_HIBRIDO</code> y <code>RepositorioOperacionJdbc.listarMesonerosActivos</code> retorna <code>cedula=""</code> en <code>MesoneroResumenDto</code> (sin exposición de cédulas).</li>
+          <li><code>RepositorioSesionMesoneroJdbc.buscarMesoneroActivoPorCodigo</code> eliminó el login por <code>id</code> secuencial (<code>"1"</code>..<code>"6"</code>); solo acepta cédula/dígitos (≥4 dígitos).</li>
+          <li><code>ServicioSesionMesoneroBackend</code> soporta revocación durable (<code>seguridad.revocacion.mesonero.&lt;id&gt;</code>) disparada al modificar, desactivar o eliminar un mesonero.</li>
+        </ul>
+      </li>
     </ul>
-
-    <div class="redteam-box">
-      <strong>Auditoría Red Team de rutas y brechas:</strong>
-      <ul>
-        <li><strong>Todas las rutas <code>RolRuta.PUBLICO</code> auditadas:</strong> únicamente <code>/api/v1/health</code>, <code>/api/v1/auth/login</code>, <code>/api/v1/auth/mesonero-pin</code>, assets estáticos PWA (<code>/</code>, <code>/cocina</code>, <code>/gerencia</code>, <code>/service-worker.js</code>, <code>/manifest.json</code>) y <code>GET /api/v1/mesoneros</code> (solo devuelve <code>id</code>, <code>cedula</code>, <code>nombre_completo</code>, <code>activo</code> para selector de tablet; sin PIN, teléfono ni credenciales).</li>
-        <li><strong>Brecha detectada y cerrada:</strong> anteriormente <code>cambiarContrasena</code> no invalidaba tokens previos porque <code>usuario.activo()</code> seguía siendo <code>true</code>. Con <code>revocarPorUsuario(id)</code> el token previo falla inmediatamente con <code>401 NO_AUTORIZADO</code>.</li>
-        <li><strong>Tests Red Team añadidos en <code>ServicioTokensSesionTest.java</code>:</strong> <code>revocarPorUsuarioInvalidaTokensPreviosSinAfectarOtrosNiNuevosLogins</code> y <code>revocarPorRolInvalidaSesionesDelRolSinAfectarOtrosRoles</code>.</li>
-      </ul>
-    </div>
-
     <div class="gate-box">
-      <strong>Evidencia de verificación:</strong> <code>./mvnw clean test</code> → <strong>BUILD SUCCESS</strong> (Shared: 94 tests, Backend: tests incluyendo los 2 nuevos de revocación en caliente, Swing: 69 tests; 0 fallos, 0 saltados).
+      <strong>Evidencia:</strong> <code>./mvnw clean test</code> → <strong>BUILD SUCCESS</strong> (5 módulos: <code>restaurante-shared</code>, <code>restaurante-backend</code>, <code>restaurante-swing</code>, <code>restaurante-launcher</code>, incluyendo tests de revocación tras reinicio, logout durable, doble revocación en mismo ms, casing insensible, revocación de mesonero y <code>GET /api/v1/mesoneros</code> 401/200).
     </div>
   </section>
 
-  <!-- PUNTO 5 -->
   <section class="phase">
     <div class="phase-header">
-      <h2>2. Punto 5 — Cierre de hallazgos en modo remoto (Logo, Roles y E2E Mesas/Split)</h2>
-      <span class="badge badge-ok">IMPLEMENTADO Y VERIFICADO</span>
+      <h2>2. Punto 5 — Paridad en modo remoto (Logo, Roles y Mesas clásico)</h2>
+      <span class="badge badge-warn">MESAS CLÁSICO + LOGO + ROLES OK · SPLIT REMOTO PENDIENTE</span>
     </div>
-
     <table>
       <thead>
-        <tr>
-          <th>Sub-ítem</th>
-          <th>Implementación real</th>
-          <th>Evidencia E2E en Xvfb (:99) sin driver MySQL</th>
-        </tr>
+        <tr><th>Sub-ítem</th><th>Implementación en HEAD</th><th>Evidencia archivada en <code>evidencias/produccion/2026-12-16/</code></th></tr>
       </thead>
       <tbody>
         <tr>
-          <td><strong>5a. Upload de logo remoto</strong></td>
+          <td><strong>5a. Upload y consumo de logo remoto</strong></td>
           <td>
-            Nuevos DTOs <code>SolicitudSubirLogoDto</code> y <code>RespuestaLogoDto</code> en <code>restaurante-shared</code>.<br>
-            <code>ControladorConfiguracionHttp</code>: <code>POST /api/v1/configuracion/logo</code> (<code>RolRuta.EDITAR_CONFIGURACION</code>, máx. 2 MB, validación estricta de magic-bytes PNG/JPEG) y <code>GET /api/v1/configuracion/logo</code> (<code>RolRuta.AUTENTICADO</code>).<br>
-            <code>ClienteHttpBackend</code> + <code>AdaptadorConfiguracionHttp.subirLogo(Path)</code> + <code>Sistema.seleccionarNuevoLogo()</code> (asíncrono fuera del EDT).
+            <code>AplicacionBackend</code>: <code>maxRequestSize = 4 MiB</code>.<br>
+            <code>ControladorConfiguracionHttp</code>: <code>POST /api/v1/configuracion/logo</code> (pre-decode Base64 ≤2 MiB, firma PNG 8 B / JPEG, decodificación <code>ImageReader</code> con límite <code>4096×4096 px</code>, escritura atómica y ruta relativa); <code>GET /api/v1/configuracion/logo</code> con <code>toRealPath()</code> anti-symlink, allowlist y decodificación; <code>PUT /api/v1/empresa</code> valida <code>logoPath</code> (sin <code>..</code>, extensión de imagen).<br>
+            <code>Sistema.java</code> + <code>AdaptadorConfiguracionHttp</code>: subida asíncrona con reversión de preview en fallo y <code>descargarLogoCacheado()</code> si el archivo no existe en disco local.
           </td>
-          <td><code>./e2e_fase6_remota_virtual.sh Vista.ConfiguracionEmpresaE2EVirtual</code> → <strong>CONFIG_EMPRESA_E2E_OK</strong> (<code>OK logo (remoto): imagen elegida por chooser y persistida</code> + restauración).</td>
+          <td><code>e2e_remoto_Vista.ConfiguracionEmpresaE2EVirtual.log</code> → <strong>CONFIG_EMPRESA_E2E_OK</strong> + <code>ManejadorAccesoHttpYConfiguracionEndpointsTest.logoPostYGetRechazanPayloadsInvalidosYPathTraversal</code>.</td>
         </tr>
         <tr>
           <td><strong>5b. Tab Roles y accesos remoto</strong></td>
-          <td>
-            Eliminado bloqueo residual en <code>Sistema.cargarPermisosRolSeleccionado()</code>: ahora solo bloquea si <code>adaptadorConfigHttp != null &amp;&amp; adaptadorOperacionHttp == null</code>. En modo remoto completo usa <code>AdaptadorOperacionHttp.obtenerPermisosRol</code> y <code>guardarPermisosRol</code>.<br>
-            Actualizado <code>UsuariosMesonerosRolesE2EVirtual</code> para ejecutar el flujo completo de revocación/restauración en ambos modos.
-          </td>
-          <td><code>./e2e_fase6_remota_virtual.sh Vista.UsuariosMesonerosRolesE2EVirtual</code> → <strong>USUARIOS_MESONEROS_ROLES_E2E_OK</strong> (quita <code>COBRAR_PEDIDOS</code> y <code>CONSULTAR_HISTORIAL</code>, verifica bloqueo en login Cajero y restaura como Admin).</td>
+          <td><code>Sistema.java</code> habilita carga y guardado asíncrono (<code>ConcurrenciaServicio.ejecutarAsync</code>) vía <code>AdaptadorOperacionHttp</code> cuando existe adaptador remoto.</td>
+          <td><code>e2e_remoto_Vista.UsuariosMesonerosRolesE2EVirtual.log</code> → <strong>USUARIOS_MESONEROS_ROLES_E2E_OK</strong>.</td>
         </tr>
         <tr>
-          <td><strong>5c. E2E Toma clásica / Mesas remoto</strong></td>
-          <td>
-            Ejecutado <code>Vista.E2EVirtual</code> sobre backend remoto separado (sin <code>mysql-connector-j</code> ni <code>DB_URL</code>).<br>
-            <em>Nota Red Team:</em> <code>AtencionDirectaCompletoE2EVirtual</code> requiere 3 salas con prefijos <code>P, T, B</code> (sembradas por <code>SeedBaseE2EVirtual</code>), por lo que en <code>BD-test.sql</code> (solo sala 1) no aplica sin pre-siembra de salas.
-          </td>
-          <td><code>./e2e_fase6_remota_virtual.sh Vista.E2EVirtual</code> → <strong>E2E_OK</strong> (abre Mesa 1, comanda ronda 1, reabre, ronda 2, verifica 3 pollos, libera mesa por UI).</td>
+          <td><strong>5c. Mesas remoto</strong></td>
+          <td>Cobertura E2E remota de <strong>Mesas clásico</strong> (abrir mesa, 2 rondas de comanda, liberación por UI) sin driver MySQL. <em>Split remoto</em> (<code>AtencionDirectaCompletoE2EVirtual</code> / <code>OpcionCSplitE2EVirtual</code>) requiere pre-siembra de salas P/T/B no incluida en <code>BD-test.sql</code>.</td>
+          <td><code>e2e_remoto_Vista.E2EVirtual.log</code> → <strong>E2E_OK</strong>.</td>
         </tr>
       </tbody>
     </table>
   </section>
 
-  <!-- PUNTO 3 -->
   <section class="phase">
     <div class="phase-header">
-      <h2>3. Punto 3 — Restauración y conciliación en BD secundaria (Esquema V26)</h2>
+      <h2>3. Punto 3 — Drill de restauración y conciliación en BD secundaria (V26)</h2>
       <span class="badge badge-ok">VERIFICADO (RESTAURACION_SECUNDARIA_OK)</span>
     </div>
-
-    <h4>Ejecución del drill heterogéneo</h4>
-    <p>Comando ejecutado: <code>./drill_restauracion_bd_secundaria.sh</code> (3 contenedores MySQL 8.4 independientes: origen <code>3307</code> TZ UTC, secundaria <code>3308</code> TZ <code>America/Caracas -04</code>, verificador <code>3309</code>).</p>
     <ul>
-      <li><strong>Conciliación financiera idéntica:</strong> <code>pedidos.total=52.20 | pedidos.total_bs=52930.80 | detalle=45.00</code> en ambos servidores.</li>
-      <li><strong>Conteos e invariantes V26:</strong> todas las tablas base conservan el mismo conteo; migración máxima aplicada <code>v26</code> idéntica; <code>restaurante_control=OPERATIVO</code>; <code>CHECK TABLE EXTENDED</code> limpio.</li>
-      <li><strong>Pruebas negativas fail-closed:</strong> respaldo corrupto y respaldo truncado rechazados en la secundaria sin alterar la BD operativa.</li>
-      <li><strong>Respaldo real de producción:</strong> <code>pre_migracion_restaurante_20261212_041207_008_3755de61-6c1d-443e-9b83-4e305b8fdca4.sql</code> (116.936 bytes) verificado, importado y conciliado con firma HMAC de producción.</li>
+      <li>3 servidores MySQL 8.4 efímeros (<code>3307</code> UTC, <code>3308</code> TZ <code>-04</code> asertada, <code>3309</code> verificador) con teardown verificado (<code>0</code> contenedores residuales).</li>
+      <li>Pin explícito <code>v26</code> en ambos servidores, conteos por tabla idénticos, <code>CHECK TABLE EXTENDED</code> limpio y conciliación financiera (<code>52.20 / 52930.80 / 45.00</code>).</li>
+      <li><strong>Pruebas negativas reales:</strong> sidecars <code>.sha256</code>/<code>.manifest</code> reescritos al nombre <code>corrupto.sql</code>/<code>truncado.sql</code> → ambos rechazados por <code>El checksum SHA-256 del respaldo no coincide</code> (verificado en <code>secundaria-restauracion_corrupto.log</code> y <code>secundaria-restauracion_truncado.log</code>).</li>
+      <li>Cero volcados SQL en <code>evidencias/</code>; respaldo real de producción validado contra firma HMAC.</li>
     </ul>
-
     <div class="gate-box">
-      <strong>Evidencia archivada:</strong> logs de verificación en <code>evidencias/produccion/2026-12-16/</code> (sin volcados SQL ni secretos). Salida final: <code>RESTAURACION_SECUNDARIA_OK</code>.
+      <strong>Evidencia archivada:</strong> <code>evidencias/produccion/2026-12-16/drill_secundaria.log</code> → <strong>RESTAURACION_SECUNDARIA_OK</strong>.
     </div>
   </section>
 
-  <!-- PUNTO 1 -->
   <section class="phase">
     <div class="phase-header">
-      <h2>4. Punto 1 — Auditoría Red Team Windows 10/11 (PowerShell + NTFS ACLs + Lanzadores)</h2>
-      <span class="badge badge-warn">RED TEAM ESTÁTICO OK · PENDIENTE HOST WINDOWS</span>
+      <h2>4. Punto 1 — Windows 10/11 (Scripts endurecidos + Alternativa Java 21)</h2>
+      <span class="badge badge-warn">ESTÁTICA OK · PENDIENTE HOST WINDOWS REAL</span>
     </div>
-    <div class="redteam-box">
-      <strong>Hallazgos Red Team detectados y corregidos en scripts Windows 10/11:</strong>
-      <ul>
-        <li><strong>Bug crítico en <code>iniciar_cliente.bat</code>:</strong> el bloque PowerShell que auto-inicia el backend local usaba <code>$env:CD</code> (en Windows <code>%CD%</code> es una pseudo-variable de <code>cmd.exe</code> que no se exporta a procesos hijos, por lo que <code>$env:CD</code> llegaba vacío y apuntaba a <code>\iniciar_backend.bat</code>). Corregido a <code>(Get-Location).Path</code> + <code>Join-Path</code>.</li>
-        <li><strong>Bug crítico en <code>generar_restaurante_ejecutable.ps1</code>:</strong> faltaban los 3 JARs de Jackson 2.23.0 (<code>jackson-core-2.23.0.jar</code>, <code>jackson-databind-2.23.0.jar</code>, <code>jackson-annotations-2.23.jar</code>) en <code>$libreriasRuntime</code>, lo que habría provocado <code>NoClassDefFoundError</code> al empaquetar desde Windows. Corregido.</li>
-        <li><strong>Endurecimiento de <code>Protect-EnvFileAcl</code> en <code>configurar_mysql.ps1</code> e <code>instalador_inteligente_1clic.ps1</code>:</strong> <code>SetAccessRuleProtection($true, $false)</code> solo elimina reglas heredadas; si un <code>.env</code> previo tenía ACEs explícitos para <code>Users</code>/<code>Everyone</code>, permanecían. Se agregó purga explícita de <code>$acl.Access</code> antes de aplicar los SIDs bien conocidos (<code>S-1-5-18</code>, <code>S-1-5-32-544</code> y usuario actual, inmunes a idioma ES/EN de Windows 10/11).</li>
-        <li><strong>Codificación y formato (32 archivos <code>.bat</code>/<code>.ps1</code>/<code>.vbs</code>):</strong> verificado <code>ENCODING_CRLF_BOM_OK</code> (0 incidencias: CRLF estricto, <code>.bat</code>/<code>.vbs</code> ASCII puro sin BOM ni <code>chcp 65001</code>, <code>.ps1</code> UTF-8 con BOM y <code>OutputEncoding</code> UTF-8).</li>
-        <li><strong>Suite de seguridad:</strong> <code>ant test-single</code> para <code>infraestructura.InstaladoresSeguridadTest</code> → <strong>9/9 PASS</strong> (0 fallos, 0 errores).</li>
-      </ul>
-    </div>
-    <p>La ejecución física en Windows 10/11 no puede correrse desde Linux; el QA auditor debe certificar en una VM o PC Windows limpio con privilegios de Administrador:</p>
-    <ol>
-      <li>Descomprimir <code>Restaurante_Ejecutable.zip</code> (generado tras estos fixes) en una ruta limpia (ej. <code>C:\Restaurante2026\</code>).</li>
-      <li>Ejecutar <code>instalacion_completa_un_clic.bat</code> como Administrador y confirmar código de salida <code>0</code> en el log de <code>instalador_inteligente_1clic.ps1</code>.</li>
-      <li>Verificar ACLs NTFS del archivo <code>.env</code> ejecutando en CMD/PowerShell:
-        <pre>icacls C:\Restaurante2026\Restaurante_Ejecutable\.env</pre>
-        Confirmar herencia deshabilitada y ausencia de permisos para <code>Users</code> / <code>Everyone</code> (solo <code>SYSTEM</code>, <code>Administrators</code> y usuario operador).
-      </li>
-      <li>Confirmar privilegios mínimos del usuario MySQL <code>restaurante_app</code> (sin <code>DROP DATABASE</code>, <code>GRANT OPTION</code> ni <code>CREATE USER</code>).</li>
-      <li>Probar arranque monolítico (<code>iniciar_restaurante.bat</code>) y arranque separado (<code>iniciar_backend.bat</code> + <code>iniciar_cliente.bat</code>), más validación negativa de <code>actualizar_bd.bat</code> sin <code>.env</code>.</li>
-    </ol>
+    <ul>
+      <li><strong>Fixes en scripts Windows:</strong> retirada de <code>DROP</code> en <code>$privs</code> (<code>configurar_mysql.ps1</code> e <code>instalador_inteligente_1clic.ps1</code>), purga de ACEs explícitas en <code>Protect-EnvFileAcl</code>, Jackson 2.23.0 en <code>generar_restaurante_ejecutable.ps1</code> y <code>(Get-Location).Path</code> en <code>iniciar_cliente.bat</code>.</li>
+      <li><strong>Alternativa en Java 21 (<code>RestauranteLauncher.jar</code>):</strong> módulo <code>restaurante-launcher</code> con UI Swing (<code>CentroControlLauncherFrame</code>) y CLI headless (<code>--instalar</code>, <code>--iniciar-monolito</code>, <code>--iniciar-cliente</code>, <code>--migrar</code>, <code>--limpiar-hoy</code>, <code>--eliminar-ventas</code>, <code>--seed-demo</code>, <code>--listar-impresoras</code>) sin driver MySQL embebido.</li>
+    </ul>
     <div class="gate-box-warn">
-      <strong>Estado actual:</strong> scripts validados estáticamente en Linux (BOM/CRLF y paridad SQL); pendiente únicamente la corrida presencial en Windows para firmar el cierre del Punto 1.
+      <strong>Checklist presencial en Windows 10/11 (requiere VM/PC Windows):</strong> descomprimir <code>Restaurante_Ejecutable.zip</code>, ejecutar <code>instalacion_completa_un_clic.bat</code> (o <code>javaw -jar RestauranteLauncher.jar</code>), verificar <code>icacls .env</code> (sin <code>Users</code>/<code>Everyone</code>), confirmar privilegios de <code>restaurante_app</code> sin <code>DROP</code> y probar arranque monolítico + separado.
     </div>
   </section>
 
   <footer>
-    Actualizado el 16/12/2026 · Restaurante 2026 · Auditoría técnica y Red Team
+    Actualizado el 16/12/2026 · Restaurante 2026
   </footer>
 </div>
 </body>

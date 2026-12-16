@@ -902,7 +902,7 @@ public final class RepositorioOperacionJdbc implements RepositorioOperacionBacke
             while (rs.next()) {
                 lista.add(new MesoneroResumenDto(
                         rs.getInt("id"),
-                        rs.getString("cedula"),
+                        "",
                         rs.getString("nombre_completo"),
                         rs.getInt("activo") == 1
                 ));

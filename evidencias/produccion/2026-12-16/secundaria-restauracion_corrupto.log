@@ -1,0 +1,10 @@
+RESTAURACION_FALLIDA: El checksum SHA-256 del respaldo no coincide.
+Modelo.ErrorAplicacionException: El checksum SHA-256 del respaldo no coincide.
+	at Modelo.ErrorAplicacionException.validacion(ErrorAplicacionException.java:19)
+	at Servicio.ServicioRespaldoBaseDatos.validarChecksumSiExiste(ServicioRespaldoBaseDatos.java:454)
+	at Servicio.ServicioRespaldoBaseDatos.validarArchivoRespaldo(ServicioRespaldoBaseDatos.java:567)
+	at Servicio.ServicioRespaldoBaseDatos.restaurarRespaldo(ServicioRespaldoBaseDatos.java:897)
+	at restaurante.Restaurante.ejecutarComandoMantenimiento(Restaurante.java:92)
+	at restaurante.Restaurante.main(Restaurante.java:126)
+Caused by: java.lang.IllegalArgumentException: El checksum SHA-256 del respaldo no coincide.
+	... 6 more

@@ -20,13 +20,17 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Base64;
+import java.util.Iterator;
 import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
 
 /** Endpoints REST para datos de empresa, parámetros operativos y actualización de tasa oficial. */
 public final class ControladorConfiguracionHttp {
 
     private static final int MAX_BYTES_LOGO = 2 * 1024 * 1024;
     private static final int MAX_BASE64_LEN = ((MAX_BYTES_LOGO + 2) / 3) * 4 + 16;
+    private static final int MAX_DIMENSION_LOGO_PX = 4096;
     private static final Path CARPETA_LOGOS = Path.of("config").toAbsolutePath().normalize();
     private final ServicioConfiguracionBackend servicioConfiguracion;
 
@@ -57,7 +61,21 @@ public final class ControladorConfiguracionHttp {
         ServicioConfiguracionBackend servicio = requerirServicio();
         SolicitudActualizarEmpresaDto sol = leerBody(ctx, SolicitudActualizarEmpresaDto.class,
                 "El cuerpo JSON de datos de empresa es obligatorio");
+        validarLogoPathSeguro(sol.logoPath());
         ctx.status(200).json(servicio.actualizarEmpresa(sol));
+    }
+
+    private static void validarLogoPathSeguro(String logoPath) {
+        if (logoPath == null || logoPath.isBlank()) {
+            return;
+        }
+        String norm = logoPath.trim().replace('\\', '/');
+        String lower = norm.toLowerCase();
+        boolean extOk = lower.endsWith(".png") || lower.endsWith(".jpg") || lower.endsWith(".jpeg");
+        if (norm.contains("..") || !extOk) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION,
+                    "Ruta de logo inválida: solo se permiten rutas de imagen (.png/.jpg/.jpeg) sin '..'");
+        }
     }
 
     private void consultarConfiguracion(Context ctx) {
@@ -132,7 +150,7 @@ public final class ControladorConfiguracionHttp {
             ctx.status(200).json(new RespuestaLogoDto("config/" + nombreArchivo, null));
         } catch (IOException ex) {
             throw new ExcepcionApi(CodigoErrorApi.SERVICIO_NO_DISPONIBLE,
-                    "No se pudo guardar el logo en el servidor: " + ex.getMessage());
+                    "No se pudo guardar el logo en el servidor");
         }
     }
 
@@ -143,28 +161,41 @@ public final class ControladorConfiguracionHttp {
             ctx.status(404).json(new RespuestaLogoDto("", ""));
             return;
         }
-        Path p = Path.of(logoPath).toAbsolutePath().normalize();
-        String nombre = p.getFileName() != null ? p.getFileName().toString().toLowerCase() : "";
-        boolean extPermitida = nombre.endsWith(".png") || nombre.endsWith(".jpg") || nombre.endsWith(".jpeg");
-        if (!p.startsWith(CARPETA_LOGOS) || !extPermitida || !Files.isRegularFile(p)) {
-            ctx.status(404).json(new RespuestaLogoDto("", ""));
-            return;
-        }
         try {
-            long size = Files.size(p);
+            if (!Files.isDirectory(CARPETA_LOGOS)) {
+                ctx.status(404).json(new RespuestaLogoDto("", ""));
+                return;
+            }
+            Path carpetaReal = CARPETA_LOGOS.toRealPath();
+            Path p = Path.of(logoPath).toAbsolutePath().normalize();
+            if (!Files.isRegularFile(p)) {
+                ctx.status(404).json(new RespuestaLogoDto("", ""));
+                return;
+            }
+            Path real = p.toRealPath();
+            String nombre = real.getFileName() != null ? real.getFileName().toString().toLowerCase() : "";
+            boolean extPng = nombre.endsWith(".png");
+            boolean extJpg = nombre.endsWith(".jpg") || nombre.endsWith(".jpeg");
+            if (!real.startsWith(carpetaReal) || (!extPng && !extJpg)) {
+                ctx.status(404).json(new RespuestaLogoDto("", ""));
+                return;
+            }
+            long size = Files.size(real);
             if (size <= 0 || size > MAX_BYTES_LOGO) {
                 ctx.status(404).json(new RespuestaLogoDto("", ""));
                 return;
             }
-            byte[] bytes = Files.readAllBytes(p);
-            if (detectarExtensionImagen(bytes) == null) {
+            byte[] bytes = Files.readAllBytes(real);
+            String extDetectada = detectarExtensionImagen(bytes);
+            boolean magicCoincide = (extPng && ".png".equals(extDetectada)) || (extJpg && ".jpg".equals(extDetectada));
+            if (!magicCoincide || !esImagenDecodificable(bytes)) {
                 ctx.status(404).json(new RespuestaLogoDto("", ""));
                 return;
             }
-            ctx.status(200).json(new RespuestaLogoDto("config/" + p.getFileName(), Base64.getEncoder().encodeToString(bytes)));
+            ctx.status(200).json(new RespuestaLogoDto("config/" + real.getFileName(), Base64.getEncoder().encodeToString(bytes)));
         } catch (IOException ex) {
             throw new ExcepcionApi(CodigoErrorApi.SERVICIO_NO_DISPONIBLE,
-                    "No se pudo leer el logo del servidor: " + ex.getMessage());
+                    "No se pudo leer el logo del servidor");
         }
     }
 
@@ -182,9 +213,27 @@ public final class ControladorConfiguracionHttp {
     }
 
     private static boolean esImagenDecodificable(byte[] bytes) {
-        try {
-            BufferedImage img = ImageIO.read(new ByteArrayInputStream(bytes));
-            return img != null && img.getWidth() > 0 && img.getHeight() > 0;
+        try (ImageInputStream iis = ImageIO.createImageInputStream(new ByteArrayInputStream(bytes))) {
+            if (iis == null) {
+                return false;
+            }
+            Iterator<ImageReader> readers = ImageIO.getImageReaders(iis);
+            if (!readers.hasNext()) {
+                return false;
+            }
+            ImageReader reader = readers.next();
+            try {
+                reader.setInput(iis, true, true);
+                int w = reader.getWidth(0);
+                int h = reader.getHeight(0);
+                if (w <= 0 || h <= 0 || w > MAX_DIMENSION_LOGO_PX || h > MAX_DIMENSION_LOGO_PX) {
+                    return false;
+                }
+                BufferedImage img = reader.read(0);
+                return img != null && img.getWidth() > 0 && img.getHeight() > 0;
+            } finally {
+                reader.dispose();
+            }
         } catch (IOException ex) {
             return false;
         }

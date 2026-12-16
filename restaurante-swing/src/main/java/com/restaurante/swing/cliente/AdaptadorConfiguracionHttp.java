@@ -258,6 +258,30 @@ public final class AdaptadorConfiguracionHttp implements ConfiguracionRepositori
         }
     }
 
+    public Path descargarLogoCacheado() {
+        try {
+            RespuestaLogoDto resp = cliente.descargarLogo(requerirToken());
+            if (resp == null || resp.contenidoBase64() == null || resp.contenidoBase64().isBlank()) {
+                return null;
+            }
+            byte[] bytes = Base64.getDecoder().decode(resp.contenidoBase64());
+            String nombre = resp.logoPath() != null ? resp.logoPath().toLowerCase() : "";
+            String ext = nombre.endsWith(".jpg") || nombre.endsWith(".jpeg") ? ".jpg" : ".png";
+            Path carpeta = Path.of("config");
+            Files.createDirectories(carpeta);
+            Path destino = carpeta.resolve("logo_remoto_cache" + ext);
+            Files.write(destino, bytes);
+            return destino;
+        } catch (ExcepcionApi ex) {
+            if (ex.getCodigo() == CodigoErrorApi.NO_ENCONTRADO) {
+                return null;
+            }
+            throw traducirExcepcion(ex);
+        } catch (IOException ex) {
+            throw new ErrorAplicacionException("No se pudo guardar el caché local del logo: " + ex.getMessage(), ex);
+        }
+    }
+
     private ConfiguracionOperativaDto consultarOperativasConCacheFechas() {
         ConfiguracionOperativaDto cfg = cliente.consultarConfiguracion(requerirToken());
         fechasOperativasCache.set(cfg.actualizadoEn());

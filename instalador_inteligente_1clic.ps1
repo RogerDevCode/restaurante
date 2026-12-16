@@ -1811,7 +1811,7 @@ default-character-set=utf8mb4
         if ($dbReadyMode -eq "ROOT_READY" -and $rootCnf) {
             $uEsc = $cfgUser.Replace("'", "''")
             $pEsc = $cfgPass.Replace("\", "\\").Replace("'", "''")
-            $privs = "SELECT, INSERT, UPDATE, DELETE, CREATE, DROP, ALTER, INDEX, REFERENCES, LOCK TABLES, CREATE VIEW, SHOW VIEW, TRIGGER"
+            $privs = "SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, REFERENCES, LOCK TABLES, CREATE VIEW, SHOW VIEW, TRIGGER"
             $sqlAuth = @"
 CREATE DATABASE IF NOT EXISTS restaurante CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE USER IF NOT EXISTS '$uEsc'@'127.0.0.1' IDENTIFIED BY '$pEsc';

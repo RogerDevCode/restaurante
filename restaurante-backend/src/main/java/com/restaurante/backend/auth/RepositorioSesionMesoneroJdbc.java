@@ -85,8 +85,7 @@ public final class RepositorioSesionMesoneroJdbc implements RepositorioSesionMes
                 String cedula = rs.getString("cedula") != null ? rs.getString("cedula").trim() : "";
                 String nombre = rs.getString("nombre_completo");
                 String digitosCedula = cedula.replaceAll("[^0-9]", "");
-                if (String.valueOf(id).equals(codigo)
-                        || cedula.equalsIgnoreCase(codigo)
+                if ((cedula.length() >= 4 && cedula.equalsIgnoreCase(codigo))
                         || (!soloDigitos.isEmpty() && soloDigitos.length() >= 4 && soloDigitos.equals(digitosCedula))) {
                     return Optional.of(new MesoneroActivoRow(id, cedula, nombre));
                 }
@@ -94,6 +93,53 @@ public final class RepositorioSesionMesoneroJdbc implements RepositorioSesionMes
             return Optional.empty();
         } catch (SQLException ex) {
             throw ErroresJdbcBackend.traducirErrorSql("Error buscando mesonero por código o cédula", ex);
+        }
+    }
+
+    @Override
+    public void guardarCorteRevocacionMesonero(int idMesonero, long corteMs) {
+        if (idMesonero <= 0) {
+            return;
+        }
+        String clave = "seguridad.revocacion.mesonero." + idMesonero;
+        String sql = "INSERT INTO configuracion_sistema (clave, valor, descripcion) VALUES (?, ?, ?) "
+                + "ON DUPLICATE KEY UPDATE valor = GREATEST(CAST(COALESCE(NULLIF(valor, ''), '0') AS UNSIGNED), CAST(VALUES(valor) AS UNSIGNED))";
+        try (Connection con = dataSource.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, clave);
+            ps.setString(2, String.valueOf(Math.max(0L, corteMs)));
+            ps.setString(3, "Corte durable de revocación de sesión PWA para mesonero #" + idMesonero);
+            ps.executeUpdate();
+        } catch (SQLException ex) {
+            throw ErroresJdbcBackend.traducirErrorSql("Error persistiendo revocación de mesonero", ex);
+        }
+    }
+
+    @Override
+    public long obtenerCorteRevocacionMesonero(int idMesonero) {
+        if (idMesonero <= 0) {
+            return 0L;
+        }
+        String sql = "SELECT valor FROM configuracion_sistema WHERE clave = ?";
+        try (Connection con = dataSource.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, "seguridad.revocacion.mesonero." + idMesonero);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    return 0L;
+                }
+                String raw = rs.getString(1);
+                if (raw == null || raw.isBlank()) {
+                    return 0L;
+                }
+                try {
+                    return Long.parseLong(raw.trim());
+                } catch (NumberFormatException ex) {
+                    return 0L;
+                }
+            }
+        } catch (SQLException ex) {
+            throw ErroresJdbcBackend.traducirErrorSql("Error leyendo revocación de mesonero", ex);
         }
     }
 }

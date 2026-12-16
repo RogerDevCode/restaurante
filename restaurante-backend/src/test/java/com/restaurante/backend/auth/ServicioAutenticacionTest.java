@@ -231,6 +231,23 @@ class ServicioAutenticacionTest {
 
         String tokenNuevo = instanciaB.iniciarSesion(new SolicitudLoginDto("cajero@rest.com", "Clave123!", "CAJA-1")).token();
         assertThat(instanciaB.consultarSesionActual(tokenNuevo).id()).isEqualTo(12);
+
+        // Doble revocación en el mismo milisegundo (Clock.fixed) también revoca tokenNuevo
+        instanciaB.revocarSesionesDeUsuario(12);
+        assertThatThrownBy(() -> instanciaB.consultarSesionActual(tokenNuevo))
+                .isInstanceOf(ExcepcionApi.class)
+                .extracting("codigo")
+                .isEqualTo(CodigoErrorApi.NO_AUTORIZADO);
+
+        // Logout durable sobrevive a un reinicio de backend
+        String tokenLogout = instanciaB.iniciarSesion(new SolicitudLoginDto("cajero@rest.com", "Clave123!", "CAJA-1")).token();
+        instanciaB.cerrarSesion(tokenLogout);
+        ServicioAutenticacion instanciaC = new ServicioAutenticacion(
+                repo, codificador, new ServicioTokensSesion(secretoCompartido, reloj, Duration.ofHours(8)), reloj);
+        assertThatThrownBy(() -> instanciaC.consultarSesionActual(tokenLogout))
+                .isInstanceOf(ExcepcionApi.class)
+                .extracting("codigo")
+                .isEqualTo(CodigoErrorApi.NO_AUTORIZADO);
     }
 
     private static final class RepoAuthEnMemoria implements RepositorioAutenticacion {
@@ -313,6 +330,18 @@ class ServicioAutenticacionTest {
         @Override
         public long obtenerCorteRevocacionRol(String rol) {
             return cortesRol.getOrDefault(rol.trim().toLowerCase(java.util.Locale.ROOT), 0L);
+        }
+
+        private final Map<String, Long> jtiRevocados = new ConcurrentHashMap<>();
+
+        @Override
+        public void registrarTokenRevocado(String idToken, long expiraEnMs) {
+            jtiRevocados.put(idToken, expiraEnMs);
+        }
+
+        @Override
+        public boolean esTokenRevocado(String idToken) {
+            return jtiRevocados.containsKey(idToken);
         }
     }
 }

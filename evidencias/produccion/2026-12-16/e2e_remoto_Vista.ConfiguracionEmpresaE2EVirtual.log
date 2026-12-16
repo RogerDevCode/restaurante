@@ -1,0 +1,27 @@
+== Compilando tests ==
+Trying to override old definition of task http://www.netbeans.org/ns/j2se-project/3:test-impl
+
+BUILD SUCCESSFUL
+Total time: 21 seconds
+== Xvfb :99 (1366x711x24) ==
+1366 711
+== E2E: Vista.ConfiguracionEmpresaE2EVirtual (DISPLAY=:99) ==
+== Modo estricto cliente remoto: SIN mysql-connector-j ni DB_URL ==
+== [ConfigEmpresa] Paso 1: Login y carga de configuración ==
+Dec 16, 2026 1:28:01 PM com.restaurante.shared.seguridad.SoporteCifradoLicencia cargarDesdeSistema
+INFO: No se encontró archivo 'licencia.lic'. Operando en modo predeterminado.
+Dec 16, 2026 1:28:01 PM java.util.prefs.FileSystemPreferences$1 run
+INFO: Created user preferences directory.
+Modo detectado: REMOTO
+== [ConfigEmpresa] Paso 2: Datos de la Empresa (validación negativa + guardar mensaje) ==
+OK   empresa: validación negativa de tasa <= 0 verificada
+OK   empresa: mensaje persistido (E2E CONFIG 31885045)
+== [ConfigEmpresa] Paso 3: Impresión y Cocina (combinatoria de checkboxes + indicaciones) ==
+OK   impresión: combinatoria de 3 toggles + indicaciones ejercida y restaurada
+== [ConfigEmpresa] Paso 4: Logo e Ícono ==
+OK   logo (remoto): imagen elegida por chooser y persistida
+OK   logo: restablecido al predeterminado
+== [ConfigEmpresa] Paso 5: Base de Datos y Respaldos ==
+OK   respaldos (remoto): tab y botón visibles (ejecución solo monolito)
+== [ConfigEmpresa] Restaurar mensaje original ==
+CONFIG_EMPRESA_E2E_OK

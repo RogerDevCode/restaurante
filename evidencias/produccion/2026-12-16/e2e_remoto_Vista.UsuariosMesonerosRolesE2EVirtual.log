@@ -1,0 +1,108 @@
+== Compilando tests ==
+Trying to override old definition of task http://www.netbeans.org/ns/j2se-project/3:test-impl
+
+BUILD SUCCESSFUL
+Total time: 21 seconds
+== Xvfb :99 (1366x711x24) ==
+1366 711
+== E2E: Vista.UsuariosMesonerosRolesE2EVirtual (DISPLAY=:99) ==
+== Modo estricto cliente remoto: SIN mysql-connector-j ni DB_URL ==
+== [UsuariosRoles] Paso 1: Login admin ==
+Dec 16, 2026 1:29:27 PM com.restaurante.shared.seguridad.SoporteCifradoLicencia cargarDesdeSistema
+INFO: No se encontró archivo 'licencia.lic'. Operando en modo predeterminado.
+Dec 16, 2026 1:29:27 PM java.util.prefs.FileSystemPreferences$1 run
+INFO: Created user preferences directory.
+Modo detectado: REMOTO
+== [UsuariosRoles] Paso 2: alta y desactivación de mesonero por UI (Configuración) ==
+OK   mesonero 'Mesonero E2E 31466733' creado con teléfono y desactivado por UI
+== [UsuariosRoles] Paso 3: crear usuario Cajero (tab Usuarios) ==
+OK   usuario Cajero creado: cajero.e2e.31466733@test.local
+== [UsuariosRoles] Paso 4 (remoto): quitar COBRAR_PEDIDOS y CONSULTAR_HISTORIAL al Cajero ==
+OK   COBRAR_PEDIDOS y CONSULTAR_HISTORIAL retirados al rol Cajero
+== [UsuariosRoles] Paso 5: login como Cajero sin permisos de cobro/historial ==
+Dec 16, 2026 1:29:54 PM Modelo.ErrorAplicacionException <init>
+WARNING: Tu rol no permite realizar esta acción.
+java.lang.IllegalArgumentException: Tu rol no permite realizar esta acción.
+	at Modelo.ErrorAplicacionException.validacion(ErrorAplicacionException.java:19)
+	at Servicio.PlatosServicio.exigir(PlatosServicio.java:142)
+	at Servicio.PlatosServicio.listarPlatosParaVenta(PlatosServicio.java:50)
+	at Controlador.PlatosControlador.listarPlatosParaVenta(PlatosControlador.java:24)
+	at Vista.PanelAtencionMesasSplit$16.doInBackground(PanelAtencionMesasSplit.java:1524)
+	at Vista.PanelAtencionMesasSplit$16.doInBackground(PanelAtencionMesasSplit.java:1520)
+	at java.desktop/javax.swing.SwingWorker$1.call(SwingWorker.java:305)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.desktop/javax.swing.SwingWorker.run(SwingWorker.java:342)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+Dec 16, 2026 1:29:54 PM Modelo.ErrorAplicacionException <init>
+WARNING: Tu rol no permite realizar esta acción.
+java.lang.IllegalArgumentException: Tu rol no permite realizar esta acción.
+	at Modelo.ErrorAplicacionException.validacion(ErrorAplicacionException.java:19)
+	at Servicio.SalasServicio.exigir(SalasServicio.java:56)
+	at Servicio.SalasServicio.listar(SalasServicio.java:28)
+	at Controlador.SalasControlador.listar(SalasControlador.java:20)
+	at Vista.ListaSalasSwingWorker.doInBackground(ListaSalasSwingWorker.java:30)
+	at Vista.ListaSalasSwingWorker.doInBackground(ListaSalasSwingWorker.java:13)
+	at java.desktop/javax.swing.SwingWorker$1.call(SwingWorker.java:305)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.desktop/javax.swing.SwingWorker.run(SwingWorker.java:342)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+Dec 16, 2026 1:29:54 PM Modelo.ErrorAplicacionException <init>
+WARNING: Tu rol no permite realizar esta acción.
+java.lang.IllegalArgumentException: Tu rol no permite realizar esta acción.
+	at Modelo.ErrorAplicacionException.validacion(ErrorAplicacionException.java:19)
+	at Servicio.PlatosServicio.exigir(PlatosServicio.java:142)
+	at Servicio.PlatosServicio.listarPorFecha(PlatosServicio.java:30)
+	at Controlador.PlatosControlador.listarPorFecha(PlatosControlador.java:20)
+	at Vista.ListaPlatosSwingWorker.doInBackground(ListaPlatosSwingWorker.java:43)
+	at Vista.ListaPlatosSwingWorker.doInBackground(ListaPlatosSwingWorker.java:13)
+	at java.desktop/javax.swing.SwingWorker$1.call(SwingWorker.java:305)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.desktop/javax.swing.SwingWorker.run(SwingWorker.java:342)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+Dec 16, 2026 1:29:54 PM Modelo.ErrorAplicacionException <init>
+WARNING: Tu rol no permite realizar esta acción.
+java.lang.IllegalArgumentException: Tu rol no permite realizar esta acción.
+	at Modelo.ErrorAplicacionException.validacion(ErrorAplicacionException.java:19)
+	at Servicio.PlatosServicio.exigir(PlatosServicio.java:142)
+	at Servicio.PlatosServicio.listarPlatosParaVenta(PlatosServicio.java:50)
+	at Controlador.PlatosControlador.listarPlatosParaVenta(PlatosControlador.java:24)
+	at Vista.ListaPlatosSwingWorker.doInBackground(ListaPlatosSwingWorker.java:43)
+	at Vista.ListaPlatosSwingWorker.doInBackground(ListaPlatosSwingWorker.java:13)
+	at java.desktop/javax.swing.SwingWorker$1.call(SwingWorker.java:305)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.desktop/javax.swing.SwingWorker.run(SwingWorker.java:342)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+Dec 16, 2026 1:29:54 PM Modelo.ErrorAplicacionException <init>
+WARNING: Tu rol no permite realizar esta acción.
+java.lang.IllegalArgumentException: Tu rol no permite realizar esta acción.
+	at Modelo.ErrorAplicacionException.validacion(ErrorAplicacionException.java:19)
+	at Servicio.PlatosServicio.exigir(PlatosServicio.java:142)
+	at Servicio.PlatosServicio.listarPlatosParaVenta(PlatosServicio.java:50)
+	at Controlador.PlatosControlador.listarPlatosParaVenta(PlatosControlador.java:24)
+	at Vista.PanelAtencionMesasSplit$16.doInBackground(PanelAtencionMesasSplit.java:1524)
+	at Vista.PanelAtencionMesasSplit$16.doInBackground(PanelAtencionMesasSplit.java:1520)
+	at java.desktop/javax.swing.SwingWorker$1.call(SwingWorker.java:305)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.desktop/javax.swing.SwingWorker.run(SwingWorker.java:342)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+Dec 16, 2026 1:29:54 PM Vista.Sistema lambda$listarMesonerosConfig$227
+WARNING: Error al listar mesoneros: No tienes permiso para realizar esta acción
+OK   login con usuario nuevo y restricciones múltiples visibles en UI
+== [UsuariosRoles] Paso 6: restaurar permisos como admin ==
+OK   COBRAR_PEDIDOS restaurado al rol Cajero
+USUARIOS_MESONEROS_ROLES_E2E_OK

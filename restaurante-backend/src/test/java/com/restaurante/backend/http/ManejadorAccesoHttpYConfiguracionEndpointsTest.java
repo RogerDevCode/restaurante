@@ -457,6 +457,39 @@ class ManejadorAccesoHttpYConfiguracionEndpointsTest {
         });
     }
 
+    @Test
+    void logoPostYGetRechazanPayloadsInvalidosYPathTraversal() {
+        EstadoRepoMemoria repoConfig = new EstadoRepoMemoria();
+        ServicioConfiguracionBackend srvConfig = new ServicioConfiguracionBackend(repoConfig, reloj, ZoneOffset.UTC);
+        ServicioAutenticacion auth = crearAuth(new AtomicReference<>(Set.of("COBRAR_PEDIDOS")));
+        String tokenAdmin = auth.iniciarSesion(new SolicitudLoginDto("admin@rest.local", "clave123", "CAJA-1")).token();
+        ServicioSaludBackend salud = new ServicioSaludBackend(() -> true, reloj, "restaurante-backend", "dev");
+        Javalin app = new AplicacionBackend(salud, auth, srvConfig, null, null, null, reloj).crearApp();
+
+        JavalinTest.test(app, (server, client) -> {
+            // POST sin imagen válida -> 400
+            String basuraB64 = Base64.getEncoder().encodeToString("<html><script>alert(1)</script></html>".getBytes(StandardCharsets.UTF_8));
+            assertThat(client.post("/api/v1/configuracion/logo",
+                    "{\"nombreArchivo\":\"x.png\",\"contenidoBase64\":\"" + basuraB64 + "\"}",
+                    req -> req.header("Authorization", "Bearer " + tokenAdmin)).code()).isEqualTo(400);
+
+            // PUT /empresa con path traversal -> 400
+            assertThat(client.put("/api/v1/empresa",
+                    "{\"rif\":\"J-1\",\"nombre\":\"Rest\",\"telefono\":\"\",\"direccion\":\"\",\"mensaje\":\"\",\"tasaDolar\":1,\"ivaPorcentaje\":16,\"logoPath\":\"../../.env\"}",
+                    req -> req.header("Authorization", "Bearer " + tokenAdmin)).code()).isEqualTo(400);
+
+            // POST con PNG 1x1 válido -> 200
+            byte[] png1x1 = Base64.getDecoder().decode(
+                    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
+            String pngB64 = Base64.getEncoder().encodeToString(png1x1);
+            var postOk = client.post("/api/v1/configuracion/logo",
+                    "{\"nombreArchivo\":\"logo.png\",\"contenidoBase64\":\"" + pngB64 + "\"}",
+                    req -> req.header("Authorization", "Bearer " + tokenAdmin));
+            assertThat(postOk.code()).isEqualTo(200);
+            assertThat(postOk.body().string()).contains("config/logo_empresa.png");
+        });
+    }
+
     private String tokenMesoneroPwa() {
         try {
             String json = "{\"sub\":12,\"cedula\":\"V-12\",\"nombre\":\"Ana Pérez\",\"rol\":\"MESONERO\",\"iat\":"

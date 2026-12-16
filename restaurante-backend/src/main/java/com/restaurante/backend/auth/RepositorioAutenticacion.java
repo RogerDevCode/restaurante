@@ -34,6 +34,13 @@ public interface RepositorioAutenticacion {
         return 0L;
     }
 
+    default void registrarTokenRevocado(String idToken, long expiraEnMs) {
+    }
+
+    default boolean esTokenRevocado(String idToken) {
+        return false;
+    }
+
     record UsuarioAuthRegistro(
             int id,
             String nombre,

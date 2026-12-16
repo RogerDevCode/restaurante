@@ -232,6 +232,23 @@ public final class RepositorioAutenticacionJdbc implements RepositorioAutenticac
         return obtenerCorteConfiguracion("seguridad.revocacion.rol." + rol.trim().toLowerCase(java.util.Locale.ROOT));
     }
 
+    @Override
+    public void registrarTokenRevocado(String idToken, long expiraEnMs) {
+        if (idToken == null || idToken.isBlank()) {
+            return;
+        }
+        guardarCorteConfiguracion("seguridad.revocacion.jti." + idToken.trim(), expiraEnMs,
+                "Token Bearer revocado por cierre de sesión");
+    }
+
+    @Override
+    public boolean esTokenRevocado(String idToken) {
+        if (idToken == null || idToken.isBlank()) {
+            return false;
+        }
+        return obtenerCorteConfiguracion("seguridad.revocacion.jti." + idToken.trim()) > 0L;
+    }
+
     private void guardarCorteConfiguracion(String clave, long corteMs, String descripcion) {
         String sql = "INSERT INTO configuracion_sistema (clave, valor, descripcion) VALUES (?, ?, ?) "
                 + "ON DUPLICATE KEY UPDATE valor = GREATEST(CAST(COALESCE(NULLIF(valor, ''), '0') AS UNSIGNED), CAST(VALUES(valor) AS UNSIGNED))";

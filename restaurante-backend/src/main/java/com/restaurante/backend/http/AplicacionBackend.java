@@ -175,7 +175,8 @@ public final class AplicacionBackend {
         ControladorConfiguracionHttp controladorConfiguracion = new ControladorConfiguracionHttp(servicioConfiguracion);
         ControladorCatalogoHttp controladorCatalogo = new ControladorCatalogoHttp(servicioCatalogo);
         ControladorPedidosHttp controladorPedidos = new ControladorPedidosHttp(servicioPedidos);
-        ControladorOperacionHttp controladorOperacion = new ControladorOperacionHttp(servicioOperacion, servicioAutenticacion);
+        ControladorOperacionHttp controladorOperacion = new ControladorOperacionHttp(
+                servicioOperacion, servicioAutenticacion, servicioSesionMesonero);
         ControladorInformesHttp controladorInformes = new ControladorInformesHttp(servicioInformes);
         ControladorWebPwaHttp controladorWebPwa = new ControladorWebPwaHttp();
         ControladorEventosHttp controladorEventos = new ControladorEventosHttp(busEventos);

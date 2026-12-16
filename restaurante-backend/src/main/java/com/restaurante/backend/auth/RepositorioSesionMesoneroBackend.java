@@ -26,4 +26,11 @@ public interface RepositorioSesionMesoneroBackend {
             return Optional.empty();
         }
     }
+
+    default void guardarCorteRevocacionMesonero(int idMesonero, long corteMs) {
+    }
+
+    default long obtenerCorteRevocacionMesonero(int idMesonero) {
+        return 0L;
+    }
 }

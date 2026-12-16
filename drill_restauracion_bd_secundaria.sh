@@ -166,8 +166,10 @@ echo "== Levantando 3 servidores MySQL efímeros (origen 3307 / secundaria 3308 
 echo "== Evidencia de heterogeneidad de servidores =="
 HOST_O="$("${MYSQL_O[@]}" -e "SELECT @@hostname")"
 HOST_S="$("${MYSQL_S[@]}" -e "SELECT @@hostname")"
+TZ_S="$("${MYSQL_S[@]}" -e 'SELECT @@system_time_zone')"
 echo "  origen      host=$HOST_O tz=$("${MYSQL_O[@]}" -e 'SELECT @@system_time_zone, @@time_zone') @@port=$("${MYSQL_O[@]}" -e 'SELECT @@port')"
 echo "  secundaria  host=$HOST_S tz=$("${MYSQL_S[@]}" -e 'SELECT @@system_time_zone, @@time_zone') @@port=$("${MYSQL_S[@]}" -e 'SELECT @@port')"
+[ "$TZ_S" = "-04" ] || fail "la secundaria no quedó en TZ America/Caracas (-04), quedó en: $TZ_S"
 [ "$HOST_O" != "$HOST_S" ] || fail "origen y secundaria comparten hostname; no son servidores heterogéneos"
 ok "servidores MySQL distintos confirmados (diferentes hostnames y puertos)"
 
@@ -311,9 +313,10 @@ run_cli "$WORKDIR" env DB_URL="$SQL_VERIFICADOR" DB_USER='admin_verificar' DB_PA
 ok "VERIFICACION_OK en el tercer servidor MySQL independiente"
 
 echo "== 10. Fail-closed en la secundaria: respaldo corrupto y truncado NO se restauran =="
+ORIG_NAME="$(basename "$ORIGINAL")"
 cp -f "$ORIGINAL" "$WORKDIR/corrupto.sql"
-[ -f "$ORIGINAL.sha256" ] && cp -f "$ORIGINAL.sha256" "$WORKDIR/corrupto.sql.sha256"
-[ -f "$ORIGINAL.manifest" ] && cp -f "$ORIGINAL.manifest" "$WORKDIR/corrupto.sql.manifest"
+[ -f "$ORIGINAL.sha256" ] && sed "s|$ORIG_NAME|corrupto.sql|g" "$ORIGINAL.sha256" > "$WORKDIR/corrupto.sql.sha256"
+[ -f "$ORIGINAL.manifest" ] && sed "s|$ORIG_NAME|corrupto.sql|g" "$ORIGINAL.manifest" > "$WORKDIR/corrupto.sql.manifest"
 TAMANO="$(stat -c %s "$WORKDIR/corrupto.sql")"
 printf '\\xff' | dd of="$WORKDIR/corrupto.sql" bs=1 seek=$((TAMANO/2)) conv=notrunc 2>/dev/null
 if run_cli "$WORKDIR" env DB_URL="$SQL_SECUNDARIA" DB_USER='admin_restaurar' DB_PASSWORD='admin_restore_pass' DB_NAME='restaurante_secundaria' \
@@ -322,24 +325,24 @@ if run_cli "$WORKDIR" env DB_URL="$SQL_SECUNDARIA" DB_USER='admin_restaurar' DB_
         > "$WORKDIR/restauracion_corrupto.log" 2>&1; then
     fail "la restauración aceptó un respaldo corrupto"
 fi
-if grep -qi "no tiene checksum" "$WORKDIR/restauracion_corrupto.log"; then
-    fail "la prueba negativa de corrupción falló por falta de sidecar .sha256 y no por integridad"
+if grep -qiE "no tiene checksum|no corresponde al nombre" "$WORKDIR/restauracion_corrupto.log"; then
+    fail "la prueba negativa de corrupción falló por metadato y no por integridad de contenido"
 fi
 ok "respaldo corrupto rechazado por integridad/HMAC en la secundaria"
 
 TRUNCADO=$((TAMANO - 300))
 [ "$TRUNCADO" -gt 0 ] || TRUNCADO=$((TAMANO/2))
 head -c "$TRUNCADO" "$ORIGINAL" > "$WORKDIR/truncado.sql"
-[ -f "$ORIGINAL.sha256" ] && cp -f "$ORIGINAL.sha256" "$WORKDIR/truncado.sql.sha256"
-[ -f "$ORIGINAL.manifest" ] && cp -f "$ORIGINAL.manifest" "$WORKDIR/truncado.sql.manifest"
+[ -f "$ORIGINAL.sha256" ] && sed "s|$ORIG_NAME|truncado.sql|g" "$ORIGINAL.sha256" > "$WORKDIR/truncado.sql.sha256"
+[ -f "$ORIGINAL.manifest" ] && sed "s|$ORIG_NAME|truncado.sql|g" "$ORIGINAL.manifest" > "$WORKDIR/truncado.sql.manifest"
 if run_cli "$WORKDIR" env DB_URL="$SQL_SECUNDARIA" DB_USER='admin_restaurar' DB_PASSWORD='admin_restore_pass' DB_NAME='restaurante_secundaria' \
         MYSQL_USER='admin_restaurar' MYSQL_PASSWORD='admin_restore_pass' MYSQL_DATABASE='restaurante_secundaria' \
         BACKUP_HMAC_KEY="$HMAC_TEST" "${CLASE_JAVA[@]}" --restaurar-respaldo "$WORKDIR/truncado.sql" \
         > "$WORKDIR/restauracion_truncado.log" 2>&1; then
     fail "la restauración aceptó un respaldo truncado"
 fi
-if grep -qi "no tiene checksum" "$WORKDIR/restauracion_truncado.log"; then
-    fail "la prueba negativa de truncamiento falló por falta de sidecar .sha256 y no por integridad"
+if grep -qiE "no tiene checksum|no corresponde al nombre" "$WORKDIR/restauracion_truncado.log"; then
+    fail "la prueba negativa de truncamiento falló por metadato y no por integridad de contenido"
 fi
 ok "respaldo truncado rechazado por integridad/HMAC en la secundaria"
 
@@ -372,7 +375,7 @@ else
     if grep -q "VERIFICACION_FALLIDA: El respaldo no tiene checksum" "$WORKDIR/verificar_prod_real.log"; then
         echo "  hallazgo: el respaldo histórico de producción NO lleva sección de checksum (formato anterior al jar actual)"
         echo "  generando un respaldo NUEVO de producción (solo lectura) con la clave HMAC real para verificarlo en el servidor distinto..."
-        DIR_PROD="$EVIDENCIA/respaldos-produccion"
+        DIR_PROD="$WORKDIR/respaldos-produccion"
         mkdir -p "$DIR_PROD"
         leer_env() { grep -E "^$1=" "$ROOT/.env" | head -1 | cut -d= -f2- | tr -d '"' | tr -d "'"; }
         PROD_HOST="$(leer_env MYSQL_HOST)"; PROD_PORT="$(leer_env MYSQL_PORT)"
@@ -400,6 +403,5 @@ fi
 for f in respaldo1 verificar_secundaria restauracion_secundaria verificar_tercer restauracion_corrupto restauracion_truncado verificar_prod_real respaldo_prod_fresco verificar_prod_fresco; do
     [ -f "$WORKDIR/$f.log" ] && cp -f "$WORKDIR/$f.log" "$EVIDENCIA/secundaria-$f.log"
 done
-[ -n "${RESPALDO_PROD_FRESCO:-}" ] && cp -f "$RESPALDO_PROD_FRESCO" "$EVIDENCIA/secundaria-respaldo-produccion-fresco.sql"
 
 echo "RESTAURACION_SECUNDARIA_OK"

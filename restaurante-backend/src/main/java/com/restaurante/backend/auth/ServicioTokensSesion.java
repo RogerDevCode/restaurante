@@ -163,18 +163,19 @@ public final class ServicioTokensSesion {
     }
 
     /** Revoca el token de forma idempotente tras comprobar su firma criptográfica. */
-    public void revocar(String token) {
+    public DatosTokenSesion revocar(String token) {
         DatosTokenSesion datos = verificarFirmaYDecodificar(token);
         Instant ahora = clock.instant();
         purgarRevocadosExpirados(ahora);
         if (!ahora.isBefore(datos.expiraEn())) {
-            return;
+            return datos;
         }
         if (revocadosPorId.size() >= maxRevocadosEnMemoria && !revocadosPorId.containsKey(datos.idToken())) {
             throw new ExcepcionApi(CodigoErrorApi.SERVICIO_NO_DISPONIBLE,
                     "Capacidad máxima de revocaciones activas alcanzada");
         }
         revocadosPorId.put(datos.idToken(), datos.expiraEn());
+        return datos;
     }
 
     private DatosTokenSesion verificarFirmaYDecodificar(String token) {

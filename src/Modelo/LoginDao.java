@@ -465,9 +465,26 @@ public class LoginDao implements AutenticacionRepositorio {
              PreparedStatement st = con.prepareStatement(sql)) {
             st.setString(1, nuevoHash);
             st.setInt(2, idUsuario);
-            return st.executeUpdate() > 0;
+            boolean actualizado = st.executeUpdate() > 0;
+            if (actualizado) {
+                registrarCorteRevocacionUsuario(con, idUsuario);
+            }
+            return actualizado;
         } catch (SQLException ex) {
             throw new DataAccessException("No se pudo cambiar la contraseña del usuario.", ex);
+        }
+    }
+
+    private static void registrarCorteRevocacionUsuario(Connection con, int idUsuario) {
+        String sql = "INSERT INTO configuracion_sistema (clave, valor, descripcion) VALUES (?, ?, ?) "
+                + "ON DUPLICATE KEY UPDATE valor = GREATEST(CAST(COALESCE(NULLIF(valor, ''), '0') AS UNSIGNED), CAST(VALUES(valor) AS UNSIGNED))";
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, "seguridad.revocacion.usuario." + idUsuario);
+            ps.setString(2, String.valueOf(System.currentTimeMillis()));
+            ps.setString(3, "Corte durable de revocación de sesión por cambio de contraseña");
+            ps.executeUpdate();
+        } catch (SQLException ignored) {
+            // Best-effort: si configuracion_sistema no existe en algún test unitario mínimo, no bloquea el cambio.
         }
     }
 

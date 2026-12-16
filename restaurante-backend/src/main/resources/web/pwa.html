@@ -418,7 +418,7 @@
           await cargarSalas();
           await cargarPlatos();
         } else {
-          alert('Error: ' + (json.mensaje || json.error || 'Código incorrecto (en Demo use 1 al 6)'));
+          alert('Error: ' + (json.mensaje || json.error || 'Código o cédula de mesonero inválido'));
           limpiarPin();
         }
       } catch (e) {
