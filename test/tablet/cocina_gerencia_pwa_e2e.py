@@ -81,9 +81,26 @@ def main():
                    "idsOpcionesVariantes": [], "enviarACocina": True}],
         "imprimirComanda": False}, token=token, idempotencia=True)
     exigir(status in (200, 201) and comanda.get("ok") is not False,
-           f"crear comanda fallo: HTTP {status} {comanda}")
+           f"crear comanda 1 fallo: HTTP {status} {comanda}")
     id_pedido = comanda.get("idPedido") or comanda.get("id_pedido") or comanda.get("id")
-    print(f"OK   comanda creada por API: pedido={id_pedido}", flush=True)
+
+    status2, comanda2 = http("POST", "/api/v1/comandas", {
+        "idSala": id_sala, "numeroMesa": 3, "versionEsperada": 0,
+        "items": [{"idPlato": id_plato, "cantidad": 2, "comentario": "E2E cocina 2",
+                   "idsOpcionesVariantes": [], "enviarACocina": True}],
+        "imprimirComanda": False}, token=token, idempotencia=True)
+    exigir(status2 in (200, 201) and comanda2.get("ok") is not False,
+           f"crear comanda 2 fallo: HTTP {status2} {comanda2}")
+
+    # Comanda con ítem enviarACocina=False: NO debe mostrarse en KDS /cocina
+    status3, comanda3 = http("POST", "/api/v1/comandas", {
+        "idSala": id_sala, "numeroMesa": 4, "versionEsperada": 0,
+        "items": [{"idPlato": id_plato, "cantidad": 1, "comentario": "NO_KDS_E2E",
+                   "idsOpcionesVariantes": [], "enviarACocina": False}],
+        "imprimirComanda": False}, token=token, idempotencia=True)
+    exigir(status3 in (200, 201) and comanda3.get("ok") is not False,
+           f"crear comanda sin cocina fallo: HTTP {status3} {comanda3}")
+    print(f"OK   2 comandas cocina + 1 no-cocina creadas por API: pedido1={id_pedido}", flush=True)
 
     from playwright.sync_api import sync_playwright
 
@@ -101,38 +118,38 @@ def main():
             pagina.on("dialog", lambda d: d.accept())
             pagina.goto(BASE + "/cocina", wait_until="domcontentloaded", timeout=30000)
             pagina.locator(".kds-card").first.wait_for(timeout=20000)
+            pagina.wait_for_function("document.querySelectorAll('.kds-card').length === 2", timeout=20000)
             texto_cocina = pagina.locator("body").inner_text()
             exigir(PLATO in texto_cocina, "la comanda no se ve en la pantalla de cocina")
+            exigir("NO_KDS_E2E" not in texto_cocina, "ítem enviarACocina=false se filtró en KDS")
+            pagina.locator(".btn-despachar").first.click()
+            pagina.wait_for_function("document.querySelectorAll('.kds-card').length === 1", timeout=20000)
             pagina.locator(".btn-despachar").first.click()
             pagina.wait_for_function(
                 "document.querySelectorAll('.kds-card').length === 0 "
                 "|| !document.body.innerText.includes('DESPACHAR COMANDA')",
                 timeout=20000)
-            print("OK   cocina: comanda visible y despachada por UI", flush=True)
+            print("OK   cocina: 2 comandas visibles y despachadas secuencialmente por UI", flush=True)
             pagina.close()
 
             # --- Gerencia ---
             fase = 3
             pagina = navegador.new_page(viewport={"width": 1280, "height": 800})
-
-            def responder_prompt(dialogo):
-                mensaje = dialogo.message
-                if "Contraseña" in mensaje:
-                    dialogo.accept("E2EBootstrap2026X")
-                elif "Usuario" in mensaje:
-                    dialogo.accept("admin")
-                else:
-                    dialogo.accept()
-
-            pagina.on("dialog", responder_prompt)
             pagina.goto(BASE + "/gerencia", wait_until="domcontentloaded", timeout=30000)
+            pagina.locator("#modalAuthGerencia").wait_for(state="visible", timeout=20000)
+            exigir(pagina.locator("#authGerenciaPwd").get_attribute("type") == "password",
+                   "el input de contraseña gerencia debe ser type=password")
+            pagina.fill("#authGerenciaUsr", "admin")
+            pagina.fill("#authGerenciaPwd", "E2EBootstrap2026X")
+            pagina.click("#btnAuthGerenciaOk")
             pagina.locator("#txtVentasUsd").filter(has_text="$").wait_for(timeout=20000)
+            pagina.locator("#txtVentasBs").filter(has_text="Bs").wait_for(timeout=20000)
             pagina.wait_for_function(
                 "document.getElementById('txtPedidosHoy').textContent.includes('órdenes')",
                 timeout=20000)
             texto_gerencia = pagina.locator("#txtEmpresa").inner_text()
             exigir("Cargando" not in texto_gerencia, "la empresa no cargó en gerencia")
-            print(f"OK   gerencia: KPIs visibles ({texto_gerencia.strip()})", flush=True)
+            print(f"OK   gerencia: KPIs USD/Bs/órdenes visibles ({texto_gerencia.strip()})", flush=True)
             pagina.close()
         finally:
             navegador.close()

@@ -105,8 +105,8 @@ public class DialogoLibroVentas extends JDialog {
     }
 
     private void inicializarComponentes() {
-        setSize(1180, 720);
-        setMinimumSize(new Dimension(980, 580));
+        setSize(940, 560);
+        setMinimumSize(new Dimension(840, 500));
         setLocationRelativeTo(getOwner());
         setLayout(new BorderLayout(0, 8));
 
@@ -149,7 +149,8 @@ public class DialogoLibroVentas extends JDialog {
         pnlFiltros.add(rbQuincena1);
         pnlFiltros.add(rbQuincena2);
 
-        btnConsultar = new JButton("🔍 Consultar");
+        btnConsultar = new JButton("Consultar");
+        IconosSistema.aplicarAdaptativo(btnConsultar, IconosSistema.Tipo.BUSCAR, 16);
         btnConsultar.setFont(new Font("Segoe UI", Font.BOLD, 12));
         btnConsultar.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnConsultar.addActionListener(e -> cargarDatosAsincronos());
@@ -238,22 +239,26 @@ public class DialogoLibroVentas extends JDialog {
 
         JPanel pnlAcciones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
 
-        btnVerHtml = new JButton("🌐 Ver en Navegador (HTML)");
+        btnVerHtml = new JButton("Ver en Navegador (HTML)");
+        IconosSistema.aplicar(btnVerHtml, IconosSistema.Tipo.HTML, 16, IconosSistema.MORADO_CORTESIA);
         btnVerHtml.setFont(new Font("Segoe UI", Font.BOLD, 11));
         btnVerHtml.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnVerHtml.addActionListener(e -> exportarHtml());
 
-        btnExportarExcel = new JButton("📊 Exportar Excel / CSV");
+        btnExportarExcel = new JButton("Exportar Excel / CSV");
+        IconosSistema.aplicar(btnExportarExcel, IconosSistema.Tipo.EXCEL, 16, IconosSistema.VERDE_PRIMARIO);
         btnExportarExcel.setFont(new Font("Segoe UI", Font.BOLD, 11));
         btnExportarExcel.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnExportarExcel.addActionListener(e -> exportarExcel());
 
-        btnGenerarPdf = new JButton("📄 Generar PDF Legal");
+        btnGenerarPdf = new JButton("Generar PDF Legal");
+        IconosSistema.aplicar(btnGenerarPdf, IconosSistema.Tipo.PDF, 16, IconosSistema.ROJO_PELIGRO);
         btnGenerarPdf.setFont(new Font("Segoe UI", Font.BOLD, 11));
         btnGenerarPdf.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnGenerarPdf.addActionListener(e -> exportarPdf());
 
         btnCerrar = new JButton("Cerrar");
+        IconosSistema.aplicarAdaptativo(btnCerrar, IconosSistema.Tipo.CERRAR, 16);
         btnCerrar.setFont(new Font("Segoe UI", Font.PLAIN, 11));
         btnCerrar.addActionListener(e -> dispose());
 

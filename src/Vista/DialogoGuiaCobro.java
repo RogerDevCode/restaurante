@@ -74,9 +74,10 @@ public class DialogoGuiaCobro extends JDialog {
         cab.setBackground(COLOR_CABECERA);
         cab.setBorder(new EmptyBorder(12, 16, 12, 16));
 
-        JLabel lblTitulo = new JLabel("📖 GUÍA RÁPIDA DE COBRO Y SITUACIONES FRECUENTES");
+        JLabel lblTitulo = new JLabel("GUÍA RÁPIDA DE COBRO Y SITUACIONES FRECUENTES");
         lblTitulo.setFont(new Font("Segoe UI", Font.BOLD, 15));
         lblTitulo.setForeground(Color.WHITE);
+        IconosSistema.aplicar(lblTitulo, IconosSistema.Tipo.LIBRO, 20, Color.WHITE);
 
         JLabel lblSubtitulo = new JLabel("Resumen operativo de cobros exactos, combinados, vueltos multimoneda y atajos de teclado");
         lblSubtitulo.setFont(new Font("Segoe UI", Font.PLAIN, 12));
@@ -91,9 +92,15 @@ public class DialogoGuiaCobro extends JDialog {
         JTabbedPane tabs = new JTabbedPane();
         tabs.setFont(new Font("Segoe UI", Font.BOLD, 12));
 
-        tabs.addTab("💳 Casos Frecuentes de Pago", crearTabHtml(obtenerHtmlCasosFrecuentes()));
-        tabs.addTab("⚠ Situaciones Especiales & Fuga", crearTabHtml(obtenerHtmlSituacionesEspeciales()));
-        tabs.addTab("⌨ Atajos de Teclado (F1..F8)", crearTabHtml(obtenerHtmlAtajosTeclado()));
+        tabs.addTab("Casos Frecuentes de Pago",
+                IconosSistema.icono(IconosSistema.Tipo.CAJA, 16, IconosSistema.VERDE_PRIMARIO),
+                crearTabHtml(obtenerHtmlCasosFrecuentes()));
+        tabs.addTab("Situaciones Especiales & Fuga",
+                IconosSistema.icono(IconosSistema.Tipo.ALERTA, 16, IconosSistema.AMBAR_ALERTA),
+                crearTabHtml(obtenerHtmlSituacionesEspeciales()));
+        tabs.addTab("Atajos de Teclado (F1..F8)",
+                IconosSistema.icono(IconosSistema.Tipo.ATAJOS, 16, IconosSistema.AZUL_PRIMARIO),
+                crearTabHtml(obtenerHtmlAtajosTeclado()));
 
         return tabs;
     }

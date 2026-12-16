@@ -224,6 +224,30 @@ public final class SembradorPlatosUI {
         exigirMesasEnTabla(tabla, nombreSala, mesas);
     }
 
+    /** Crea una barra con N puestos por UI (idempotente: si la barra existe, la verifica). */
+    public static void crearSalaBarraPorInterfaz(Sesion sesion, String nombreBarra, int puestos) throws Exception {
+        DiaE2ERobot robot = sesion.robot();
+        Sistema sistema = sesion.sistema();
+        robot.clic((Component) robot.campo(sistema, "btnSala"));
+        JTable tabla = (JTable) robot.campo(sistema, "tableSala");
+        robot.esperar(tabla::isShowing, "tabla de salas visible");
+        if (filaPorTextoModelo(tabla, 1, nombreBarra) >= 0) {
+            exigirMesasEnTabla(tabla, nombreBarra, puestos);
+            return;
+        }
+        robot.clic((Component) robot.campo(sistema, "btnNuevoSala"));
+        JTextField nombre = (JTextField) robot.campo(sistema, "txtNombreSala");
+        JTextField cantidad = (JTextField) robot.campo(sistema, "txtMesas");
+        JComboBox<?> tipo = (JComboBox<?>) robot.campo(sistema, "cbTipoSala");
+        robot.reemplazarTexto(nombre, nombreBarra);
+        robot.reemplazarTexto(cantidad, String.valueOf(puestos));
+        robot.seleccionarCombo(tipo, "BARRA");
+        robot.clic((Component) robot.campo(sistema, "btnRegistrarSala"));
+        robot.esperar(() -> filaPorTextoModelo(tabla, 1, nombreBarra) >= 0,
+                "barra de " + puestos + " puestos registrada desde el formulario");
+        exigirMesasEnTabla(tabla, nombreBarra, puestos);
+    }
+
     /* ---------- Verificación de fila y ficha (lógica de Platos70, compartida) ---------- */
 
     /** Fila del modelo cuya columna `columnaModelo` contiene el texto. */

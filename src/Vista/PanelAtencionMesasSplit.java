@@ -190,8 +190,8 @@ public class PanelAtencionMesasSplit extends JPanel {
         setBackground(Color.WHITE);
 
         JSplitPane splitPane = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT);
-        splitPane.setDividerLocation(460);
-        splitPane.setResizeWeight(0.42);
+        splitPane.setDividerLocation(0.38);
+        splitPane.setResizeWeight(0.38);
         splitPane.setContinuousLayout(true);
         splitPane.setBorder(null);
 
@@ -259,6 +259,7 @@ public class PanelAtencionMesasSplit extends JPanel {
 
         btnRefrescarMesas = new JButton("Actualizar [F5]");
         btnRefrescarMesas.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        IconosSistema.aplicarAdaptativo(btnRefrescarMesas, IconosSistema.Tipo.REFRESCAR, 16);
         btnRefrescarMesas.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnRefrescarMesas.setToolTipText("Recargar el estado de las mesas de la sala (Atajo: F5)");
         btnRefrescarMesas.addActionListener(e -> refrescarMesasSalaActual());
@@ -466,6 +467,11 @@ public class PanelAtencionMesasSplit extends JPanel {
             public boolean isCellEditable(int row, int col) {
                 return col == 5 || col == 7; // Comentario editable directo; Cocina = enviar a cocina por ítem
             }
+
+            @Override
+            public Class<?> getColumnClass(int columnIndex) {
+                return columnIndex == 7 ? Boolean.class : super.getColumnClass(columnIndex);
+            }
         };
         tblCarrito = new JTable(modeloCarrito);
         tblCarrito.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
@@ -543,6 +549,9 @@ public class PanelAtencionMesasSplit extends JPanel {
 
         btnMenosCant = new JButton("−");
         btnMenosCant.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        IconosSistema.aplicarAdaptativo(btnMenosCant, IconosSistema.Tipo.MENOS, 14);
+        btnMenosCant.setText("");
+        btnMenosCant.setPreferredSize(new Dimension(38, 32));
         btnMenosCant.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnMenosCant.setToolTipText("Disminuir cantidad de la línea seleccionada");
         btnMenosCant.addActionListener(e -> ajustarCantidadFilaSeleccionada(-1));
@@ -564,6 +573,9 @@ public class PanelAtencionMesasSplit extends JPanel {
 
         btnMasCant = new JButton("+");
         btnMasCant.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        IconosSistema.aplicarAdaptativo(btnMasCant, IconosSistema.Tipo.MAS, 14);
+        btnMasCant.setText("");
+        btnMasCant.setPreferredSize(new Dimension(38, 32));
         btnMasCant.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnMasCant.setToolTipText("Aumentar cantidad de la línea seleccionada");
         btnMasCant.addActionListener(e -> ajustarCantidadFilaSeleccionada(1));
@@ -571,7 +583,8 @@ public class PanelAtencionMesasSplit extends JPanel {
 
         JButton btnEliminarFila = new JButton("Quitar");
         btnEliminarFila.setFont(new Font("Segoe UI", Font.BOLD, 11));
-        btnEliminarFila.setForeground(new Color(180, 40, 40));
+        btnEliminarFila.setForeground(IconosSistema.ROJO_PELIGRO);
+        IconosSistema.aplicar(btnEliminarFila, IconosSistema.Tipo.ELIMINAR, 15, IconosSistema.ROJO_PELIGRO);
         btnEliminarFila.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnEliminarFila.setToolTipText("Quitar la línea seleccionada de la comanda");
         btnEliminarFila.addActionListener(e -> eliminarFilaSeleccionada());
@@ -592,18 +605,18 @@ public class PanelAtencionMesasSplit extends JPanel {
                 BorderFactory.createEmptyBorder(4, 4, 4, 4)
         ));
 
-        // Fila 1: Mesonero y Totales
+        // Fila 1: Mesonero (WEST) y Totales (EAST)
         JPanel pnlFilaTotales = new JPanel(new BorderLayout(8, 0));
         pnlFilaTotales.setOpaque(false);
 
-        JPanel pnlMesonero = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+        JPanel pnlMesonero = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 2));
         pnlMesonero.setOpaque(false);
         JLabel lblMesoneroPrompt = new JLabel("Mesonero:");
         lblMesoneroPrompt.setFont(new Font("Segoe UI", Font.BOLD, 12));
         pnlMesonero.add(lblMesoneroPrompt);
         cbMesonero = new JComboBox<>();
         cbMesonero.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        cbMesonero.setPreferredSize(new Dimension(140, 26));
+        cbMesonero.setPreferredSize(new Dimension(132, 26));
         cbMesonero.setToolTipText("Mesonero asignado a la atención de esta mesa");
         cbMesonero.setRenderer(new DefaultListCellRenderer() {
             @Override
@@ -622,9 +635,35 @@ public class PanelAtencionMesasSplit extends JPanel {
         btnQuitarMesonero.addActionListener(e -> quitarMesoneroAsignado());
         pnlMesonero.add(btnQuitarMesonero);
 
+        cbMesonero.addItemListener(e -> {
+            if (e.getStateChange() == java.awt.event.ItemEvent.SELECTED && e.getItem() instanceof Mesonero) {
+                mesoneroQuitadoExplicito = false;
+            }
+        });
+        pnlFilaTotales.add(pnlMesonero, BorderLayout.WEST);
+
+        JPanel pnlTotales = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 2));
+        pnlTotales.setOpaque(false);
+        lblTotalUsd = new JLabel("USD $ 0.00");
+        lblTotalUsd.setFont(new Font("Segoe UI", Font.BOLD, 15));
+        lblTotalUsd.setForeground(IconosSistema.TEAL_MARCA);
+        pnlTotales.add(lblTotalUsd);
+
+        lblTotalBs = new JLabel(" | Bs. 0.00");
+        lblTotalBs.setFont(new Font("Segoe UI", Font.BOLD, 15));
+        lblTotalBs.setForeground(IconosSistema.TEAL_MARCA);
+        pnlTotales.add(lblTotalBs);
+        pnlFilaTotales.add(pnlTotales, BorderLayout.EAST);
+
+        pnlAcciones.add(pnlFilaTotales);
+
+        // Fila 1B: Opciones de comanda separadas de los totales para evitar colisión horizontal
+        JPanel pnlFilaOpcionesComanda = new JPanel(new BorderLayout(8, 0));
+        pnlFilaOpcionesComanda.setOpaque(false);
+
         chkImprimirComanda = new JCheckBox("Imprimir Comanda", true);
         chkImprimirComanda.setFont(new Font("Segoe UI", Font.BOLD, 11));
-        chkImprimirComanda.setForeground(new Color(0, 102, 102));
+        chkImprimirComanda.setForeground(IconosSistema.TEAL_MARCA);
         chkImprimirComanda.setOpaque(false);
         chkImprimirComanda.setFocusable(false);
         chkImprimirComanda.setCursor(new Cursor(Cursor.HAND_CURSOR));
@@ -678,93 +717,89 @@ public class PanelAtencionMesasSplit extends JPanel {
                     }
             );
         });
-        pnlMesonero.add(chkImprimirComanda);
+        pnlFilaOpcionesComanda.add(chkImprimirComanda, BorderLayout.WEST);
 
         JButton btnComandasEnviadas = new JButton("Comandas enviadas");
         btnComandasEnviadas.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        IconosSistema.aplicarAdaptativo(btnComandasEnviadas, IconosSistema.Tipo.LISTA, 15);
         btnComandasEnviadas.setToolTipText("Ver las comandas ya enviadas a cocina de esta mesa (evita duplicados)");
         btnComandasEnviadas.addActionListener(e -> mostrarComandasEnviadas());
-        pnlMesonero.add(btnComandasEnviadas);
+        pnlFilaOpcionesComanda.add(btnComandasEnviadas, BorderLayout.EAST);
 
-        cbMesonero.addItemListener(e -> {
-            if (e.getStateChange() == java.awt.event.ItemEvent.SELECTED && e.getItem() instanceof Mesonero) {
-                mesoneroQuitadoExplicito = false;
+        pnlAcciones.add(pnlFilaOpcionesComanda);
+
+        // Fila 2: Botones de Acción (estandarizados para pantallas táctiles y desktop, con salto adaptativo)
+        JPanel pnlBotones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 4)) {
+            @Override
+            public Dimension getPreferredSize() {
+                Dimension d = super.getPreferredSize();
+                int w = getParent() != null ? getParent().getWidth() : 0;
+                if (w > 0 && d.width > w) {
+                    int filas = (int) Math.ceil((double) d.width / w);
+                    return new Dimension(w, Math.max(d.height, filas * 44 + 8));
+                }
+                return d;
             }
-        });
-        pnlFilaTotales.add(pnlMesonero, BorderLayout.WEST);
-
-        JPanel pnlTotales = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-        pnlTotales.setOpaque(false);
-        lblTotalUsd = new JLabel("USD $ 0.00");
-        lblTotalUsd.setFont(new Font("Segoe UI", Font.BOLD, 15));
-        lblTotalUsd.setForeground(new Color(0, 102, 102));
-        pnlTotales.add(lblTotalUsd);
-
-        lblTotalBs = new JLabel("  |  Bs. 0.00");
-        lblTotalBs.setFont(new Font("Segoe UI", Font.BOLD, 15));
-        lblTotalBs.setForeground(new Color(0, 102, 102));
-        pnlTotales.add(lblTotalBs);
-        pnlFilaTotales.add(pnlTotales, BorderLayout.EAST);
-
-        pnlAcciones.add(pnlFilaTotales);
-
-        // Fila 2: Botones de Acción (estandarizados para pantallas táctiles y desktop)
-        JPanel pnlBotones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 2));
+        };
         pnlBotones.setOpaque(false);
 
         btnLimpiar = new JButton("Limpiar");
         btnLimpiar.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        IconosSistema.aplicarAdaptativo(btnLimpiar, IconosSistema.Tipo.LIMPIAR, 17);
         btnLimpiar.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnLimpiar.setToolTipText("Vaciar la comanda actual sin guardar");
         btnLimpiar.addActionListener(e -> limpiarComanda());
-        wrapBtnLimpiar = envolverBotonConTamano(btnLimpiar, 85, 34);
+        wrapBtnLimpiar = envolverBotonConTamano(btnLimpiar, 102, 40);
         pnlBotones.add(wrapBtnLimpiar);
 
         btnEnviarCocina = new JButton("Enviar a Cocina [F2]");
         btnEnviarCocina.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        Sistema.botonSolido(btnEnviarCocina, new Color(0, 102, 102),
-                Sistema.colorTextoContraste(new Color(0, 102, 102)));
+        Sistema.botonSolido(btnEnviarCocina, IconosSistema.TEAL_MARCA, Color.WHITE);
+        IconosSistema.aplicar(btnEnviarCocina, IconosSistema.Tipo.COCINA, 18, Color.WHITE);
         btnEnviarCocina.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnEnviarCocina.setToolTipText("Guardar la comanda y enviarla a cocina (Atajo: F2)");
         btnEnviarCocina.addActionListener(e -> enviarPedidoCocina());
-        wrapBtnEnviarCocina = envolverBotonConTamano(btnEnviarCocina, 155, 34);
+        wrapBtnEnviarCocina = envolverBotonConTamano(btnEnviarCocina, 178, 40);
         pnlBotones.add(wrapBtnEnviarCocina);
 
         btnPreFactura = new JButton("Pre-Factura [F3]");
         btnPreFactura.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        Sistema.botonSolido(btnPreFactura, new Color(39, 174, 96), new Color(0, 0, 0));
+        Sistema.botonSolido(btnPreFactura, IconosSistema.VERDE_PRIMARIO, Color.WHITE);
+        IconosSistema.aplicar(btnPreFactura, IconosSistema.Tipo.FACTURA, 18, Color.WHITE);
         btnPreFactura.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnPreFactura.setToolTipText("Emitir la cuenta / pre-factura para el cliente sin cerrar la mesa (Atajo: F3)");
         btnPreFactura.addActionListener(e -> emitirPreFacturaDirecta());
-        wrapBtnPreFactura = envolverBotonConTamano(btnPreFactura, 125, 34);
+        wrapBtnPreFactura = envolverBotonConTamano(btnPreFactura, 152, 40);
         pnlBotones.add(wrapBtnPreFactura);
 
         btnCortesia = new JButton("Cortesía");
         btnCortesia.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        Sistema.botonSolido(btnCortesia, new Color(142, 68, 173), new Color(0, 0, 0));
+        Sistema.botonSolido(btnCortesia, IconosSistema.MORADO_CORTESIA, Color.WHITE);
+        IconosSistema.aplicar(btnCortesia, IconosSistema.Tipo.CORTESIA, 17, Color.WHITE);
         btnCortesia.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnCortesia.setToolTipText("Registrar como consumo de la casa / cortesía autorizada");
         btnCortesia.addActionListener(e -> aplicarCortesiaDirecto());
-        wrapBtnCortesia = envolverBotonConTamano(btnCortesia, 85, 34);
+        wrapBtnCortesia = envolverBotonConTamano(btnCortesia, 112, 40);
         pnlBotones.add(wrapBtnCortesia);
 
         btnFuga = new JButton("No Pagó");
         btnFuga.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        Sistema.botonSolido(btnFuga, new Color(192, 57, 43), new Color(0, 0, 0));
+        Sistema.botonSolido(btnFuga, IconosSistema.ROJO_PELIGRO, Color.WHITE);
+        IconosSistema.aplicar(btnFuga, IconosSistema.Tipo.FUGA, 17, Color.WHITE);
         btnFuga.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnFuga.setToolTipText("Liberar la mesa anulando el pedido por retiro sin pago (Fuga / Incobrable)");
         btnFuga.addActionListener(e -> anularPedidoPorFugaDirecto());
-        wrapBtnFuga = envolverBotonConTamano(btnFuga, 85, 34);
+        wrapBtnFuga = envolverBotonConTamano(btnFuga, 112, 40);
         pnlBotones.add(wrapBtnFuga);
 
         btnCobrar = new JButton("Cobrar [F12]");
         btnCobrar.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        Sistema.botonSolido(btnCobrar, new Color(40, 116, 166),
-                Sistema.colorTextoContraste(new Color(40, 116, 166)));
+        Sistema.botonSolido(btnCobrar, IconosSistema.AZUL_PRIMARIO, Color.WHITE);
+        IconosSistema.aplicar(btnCobrar, IconosSistema.Tipo.CAJA, 18, Color.WHITE);
         btnCobrar.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnCobrar.setToolTipText("Cobrar y facturar la comanda de la mesa (Atajo: F12)");
         btnCobrar.addActionListener(e -> cobrarPedidoDirecto());
-        wrapBtnCobrar = envolverBotonConTamano(btnCobrar, 115, 34);
+        wrapBtnCobrar = envolverBotonConTamano(btnCobrar, 138, 40);
         pnlBotones.add(wrapBtnCobrar);
 
         pnlAcciones.add(pnlBotones);
@@ -1852,21 +1887,46 @@ public class PanelAtencionMesasSplit extends JPanel {
         }.execute();
     }
 
+    private static List<GrupoVarianteDto> filtrarGruposYOpcionesActivos(List<GrupoVarianteDto> brutos) {
+        if (brutos == null || brutos.isEmpty()) {
+            return List.of();
+        }
+        List<GrupoVarianteDto> activos = new ArrayList<>();
+        for (GrupoVarianteDto g : brutos) {
+            if (g == null || !g.activo() || g.opciones() == null) {
+                continue;
+            }
+            List<OpcionVarianteDto> opsActivas = g.opciones().stream()
+                    .filter(op -> op != null && op.activo())
+                    .toList();
+            if (!opsActivas.isEmpty()) {
+                activos.add(new GrupoVarianteDto(
+                        g.id(), g.idPlato(), g.nombre(), g.seleccion(), g.orden(), true, opsActivas));
+            }
+        }
+        return activos;
+    }
+
     /**
      * Muestra un diálogo para seleccionar las variantes del plato.
      * Retorna lista de IDs de opciones seleccionadas, o null si el usuario cancela.
      */
     private List<Integer> mostrarDialogoSeleccionVariantes(int idPlato, Platos platoObj) {
-        // Cargar variantes del plato desde BD
+        // Cargar variantes activas del plato (remoto HTTP o monolito JDBC)
         List<GrupoVarianteDto> grupos;
         try {
-            grupos = new VariantesPlatoDao().listarActivosPorPlato(idPlato);
+            com.restaurante.swing.cliente.AdaptadorVariantesHttp adaptador =
+                    sistema != null ? sistema.getAdaptadorVariantesHttp() : null;
+            List<GrupoVarianteDto> brutos = adaptador != null
+                    ? adaptador.listar(idPlato)
+                    : new VariantesPlatoDao().listarActivosPorPlato(idPlato);
+            grupos = filtrarGruposYOpcionesActivos(brutos);
         } catch (Exception ex) {
             sistema.mostrarAvisoEnBanda("No se pudieron cargar las variantes: " + ex.getMessage());
             return List.of(); // Sin variantes, continuar sin selección
         }
-        if (grupos == null || grupos.isEmpty()) {
-            return List.of(); // Plato sin variantes, continuar normal
+        if (grupos.isEmpty()) {
+            return List.of(); // Plato sin variantes activas, continuar normal
         }
 
         // Construir diálogo con un panel por grupo de variantes

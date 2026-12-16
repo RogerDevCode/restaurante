@@ -90,7 +90,7 @@ public final class Sistema extends javax.swing.JFrame {
     /** Texto oscuro para garantizar contraste sobre el fondo tiffany. */
     private static final java.awt.Color COLOR_TEXTO_INPUT = new java.awt.Color(51, 51, 51);
     private static final int ANCHO_BOTON_ESTANDAR = 100;
-    private static final int ALTO_BOTON_ESTANDAR = 34;
+    private static final int ALTO_BOTON_ESTANDAR = 38;
     /** Barra lateral izquierda original 200 px reducida un 25 %. */
     private static final int ANCHO_BARRA_LATERAL = 150;
     private static final int ALTO_CABECERA = 90;
@@ -603,7 +603,8 @@ public final class Sistema extends javax.swing.JFrame {
         btnAnularPedido = new javax.swing.JButton("Anular (F8)");
         btnAnularPedido.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 11));
         btnAnularPedido.setForeground(java.awt.Color.WHITE);
-        btnAnularPedido.setBackground(COLOR_PELIGRO);
+        btnAnularPedido.setBackground(IconosSistema.ROJO_PELIGRO);
+        IconosSistema.aplicar(btnAnularPedido, IconosSistema.Tipo.ANULAR, 15, java.awt.Color.WHITE);
         btnAnularPedido.setContentAreaFilled(true);
         btnAnularPedido.setOpaque(true);
         btnAnularPedido.setBorder(javax.swing.BorderFactory.createEmptyBorder(6, 12, 6, 12));
@@ -620,9 +621,13 @@ public final class Sistema extends javax.swing.JFrame {
 
         btnDepurarPendientesFecha = new javax.swing.JButton("Depurar Fecha");
         btnDepurarPendientesFecha.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 11));
-        btnDepurarPendientesFecha.setForeground(new java.awt.Color(192, 57, 43));
+        btnDepurarPendientesFecha.setForeground(IconosSistema.ROJO_PELIGRO);
         btnDepurarPendientesFecha.setBackground(new java.awt.Color(254, 242, 242));
-        btnDepurarPendientesFecha.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(252, 165, 165), 1));
+        IconosSistema.aplicar(btnDepurarPendientesFecha, IconosSistema.Tipo.LIMPIAR, 14, IconosSistema.ROJO_PELIGRO);
+        btnDepurarPendientesFecha.setIconTextGap(4);
+        btnDepurarPendientesFecha.setBorder(javax.swing.BorderFactory.createCompoundBorder(
+                javax.swing.BorderFactory.createLineBorder(new java.awt.Color(252, 165, 165), 1),
+                javax.swing.BorderFactory.createEmptyBorder(2, 6, 2, 6)));
         btnDepurarPendientesFecha.setToolTipText("<html><body style='width: 260px; padding: 3px;'>"
                 + "<b style='color:#c0392b;'>Depuración Masiva por Fecha</b><br>"
                 + "Anula en un solo clic todas las cuentas pendientes de la fecha indicada y libera las mesas colgadas.<br>"
@@ -635,16 +640,18 @@ public final class Sistema extends javax.swing.JFrame {
 
         btnAuditoriaPedido = new javax.swing.JButton("Ver Auditoría");
         btnAuditoriaPedido.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 11));
+        IconosSistema.aplicarAdaptativo(btnAuditoriaPedido, IconosSistema.Tipo.AUDITORIA, 15);
         btnAuditoriaPedido.setToolTipText("Consultar historial de auditoría del pedido (reimpresiones y anulaciones)");
         btnAuditoriaPedido.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnAuditoriaPedido.setEnabled(false);
         btnAuditoriaPedido.addActionListener(e -> mostrarAuditoriaPedidoSeleccionado());
         jPanel6.add(btnAuditoriaPedido, new org.netbeans.lib.awtextra.AbsoluteConstraints(390, 10, 105, 32));
 
-        btnCobrarHistorialModal = new javax.swing.JButton("⚡ Cobrar");
+        btnCobrarHistorialModal = new javax.swing.JButton("Cobrar");
         btnCobrarHistorialModal.setName("btnCobroHistorialModal");
         btnCobrarHistorialModal.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 11));
-        Sistema.botonSolido(btnCobrarHistorialModal, new java.awt.Color(39, 174, 96), java.awt.Color.WHITE);
+        Sistema.botonSolido(btnCobrarHistorialModal, IconosSistema.VERDE_PRIMARIO, java.awt.Color.WHITE);
+        IconosSistema.aplicar(btnCobrarHistorialModal, IconosSistema.Tipo.CAJA, 16, java.awt.Color.WHITE);
         btnCobrarHistorialModal.setToolTipText("Cobrar el pedido pendiente seleccionado usando el modal interactivo");
         btnCobrarHistorialModal.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnCobrarHistorialModal.setEnabled(false);
@@ -659,9 +666,10 @@ public final class Sistema extends javax.swing.JFrame {
         });
         jPanel6.add(btnCobrarHistorialModal, new org.netbeans.lib.awtextra.AbsoluteConstraints(925, 10, 110, 32));
 
-        btnReporteAnulados = new javax.swing.JButton("📊 Reporte Anulados");
+        btnReporteAnulados = new javax.swing.JButton("Reporte Anulados");
         btnReporteAnulados.setName("btnReporteAnulados");
         btnReporteAnulados.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 11));
+        IconosSistema.aplicarAdaptativo(btnReporteAnulados, IconosSistema.Tipo.ALERTA, 15);
         btnReporteAnulados.setToolTipText("<html><body style='width: 260px; padding: 3px;'>"
                 + "<b style='color:#0284c7;'>Reporte de Tickets y Facturas Anuladas</b><br>"
                 + "Abre el reporte detallado con filtros por fecha, mes actual, mesa y usuario.<br>"
@@ -671,9 +679,10 @@ public final class Sistema extends javax.swing.JFrame {
         btnReporteAnulados.addActionListener(e -> abrirReporteTicketsAnulados());
         jPanel6.add(btnReporteAnulados, new org.netbeans.lib.awtextra.AbsoluteConstraints(1040, 10, 140, 32));
 
-        btnLibroVentasSeniat = new javax.swing.JButton("📑 Libro de Ventas");
+        btnLibroVentasSeniat = new javax.swing.JButton("Libro de Ventas");
         btnLibroVentasSeniat.setName("btnLibroVentasSeniat");
         btnLibroVentasSeniat.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 11));
+        IconosSistema.aplicarAdaptativo(btnLibroVentasSeniat, IconosSistema.Tipo.LIBRO, 15);
         btnLibroVentasSeniat.setToolTipText("<html><body style='width: 280px; padding: 3px;'>"
                 + "<b style='color:#0284c7;'>Libro de Ventas Fiscal SENIAT</b><br>"
                 + "Genera y exporta el Libro de Ventas reglamentario según Ley del IVA.<br>"
@@ -1016,12 +1025,14 @@ public final class Sistema extends javax.swing.JFrame {
 
         btnCambiarLogo = new javax.swing.JButton("Cambiar Logo / Ícono...");
         btnCambiarLogo.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
+        IconosSistema.aplicarAdaptativo(btnCambiarLogo, IconosSistema.Tipo.LOGO, 18);
         btnCambiarLogo.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnCambiarLogo.addActionListener(e -> seleccionarNuevoLogo());
         panelLogoConfig.add(btnCambiarLogo, new org.netbeans.lib.awtextra.AbsoluteConstraints(70, 310, 210, 40));
 
         btnRestablecerLogo = new javax.swing.JButton("Restablecer Predeterminado");
         btnRestablecerLogo.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
+        IconosSistema.aplicarAdaptativo(btnRestablecerLogo, IconosSistema.Tipo.REFRESCAR, 16);
         btnRestablecerLogo.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnRestablecerLogo.addActionListener(e -> {
             txtRutaLogo.setText("");
@@ -1115,7 +1126,8 @@ public final class Sistema extends javax.swing.JFrame {
 
         btnProbarImpresion = new javax.swing.JButton("Probar Impresión de Ticket");
         btnProbarImpresion.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
-        btnProbarImpresion.setBounds(30, 400, 230, 32);
+        IconosSistema.aplicarAdaptativo(btnProbarImpresion, IconosSistema.Tipo.IMPRIMIR, 18);
+        btnProbarImpresion.setBounds(30, 400, 250, 34);
         btnProbarImpresion.setToolTipText("Enviar un ticket de prueba usando la impresora y modo seleccionados");
         btnProbarImpresion.addActionListener(e -> probarImpresionTicket());
         panelImpresionConfig.add(btnProbarImpresion);
@@ -1133,14 +1145,31 @@ public final class Sistema extends javax.swing.JFrame {
                 + "Nota: Si 'PDF24' no está instalado en este equipo, el sistema abrirá automáticamente el visor PDF estándar.");
         txtInfoModos.setBounds(30, 440, 480, 110);
         panelImpresionConfig.add(txtInfoModos);
+        panelImpresionConfig.setPreferredSize(new java.awt.Dimension(540, 565));
+
+        javax.swing.JScrollPane scrollImpresionConfig = new javax.swing.JScrollPane(panelImpresionConfig,
+                javax.swing.JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+                javax.swing.JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+        scrollImpresionConfig.setBorder(null);
+        scrollImpresionConfig.getVerticalScrollBar().setUnitIncrement(16);
 
         tabConfigDerecha = new javax.swing.JTabbedPane();
         tabConfigDerecha.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
-        tabConfigDerecha.addTab("Impresión y Cocina", panelImpresionConfig);
-        tabConfigDerecha.addTab("Logo e Ícono", panelLogoConfig);
-        tabConfigDerecha.addTab("Base de Datos y Respaldos", crearPanelRespaldoConfig());
-        tabConfigDerecha.addTab("Mesoneros", crearPanelMesonerosConfig());
-        tabConfigDerecha.addTab("Roles y accesos", crearPanelRolesAccesos());
+        tabConfigDerecha.addTab("Impresión y Cocina",
+                IconosSistema.icono(IconosSistema.Tipo.IMPRIMIR, 16, IconosSistema.AZUL_PRIMARIO),
+                scrollImpresionConfig);
+        tabConfigDerecha.addTab("Logo e Ícono",
+                IconosSistema.icono(IconosSistema.Tipo.LOGO, 16, IconosSistema.TEAL_MARCA),
+                panelLogoConfig);
+        tabConfigDerecha.addTab("Base de Datos y Respaldos",
+                IconosSistema.icono(IconosSistema.Tipo.RESPALDO, 16, IconosSistema.VERDE_PRIMARIO),
+                crearPanelRespaldoConfig());
+        tabConfigDerecha.addTab("Mesoneros",
+                IconosSistema.icono(IconosSistema.Tipo.MESONERO, 16, IconosSistema.MORADO_CORTESIA),
+                crearPanelMesonerosConfig());
+        tabConfigDerecha.addTab("Roles y accesos",
+                IconosSistema.icono(IconosSistema.Tipo.ROLES, 16, IconosSistema.AMBAR_ALERTA),
+                crearPanelRolesAccesos());
         tabConfigDerecha.setEnabledAt(4, politicaAcceso.permite(PoliticaAcceso.Accion.GESTIONAR_ROLES_ACCESOS));
 
         jPanel7.add(tabConfigDerecha, new org.netbeans.lib.awtextra.AbsoluteConstraints(450, 60, 580, 490));
@@ -1148,7 +1177,7 @@ public final class Sistema extends javax.swing.JFrame {
         lblFechaTasaConfig = new javax.swing.JLabel("");
         lblFechaTasaConfig.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 10));
         lblFechaTasaConfig.setForeground(new java.awt.Color(90, 90, 90));
-        jPanel8.add(lblFechaTasaConfig, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 285, 215, 15));
+        jPanel8.add(lblFechaTasaConfig, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 285, 175, 15));
 
         // Campos para configuración de Cliente Predeterminado en jPanel8
         javax.swing.JLabel lblCliDef = new javax.swing.JLabel("Cliente Predeterminado");
@@ -1180,12 +1209,15 @@ public final class Sistema extends javax.swing.JFrame {
 
         jPanel8.remove(btnActualizarConfig);
         btnActualizarConfig.setBounds(15, 415, 185, 45);
+        IconosSistema.aplicar(btnActualizarConfig, IconosSistema.Tipo.GUARDAR, 18, java.awt.Color.WHITE);
+        botonSolido(btnActualizarConfig, IconosSistema.TEAL_MARCA, java.awt.Color.WHITE);
         jPanel8.add(btnActualizarConfig, new org.netbeans.lib.awtextra.AbsoluteConstraints(15, 422, 185, 45));
 
         btnPurgarHistorial = new javax.swing.JButton("Purgar Historial");
         btnPurgarHistorial.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
-        btnPurgarHistorial.setBackground(COLOR_PELIGRO);
+        btnPurgarHistorial.setBackground(IconosSistema.ROJO_PELIGRO);
         btnPurgarHistorial.setForeground(java.awt.Color.WHITE);
+        IconosSistema.aplicar(btnPurgarHistorial, IconosSistema.Tipo.ELIMINAR, 18, java.awt.Color.WHITE);
         btnPurgarHistorial.setToolTipText("Elimina pedidos finalizados anteriores al período de retención");
         btnPurgarHistorial.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         boolean esAdminRetencion = politicaAcceso.esAdministrador();
@@ -1193,6 +1225,20 @@ public final class Sistema extends javax.swing.JFrame {
         btnPurgarHistorial.setEnabled(esAdminRetencion);
         btnPurgarHistorial.addActionListener(e -> purgarHistorialPedidos());
         jPanel8.add(btnPurgarHistorial, new org.netbeans.lib.awtextra.AbsoluteConstraints(215, 422, 195, 45));
+
+        jPanel8.setBackground(new java.awt.Color(241, 245, 249));
+        javax.swing.border.Border bordeCampoConfig = javax.swing.BorderFactory.createCompoundBorder(
+                javax.swing.BorderFactory.createLineBorder(new java.awt.Color(180, 192, 204), 1),
+                javax.swing.BorderFactory.createEmptyBorder(2, 6, 2, 6));
+        for (javax.swing.JTextField campo : new javax.swing.JTextField[]{
+                txtRucConfig, txtNombreConfig, txtTelefonoConfig, txtDireccionConfig,
+                txtTasaConfig, txtMensaje, txtIvaConfig, txtClienteDefaultNombre, txtClienteDefaultDoc}) {
+            if (campo != null) {
+                campo.setBackground(java.awt.Color.WHITE);
+                campo.setForeground(IconosSistema.TEXTO_OSCURO);
+                campo.setBorder(bordeCampoConfig);
+            }
+        }
 
         initConmutadorModosAtencion();
         initPanelMesasMejorado();
@@ -2243,8 +2289,9 @@ public final class Sistema extends javax.swing.JFrame {
 
         btnPreFacturaPedido = new javax.swing.JButton("Pre-Factura");
         btnPreFacturaPedido.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
-        btnPreFacturaPedido.setBackground(new java.awt.Color(39, 174, 96));
+        btnPreFacturaPedido.setBackground(IconosSistema.VERDE_PRIMARIO);
         btnPreFacturaPedido.setForeground(java.awt.Color.WHITE);
+        IconosSistema.aplicar(btnPreFacturaPedido, IconosSistema.Tipo.FACTURA, 16, java.awt.Color.WHITE);
         btnPreFacturaPedido.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnPreFacturaPedido.setToolTipText("Emitir la cuenta / pre-factura para el cliente sin cerrar la mesa");
         btnPreFacturaPedido.addActionListener(e -> emitirPreFacturaActual());
@@ -2252,8 +2299,9 @@ public final class Sistema extends javax.swing.JFrame {
 
         btnCortesiaPedido = new javax.swing.JButton("Cortesía");
         btnCortesiaPedido.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
-        btnCortesiaPedido.setBackground(new java.awt.Color(142, 68, 173));
+        btnCortesiaPedido.setBackground(IconosSistema.MORADO_CORTESIA);
         btnCortesiaPedido.setForeground(java.awt.Color.WHITE);
+        IconosSistema.aplicar(btnCortesiaPedido, IconosSistema.Tipo.CORTESIA, 16, java.awt.Color.WHITE);
         btnCortesiaPedido.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnCortesiaPedido.setToolTipText("Aplicar consumo de la casa / cortesía autorizada (Total al cliente: $0.00)");
         btnCortesiaPedido.addActionListener(e -> aplicarCortesiaActual());
@@ -2261,8 +2309,9 @@ public final class Sistema extends javax.swing.JFrame {
 
         btnAnularFuga = new javax.swing.JButton("No Pagó (Fuga)");
         btnAnularFuga.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
-        btnAnularFuga.setBackground(new java.awt.Color(192, 57, 43));
+        btnAnularFuga.setBackground(IconosSistema.ROJO_PELIGRO);
         btnAnularFuga.setForeground(java.awt.Color.WHITE);
+        IconosSistema.aplicar(btnAnularFuga, IconosSistema.Tipo.FUGA, 16, java.awt.Color.WHITE);
         btnAnularFuga.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnAnularFuga.setToolTipText("Liberar la mesa anulando el pedido por retiro sin pago (Fuga / Incobrable)");
         btnAnularFuga.addActionListener(e -> anularPorFugaActual());
@@ -2331,25 +2380,21 @@ public final class Sistema extends javax.swing.JFrame {
                 java.awt.Rectangle rectTexto, String texto) {
             javax.swing.AbstractButton b = (javax.swing.AbstractButton) c;
             String cadena = b.getText();
-            if (cadena == null) {
+            if (cadena == null || rectTexto == null) {
                 return;
             }
             java.awt.Graphics2D g2 = (java.awt.Graphics2D) g.create();
-            if (!b.isEnabled()) {
-                g2.setComposite(java.awt.AlphaComposite.SrcOver.derive(0.45f));
+            try {
+                if (!b.isEnabled()) {
+                    g2.setComposite(java.awt.AlphaComposite.SrcOver.derive(0.45f));
+                }
+                java.awt.FontMetrics fm = g2.getFontMetrics(c.getFont());
+                g2.setFont(c.getFont());
+                g2.setColor(b.getForeground());
+                g2.drawString(cadena, rectTexto.x, rectTexto.y + fm.getAscent());
+            } finally {
+                g2.dispose();
             }
-            java.awt.FontMetrics fm = g2.getFontMetrics(c.getFont());
-            java.awt.Rectangle vistaIcono = new java.awt.Rectangle();
-            java.awt.Rectangle vistaTexto = new java.awt.Rectangle();
-            javax.swing.SwingUtilities.layoutCompoundLabel(b, fm, cadena, b.getIcon(),
-                    javax.swing.SwingConstants.CENTER, javax.swing.SwingConstants.CENTER,
-                    javax.swing.SwingConstants.CENTER, javax.swing.SwingConstants.CENTER,
-                    new java.awt.Rectangle(c.getWidth(), c.getHeight()),
-                    vistaIcono, vistaTexto, b.getDisplayedMnemonicIndex());
-            g2.setFont(c.getFont());
-            g2.setColor(b.getForeground());
-            g2.drawString(cadena, vistaTexto.x, vistaTexto.y + fm.getAscent());
-            g2.dispose();
         }
     }
 
@@ -2413,11 +2458,19 @@ public final class Sistema extends javax.swing.JFrame {
             if (c instanceof javax.swing.AbstractButton boton) {
                 botonSolido(boton, COLOR_CABECERA, new java.awt.Color(255, 255, 255));
                 boton.setFont(fuenteBarra);
+                boton.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+                boton.setHorizontalTextPosition(javax.swing.SwingConstants.TRAILING);
+                boton.setIconTextGap(6);
+                boton.setMargin(new java.awt.Insets(0, 8, 0, 6));
             }
         }
+        IconosSistema.aplicar(btnDashboard, IconosSistema.Tipo.DASHBOARD, 20, java.awt.Color.WHITE);
+        IconosSistema.aplicar(btnInventario, IconosSistema.Tipo.INVENTARIO, 20, java.awt.Color.WHITE);
+        IconosSistema.aplicar(btnCategorias, IconosSistema.Tipo.CATEGORIA, 20, java.awt.Color.WHITE);
+        IconosSistema.aplicar(btnAcercaDe, IconosSistema.Tipo.INFO, 20, java.awt.Color.WHITE);
     }
 
-    /** Carga un icono de la barra lateral y lo escala a un tamano uniforme de 32x32. */
+    /** Carga un icono de la barra lateral y lo escala a un tamano uniforme de 20x20. */
     private static javax.swing.ImageIcon iconoBarra(String recurso) {
         try {
             java.net.URL url = Sistema.class.getResource(recurso);
@@ -2425,7 +2478,7 @@ public final class Sistema extends javax.swing.JFrame {
                 return null;
             }
             java.awt.Image img = new javax.swing.ImageIcon(url).getImage();
-            return new javax.swing.ImageIcon(img.getScaledInstance(32, 32, java.awt.Image.SCALE_SMOOTH));
+            return new javax.swing.ImageIcon(img.getScaledInstance(20, 20, java.awt.Image.SCALE_SMOOTH));
         } catch (Exception ex) {
             return null;
         }
@@ -2437,6 +2490,7 @@ public final class Sistema extends javax.swing.JFrame {
      */
     private void configurarVentanaResponsiva() {
         setResizable(true);
+        setMinimumSize(new java.awt.Dimension(960, 600));
         java.awt.Container cp = getContentPane();
         cp.setLayout(null);
         construirBarraEstado();
@@ -2567,7 +2621,8 @@ public final class Sistema extends javax.swing.JFrame {
         }
         if (jLabel38 != null) {
             int xTitulo = Math.max(anchoBarra + 600, ancho - 545);
-            jLabel38.setBounds(xTitulo, 0, 540, ALTO_CABECERA);
+            int anchoDisp = Math.max(220, ancho - xTitulo - 10);
+            jLabel38.setBounds(xTitulo, 0, Math.min(540, anchoDisp), ALTO_CABECERA);
         }
         if (jTabbedPane1 != null) {
             int yTabs = ALTO_CABECERA + 5;
@@ -2982,6 +3037,9 @@ public final class Sistema extends javax.swing.JFrame {
         lblEstadoPermisosRol = new javax.swing.JLabel(" ");
         sur.add(lblEstadoPermisosRol, java.awt.BorderLayout.CENTER);
         btnGuardarPermisosRol = new javax.swing.JButton("Guardar permisos");
+        btnGuardarPermisosRol.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
+        botonSolido(btnGuardarPermisosRol, IconosSistema.VERDE_PRIMARIO, java.awt.Color.WHITE);
+        IconosSistema.aplicar(btnGuardarPermisosRol, IconosSistema.Tipo.GUARDAR, 16, java.awt.Color.WHITE);
         btnGuardarPermisosRol.addActionListener(e -> guardarPermisosRolSeleccionado());
         sur.add(btnGuardarPermisosRol, java.awt.BorderLayout.EAST);
         panel.add(sur, java.awt.BorderLayout.SOUTH);
@@ -4120,6 +4178,7 @@ public final class Sistema extends javax.swing.JFrame {
         jPanel25.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
         btnFinalizar.setText("Finalizar");
+        IconosSistema.aplicar(btnFinalizar, IconosSistema.Tipo.CAJA, 18, IconosSistema.VERDE_PRIMARIO);
         btnFinalizar.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 btnFinalizarActionPerformed(evt);
@@ -4359,8 +4418,8 @@ public final class Sistema extends javax.swing.JFrame {
         btnActualizarConfig.setText("Modificar");
         btnActualizarConfig.setBorder(null);
         btnActualizarConfig.setFocusable(false);
-        btnActualizarConfig.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
-        btnActualizarConfig.setVerticalTextPosition(javax.swing.SwingConstants.BOTTOM);
+        btnActualizarConfig.setHorizontalTextPosition(javax.swing.SwingConstants.TRAILING);
+        btnActualizarConfig.setVerticalTextPosition(javax.swing.SwingConstants.CENTER);
         btnActualizarConfig.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 btnActualizarConfigActionPerformed(evt);
@@ -7148,6 +7207,7 @@ public final class Sistema extends javax.swing.JFrame {
     private javax.swing.JTable tblGruposVariante;
     private javax.swing.JTable tblOpcionesVariante;
     private javax.swing.JButton btnAgregarGrupoVariante;
+    private javax.swing.JButton btnConfigurarVariantes;
     private javax.swing.JButton btnEditarGrupoVariante;
     private javax.swing.JButton btnEliminarGrupoVariante;
     private javax.swing.JButton btnAgregarOpcionVariante;
@@ -8728,7 +8788,9 @@ public final class Sistema extends javax.swing.JFrame {
         scrollKpisTop.setVerticalScrollBarPolicy(javax.swing.JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
         scrollKpisTop.getVerticalScrollBar().setUnitIncrement(16);
         pnlTopPlatos.add(scrollKpisTop, java.awt.BorderLayout.EAST);
-        tabLeftDashboard.addTab("Top Platos", pnlTopPlatos);
+        tabLeftDashboard.addTab("Top Platos",
+                IconosSistema.icono(IconosSistema.Tipo.PLATO, 16, IconosSistema.TEAL_MARCA),
+                pnlTopPlatos);
 
         javax.swing.JPanel pnlMesonerosDashboard = new javax.swing.JPanel(new java.awt.BorderLayout(10, 8));
         pnlMesonerosDashboard.setBackground(java.awt.Color.WHITE);
@@ -8776,7 +8838,9 @@ public final class Sistema extends javax.swing.JFrame {
         scrollKpisMesoneros.setVerticalScrollBarPolicy(javax.swing.JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
         scrollKpisMesoneros.getVerticalScrollBar().setUnitIncrement(16);
         pnlMesonerosDashboard.add(scrollKpisMesoneros, java.awt.BorderLayout.EAST);
-        tabLeftDashboard.addTab("Mesoneros", pnlMesonerosDashboard);
+        tabLeftDashboard.addTab("Mesoneros",
+                IconosSistema.icono(IconosSistema.Tipo.MESONERO, 16, IconosSistema.MORADO_CORTESIA),
+                pnlMesonerosDashboard);
 
         pnlTabRendimiento.add(tabLeftDashboard, java.awt.BorderLayout.CENTER);
 
@@ -8796,11 +8860,19 @@ public final class Sistema extends javax.swing.JFrame {
         // Ensamble de Sub-Pestañas en tabDashboardInterno
         tabDashboardInterno = new javax.swing.JTabbedPane();
         tabDashboardInterno.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 13));
-        tabDashboardInterno.addTab("Ventas y Métricas", pnlTabVentas);
-        tabDashboardInterno.addTab("Directorio de Clientes", pnlTabClientes);
-        tabDashboardInterno.addTab("Rendimiento", pnlTabRendimiento);
+        tabDashboardInterno.addTab("Ventas y Métricas",
+                IconosSistema.icono(IconosSistema.Tipo.DASHBOARD, 16, IconosSistema.VERDE_PRIMARIO),
+                pnlTabVentas);
+        tabDashboardInterno.addTab("Directorio de Clientes",
+                IconosSistema.icono(IconosSistema.Tipo.CLIENTE, 16, IconosSistema.AZUL_PRIMARIO),
+                pnlTabClientes);
+        tabDashboardInterno.addTab("Rendimiento",
+                IconosSistema.icono(IconosSistema.Tipo.AUDITORIA, 16, IconosSistema.MORADO_CORTESIA),
+                pnlTabRendimiento);
         if (adaptadorOperacionHttp != null && politicaAcceso != null && politicaAcceso.esAdministrador()) {
-            tabDashboardInterno.addTab("Informes", crearPanelInformes());
+            tabDashboardInterno.addTab("Informes",
+                    IconosSistema.icono(IconosSistema.Tipo.LIBRO, 16, IconosSistema.TEAL_MARCA),
+                    crearPanelInformes());
         }
 
         tabDashboardInterno.addChangeListener(e -> {
@@ -10238,6 +10310,10 @@ public final class Sistema extends javax.swing.JFrame {
     public javax.swing.JComboBox<Modelo.ModoSalidaTicket> getCbModoSalidaClientes() { return cbModoSalidaClientes; }
     public javax.swing.JButton getBtnRefrescarImpresoras() { return btnRefrescarImpresoras; }
     public javax.swing.JButton getBtnActualizarConfig() { return btnActualizarConfig; }
+    public com.restaurante.swing.cliente.AdaptadorVariantesHttp getAdaptadorVariantesHttp() {
+        return adaptadorVariantesHttp;
+    }
+
     public javax.swing.JButton getBtnProbarImpresion() { return btnProbarImpresion; }
     public javax.swing.JButton getBtnAnularPedido() { return btnAnularPedido; }
     public javax.swing.JButton getBtnDepurarPendientesFecha() { return btnDepurarPendientesFecha; }
@@ -11022,14 +11098,16 @@ public final class Sistema extends javax.swing.JFrame {
 
         javax.swing.JButton btnCrear = new javax.swing.JButton("Crear Respaldo Ahora (.sql)");
         btnCrear.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
-        btnCrear.setBounds(25, 180, 230, 42);
+        IconosSistema.aplicar(btnCrear, IconosSistema.Tipo.RESPALDO, 18, IconosSistema.VERDE_PRIMARIO);
+        btnCrear.setBounds(25, 180, 235, 42);
         btnCrear.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnCrear.addActionListener(e -> ejecutarCreacionRespaldo());
         panel.add(btnCrear);
 
         javax.swing.JButton btnRestaurar = new javax.swing.JButton("Restaurar Copia (.sql)");
         btnRestaurar.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
-        btnRestaurar.setBounds(275, 180, 230, 42);
+        IconosSistema.aplicar(btnRestaurar, IconosSistema.Tipo.RESTAURAR, 18, IconosSistema.AMBAR_ALERTA);
+        btnRestaurar.setBounds(275, 180, 235, 42);
         btnRestaurar.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnRestaurar.addActionListener(e -> ejecutarRestauracionRespaldo());
         panel.add(btnRestaurar);
@@ -12085,7 +12163,7 @@ public final class Sistema extends javax.swing.JFrame {
     private void colorHeader(JTable tabla) {
         JTableHeader header = tabla.getTableHeader();
         header.setOpaque(false);
-        header.setBackground(new Color(0, 110, 255));
+        header.setBackground(IconosSistema.AZUL_PRIMARIO);
         header.setForeground(Color.white);
     }
 
@@ -13135,7 +13213,7 @@ public final class Sistema extends javax.swing.JFrame {
         javax.swing.JPanel pnlVariantes = new javax.swing.JPanel();
         pnlVariantes.setName("pnlVariantesPlato");
         pnlVariantes.setOpaque(false);
-        pnlVariantes.setLayout(new java.awt.BorderLayout(0, 8));
+        pnlVariantes.setLayout(new java.awt.BorderLayout(0, 6));
         pnlVariantes.setBorder(javax.swing.BorderFactory.createTitledBorder(
                 javax.swing.BorderFactory.createLineBorder(new java.awt.Color(180, 180, 180), 1, true),
                 "Variantes del Plato",
@@ -13143,6 +13221,17 @@ public final class Sistema extends javax.swing.JFrame {
                 javax.swing.border.TitledBorder.TOP,
                 new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 11),
                 new java.awt.Color(80, 80, 80)));
+
+        btnConfigurarVariantes = new javax.swing.JButton("Configurar Variantes (0)...");
+        btnConfigurarVariantes.setName("btnConfigurarVariantes");
+        btnConfigurarVariantes.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
+        btnConfigurarVariantes.setPreferredSize(new java.awt.Dimension(290, 32));
+        btnConfigurarVariantes.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnConfigurarVariantes.setToolTipText("Abre el asistente guiado con plantillas en 1 clic, alta rápida por coma y copia desde otro plato");
+        botonSolido(btnConfigurarVariantes, IconosSistema.TEAL_MARCA, java.awt.Color.WHITE);
+        IconosSistema.aplicar(btnConfigurarVariantes, IconosSistema.Tipo.LISTA, 15, java.awt.Color.WHITE);
+        btnConfigurarVariantes.addActionListener(e -> abrirDialogoConfigurarVariantes());
+        pnlVariantes.add(btnConfigurarVariantes, java.awt.BorderLayout.NORTH);
 
         // Tabla de grupos de variantes
         String[] colsGrupos = {"ID", "Nombre", "Selección", "Orden", "Activo"};
@@ -13238,9 +13327,8 @@ public final class Sistema extends javax.swing.JFrame {
 
         pnlVariantes.add(splitVariantes, java.awt.BorderLayout.CENTER);
 
-        // Insertar panel de variantes en jPanel11 antes de los botones
-        // Usamos AbsoluteConstraints para mantener compatibilidad con el layout existente
-        jPanel11.add(pnlVariantes, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 380, 320, 260));
+        // Insertar panel de variantes en jPanel11 debajo del selector Enviar a cocina (sin solapar su etiqueta)
+        jPanel11.add(pnlVariantes, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 412, 320, 260));
 
         // Inicialmente oculto (se muestra al seleccionar plato con ID)
         pnlVariantes.setVisible(false);
@@ -13254,20 +13342,20 @@ public final class Sistema extends javax.swing.JFrame {
 
         // Ajustar botones principales más abajo para hacer espacio al panel de variantes
         if (btnGuardarPlato != null) {
-            jPanel11.add(btnGuardarPlato, new org.netbeans.lib.awtextra.AbsoluteConstraints(12, 650, 150, 42));
+            jPanel11.add(btnGuardarPlato, new org.netbeans.lib.awtextra.AbsoluteConstraints(12, 682, 150, 42));
         }
         if (btnNuevoPlato != null) {
-            jPanel11.add(btnNuevoPlato, new org.netbeans.lib.awtextra.AbsoluteConstraints(174, 650, 150, 42));
+            jPanel11.add(btnNuevoPlato, new org.netbeans.lib.awtextra.AbsoluteConstraints(174, 682, 150, 42));
         }
         if (btnEliminarPlato != null) {
-            jPanel11.add(btnEliminarPlato, new org.netbeans.lib.awtextra.AbsoluteConstraints(12, 700, 150, 36));
+            jPanel11.add(btnEliminarPlato, new org.netbeans.lib.awtextra.AbsoluteConstraints(12, 732, 150, 36));
         }
         if (btnReactivarPlato != null) {
-            jPanel11.add(btnReactivarPlato, new org.netbeans.lib.awtextra.AbsoluteConstraints(174, 700, 150, 36));
+            jPanel11.add(btnReactivarPlato, new org.netbeans.lib.awtextra.AbsoluteConstraints(174, 732, 150, 36));
         }
 
         // Aumentar preferredSize del panel para que quepa todo
-        jPanel11.setPreferredSize(new java.awt.Dimension(340, 750));
+        jPanel11.setPreferredSize(new java.awt.Dimension(340, 780));
     }
 
     private javax.swing.JButton crearBotonVariante(String texto, String tooltip, java.awt.event.ActionListener listener) {
@@ -13289,6 +13377,9 @@ public final class Sistema extends javax.swing.JFrame {
         }
         if (idPlato <= 0) {
             pnlVariantes.setVisible(false);
+            if (btnConfigurarVariantes != null) {
+                btnConfigurarVariantes.setText("Configurar Variantes (0)...");
+            }
             limpiarTablasVariantes();
             return;
         }
@@ -13297,7 +13388,7 @@ public final class Sistema extends javax.swing.JFrame {
                     if (adaptadorVariantesHttp != null) {
                         return adaptadorVariantesHttp.listar(idPlato);
                     } else {
-                        return new Modelo.VariantesPlatoDao().listarActivosPorPlato(idPlato);
+                        return new Modelo.VariantesPlatoDao().listarTodosPorPlato(idPlato);
                     }
                 },
                 grupos -> {
@@ -13309,6 +13400,10 @@ public final class Sistema extends javax.swing.JFrame {
                                     g.id(), g.nombre(), g.seleccion().name(), g.orden(), g.activo()
                             });
                         }
+                    }
+                    if (btnConfigurarVariantes != null) {
+                        int n = grupos != null ? grupos.size() : 0;
+                        btnConfigurarVariantes.setText("Configurar Variantes (" + n + ")...");
                     }
                     pnlVariantes.setVisible(true);
                     jPanel11.revalidate();
@@ -13355,7 +13450,7 @@ public final class Sistema extends javax.swing.JFrame {
                                 .map(g -> g.opciones())
                                 .orElse(java.util.List.of());
                     } else {
-                        return new Modelo.VariantesPlatoDao().listarActivosPorPlato(idPlato).stream()
+                        return new Modelo.VariantesPlatoDao().listarTodosPorPlato(idPlato).stream()
                                 .filter(g -> g.id() == idGrupo)
                                 .findFirst()
                                 .map(g -> g.opciones())
@@ -13407,6 +13502,44 @@ public final class Sistema extends javax.swing.JFrame {
             }
         }
         return -1;
+    }
+
+    // --- Modal unificado Configurar Variantes ---
+
+    private void abrirDialogoConfigurarVariantes() {
+        int idPlato = obtenerIdPlatoActual();
+        if (idPlato <= 0) {
+            mostrarAvisoEnBanda("Primero guarde el plato para configurar sus variantes.");
+            return;
+        }
+        String nombrePlato = txtNombrePlato != null ? txtNombrePlato.getText().trim() : ("Plato #" + idPlato);
+        if (nombrePlato.isEmpty()) {
+            nombrePlato = "Plato #" + idPlato;
+        }
+        java.util.List<DialogoConfigurarVariantes.PlatoResumen> otrosPlatos = new java.util.ArrayList<>();
+        if (TablePlatos != null) {
+            for (int i = 0; i < TablePlatos.getRowCount(); i++) {
+                Object valId = Tables.valorModelo(TablePlatos, i, 0);
+                Object valNombre = Tables.valorModelo(TablePlatos, i, 1);
+                if (valId != null && valNombre != null) {
+                    try {
+                        int pid = Integer.parseInt(valId.toString().trim());
+                        if (pid > 0 && pid != idPlato) {
+                            otrosPlatos.add(new DialogoConfigurarVariantes.PlatoResumen(pid, valNombre.toString().trim()));
+                        }
+                    } catch (NumberFormatException ignorado) {
+                    }
+                }
+            }
+        }
+        DialogoConfigurarVariantes dlg = new DialogoConfigurarVariantes(
+                this,
+                idPlato,
+                nombrePlato,
+                adaptadorVariantesHttp,
+                otrosPlatos,
+                () -> cargarVariantesPlatoEnFormulario(idPlato));
+        dlg.setVisible(true);
     }
 
     // --- CRUD Grupos de Variantes ---
@@ -13812,10 +13945,7 @@ public final class Sistema extends javax.swing.JFrame {
         btnActualizarMesas.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnActualizarMesas.setToolTipText("Recargar el estado de las mesas de esta sala");
         btnActualizarMesas.setEnabled(false);
-        java.net.URL urlRefresh = getClass().getResource("/Img/Actualizar (2).png");
-        if (urlRefresh != null) {
-            btnActualizarMesas.setIcon(new javax.swing.ImageIcon(urlRefresh));
-        }
+        IconosSistema.aplicarAdaptativo(btnActualizarMesas, IconosSistema.Tipo.REFRESCAR, 16);
         btnActualizarMesas.addActionListener(e -> {
             if (idSalaActualMesas > 0 && cantMesasActual > 0) {
                 panelMesas(idSalaActualMesas, nombreSalaActualMesas, cantMesasActual);
@@ -14392,20 +14522,26 @@ public final class Sistema extends javax.swing.JFrame {
     }
 
     private void abrirModoA() {
-        asegurarSalasCargadas(null);
-        if (tblTemPlatos != null) {
-            ListarPlatos(tblTemPlatos, "");
+        Runnable cuandoListas = () -> {
+            if (tblTemPlatos != null) {
+                ListarPlatos(tblTemPlatos, "");
+            }
+            cargarComboMesoneros();
+            int idx = 3;
+            if (jTabbedPane1.getTabCount() > 3) {
+                jTabbedPane1.setSelectedIndex(idx);
+            }
+            if (txtCodigoMesaDirecto != null) {
+                txtCodigoMesaDirecto.requestFocusInWindow();
+                txtCodigoMesaDirecto.selectAll();
+            }
+            mostrarAvisoEnBanda("Modo A activo: Digita código de mesa (ej: P1, T2) o usa el selector");
+        };
+        if (salasCache != null && !salasCache.isEmpty() && !prefijoASalaId.isEmpty()) {
+            cuandoListas.run();
+        } else {
+            asegurarSalasCargadas(cuandoListas);
         }
-        cargarComboMesoneros();
-        int idx = 3;
-        if (jTabbedPane1.getTabCount() > 3) {
-            jTabbedPane1.setSelectedIndex(idx);
-        }
-        if (txtCodigoMesaDirecto != null) {
-            txtCodigoMesaDirecto.requestFocusInWindow();
-            txtCodigoMesaDirecto.selectAll();
-        }
-        mostrarAvisoEnBanda("Modo A activo: Digita código de mesa (ej: P1, T2) o usa el selector");
     }
 
     private void abrirModoC() {

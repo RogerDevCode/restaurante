@@ -2,20 +2,25 @@ package Vista;
 
 import java.awt.Component;
 import java.awt.Container;
+import java.awt.Window;
 import java.nio.file.Path;
-import java.util.function.Predicate;
+import java.util.ArrayList;
+import java.util.List;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
+import javax.swing.JComboBox;
 import javax.swing.JDialog;
 import javax.swing.JFrame;
+import javax.swing.JTabbedPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.UIManager;
 
 /**
- * E2E en Xvfb :99 para validar que al agregar un producto inventariable desde
- * la pestaña Platos (Controlar stock + stock inicial + mínimo), este se refleje
- * inmediatamente en TablePlatos y en DialogoInventario (y permita registrar entrada).
+ * E2E en Xvfb :99 para validar la combinatoria de controles de Inventario
+ * (ítems 16–17 del plan): creación de productos inventariables (normal y en alerta),
+ * filtros de búsqueda y "Solo alertas", Entrada, Ajuste con validación negativa
+ * de motivo, pestaña Movimientos con filtro por producto y cierre por botón.
  */
 public class InventarioE2EVirtual {
 
@@ -57,10 +62,8 @@ public class InventarioE2EVirtual {
             robot.esperar(() -> sistema.isShowing() && sistema.getBtnAtencionDirecta().isShowing(),
                     "Ventana Sistema autenticada");
 
-            System.out.println("== [E2E Inventario] Paso 2: Ir a Platos y registrar producto inventariable ==");
-            JButton btnPlatos = (JButton) robot.campo(sistema, "btnPlatos");
-            robot.clic(btnPlatos);
-
+            System.out.println("== [E2E Inventario] Paso 2: Registrar productos inventariables (normal + alerta) ==");
+            robot.clic((Component) robot.campo(sistema, "btnPlatos"));
             JTextField txtNombrePlato = (JTextField) robot.campo(sistema, "txtNombrePlato");
             JTextField txtPrecioPlato = (JTextField) robot.campo(sistema, "txtPrecioPlato");
             JCheckBox chkControlaStock = (JCheckBox) robot.campo(sistema, "chkControlaStock");
@@ -72,40 +75,124 @@ public class InventarioE2EVirtual {
             robot.esperar(() -> txtNombrePlato.isShowing() && btnGuardarPlato.isShowing(),
                     "Formulario de Platos visible");
 
-            String nombreProd = "Refresco Cola E2E";
-            robot.reemplazarTexto(txtNombrePlato, nombreProd);
-            robot.reemplazarTexto(txtPrecioPlato, "2.50");
-            robot.edt(() -> {
-                if (!chkControlaStock.isSelected()) {
-                    chkControlaStock.doClick();
-                }
-                return null;
-            });
-            robot.esperar(() -> chkControlaStock.isSelected() && txtStockActual.isEnabled(),
-                    "Campos de stock habilitados");
-            robot.reemplazarTexto(txtStockActual, "15");
-            robot.reemplazarTexto(txtStockMinimo, "4");
-            robot.clic(btnGuardarPlato);
+            String sufijo = String.valueOf(System.nanoTime() % 100000L);
+            String prodNormal = "Refresco Cola E2E " + sufijo;
+            String prodAlerta = "Agua Alerta E2E " + sufijo;
 
-            robot.esperar(() -> buscarFilaPorTexto(robot, tablePlatos, nombreProd) >= 0,
-                    "Producto inventariable visible en TablePlatos");
-            System.out.println("OK   '" + nombreProd + "' registrado y visible en TablePlatos");
+            crearProductoInventariable(robot, txtNombrePlato, txtPrecioPlato, chkControlaStock,
+                    txtStockActual, txtStockMinimo, btnGuardarPlato, tablePlatos,
+                    prodNormal, "2.50", "15", "4");
+            crearProductoInventariable(robot, txtNombrePlato, txtPrecioPlato, chkControlaStock,
+                    txtStockActual, txtStockMinimo, btnGuardarPlato, tablePlatos,
+                    prodAlerta, "1.50", "2", "5");
 
-            System.out.println("== [E2E Inventario] Paso 3: Abrir DialogoInventario y verificar producto ==");
+            System.out.println("== [E2E Inventario] Paso 3: Abrir DialogoInventario y probar filtros ==");
             JButton btnInventario = (JButton) robot.campo(sistema, "btnInventario");
-            new Thread(() -> javax.swing.SwingUtilities.invokeLater(() -> btnInventario.doClick()), "e2e-abrir-inventario").start();
+            new Thread(() -> javax.swing.SwingUtilities.invokeLater(btnInventario::doClick), "e2e-abrir-inventario").start();
 
             DialogoInventario dlgInv = robot.esperarVentana(DialogoInventario.class);
-            JTable tblInv = encontrarTabla(dlgInv);
-            robot.esperar(() -> tblInv != null && buscarFilaConStock(robot, tblInv, nombreProd, "15") >= 0,
-                    "Producto '" + nombreProd + "' visible en DialogoInventario con stock 15");
-            System.out.println("OK   '" + nombreProd + "' reflejado en DialogoInventario con stock 15");
+            JTable tblExistencias = (JTable) robot.campo(dlgInv, "tablaExistencias");
+            JTextField txtBuscar = (JTextField) robot.campo(dlgInv, "txtBuscar");
+            JCheckBox chkSoloAlertas = (JCheckBox) robot.campo(dlgInv, "chkSoloAlertas");
 
-            System.out.println("== [E2E Inventario] Paso 4: Cerrar DialogoInventario ==");
-            robot.edt(() -> {
-                dlgInv.dispose();
-                return null;
-            });
+            robot.esperar(() -> buscarFilaConStock(robot, tblExistencias, prodNormal, "15") >= 0
+                    && buscarFilaConStock(robot, tblExistencias, prodAlerta, "2") >= 0,
+                    "Ambos productos visibles en Existencias");
+
+            // Filtro de texto
+            robot.reemplazarTexto(txtBuscar, "Agua Alerta");
+            robot.esperar(() -> buscarFilaPorTexto(robot, tblExistencias, prodAlerta) >= 0
+                    && buscarFilaPorTexto(robot, tblExistencias, prodNormal) < 0,
+                    "Filtro txtBuscar deja solo producto buscado");
+            robot.reemplazarTexto(txtBuscar, "");
+            robot.esperar(() -> buscarFilaPorTexto(robot, tblExistencias, prodNormal) >= 0,
+                    "Limpiar txtBuscar restaura filas");
+
+            // Filtro Solo alertas
+            robot.clic(chkSoloAlertas);
+            robot.esperar(() -> buscarFilaPorTexto(robot, tblExistencias, prodAlerta) >= 0
+                    && buscarFilaPorTexto(robot, tblExistencias, prodNormal) < 0,
+                    "chkSoloAlertas oculta stock normal y mantiene bajo mínimo");
+            robot.clic(chkSoloAlertas);
+            robot.esperar(() -> buscarFilaPorTexto(robot, tblExistencias, prodNormal) >= 0,
+                    "Desmarcar chkSoloAlertas restaura stock normal");
+            System.out.println("OK   filtros txtBuscar y chkSoloAlertas verificados");
+
+            System.out.println("== [E2E Inventario] Paso 4: Entrada (+5) y Ajuste (-3 con validación de motivo) ==");
+            seleccionarFila(robot, tblExistencias, prodNormal);
+            JButton btnEntrada = (JButton) robot.campo(dlgInv, "btnEntrada");
+            robot.clic(btnEntrada);
+            JDialog dlgEntrada = esperarDialogoPorTitulo(robot, "Registrar Entrada de Inventario");
+            List<JTextField> camposEntrada = new ArrayList<>();
+            DiaE2ERobot.recolectarComponentes(dlgEntrada, JTextField.class, camposEntrada);
+            exigir(camposEntrada.size() >= 2, "campos de Entrada no encontrados");
+            robot.reemplazarTexto(camposEntrada.get(0), "5");
+            robot.reemplazarTexto(camposEntrada.get(1), "Reposicion E2E");
+            robot.clic(buscarBotonPorTexto(dlgEntrada, "Aceptar", "OK"));
+            robot.esperar(() -> buscarFilaConStock(robot, tblExistencias, prodNormal, "20") >= 0,
+                    "Stock actualizado a 20 tras Entrada");
+            System.out.println("OK   Entrada +5 aplicada (15 -> 20)");
+
+            // Ajuste negativo: primero sin motivo (validación), luego con motivo válido
+            seleccionarFila(robot, tblExistencias, prodNormal);
+            JButton btnAjuste = (JButton) robot.campo(dlgInv, "btnAjuste");
+            robot.clic(btnAjuste);
+            JDialog dlgAjusteMal = esperarDialogoPorTitulo(robot, "Registrar Ajuste / Merma");
+            List<JTextField> camposAjusteMal = new ArrayList<>();
+            DiaE2ERobot.recolectarComponentes(dlgAjusteMal, JTextField.class, camposAjusteMal);
+            robot.reemplazarTexto(camposAjusteMal.get(0), "-3");
+            robot.reemplazarTexto(camposAjusteMal.get(1), "");
+            robot.clic(buscarBotonPorTexto(dlgAjusteMal, "Aceptar", "OK"));
+            JDialog dlgWarn = esperarDialogoPorTitulo(robot, "Datos inválidos", "Motivo", "requerido", "Validación", "Error", "Advertencia");
+            robot.clic(buscarBotonPorTexto(dlgWarn, "Aceptar", "OK"));
+            robot.esperar(() -> !dlgWarn.isShowing(), "aviso de motivo requerido cerrado");
+
+            seleccionarFila(robot, tblExistencias, prodNormal);
+            robot.clic(btnAjuste);
+            JDialog dlgAjusteOk = esperarDialogoPorTitulo(robot, "Registrar Ajuste / Merma");
+            List<JTextField> camposAjusteOk = new ArrayList<>();
+            DiaE2ERobot.recolectarComponentes(dlgAjusteOk, JTextField.class, camposAjusteOk);
+            robot.reemplazarTexto(camposAjusteOk.get(0), "-3");
+            robot.reemplazarTexto(camposAjusteOk.get(1), "Merma E2E");
+            robot.clic(buscarBotonPorTexto(dlgAjusteOk, "Aceptar", "OK"));
+            robot.esperar(() -> buscarFilaConStock(robot, tblExistencias, prodNormal, "17") >= 0,
+                    "Stock actualizado a 17 tras Ajuste");
+            System.out.println("OK   Ajuste -3 aplicado con validación de motivo (20 -> 17)");
+
+            System.out.println("== [E2E Inventario] Paso 5: Tab Movimientos y filtro por producto ==");
+            seleccionarFila(robot, tblExistencias, prodNormal);
+            JButton btnVerMov = (JButton) robot.campo(dlgInv, "btnVerMovProducto");
+            robot.clic(btnVerMov);
+            JTabbedPane tabsInv = (JTabbedPane) robot.campo(dlgInv, "tabs");
+            JTable tblMovimientos = (JTable) robot.campo(dlgInv, "tablaMovimientos");
+            @SuppressWarnings("unchecked")
+            JComboBox<Object> cbFiltroMov = (JComboBox<Object>) robot.campo(dlgInv, "cbProductoMovimientos");
+
+            robot.esperar(() -> {
+                try {
+                    return robot.edt(tabsInv::getSelectedIndex) == 1 && tblMovimientos.isShowing();
+                } catch (Exception ex) {
+                    return false;
+                }
+            }, "Pestaña Movimientos activa");
+            robot.esperar(() -> buscarFilaPorTexto(robot, tblMovimientos, "Reposicion E2E") >= 0
+                    && buscarFilaPorTexto(robot, tblMovimientos, "Merma E2E") >= 0,
+                    "Movimientos ENTRADA y AJUSTE visibles en tablaMovimientos");
+            robot.seleccionarComboPorIndice(cbFiltroMov, 0); // Todos
+            robot.esperar(() -> {
+                try {
+                    return robot.edt(tblMovimientos::getRowCount) >= 2;
+                } catch (Exception ex) {
+                    return false;
+                }
+            }, "Filtro Todos en Movimientos muestra al menos 2 filas");
+            System.out.println("OK   Movimientos verificados y filtro por producto ejercido");
+
+            System.out.println("== [E2E Inventario] Paso 6: Cerrar DialogoInventario por botón ==");
+            JButton btnCerrar = buscarBotonPorTexto(dlgInv, "Cerrar");
+            exigir(btnCerrar != null, "botón Cerrar no localizado en DialogoInventario");
+            robot.clic(btnCerrar);
+            robot.esperar(() -> !dlgInv.isShowing(), "DialogoInventario cerrado por botón");
 
             System.out.println("INVENTARIO_E2E_OK");
         } catch (Throwable t) {
@@ -119,6 +206,73 @@ public class InventarioE2EVirtual {
             System.exit(1);
         }
         System.exit(0);
+    }
+
+    private static void crearProductoInventariable(
+            DiaE2ERobot robot, JTextField txtNombre, JTextField txtPrecio, JCheckBox chkControla,
+            JTextField txtStockActual, JTextField txtStockMinimo, JButton btnGuardar,
+            JTable tabla, String nombre, String precio, String stock, String minimo) throws Exception {
+        robot.reemplazarTexto(txtNombre, nombre);
+        robot.reemplazarTexto(txtPrecio, precio);
+        robot.edt(() -> {
+            if (!chkControla.isSelected()) {
+                chkControla.doClick();
+            }
+            return null;
+        });
+        robot.esperar(() -> chkControla.isSelected() && txtStockActual.isEnabled(),
+                "Campos de stock habilitados");
+        robot.reemplazarTexto(txtStockActual, stock);
+        robot.reemplazarTexto(txtStockMinimo, minimo);
+        robot.clic(btnGuardar);
+        robot.esperar(() -> buscarFilaPorTexto(robot, tabla, nombre) >= 0,
+                "Producto inventariable visible en TablePlatos: " + nombre);
+    }
+
+    private static void seleccionarFila(DiaE2ERobot robot, JTable tabla, String nombre) throws Exception {
+        int fila = buscarFilaPorTexto(robot, tabla, nombre);
+        exigir(fila >= 0, "No se encontró fila para " + nombre);
+        robot.clicCelda(tabla, fila, 0);
+    }
+
+    private static JDialog esperarDialogoPorTitulo(DiaE2ERobot robot, String... fragmentos) throws Exception {
+        final JDialog[] encontrado = new JDialog[1];
+        robot.esperar(() -> {
+            try {
+                return robot.edt(() -> {
+                    for (Window w : Window.getWindows()) {
+                        if (w.isShowing() && w instanceof JDialog d && d.getTitle() != null) {
+                            for (String f : fragmentos) {
+                                if (d.getTitle().toLowerCase().contains(f.toLowerCase())) {
+                                    encontrado[0] = d;
+                                    return true;
+                                }
+                            }
+                        }
+                    }
+                    return false;
+                });
+            } catch (Exception ex) {
+                return false;
+            }
+        }, "diálogo con título: " + String.join("/", fragmentos));
+        return encontrado[0];
+    }
+
+    private static JButton buscarBotonPorTexto(Container raiz, String... textos) {
+        List<JButton> botones = new ArrayList<>();
+        DiaE2ERobot.recolectarComponentes(raiz, JButton.class, botones);
+        for (JButton b : botones) {
+            if (!b.isShowing() || !b.isEnabled() || b.getText() == null) {
+                continue;
+            }
+            for (String t : textos) {
+                if (b.getText().trim().equalsIgnoreCase(t) || b.getText().contains(t)) {
+                    return b;
+                }
+            }
+        }
+        return null;
     }
 
     private static int buscarFilaPorTexto(DiaE2ERobot robot, JTable tabla, String esperado) {
@@ -161,16 +315,9 @@ public class InventarioE2EVirtual {
         }
     }
 
-    private static JTable encontrarTabla(Container raiz) {
-        for (Component c : raiz.getComponents()) {
-            if (c instanceof JTable t && t.isShowing()) {
-                return t;
-            }
-            if (c instanceof Container sub) {
-                JTable found = encontrarTabla(sub);
-                if (found != null) return found;
-            }
+    private static void exigir(boolean condicion, String mensaje) {
+        if (!condicion) {
+            throw new AssertionError(mensaje);
         }
-        return null;
     }
 }

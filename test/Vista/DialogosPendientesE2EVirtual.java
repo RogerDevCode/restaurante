@@ -153,7 +153,7 @@ public class DialogosPendientesE2EVirtual {
             descartarCobroConfirmado(robot);
             System.out.println("OK   venta cobrada desde el modal");
 
-            System.out.println("== [DialogosPendientes] Paso 6: Libro de Ventas (exportar CSV) ==");
+            System.out.println("== [DialogosPendientes] Paso 6: Libro de Ventas (períodos + CSV + PDF) ==");
             if (robot.edt(sistema.getCbModoAtencionGlobal()::isEnabled)) {
                 try {
                     robot.seleccionarCombo(sistema.getCbModoAtencionGlobal(), "Opción B (Mapa + Pestañas)");
@@ -170,15 +170,36 @@ public class DialogosPendientesE2EVirtual {
             robot.esperar(btnLibro::isShowing, "botón Libro de Ventas visible");
             desplazarVistaAlComponente(robot, btnLibro);
             long csvAntes = contarArchivos(dirE2E.resolve("facturas"), ".csv");
+            long pdfAntes = contarArchivos(dirE2E.resolve("facturas"), ".pdf");
             robot.clic(btnLibro);
             DialogoLibroVentas libro = robot.esperarVentana(DialogoLibroVentas.class);
             robot.esperar(libro::isShowing, "Libro de Ventas visible");
-            robot.esperar(() -> libro.isShowing(), "Libro de Ventas estable");
+            javax.swing.JRadioButton rbQ1 = (javax.swing.JRadioButton) robot.campo(libro, "rbQuincena1");
+            javax.swing.JRadioButton rbQ2 = (javax.swing.JRadioButton) robot.campo(libro, "rbQuincena2");
+            javax.swing.JRadioButton rbMesComp = (javax.swing.JRadioButton) robot.campo(libro, "rbMesCompleto");
+            JButton btnConsultarLibro = (JButton) robot.campo(libro, "btnConsultar");
+            robot.clic(rbQ1);
+            robot.clic(btnConsultarLibro);
+            Thread.sleep(300);
+            robot.clic(rbQ2);
+            robot.clic(btnConsultarLibro);
+            Thread.sleep(300);
+            robot.clic(rbMesComp);
+            robot.clic(btnConsultarLibro);
+            Thread.sleep(300);
+
             JButton btnExportar = (JButton) robot.campo(libro, "btnExportarExcel");
             robot.clic(btnExportar);
             robot.esperar(() -> contarArchivos(dirE2E.resolve("facturas"), ".csv") > csvAntes,
                     "CSV del libro generado en facturas/");
             responderNoAlAbrirArchivo(robot);
+
+            JButton btnPdfLibro = (JButton) robot.campo(libro, "btnGenerarPdf");
+            robot.clic(btnPdfLibro);
+            robot.esperar(() -> contarArchivos(dirE2E.resolve("facturas"), ".pdf") > pdfAntes,
+                    "PDF del libro generado en facturas/");
+            responderNoAlAbrirArchivoPorTitulo(robot, "PDF Legal SENIAT");
+
             JButton btnCerrarLibro = buscarBotonPorTexto(libro, "Cerrar");
             if (btnCerrarLibro != null) {
                 robot.clic(btnCerrarLibro);
@@ -186,19 +207,48 @@ public class DialogosPendientesE2EVirtual {
                 robot.edt(() -> { libro.dispose(); return null; });
             }
             robot.esperar(() -> !libro.isShowing(), "Libro de Ventas cerrado");
-            System.out.println("OK   Libro de Ventas: CSV generado y diálogo cerrado");
+            System.out.println("OK   Libro de Ventas: períodos, CSV y PDF generados y diálogo cerrado");
 
-            System.out.println("== [DialogosPendientes] Paso 7: Reporte de Anulados ==");
+            System.out.println("== [DialogosPendientes] Paso 7: Reporte de Anulados (filtros + PDF) ==");
             irAHistorial(robot, sistema);
             JButton btnReporte = (JButton) robot.campo(sistema, "btnReporteAnulados");
             robot.esperar(btnReporte::isShowing, "botón Reporte Anulados visible");
             desplazarVistaAlComponente(robot, btnReporte);
+            long pdfAnulAntes = contarArchivos(dirE2E.resolve("facturas"), ".pdf");
             robot.clic(btnReporte);
             DialogoReporteAnulados reporte = robot.esperarVentana(DialogoReporteAnulados.class);
             robot.esperar(reporte::isShowing, "Reporte de Anulados visible");
             List<JTable> tablas = new ArrayList<>();
             DiaE2ERobot.recolectarComponentes(reporte, JTable.class, tablas);
             exigir(tablas.stream().anyMatch(JTable::isShowing), "el reporte no tiene tabla visible");
+
+            JButton btnMesAnul = buscarBotonPorTexto(reporte, "Mes Actual");
+            JButton btnHoyAnul = buscarBotonPorTexto(reporte, "Hoy");
+            if (btnMesAnul != null) { robot.clic(btnMesAnul); Thread.sleep(300); }
+            if (btnHoyAnul != null) { robot.clic(btnHoyAnul); Thread.sleep(300); }
+            javax.swing.JComboBox<?> cbTipoAnul = (javax.swing.JComboBox<?>) robot.campo(reporte, "cbTipoAnulacion");
+            if (robot.edt(cbTipoAnul::getItemCount) > 1) {
+                robot.seleccionarComboPorIndice(cbTipoAnul, 1);
+                Thread.sleep(200);
+                robot.seleccionarComboPorIndice(cbTipoAnul, 0);
+            }
+            JTextField txtMesaAnul = (JTextField) robot.campo(reporte, "txtMesa");
+            robot.reemplazarTexto(txtMesaAnul, "99");
+            robot.tecla(KeyEvent.VK_ENTER);
+            Thread.sleep(200);
+            robot.reemplazarTexto(txtMesaAnul, "");
+            robot.tecla(KeyEvent.VK_ENTER);
+
+            JButton btnPdfAnul = (JButton) robot.campo(reporte, "btnExportarPdf");
+            robot.clic(btnPdfAnul);
+            // Si no hay tickets anulados en la sesión, muestra aviso informativo; si hay, genera PDF.
+            robot.esperar(() -> {
+                if (contarArchivos(dirE2E.resolve("facturas"), ".pdf") > pdfAnulAntes) {
+                    return true;
+                }
+                return cerrarDialogoSiExiste(robot, "Aviso");
+            }, "respuesta de exportación PDF en Reporte de Anulados");
+
             JButton btnCerrarReporte = buscarBotonPorTexto(reporte, "Cerrar");
             if (btnCerrarReporte != null) {
                 robot.clic(btnCerrarReporte);
@@ -206,7 +256,7 @@ public class DialogosPendientesE2EVirtual {
                 robot.edt(() -> { reporte.dispose(); return null; });
             }
             robot.esperar(() -> !reporte.isShowing(), "Reporte de Anulados cerrado");
-            System.out.println("OK   Reporte de Anulados abierto, tabla visible y cerrado");
+            System.out.println("OK   Reporte de Anulados: filtros, PDF y cierre verificados");
 
             System.out.println("DIALOGOS_PENDIENTES_E2E_OK");
         } catch (Throwable t) {
@@ -280,21 +330,25 @@ public class DialogosPendientesE2EVirtual {
     }
 
     private static void responderNoAlAbrirArchivo(DiaE2ERobot robot) throws Exception {
+        responderNoAlAbrirArchivoPorTitulo(robot, "Exportación");
+    }
+
+    private static void responderNoAlAbrirArchivoPorTitulo(DiaE2ERobot robot, String tituloFragmento) throws Exception {
         robot.esperar(() -> {
             try {
                 return robot.edt(() -> java.util.Arrays.stream(Window.getWindows())
                         .filter(w -> w.isShowing() && w instanceof JDialog)
                         .anyMatch(w -> ((JDialog) w).getTitle() != null
-                                && ((JDialog) w).getTitle().contains("Exportación")));
+                                && ((JDialog) w).getTitle().contains(tituloFragmento)));
             } catch (Exception ex) {
                 return false;
             }
-        }, "confirmación de apertura del CSV");
+        }, "confirmación de apertura: " + tituloFragmento);
         List<JButton> botones = new ArrayList<>();
         robot.edt(() -> {
             for (Window w : Window.getWindows()) {
                 if (w.isShowing() && w instanceof JDialog d
-                        && d.getTitle() != null && d.getTitle().contains("Exportación")) {
+                        && d.getTitle() != null && d.getTitle().contains(tituloFragmento)) {
                     DiaE2ERobot.recolectarComponentes(d, JButton.class, botones);
                 }
             }
@@ -304,8 +358,34 @@ public class DialogosPendientesE2EVirtual {
                 .filter(b -> "No".equalsIgnoreCase(b.getText() == null ? "" : b.getText().trim()))
                 .findFirst()
                 .orElse(null);
-        exigir(btnNo != null, "sin botón «No» en la confirmación de apertura");
+        exigir(btnNo != null, "sin botón «No» en la confirmación: " + tituloFragmento);
         robot.clic(btnNo);
+    }
+
+    private static boolean cerrarDialogoSiExiste(DiaE2ERobot robot, String tituloFragmento) {
+        try {
+            return robot.edt(() -> {
+                for (Window w : Window.getWindows()) {
+                    if (w.isShowing() && w instanceof JDialog d
+                            && d.getTitle() != null && d.getTitle().contains(tituloFragmento)) {
+                        List<JButton> botones = new ArrayList<>();
+                        DiaE2ERobot.recolectarComponentes(d, JButton.class, botones);
+                        JButton ok = botones.stream()
+                                .filter(b -> b.isShowing() && b.isEnabled())
+                                .filter(b -> "OK".equals(b.getText()) || "Aceptar".equals(b.getText()))
+                                .findFirst()
+                                .orElse(null);
+                        if (ok != null) {
+                            ok.doClick();
+                            return true;
+                        }
+                    }
+                }
+                return false;
+            });
+        } catch (Exception ex) {
+            return false;
+        }
     }
 
     private static long contarArchivos(Path dir, String extension) {

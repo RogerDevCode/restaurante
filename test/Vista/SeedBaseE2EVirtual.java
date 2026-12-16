@@ -8,7 +8,10 @@ import javax.swing.UIManager;
 
  Crea en una BD desechable con esquema vacio:
  1. Configuracion empresarial (RUC/nombre/telefono/direccion/mensaje) + tasa 40.0000 + IVA 16.00.
- 2. Sala "Sala Principal" con 2 mesas.
+ 2. Tres salas estándar para pruebas de modalidades de atención:
+    - Sala Principal (prefijo P) con 2 mesas
+    - Terraza (prefijo T) con 2 mesas
+    - Barra (prefijo B, esBarra=true) con 2 puestos
  3. Categoria "E2ESEED-CAT" y el plato base "E2ESEED-POLLO" (USD 5.00, exento).
  Idempotente: segunda pasada sobre la misma BD no duplica nada. */
 public final class SeedBaseE2EVirtual {
@@ -18,6 +21,9 @@ public final class SeedBaseE2EVirtual {
     public static final BigDecimal IVA_SEED = new BigDecimal("16.00");
 
     public static final String NOMBRE_SALA = "Sala Principal";
+    public static final String NOMBRE_TERRAZA = "Terraza";
+    public static final String NOMBRE_BARRA = "Barra";
+    public static final int MESAS_POR_SALA = 2;
     public static final String CATEGORIA_SEED = "E2ESEED-CAT";
     public static final String PLATO_BASE = "E2ESEED-POLLO";
     public static final BigDecimal PRECIO_POLLO = new BigDecimal("5.00");
@@ -42,8 +48,10 @@ public final class SeedBaseE2EVirtual {
             SembradorPlatosUI.configurarBasePorInterfaz(sesion, TASA_SEED, IVA_SEED);
             System.out.println("SEED_BASE_OK  configuracion visible: tasa " + TASA_SEED + " IVA " + IVA_SEED);
 
-            SembradorPlatosUI.crearSalaMesasPorInterfaz(sesion, NOMBRE_SALA, 2);
-            System.out.println("SEED_BASE_OK  sala " + NOMBRE_SALA + " con 2 mesas");
+            SembradorPlatosUI.crearSalaMesasPorInterfaz(sesion, NOMBRE_SALA, MESAS_POR_SALA);
+            SembradorPlatosUI.crearSalaMesasPorInterfaz(sesion, NOMBRE_TERRAZA, MESAS_POR_SALA);
+            SembradorPlatosUI.crearSalaBarraPorInterfaz(sesion, NOMBRE_BARRA, MESAS_POR_SALA);
+            System.out.println("SEED_BASE_OK  salas: " + NOMBRE_SALA + ", " + NOMBRE_TERRAZA + ", " + NOMBRE_BARRA + " con " + MESAS_POR_SALA + " mesas/puestos cada una");
 
             SembradorPlatosUI.crearCategoriaPorInterfaz(sesion, CATEGORIA_SEED);
             SembradorPlatosUI.Spec pollo = new SembradorPlatosUI.Spec(0, PLATO_BASE, "USD",

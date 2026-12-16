@@ -71,9 +71,10 @@ public class DashboardPantallasE2EVirtual {
             System.out.println("OK   Ventas y Métricas: resumen USD/Bs con valores "
                     + textoDe(robot, lblResumenUsd) + " / " + textoDe(robot, lblResumenBs));
 
-            System.out.println("== [Dashboard] Paso 3: Directorio de Clientes ==");
+            System.out.println("== [Dashboard] Paso 3: Directorio de Clientes (tabla + búsqueda) ==");
             robot.seleccionarPestaña(tabInterno, "Directorio de Clientes");
             JTable tblClientes = (JTable) robot.campo(sistema, "tableClientes");
+            JTextField txtBuscarCliente = (JTextField) robot.campo(sistema, "txtBuscarCliente");
             robot.esperar(() -> {
                 try {
                     return robot.edt(tblClientes::getRowCount) >= 1;
@@ -81,7 +82,26 @@ public class DashboardPantallasE2EVirtual {
                     return false;
                 }
             }, "directorio con al menos el cliente del fixture");
-            System.out.println("OK   Directorio de Clientes: " + robot.edt(tblClientes::getRowCount) + " filas");
+            int filasIniciales = robot.edt(tblClientes::getRowCount);
+            robot.reemplazarTexto(txtBuscarCliente, "ZZZ_NO_EXISTE_E2E");
+            robot.tecla(java.awt.event.KeyEvent.VK_ENTER);
+            robot.esperar(() -> {
+                try {
+                    return robot.edt(tblClientes::getRowCount) == 0;
+                } catch (Exception ex) {
+                    return false;
+                }
+            }, "búsqueda sin coincidencias deja tabla clientes vacía");
+            robot.reemplazarTexto(txtBuscarCliente, "");
+            robot.tecla(java.awt.event.KeyEvent.VK_ENTER);
+            robot.esperar(() -> {
+                try {
+                    return robot.edt(tblClientes::getRowCount) >= filasIniciales;
+                } catch (Exception ex) {
+                    return false;
+                }
+            }, "limpiar búsqueda restaura clientes");
+            System.out.println("OK   Directorio de Clientes: " + filasIniciales + " filas + filtro txtBuscarCliente verificado");
 
             System.out.println("== [Dashboard] Paso 4: Rendimiento (tabs izquierdos) ==");
             robot.seleccionarPestaña(tabInterno, "Rendimiento");
@@ -105,9 +125,29 @@ public class DashboardPantallasE2EVirtual {
             if (remoto) {
                 exigir(informesPresente, "Informes debe existir en remoto+admin");
                 robot.seleccionarPestaña(tabInterno, "Informes");
-                robot.esperar(() -> tabInterno.getSelectedComponent() != null && tabInterno.isShowing(),
-                        "panel Informes montado");
-                System.out.println("OK   Informes presente y montado (remoto)");
+                javax.swing.JComboBox<?> selTipo = (javax.swing.JComboBox<?>) robot.campo(sistema, "selTipoInforme");
+                javax.swing.JComboBox<?> selPeriodo = (javax.swing.JComboBox<?>) robot.campo(sistema, "selPeriodoInforme");
+                javax.swing.JComboBox<?> selFormato = (javax.swing.JComboBox<?>) robot.campo(sistema, "selFormatoInforme");
+                JTextField txtDesde = (JTextField) robot.campo(sistema, "txtDesdeInforme");
+                JTextField txtHasta = (JTextField) robot.campo(sistema, "txtHastaInforme");
+                javax.swing.JButton btnDescargar = (javax.swing.JButton) robot.campo(sistema, "btnDescargarInforme");
+                javax.swing.JButton btnImprimir = (javax.swing.JButton) robot.campo(sistema, "btnImprimirInforme");
+                robot.esperar(() -> selTipo.isShowing() && btnDescargar.isShowing() && btnImprimir.isShowing(),
+                        "controles de Informes visibles");
+                exigir(!robot.edt(txtDesde::isEnabled) && !robot.edt(txtHasta::isEnabled),
+                        "txtDesde/txtHasta deben iniciar deshabilitados en período Hoy");
+                robot.seleccionarComboPorIndice(selPeriodo, 4); // Personalizado
+                robot.esperar(() -> {
+                    try {
+                        return robot.edt(txtDesde::isEnabled) && robot.edt(txtHasta::isEnabled);
+                    } catch (Exception ex) {
+                        return false;
+                    }
+                }, "txtDesde/txtHasta habilitados en período Personalizado");
+                robot.seleccionarComboPorIndice(selPeriodo, 0); // Hoy
+                robot.seleccionarComboPorIndice(selFormato, 1); // PDF
+                robot.seleccionarComboPorIndice(selTipo, 0);
+                System.out.println("OK   Informes presente y combinatoria de período/formato verificada (remoto)");
             } else {
                 exigir(!informesPresente, "Informes no debe montarse en monolito");
                 System.out.println("OK   Informes ausente en monolito (por diseño)");

@@ -434,3 +434,20 @@ Consultar `plan-produccion.md` para el desglose por fase. Permanecen gates no ac
 1. Mantener `plan-produccion.md` como fuente de verdad y completar los gates externos: Windows/ACL, restauración secundaria, impresora física y artefactos Linux del árbol final.
 2. Auditar autorización de todas las acciones sensibles y revocación de sesión en caliente.
 3. Revisar todas las modificaciones y los gates pendientes sin detener la instancia operativa.
+
+---
+
+### Snapshot 15/12/2026 18:41 — Ampliación combinatoria por pantalla/tabpanel (§9)
+
+Tras auditar las pruebas de §8 y detectar que varias pantallas cubrían solo presencia o *happy-path* único, se ampliaron los E2E para ejercitar filtros, toggles combinados, validaciones negativas y múltiples estados en UI (ver `docs/plan_pruebas_pantallas_por_dependencia.html` §9):
+
+| Comando | Salida | Resultado |
+|---|---|---|
+| `./e2e_dia_completo_virtual.sh Vista.InventarioE2EVirtual` | consola | **PASS** — `INVENTARIO_E2E_OK` (normal+alerta, `txtBuscar`, `chkSoloAlertas`, Entrada +5, Ajuste −3 con validación negativa de motivo, tab `Movimientos` + filtro, cierre por botón) |
+| `./e2e_dia_completo_virtual.sh Vista.ConfiguracionEmpresaE2EVirtual` | consola | **PASS** — `CONFIG_EMPRESA_E2E_OK` (validación tasa `0`, mensaje, combinatoria de 3 checkboxes de Impresión/KDS + `txtIndicacionesCocina`, logo por chooser, respaldo `.sql` por UI) |
+| `./e2e_dia_completo_virtual.sh Vista.UsuariosMesonerosRolesE2EVirtual` | consola | **PASS** — `USUARIOS_MESONEROS_ROLES_E2E_OK` (mesonero con teléfono + desactivación a «Vacaciones / Inactivo», revocación múltiple `COBRAR_PEDIDOS` + `CONSULTAR_HISTORIAL` verificada en `btnFinalizar` y `btnVentas` tras login Cajero, restauración) |
+| `./e2e_dia_completo_virtual.sh Vista.DialogosPendientesE2EVirtual` | consola | **PASS** — `DIALOGOS_PENDIENTES_E2E_OK` (Libro de Ventas: Q1/Q2/Mes + CSV + PDF legal; Reporte de Anulados: Hoy/Mes + `cbTipoAnulacion` + `txtMesa` + `btnExportarPdf`) |
+| `./e2e_fase6_remota_virtual.sh Vista.DashboardPantallasE2EVirtual` | consola | **PASS** — `DASHBOARD_PANTALLAS_E2E_OK` (filtro `txtBuscarCliente` en Clientes, combinatoria de `selTipoInforme`/`selPeriodoInforme`/`selFormatoInforme` y habilitación de rango personalizado en remoto) |
+| `./e2e_tablet_mesero_virtual.sh test/tablet/cocina_gerencia_pwa_e2e.py` | consola | **PASS** — `COCINA_GERENCIA_PWA_E2E_OK` (2 comandas simultáneas, despacho secuencial 2 → 1 → 0 en KDS `/cocina`, KPIs USD/Bs/órdenes en `/gerencia`) |
+| `./e2e_dia_completo_virtual.sh Vista.DestinoCocinaE2EVirtual` + remoto | consola | **PASS ambos modos** — `DESTINO_COCINA_E2E_OK` (combinatoria 2×3 Categoría×Plato, edición cruzada, override manual en Split tras fix `getColumnClass(7)=Boolean.class` en `PanelAtencionMesasSplit.java`, persistencia en Toma clásica `tableMenu` col 7 vía Historial) |
+| `./mvnw test` | surefire | **PASS** — 305 tests (90 shared + 146 backend + 69 swing, 0 fallos, 0 saltados) |

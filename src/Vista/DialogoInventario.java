@@ -78,9 +78,9 @@ public class DialogoInventario extends JDialog {
 
     private static final Color COLOR_FONDO = new Color(248, 250, 252);
     private static final Color COLOR_PRIMARIO = new Color(30, 41, 59);
-    private static final Color COLOR_VERDE = new Color(22, 163, 74);
-    private static final Color COLOR_AMBAR = new Color(180, 83, 9);
-    private static final Color COLOR_ROJO = new Color(185, 28, 28);
+    private static final Color COLOR_VERDE = IconosSistema.VERDE_PRIMARIO;
+    private static final Color COLOR_AMBAR = IconosSistema.AMBAR_ALERTA;
+    private static final Color COLOR_ROJO = IconosSistema.ROJO_PELIGRO;
     private static final Color FONDO_VERDE = new Color(240, 253, 244);
     private static final Color FONDO_AMBAR = new Color(254, 243, 199);
     private static final Color FONDO_ROJO = new Color(254, 226, 226);
@@ -152,8 +152,8 @@ public class DialogoInventario extends JDialog {
         this.categoriaControlador = categoriaControlador;
         this.tasaCambioSupplier = tasaCambioSupplier;
         construirUi();
-        setSize(980, 640);
-        setMinimumSize(new Dimension(860, 540));
+        setSize(920, 560);
+        setMinimumSize(new Dimension(820, 500));
         setLocationRelativeTo(owner);
         cargarDatosAsync(null);
     }
@@ -193,8 +193,10 @@ public class DialogoInventario extends JDialog {
         // Panel central con pestañas
         tabs = new JTabbedPane();
         tabs.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        tabs.addTab("Existencias", crearPanelExistencias());
-        tabs.addTab("Movimientos", crearPanelMovimientos());
+        tabs.addTab("Existencias", IconosSistema.icono(IconosSistema.Tipo.INVENTARIO, 16, IconosSistema.TEAL_MARCA),
+                crearPanelExistencias());
+        tabs.addTab("Movimientos", IconosSistema.icono(IconosSistema.Tipo.LISTA, 16, IconosSistema.AZUL_PRIMARIO),
+                crearPanelMovimientos());
         root.add(tabs, BorderLayout.CENTER);
 
         // Barra inferior de estado
@@ -207,6 +209,7 @@ public class DialogoInventario extends JDialog {
         lblLeyenda.setFont(new Font("Segoe UI", Font.PLAIN, 11));
         lblLeyenda.setForeground(new Color(71, 85, 105));
         JButton btnCerrar = crearBoton("Cerrar", new Color(71, 85, 105));
+        IconosSistema.aplicar(btnCerrar, IconosSistema.Tipo.CERRAR, 16, Color.WHITE);
         btnCerrar.addActionListener(e -> dispose());
         footer.add(lblLeyenda, BorderLayout.WEST);
         footer.add(lblEstadoCarga, BorderLayout.CENTER);
@@ -252,19 +255,22 @@ public class DialogoInventario extends JDialog {
         filtros.add(chkSoloAlertas);
         toolbar.add(filtros, BorderLayout.WEST);
 
-        JPanel acciones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        JPanel acciones = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 2));
         acciones.setOpaque(false);
         btnEntrada = crearBoton("+ Entrada", COLOR_VERDE);
+        IconosSistema.aplicar(btnEntrada, IconosSistema.Tipo.ENTRADA, 16, Color.WHITE);
         btnEntrada.setEnabled(puedeGestionar);
         btnEntrada.setToolTipText("Registrar ingreso de unidades compradas o repuestas");
         btnEntrada.addActionListener(e -> abrirDialogoMovimiento("ENTRADA"));
 
         btnAjuste = crearBoton("Ajuste / Merma", COLOR_AMBAR);
+        IconosSistema.aplicar(btnAjuste, IconosSistema.Tipo.AJUSTE, 16, Color.WHITE);
         btnAjuste.setEnabled(puedeGestionar);
         btnAjuste.setToolTipText("Ajustar stock manualmente (merma, rotura o conteo físico)");
         btnAjuste.addActionListener(e -> abrirDialogoMovimiento("AJUSTE"));
 
-        btnVerMovProducto = crearBoton("Ver Movimientos", new Color(37, 99, 235));
+        btnVerMovProducto = crearBoton("Ver Movimientos", IconosSistema.AZUL_PRIMARIO);
+        IconosSistema.aplicar(btnVerMovProducto, IconosSistema.Tipo.LISTA, 16, Color.WHITE);
         btnVerMovProducto.addActionListener(e -> {
             ItemInventarioDto sel = obtenerProductoSeleccionado();
             if (sel != null) {
@@ -278,9 +284,11 @@ public class DialogoInventario extends JDialog {
         });
 
         btnActualizar = crearBoton("Actualizar", COLOR_PRIMARIO);
+        IconosSistema.aplicar(btnActualizar, IconosSistema.Tipo.REFRESCAR, 16, Color.WHITE);
         btnActualizar.addActionListener(e -> cargarDatosAsync(obtenerIdFiltroMovimientos()));
 
-        btnExportarPdf = crearBoton("Exportar PDF", new Color(185, 28, 28));
+        btnExportarPdf = crearBoton("Exportar PDF", COLOR_ROJO);
+        IconosSistema.aplicar(btnExportarPdf, IconosSistema.Tipo.PDF, 16, Color.WHITE);
         btnExportarPdf.setToolTipText("Generar y abrir reporte PDF del inventario actual");
         btnExportarPdf.addActionListener(e -> exportarInventarioPdfAsync());
 
@@ -289,22 +297,24 @@ public class DialogoInventario extends JDialog {
         acciones.add(btnVerMovProducto);
         acciones.add(btnActualizar);
         acciones.add(btnExportarPdf);
-        toolbar.add(acciones, BorderLayout.EAST);
 
-        JPanel barraAlta = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
+        JPanel barraAlta = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 2));
         barraAlta.setOpaque(false);
         boolean soportaCatalogo = puedeGestionar && platosControlador != null;
         btnNuevoProducto = crearBoton("+ Nuevo producto", new Color(15, 118, 110));
+        IconosSistema.aplicar(btnNuevoProducto, IconosSistema.Tipo.MAS, 15, Color.WHITE);
         btnNuevoProducto.setEnabled(soportaCatalogo);
         btnNuevoProducto.setToolTipText("Crear un producto inventariable nuevo directamente desde Inventario");
         btnNuevoProducto.addActionListener(e -> abrirDialogoNuevoProducto());
 
         btnHabilitarCatalogo = crearBoton("Habilitar del catálogo", new Color(79, 70, 229));
+        IconosSistema.aplicar(btnHabilitarCatalogo, IconosSistema.Tipo.PLATO, 15, Color.WHITE);
         btnHabilitarCatalogo.setEnabled(soportaCatalogo);
         btnHabilitarCatalogo.setToolTipText("Activar control de stock a platos existentes del catálogo");
         btnHabilitarCatalogo.addActionListener(e -> abrirDialogoHabilitarCatalogo(false));
 
-        btnSugerirDefecto = crearBoton("Sugerir por defecto", new Color(100, 116, 139));
+        btnSugerirDefecto = crearBoton("Sugerir por defecto", new Color(71, 85, 105));
+        IconosSistema.aplicar(btnSugerirDefecto, IconosSistema.Tipo.LISTA, 15, Color.WHITE);
         btnSugerirDefecto.setEnabled(soportaCatalogo);
         btnSugerirDefecto.setToolTipText("Sugerir bebidas/empacados del catálogo (o crear paquete base si el catálogo está vacío)");
         btnSugerirDefecto.addActionListener(e -> abrirDialogoHabilitarCatalogo(true));
@@ -315,11 +325,13 @@ public class DialogoInventario extends JDialog {
             barraAlta.add(btnSugerirDefecto);
         }
 
-        JPanel cabeceraExistencias = new JPanel(new BorderLayout(0, 4));
+        JPanel cabeceraExistencias = new JPanel();
+        cabeceraExistencias.setLayout(new BoxLayout(cabeceraExistencias, BoxLayout.Y_AXIS));
         cabeceraExistencias.setOpaque(false);
-        cabeceraExistencias.add(toolbar, BorderLayout.NORTH);
+        cabeceraExistencias.add(toolbar);
+        cabeceraExistencias.add(acciones);
         if (soportaCatalogo) {
-            cabeceraExistencias.add(barraAlta, BorderLayout.SOUTH);
+            cabeceraExistencias.add(barraAlta);
         }
         panel.add(cabeceraExistencias, BorderLayout.NORTH);
 

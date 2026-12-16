@@ -37,7 +37,7 @@ public class DialogoReporteAnulados extends JDialog {
     private static final Color COLOR_FONDO = new Color(248, 250, 252);
     private static final Color COLOR_PRIMARIO = new Color(30, 41, 59);
     private static final Color COLOR_PELIGRO = new Color(192, 57, 43);
-    private static final Color COLOR_EXITO = new Color(39, 174, 96);
+    private static final Color COLOR_EXITO = IconosSistema.VERDE_PRIMARIO;
     private static final Color COLOR_ADVERTENCIA = new Color(211, 84, 0);
     private static final Color COLOR_BORDE = new Color(226, 232, 240);
 
@@ -99,8 +99,8 @@ public class DialogoReporteAnulados extends JDialog {
     }
 
     private void construirUi() {
-        setSize(1100, 680);
-        setMinimumSize(new Dimension(980, 580));
+        setSize(940, 560);
+        setMinimumSize(new Dimension(840, 500));
         setLocationRelativeTo(getOwner());
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
 
@@ -396,12 +396,13 @@ public class DialogoReporteAnulados extends JDialog {
         JPanel pnlIzq = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
         pnlIzq.setOpaque(false);
 
-        btnImprimir = new JButton("🖨️ Imprimir Reporte");
+        btnImprimir = new JButton("Imprimir Reporte");
         btnImprimir.setFont(new Font("Segoe UI", Font.BOLD, 12));
         btnImprimir.setBackground(COLOR_PRIMARIO);
         btnImprimir.setForeground(Color.WHITE);
         btnImprimir.setOpaque(true);
         btnImprimir.setContentAreaFilled(true);
+        IconosSistema.aplicar(btnImprimir, IconosSistema.Tipo.IMPRIMIR, 16, Color.WHITE);
         btnImprimir.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnImprimir.setToolTipText("<html><body style='width: 250px; padding: 2px;'>"
                 + "<b style='color:#0284c7;'>Imprimir a la Impresora</b><br>"
@@ -409,12 +410,13 @@ public class DialogoReporteAnulados extends JDialog {
                 + "</body></html>");
         btnImprimir.addActionListener(e -> imprimirReporteAsync());
 
-        btnExportarPdf = new JButton("📄 Guardar / Ver PDF");
+        btnExportarPdf = new JButton("Guardar / Ver PDF");
         btnExportarPdf.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        btnExportarPdf.setBackground(new Color(14, 165, 233));
+        btnExportarPdf.setBackground(IconosSistema.AZUL_PRIMARIO);
         btnExportarPdf.setForeground(Color.WHITE);
         btnExportarPdf.setOpaque(true);
         btnExportarPdf.setContentAreaFilled(true);
+        IconosSistema.aplicar(btnExportarPdf, IconosSistema.Tipo.PDF, 16, Color.WHITE);
         btnExportarPdf.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnExportarPdf.setToolTipText("<html><body style='width: 250px; padding: 2px;'>"
                 + "<b style='color:#0284c7;'>Exportar a Documento PDF</b><br>"
@@ -422,12 +424,13 @@ public class DialogoReporteAnulados extends JDialog {
                 + "</body></html>");
         btnExportarPdf.addActionListener(e -> exportarPdfAsync());
 
-        btnVerHtml = new JButton("🌐 Ver en Navegador (HTML)");
+        btnVerHtml = new JButton("Ver en Navegador (HTML)");
         btnVerHtml.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        btnVerHtml.setBackground(new Color(139, 92, 246));
+        btnVerHtml.setBackground(IconosSistema.MORADO_CORTESIA);
         btnVerHtml.setForeground(Color.WHITE);
         btnVerHtml.setOpaque(true);
         btnVerHtml.setContentAreaFilled(true);
+        IconosSistema.aplicar(btnVerHtml, IconosSistema.Tipo.HTML, 16, Color.WHITE);
         btnVerHtml.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnVerHtml.setToolTipText("<html><body style='width: 250px; padding: 2px;'>"
                 + "<b style='color:#8b5cf6;'>Reporte Interactivo HTML</b><br>"

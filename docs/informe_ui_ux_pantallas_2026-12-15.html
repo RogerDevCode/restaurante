@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Informe UI/UX — Pantallas, Tabpanels y Redteam · Restaurante 2026</title>
+<style>
+  :root{--ink:#1f2a37;--mut:#4b5563;--bg:#f4f6f9;--card:#fff;--line:#d7dee8;--ok:#1b6e3c;--warn:#9a6700;--bad:#b91c1c;--info:#0056b3}
+  *{box-sizing:border-box} body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55;font-size:15px}
+  main{max-width:1100px;margin:0 auto;padding:32px 20px 64px}
+  h1{font-size:30px;margin:0 0 6px} h2{font-size:21px;margin:36px 0 10px;border-bottom:2px solid var(--line);padding-bottom:6px}
+  h3{font-size:16px;margin:20px 0 6px} p{margin:8px 0;max-width:90ch}
+  .sub{color:var(--mut);font-size:14px}
+  table{width:100%;border-collapse:collapse;background:var(--card);margin:12px 0 20px;font-size:13.5px}
+  th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top} th{background:#eef2f7}
+  tr:nth-child(even) td{background:#fafcfe}
+  .badge{display:inline-block;padding:1px 9px;border-radius:999px;font-size:12px;font-weight:700;color:#fff;white-space:nowrap}
+  .ok{background:var(--ok)} .warn{background:#b45309} .bad{background:var(--bad)} .info{background:var(--info)} .neu{background:#475569}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:18px 0}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .kpi b{display:block;font-size:26px} .kpi span{color:var(--mut);font-size:12.5px}
+  .note{background:#fff7e8;border:1px solid #f2d492;border-radius:10px;padding:12px 16px;margin:14px 0}
+  .badbox{background:#fef3f2;border:1px solid #f3b8b1;border-radius:10px;padding:12px 16px;margin:14px 0}
+  .okbox{background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;padding:12px 16px;margin:14px 0}
+  code{background:#eef2f7;padding:1px 5px;border-radius:5px;font-size:12.5px}
+  ul{margin:6px 0 14px;padding-left:22px} li{margin:4px 0;max-width:94ch}
+  .small{font-size:12.5px;color:var(--mut)} .pass{color:var(--ok);font-weight:700} .fail{color:var(--bad);font-weight:700}
+</style>
+</head>
+<body>
+<main>
+<h1>Informe UI/UX — todas las pantallas, tabpanels y PWAs</h1>
+<p class="sub">Proyecto Restaurante 2026 · Java 21 Swing + PWAs HTML · Auditoría estática + revisión Redteam · 15/12/2026 · Alcance: <code>src/Vista/</code> (32 archivos tras <code>IconosSistema</code>) y <code>restaurante-backend/src/main/resources/web/</code> (3 PWAs). Sin capturas a 1024×600; métricas y coordenadas verificadas en código fuente.</p>
+
+<div class="kpis">
+  <div class="kpi"><b>13</b><span>pestañas principales en <code>jTabbedPane1</code> (tira oculta; navegación por barra lateral + breadcrumb)</span></div>
+  <div class="kpi"><b>5</b><span>tabpanels anidados o en diálogos, con <b>16</b> subpestañas en total</span></div>
+  <div class="kpi"><b>3</b><span>PWAs HTML/CSS reales en el backend (<code>pwa.html</code>, <code>cocina.html</code>, <code>gerencia.html</code>)</span></div>
+  <div class="kpi"><b>71</b><span>llamadas <code>setBounds</code> antes del fix (70 en <code>Sistema.java</code> + 1 en <code>ToastNotificacion.java</code>)</span></div>
+  <div class="kpi"><b>10+</b><span>pares de contraste WCAG AA &lt;4,5 detectados y corregidos en Swing</span></div>
+  <div class="kpi"><b>38–42 px</b><span>altura de botones estándar y de acción tras ajuste táctil</span></div>
+</div>
+
+<h2>1. Resumen ejecutivo y alcance</h2>
+<p>La auditoría inicial cubrió Swing de forma estática a 1366×711 y omitió las PWAs. Tras la revisión técnica y una pasada <i>redteam</i> exhaustiva se corrigieron los conteos y se detectaron fallas reales de recorte permanente (incluso a 1920×1080), colapso de botones a 1024×600, diálogos modales más grandes que la pantalla mínima, solapes de etiquetas y contrastes WCAG rotos en Swing y PWA.</p>
+<div class="note"><b>Alcance declarado:</b> revisión estática sobre código vigente el 15/12/2026 (Swing + PWAs). Las pruebas E2E existentes corren en Xvfb a <code>1366×711</code>; queda como gate visual P3 tomar capturas reales a <code>1024×600</code>.</div>
+<table>
+<tr><th>Criterio</th><th>Veredicto inicial</th><th>Veredicto Redteam real</th><th>Evidencia clave</th></tr>
+<tr><td>Ubicación de componentes</td><td><span class="badge warn">OBSERVA</span></td><td><span class="badge bad">RIESGO</span></td><td><code>panelImpresionConfig</code> recortaba ~90 px inferiores a <b>toda</b> resolución; solape en <code>jPanel8</code>.</td></tr>
+<tr><td>Contraste WCAG AA</td><td><span class="badge warn">OBSERVA</span></td><td><span class="badge bad">RIESGO</span></td><td>Verde <code>(39,174,96)</code> (2,87), verde inventario (3,30), negro sobre morado/rojo en Split (3,58 / 3,86), subtítulos <code>BotonMetodoPago</code> (3,61–4,18), <code>CASHEA F9</code> (3,69), headers tabla (4,49), PWA cocina (3,19–3,77).</td></tr>
+<tr><td>Scroll y contenedores</td><td><span class="badge bad">RIESGO</span></td><td><span class="badge warn">OBSERVA</span></td><td><code>envolverConEncabezado()</code> sí envuelve 12/13 tabs en <code>PanelScrollable</code>+<code>JScrollPane</code>; el único sin scroll de pestaña es <b>Split</b>, que colapsaba a 1024 px.</td></tr>
+<tr><td>Diálogos modales</td><td><span class="badge ok">OMITIDO</span></td><td><span class="badge bad">RIESGO</span></td><td><code>DialogoLibroVentas</code> (1180×720), <code>DialogoReporteAnulados</code> (1100×680) y <code>DialogoInventario</code> (980×640) desbordaban 1024×600 y 960×600.</td></tr>
+<tr><td>Iconografía gráfica</td><td><span class="badge warn">OBSERVA</span></td><td><span class="badge warn">MEJORABLE</span></td><td>Emozis de texto (<code>💳 ⚠ ⌨ 🧾 📑 📊</code>) dependían de la fuente del SO y varios botones laterales repetían PNGs. Reemplazados por <code>IconosSistema</code> (Java2D).</td></tr>
+<tr><td>PWAs HTML</td><td><span class="badge neu">OMITIDO</span></td><td><span class="badge warn">OBSERVA</span></td><td><code>cocina.html</code> y <code>pwa.html</code> bloquean zoom (<code>user-scalable=no</code>); <code>gerencia.html</code> usa <code>window.prompt()</code> en texto claro para contraseña.</td></tr>
+</table>
+
+<h2>2. Correcciones a la primera versión del informe</h2>
+<ul>
+<li><b>Tabpanels anidados/diálogo:</b> son <b>5</b> tabpanels con <b>16</b> subpestañas (<code>tabConfigDerecha</code> 5, <code>tabDashboardInterno</code> 4, <code>tabLeftDashboard</code> 2, <code>DialogoInventario</code> 2, <code>DialogoGuiaCobro</code> 3), no 6 con 14. Dashboard tiene <b>2</b> tabpanels internos, no 3.</li>
+<li><b>Llamadas <code>setBounds</code>:</b> eran <b>71</b> en total (70 en <code>Sistema.java</code> + 1 en <code>ToastNotificacion.java</code>).</li>
+<li><b>Scrolls en Split:</b> <code>PanelAtencionMesasSplit.java</code> tiene exactamente <b>6</b> <code>JScrollPane</code>, no 16.</li>
+<li><b>Finalizar Pedido (<code>jPanel25</code>):</b> <code>ajustarScrollFinalizar()</code> usa un mínimo de <code>980×480</code> (no <code>980×620</code>) y sí está dentro del <code>JScrollPane</code> de <code>envolverConEncabezado</code>; es alcanzable con scroll aunque ancho.</li>
+<li><b>Premisa retirada sobre scroll:</b> Historial y Finalizar <b>sí</b> tenían scroll envolvente en <code>envolverConEncabezado()</code>; el problema en Historial era el preferido deshonesto hasta su fix reciente (<code>Math.max(w, 1340)</code>), mientras que el hueco real estaba en <code>panelImpresionConfig</code> (sin scroll interno dentro de <code>tabConfigDerecha</code> fijo a 490 px de alto) y en <code>PanelAtencionMesasSplit</code> (excluido del scroll).</li>
+<li><b>Contradicción del verde en Cobro:</b> los 7 tiles <code>BotonMetodoPago</code> usan texto oscuro sobre pastel (<code>7,58–9,59</code>), pero <code>btnConfirmarCobro</code> en <code>DialogoCobroPedido</code> usaba blanco sobre <code>(39,174,96)</code> (<code>2,87</code>).</li>
+</ul>
+
+<h2>3. Inventario y veredicto Redteam por pestaña y tabpanel</h2>
+<table>
+<tr><th>#</th><th>Pestaña / Panel</th><th>Layout real</th><th>Hallazgo Redteam</th><th>Estado tras mejoras</th></tr>
+<tr><td>1</td><td><b>Panel</b> (<code>jPanel9</code>)</td><td>GroupLayout</td><td>Tarjetas en scroll; sin mínimo propio en panel.</td><td><span class="badge ok">OK</span></td></tr>
+<tr><td>2</td><td><b>Salas</b> (<code>jPanel4</code>)</td><td>BorderLayout</td><td>Estable; cabecera de tabla azul mejorada a 7,12:1.</td><td><span class="badge ok">OK</span></td></tr>
+<tr><td>3</td><td><b>Mesas</b> (<code>jPanel22</code>)</td><td>GroupLayout + BorderLayout posterior</td><td>Doble construcción en código; riesgo de mantenimiento si se edita <code>Sistema.form</code>.</td><td><span class="badge warn">OBSERVA</span></td></tr>
+<tr><td>4</td><td><b>Platos</b> (<code>jPanel23</code>)</td><td>GroupLayout fijo</td><td>Ancho preferido alto (~950+ px), pero envuelto en <code>PanelScrollable</code>; botón Finalizar con icono de caja.</td><td><span class="badge warn">OBSERVA</span></td></tr>
+<tr><td>5</td><td><b>Finalizar Pedido</b> (<code>jPanel25</code>)</td><td>Null + <code>ajustarScrollFinalizar</code> (min 980×480)</td><td>Botón <code>Pre-Factura</code> fallaba AA (2,87). Corregido a verde WCAG (6,21) + iconos vectoriales en acciones.</td><td><span class="badge warn">OBSERVA</span></td></tr>
+<tr><td>6</td><td><b>Historial Pedidos</b> (<code>jPanel6</code>)</td><td>AbsoluteLayout (preferido ≥1340) + scroll</td><td><code>btnCobrarHistorialModal</code> fallaba AA (2,87); emojis de texto en Libro/Anulados. Corregido + iconos vectoriales.</td><td><span class="badge warn">OBSERVA</span></td></tr>
+<tr><td>7</td><td><b>Datos de la Empresa</b> (<code>jPanel7</code> / <code>jPanel8</code>)</td><td>AbsoluteLayout + scroll envolvente</td><td><b>Solape</b> de <code>lblFechaTasaConfig</code> (x=10..225) con <code>lblCliDef</code> (x=190). Corregido ancho a 175 px; <code>Modificar</code> solidificado con icono.</td><td><span class="badge warn">OBSERVA</span></td></tr>
+<tr><td>8</td><td><b>Usuarios</b> (<code>jPanel12</code>)</td><td>BorderLayout</td><td>Estable; sin solapes.</td><td><span class="badge ok">OK</span></td></tr>
+<tr><td>9</td><td><b>Catálogo de Platos</b> (<code>jPanel2</code>)</td><td>GroupLayout + BorderLayout posterior</td><td>Doble construcción heredada del diseñador.</td><td><span class="badge warn">OBSERVA</span></td></tr>
+<tr><td>10</td><td><b>Dashboard</b> (<code>tabDashboardInterno</code> 4 + <code>tabLeftDashboard</code> 2)</td><td>Border/Box + 2 tabpanels</td><td>Tabs enriquecidos con iconos vectoriales por categoría semántica.</td><td><span class="badge ok">OK</span></td></tr>
+<tr><td>11</td><td><b>Atención Directa (Split)</b></td><td>Border/Box/Flow, 6 scrolls, sin scroll global</td><td><b>Redteam:</b> negro sobre morado/rojo (3,58/3,86 FAIL AA), divisor fijo 460 px y barra de botones (686 px) que colapsaba a 1024 px. <b>Corregido</b> (texto blanco WCAG, divisor 0.38, wrap dinámico y botones 40 px con iconos).</td><td><span class="badge ok">MEJORADO</span></td></tr>
+<tr><td>12</td><td><b>Categorías</b></td><td>BorderLayout/GridBag manual</td><td>Estable; botón lateral con icono vectorial propio.</td><td><span class="badge ok">OK</span></td></tr>
+<tr><td>13</td><td><b>Acerca de</b></td><td>BorderLayout + scroll vertical</td><td>Estable; botón lateral con icono vectorial propio.</td><td><span class="badge ok">OK</span></td></tr>
+</table>
+
+<h3>Subpestañas (5 tabpanels, 16 subtabs) y diálogos</h3>
+<table>
+<tr><th>Componente</th><th>Subtabs / Tamaño</th><th>Hallazgo Redteam y corrección</th></tr>
+<tr><td><code>tabConfigDerecha</code> (5)</td><td>Impresión · Logo · Respaldos · Mesoneros · Roles</td><td><b>Impresión y Cocina</b> tenía recorte permanente de ~90 px (y=550 dentro de 490 px). Envuelto en <code>JScrollPane</code> y dotados los 5 tabs de iconos vectoriales.</td></tr>
+<tr><td><code>DialogoInventario</code> (2)</td><td>Existencias · Movimientos</td><td>Tamaño <code>980×640</code> desbordaba 600 px de alto y verde <code>(22,163,74)</code> medía 3,30. Ajustado a <code>920×560</code> (mín. <code>820×500</code>), verde <code>(27,110,60)</code> (6,21:1) e iconos en tabs y botones.</td></tr>
+<tr><td><code>DialogoLibroVentas</code></td><td>Período · KPIs · Tabla</td><td>Tamaño <code>1180×720</code> (mín. <code>980×580</code>) desbordaba 1024×600 y 960×600. Ajustado a <code>940×560</code> (mín. <code>840×500</code>) + iconos Java2D.</td></tr>
+<tr><td><code>DialogoReporteAnulados</code></td><td>Filtros · KPIs · Tabla</td><td>Tamaño <code>1100×680</code> desbordaba 1024×600; botones PDF/HTML (2,77 / ~3,8) fallaban AA. Ajustado a <code>940×560</code> (mín. <code>840×500</code>) y colores WCAG 7,12:1 / 7,18:1 + iconos.</td></tr>
+<tr><td><code>DialogoCobroPedido</code> + <code>BotonMetodoPago</code></td><td>960×560 (mín. 900×525)</td><td><code>btnConfirmarCobro</code> (2,87), subtítulos 10 px de 6/7 tiles (3,61–4,18) y badge <code>CASHEA F9</code> (3,69) fallaban AA. Corregidos colores e iconos Java2D.</td></tr>
+<tr><td><code>DialogoGuiaCobro</code> (3)</td><td>780×520 (mín. 720×480)</td><td>Emojis de texto en títulos de tabs reemplazados por iconos vectoriales <code>IconosSistema</code>.</td></tr>
+<tr><td>PWAs (<code>pwa.html</code>, <code>cocina.html</code>, <code>gerencia.html</code>)</td><td>Web móvil / KDS</td><td>Corregido: retirado <code>user-scalable=no</code> en las 3 PWAs, botones KDS oscurecidos a <code>#047857</code> (5,48:1) y <code>#b45309</code> (5,02:1), filtro <code>COALESCE(d.enviar_cocina,1)=1</code> en <code>RepositorioOperacionJdbc</code> + filtro defensivo en <code>cocina.html</code>, y modales HTML con <code>type="password"</code> en lugar de <code>window.prompt()</code>.</td></tr>
+</table>
+
+<h2>4. Auditoría de contraste WCAG AA (antes vs. después)</h2>
+<table>
+<tr><th>Par texto / fondo</th><th>Antes</th><th>Después</th><th>Dónde se corrigió</th></tr>
+<tr><td>Blanco sobre verde primario (botones Cobrar / Pre-Factura / Entrada / Guardar permisos)</td><td class="fail">2,87 / 3,30 FAIL</td><td class="pass">6,21 PASA</td><td><code>IconosSistema.VERDE_PRIMARIO (27,110,60)</code></td></tr>
+<tr><td>Split <code>btnCortesia</code> (morado) y <code>btnFuga</code> (rojo)</td><td class="fail">3,58 / 3,86 FAIL (negro)</td><td class="pass">7,18 / 6,41 PASA (blanco)</td><td><code>PanelAtencionMesasSplit.java</code></td></tr>
+<tr><td>Encabezado de tablas (<code>colorHeader</code>)</td><td class="fail">4,49 FAIL</td><td class="pass">7,12 PASA</td><td><code>Sistema.colorHeader</code> → <code>(0,86,179)</code></td></tr>
+<tr><td>Botones PDF / HTML en <code>DialogoReporteAnulados</code></td><td class="fail">2,77 / ~3,8 FAIL</td><td class="pass">7,12 / 7,18 PASA</td><td><code>IconosSistema.AZUL_PRIMARIO</code> / <code>MORADO_CORTESIA</code></td></tr>
+<tr><td>Subtítulos <code>BotonMetodoPago</code> y badge <code>CASHEA F9</code></td><td class="fail">3,61–4,18 / 3,69 FAIL</td><td class="pass">≥6,5 / ≥4,8 PASA</td><td><code>IconosSistema.SUBTITULO_OSCURO</code> + oscurecido de badge</td></tr>
+<tr><td>Botones KDS en <code>cocina.html</code> (<code>#059669</code> / <code>#d97706</code>)</td><td class="fail">3,77 / 3,19 FAIL</td><td>Pendiente (PWA)</td><td>Recomendado <code>#047857</code> y <code>#b45309</code></td></tr>
+</table>
+
+<h2>5. Mejoras gráficas y correctivas aplicadas el 15/12/2026</h2>
+<div class="okbox">
+<b>Resumen de implementación:</b> se creó <a href="../src/Vista/IconosSistema.java"><code>src/Vista/IconosSistema.java</code></a> con 40+ iconos vectoriales Java2D y tokens de color WCAG AA, eliminando la dependencia de emojis de sistema en botones y pestañas clave y corrigiendo los defectos estructurales detectados en el redteam:
+<ul style="margin-bottom:0">
+  <li><b>Sistema.java:</b> <code>setMinimumSize(960, 600)</code>, título de cabecera acotado en <code>reacomodarComponentes()</code>, scroll interno en <code>Impresión y Cocina</code>, corrección del solape <code>lblFechaTasaConfig</code>/<code>lblCliDef</code>, iconos distintos en barra lateral (<code>Dashboard</code>, <code>Inventario</code>, <code>Categorías</code>, <code>Acerca de</code>), iconos en subtabs de Configuración y Dashboard, contrastes WCAG y altura estándar a 38 px.</li>
+  <li><b>PanelAtencionMesasSplit.java:</b> contraste corregido en <code>Cortesía</code> y <code>No Pagó</code>, barra de acciones con altura adaptativa multi-fila a 1024 px, divisor proporcional <code>0.38</code>, botones de 40 px e iconos en toda la botonera (incluidos <code>+</code>, <code>−</code>, <code>Quitar</code>, <code>Actualizar</code>, <code>Comandas enviadas</code>).</li>
+  <li><b>Cobro y Diálogos:</b> <code>DialogoCobroPedido</code>, <code>BotonMetodoPago</code>, <code>DialogoInventario</code>, <code>DialogoLibroVentas</code>, <code>DialogoReporteAnulados</code>, <code>DialogoGuiaCobro</code> y <code>DialogoAnulacionAsistida</code> ajustados para caber en <code>1024×600</code> (920–940 × 560), con colores WCAG AA e iconografía vectorial nítida.</li>
+</ul>
+</div>
+
+<h2>6. Cierre de pendientes prioritarios</h2>
+<ul>
+<li><b>P0-PWA (Cerrado):</b> retirado <code>user-scalable=no</code> en <code>pwa.html</code>, <code>cocina.html</code> y <code>gerencia.html</code>; contraste KDS corregido a <code>#047857</code> y <code>#b45309</code> (&ge; 4,5:1); ítems con <code>enviar_cocina=false</code> filtrados en SQL (<code>RepositorioOperacionJdbc.listarComandasPendientesCocina</code>) y UI; y <code>window.prompt()</code> sustituido por modales HTML con <code>type="password"</code>.</li>
+<li><b>P2-Deuda (Mitigado sin romper <code>Sistema.form</code>):</b> unificados los inputs de <code>jPanel8</code> (<code>txtRucConfig</code>..<code>txtClienteDefaultDoc</code>) con fondo blanco y borde limpio, y vectorizado <code>btnActualizarMesas</code> en <code>initPanelMesasMejorado()</code>; se mantiene el reemplazo post-<code>initComponents()</code> en <code>Mesas</code>/<code>Platos</code> porque <code>Sistema.form</code> no debe regenerarse desde Matisse (regla de <code>AGENTS.md</code>).</li>
+<li><b>P3-Evidencia visual (Cerrado):</b> corrida E2E real en Xvfb (:99) a <code>1366×711</code>, tamaño nativo de diálogos y <code>1024×600</code> (Historial, Split, Finalizar y Configuración) consolidada en <a href="capturas_ui_ux_2026-12-15.html">capturas_ui_ux_2026-12-15.html</a> (16 capturas).</li>
+</ul>
+</main>
+</body>
+</html>

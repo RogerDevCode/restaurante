@@ -32,9 +32,9 @@ public class DialogoAnulacionAsistida extends JDialog {
             new com.restaurante.swing.cliente.GestorClaveIdempotencia();
 
     private static final Color COLOR_FONDO = new Color(248, 250, 252);
-    private static final Color COLOR_PELIGRO = new Color(192, 57, 43);
-    private static final Color COLOR_PELIGRO_HOVER = new Color(169, 50, 38);
-    private static final Color COLOR_EXITO = new Color(39, 174, 96);
+    private static final Color COLOR_PELIGRO = IconosSistema.ROJO_PELIGRO;
+    private static final Color COLOR_PELIGRO_HOVER = new Color(153, 27, 27);
+    private static final Color COLOR_EXITO = IconosSistema.VERDE_PRIMARIO;
     private static final Color COLOR_ADVERTENCIA = new Color(211, 84, 0);
     private static final Color COLOR_BORDE = new Color(226, 232, 240);
 
@@ -231,6 +231,7 @@ public class DialogoAnulacionAsistida extends JDialog {
 
         btnCancelar = new JButton("Cancelar (ESC)");
         btnCancelar.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        IconosSistema.aplicarAdaptativo(btnCancelar, IconosSistema.Tipo.CERRAR, 16);
         btnCancelar.addActionListener(e -> dispose());
 
         btnConfirmarAnular = new JButton("Confirmar Anulación");
@@ -239,6 +240,7 @@ public class DialogoAnulacionAsistida extends JDialog {
         btnConfirmarAnular.setForeground(Color.WHITE);
         btnConfirmarAnular.setOpaque(true);
         btnConfirmarAnular.setContentAreaFilled(true);
+        IconosSistema.aplicar(btnConfirmarAnular, IconosSistema.Tipo.ANULAR, 18, Color.WHITE);
         btnConfirmarAnular.setBorder(BorderFactory.createEmptyBorder(8, 16, 8, 16));
         btnConfirmarAnular.setToolTipText("<html><body style='width: 250px; padding: 2px;'>"
                 + "<b style='color:#c0392b;'>Confirmar Anulación</b><br>"

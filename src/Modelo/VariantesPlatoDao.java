@@ -47,6 +47,15 @@ public class VariantesPlatoDao {
         }
     }
 
+    public List<GrupoVarianteDto> listarTodosPorPlato(int idPlato) {
+        validarIdPlato(idPlato);
+        try (Connection conexion = conexiones.getConnection()) {
+            return cargarPorPlato(conexion, idPlato, false);
+        } catch (SQLException ex) {
+            throw new DataAccessException("No se pudieron consultar todas las variantes del plato.", ex);
+        }
+    }
+
     public static List<GrupoVarianteDto> listarActivosPorPlato(Connection conexion, int idPlato) throws SQLException {
         validarIdPlato(idPlato);
         return cargarPorPlato(conexion, idPlato, true);

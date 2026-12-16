@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reporte — ub-mode vs. similares en GitHub (antes de instalar global)</title>
+<style>
+  :root{--bg:#0f1419;--card:#171e26;--card2:#1c2530;--ink:#e8eef4;--muted:#9db0c0;--accent:#4cc2ff;--ok:#3fb96f;--warn:#e8b93b;--bad:#e5644e;--line:#2a3644;--radius:14px}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;line-height:1.55;padding:32px 18px 64px}
+  main{max-width:1080px;margin:0 auto}
+  h1{font-size:2rem;margin:0 0 6px;line-height:1.2}
+  h2{font-size:1.35rem;margin:38px 0 12px;border-bottom:2px solid var(--line);padding-bottom:8px}
+  h3{font-size:1.08rem;margin:24px 0 8px;color:var(--accent)}
+  p{color:var(--muted)} p strong,li strong{color:var(--ink)}
+  .meta{color:var(--muted);font-size:.9rem;margin-bottom:20px}
+  .meta code{background:var(--card2);padding:2px 7px;border-radius:6px;color:var(--accent)}
+  .verdict{background:linear-gradient(135deg,#123043,#171e26);border:1px solid #24506e;border-radius:var(--radius);padding:22px 24px;margin:20px 0}
+  .verdict h2{border:none;margin-top:0;color:var(--accent)}
+  .badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.78rem;font-weight:700;vertical-align:middle}
+  .b-ok{background:#123526;color:#5fd598;border:1px solid #1f5c3d}
+  .b-warn{background:#3a2f0e;color:#f0cd63;border:1px solid #6b5716}
+  .b-bad{background:#3d1a12;color:#f08a72;border:1px solid #6b2c1e}
+  .b-info{background:#123043;color:#7cd4ff;border:1px solid #24506e}
+  table{width:100%;border-collapse:collapse;background:var(--card);border-radius:var(--radius);overflow:hidden;font-size:.92rem;margin:12px 0 20px}
+  th{background:var(--card2);text-align:left;padding:11px 12px;color:var(--accent);font-size:.82rem;text-transform:uppercase;letter-spacing:.04em}
+  td{padding:10px 12px;border-top:1px solid var(--line);vertical-align:top}
+  tr:hover td{background:#1a232f}
+  .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+  a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+  .repo{font-family:ui-monospace,Consolas,monospace;font-size:.88rem}
+  .bar{height:10px;border-radius:5px;background:#22303f;min-width:70px;position:relative;overflow:hidden}
+  .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:linear-gradient(90deg,#2e9be6,#4cc2ff)}
+  .bar.ub i{background:linear-gradient(90deg,#2f9e63,#4fe08c)}
+  .small{font-size:.82rem;color:var(--muted)}
+  code.ic{background:var(--card2);padding:1px 6px;border-radius:5px;font-size:.88em;color:#ffd479}
+  pre{background:#0b0f14;border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto;font-size:.85rem;line-height:1.5}
+  pre code{color:#cfe3f5}
+  ul,ol{color:var(--muted)} li{margin:6px 0}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:760px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px}
+  .card h3{margin-top:0}
+  .foot{margin-top:44px;border-top:1px solid var(--line);padding-top:16px;font-size:.85rem;color:var(--muted)}
+  .hl{background:#2a1f08;border:1px solid #6b5716;border-radius:10px;padding:12px 16px;margin:12px 0}
+</style>
+</head>
+<body>
+<main>
+
+<h1>Reporte: skill <code>ub-mode</code> vs. repositorios similares en GitHub</h1>
+<p class="meta">Fecha de medición: <strong>15/12/2026</strong> · Fuente: API pública de GitHub (<code>api.github.com/search/repositories</code> + <code>/repos/&lt;owner&gt;/&lt;repo&gt;</code>) · Alcance: decidir si se instala <code>ub-mode</code> en el sistema para todos los LLM/agentes <strong>antes</strong> de hacerlo · Este reporte <strong>no instala nada</strong>.</p>
+
+<div class="verdict">
+  <h2>Veredicto ejecutivo</h2>
+  <p><strong> Sí hay repositorios similares con muchas más estrellas que <code>unclebob/ub-mode</code> (9.507 ★), pero ninguno es equivalente directo.</strong> Los que lo superan por 10×–35× son <em>frameworks/catálogos</em> de skills (obra/superpowers, anthropics/skills, garrytan/gstack, addyosmani/agent-skills), no un “modo” único de disciplina TDD/clean-code en un solo archivo. En su nicho exacto (skill único de disciplina de ingeniería con gates deterministas), <code>ub-mode</code> es el líder destacado: su origen <code>poteto-mode/pstack</code> tiene derivados públicos de ≤151 ★ fragmentados.</p>
+  <p><strong>Recomendación:</strong> instalar <code>ub-mode</code> globalmente <strong>solo con dos parches de seguridad</strong> (nada de push a <code>main</code> ni borrado de worktrees sin confirmación humana) y <strong>sin</strong> sustituirlo por superpowers/gstack a nivel sistema: esos ya se solapan con las skills que este proyecto trae (TDD, debugging, verificación, brainstorming) y añaden mucha superficie. Los tools compañeros (crapper/dryer/mutator) se pilotan primero en este repo Java antes de globalizarlos.</p>
+</div>
+
+<h2>1. Estado actual en esta máquina (verificado)</h2>
+<table>
+<tr><th>Ubicación</th><th>¿Existe ub-mode?</th><th>Detalle</th></tr>
+<tr><td class="repo">.agents/skills/ub-mode/ (proyecto)</td><td><span class="badge b-ok">SÍ</span></td><td>Clon completo (SKILL.md + README + LICENSE), 25/11/2026. <code>diff</code> contra upstream: <strong>idéntico</strong> (741 palabras).</td></tr>
+<tr><td class="repo">.claude/skills/ub-mode/ (proyecto)</td><td><span class="badge b-ok">SÍ</span></td><td>Segunda copia clonada, también idéntica. Duplicidad: dos clones con su propio <code>.git</code>.</td></tr>
+<tr><td class="repo">~/.agents/skills/ub-mode/ (global)</td><td><span class="badge b-bad">NO</span></td><td>Directorio global existe (80+ skills) pero sin ub-mode.</td></tr>
+<tr><td class="repo">~/.claude/skills/, ~/.codex/skills/, ~/.cursor/skills/ (global)</td><td><span class="badge b-bad">NO</span></td><td>Directorios presentes, sin ub-mode.</td></tr>
+</table>
+<p class="small">Conclusión parcial: la pregunta real no es “¿instalar desde cero?” sino “¿<strong>promover a global para todos los LLM</strong> lo que hoy solo vive en el proyecto, y con qué alternativas?”.</p>
+
+<h2>2. Comparativa general — similares con más estrellas</h2>
+<p>Búsquedas ejecutadas (ordenadas por ★): <code>topic:agent-skills</code> (60.294 repos), <code>topic:claude-code-skills</code>, <code>"SKILL.md" agent skills</code> y verificación directa de repos conocidos. Barras en escala logarítmica (si no, ub-mode sería invisible).</p>
+<table>
+<tr><th>Repositorio</th><th>Tipo</th><th class="num">Estrellas</th><th class="num">Forks</th><th style="min-width:110px">Popularidad (log)</th><th>Licencia</th><th>Último push</th><th>Qué es / solape con ub-mode</th></tr>
+<tr><td class="repo"><a href="https://github.com/obra/superpowers">obra/superpowers</a></td><td>Framework de skills + metodología</td><td class="num">338.128</td><td class="num">30.189</td><td><div class="bar"><i style="width:100%"></i></div></td><td>MIT</td><td>12/12/2026</td><td>Marco agéntico completo multi-host (Claude/Codex/Cursor/OpenCode…). Solape alto: TDD, debugging, verificación, brainstorming — <strong>las mismas familias que este proyecto ya tiene como skills locales</strong>. Mucho más grande (8,6 MB) y opinado.</td></tr>
+<tr><td class="repo"><a href="https://github.com/anthropics/skills">anthropics/skills</a></td><td>Catálogo oficial</td><td class="num">208.263</td><td class="num">24.397</td><td><div class="bar"><i style="width:96%"></i></div></td><td>— <span class="small">(sin SPDX en API)</span></td><td>04/12/2026</td><td>Repositorio público oficial de Agent Skills de Anthropic. Es el <em>índice/formato</em>, no un “modo” de disciplina. Referencia de formato, no sustituto.</td></tr>
+<tr><td class="repo"><a href="https://github.com/DietrichGebert/ponytail">DietrichGebert/ponytail</a></td><td>Skill único (filosofía)</td><td class="num">213.512</td><td class="num">12.660</td><td><div class="bar"><i style="width:97%"></i></div></td><td>MIT</td><td>14/12/2026</td><td>“Haz que tu agente piense como el senior más perezoso”: mínimo código posible. Solapa solo con el <em>Laziness Protocol</em> de ub-mode; sin TDD ni gates.</td></tr>
+<tr><td class="repo"><a href="https://github.com/garrytan/gstack">garrytan/gstack</a></td><td>Framework de skills + gates</td><td class="num">144.110</td><td class="num">21.399</td><td><div class="bar"><i style="width:92%"></i></div></td><td>MIT</td><td>15/12/2026</td><td>Review, QA, guardia de comandos destructivos y PRs con evidencia. Solape medio-alto en “gates de calidad”, pero es un stack completo (326 MB en API), no una skill.</td></tr>
+<tr><td class="repo"><a href="https://github.com/addyosmani/agent-skills">addyosmani/agent-skills</a></td><td>Colección de skills de ingeniería</td><td class="num">124.843</td><td class="num">13.010</td><td><div class="bar"><i style="width:90%"></i></div></td><td>MIT</td><td>03/12/2026</td><td>Skills de ingeniería “production-grade” multi-host. Alternativa seria como <em>biblioteca</em>, pero no impone el loop único Work→Right→Practice ni trae mutación/duplicación/complejidad.</td></tr>
+<tr><td class="repo"><a href="https://github.com/ComposioHQ/awesome-claude-skills">ComposioHQ/awesome-claude-skills</a></td><td>Lista curada (awesome)</td><td class="num">81.680</td><td class="num">10.318</td><td><div class="bar"><i style="width:85%"></i></div></td><td>—</td><td>18/09/2026</td><td>Índice de recursos. No se instala como modo; útil para descubrir, no compite.</td></tr>
+<tr style="background:#14261a"><td class="repo"><a href="https://github.com/unclebob/ub-mode"><strong>unclebob/ub-mode</strong></a></td><td><strong>Skill único de disciplina</strong></td><td class="num"><strong>9.507</strong></td><td class="num">563</td><td><div class="bar ub"><i style="width:62%"></i></div></td><td><strong>MIT</strong></td><td>02/11/2026</td><td><strong>Objeto del reporte.</strong> Un solo <code>SKILL.md</code> (741 palabras, 153 líneas): First Make it Work (TDD, arquitectura, idempotencia…) → Then Make it Right (CRAP&lt;10, duplicación&lt;0,8, mutación) → Practice. Basado en una versión reducida de <em>poteto-mode/pstack</em>.</td></tr>
+</table>
+<p class="small">Lectura honesta: comparar ★ entre un framework/catálogo y una skill de 3 archivos es comparar peras con manzanas. La pregunta útil es “¿qué me da cada uno si lo instalo para todos los LLM?”, y ahí ub-mode gana en simplicidad/portabilidad y pierde en ecosistema.</p>
+
+<h2>3. Comparativa de nicho — el equivalente directo sí existe, y tiene menos estrellas</h2>
+<table>
+<tr><th>Repositorio</th><th class="num">Estrellas</th><th>Licencia</th><th>Relación con ub-mode</th></tr>
+<tr><td class="repo"><a href="https://github.com/ahmedbenaw/pstack">ahmedbenaw/pstack</a></td><td class="num">151</td><td>MIT</td><td>Derivado “nativizado” de pstack (Lauren Tan / poteto-mode): 23 principios, playbooks. Es el <strong>origen</strong> del que ub-mode destila su versión reducida.</td></tr>
+<tr><td class="repo"><a href="https://github.com/Aqua-123/pstack-for-codex">Aqua-123/pstack-for-codex</a></td><td class="num">137</td><td>MIT</td><td>Port a Codex de pstack (45 skills, 23 playbooks).</td></tr>
+<tr><td class="repo"><a href="https://github.com/ciembor/agent-rules-books">ciembor/agent-rules-books</a></td><td class="num">3.504</td><td>MIT</td><td>Reglas AGENTS.md/skills inspiradas en Clean Code y Refactoring para Codex/Cursor/Claude. El competidor de nicho con más tracción… y aun así ⅓ de ub-mode.</td></tr>
+<tr><td class="repo"><a href="https://github.com/ramziddin/solid-skills">ramziddin/solid-skills</a></td><td class="num">655</td><td>—</td><td>Skill de SOLID + TDD + clean architecture. Más estrecho, sin licencia declarada en API.</td></tr>
+<tr><td class="repo"><a href="https://github.com/Zhen-Bo/smell-check">Zhen-Bo/smell-check</a></td><td class="num">242</td><td>MIT</td><td>Auditoría de smells de código/tests desde Refactoring/Clean Code. Complemento, no modo completo.</td></tr>
+</table>
+<h3>Tools compañeros de ub-mode (la otra mitad del sistema)</h3>
+<p>El <code>SKILL.md</code> ordena usarlos, pero <strong>no se instalan con la skill</strong>: son repos Python separados, 0BSD, con soporte Java declarado.</p>
+<table>
+<tr><th>Tool</th><th class="num">Estrellas</th><th class="num">Issues abiertos</th><th>Función / gate</th></tr>
+<tr><td class="repo"><a href="https://github.com/unclebob/crapper">unclebob/crapper</a></td><td class="num">276</td><td class="num">50</td><td>CRAP por función (complejidad × cobertura). Gate ub-mode: &lt;10. Lenguajes: Clojure, <strong>Java</strong>, Go, TypeScript, Rust, Python.</td></tr>
+<tr><td class="repo"><a href="https://github.com/unclebob/dryer">unclebob/dryer</a></td><td class="num">110</td><td class="num">88</td><td>Duplicación estructural (similitud ≥0,8 = duplicado). Ojo: su default es 0,82; ub-mode exige pasar <code>--threshold 0.8</code>.</td></tr>
+<tr><td class="repo"><a href="https://github.com/unclebob/mutator">unclebob/mutator</a></td><td class="num">147</td><td class="num">94</td><td>Mutation testing: introduce bugs pequeños y exige que los tests los maten. Es el gate más difícil de “falsear”, pero el más lento en suites grandes (Java: incluido).</td></tr>
+</table>
+<div class="hl"><strong>Implicación práctica:</strong> copiar solo <code>SKILL.md</code> deja los gates de “Then Make it Right” como <em>sugerencias</em> del modelo. Sin crapper/dryer/mutator en el PATH, el agente puede afirmar el vocabulario de disciplina sin medir nada (verificado en análisis públicos del repo y en el issue #6 de instalación).</div>
+
+<h2>4. Ficha de riesgo de ub-mode (lo que hay que corregir antes del “siempre activo”)</h2>
+<div class="grid">
+<div class="card">
+<h3>⚠️ Riesgos de autonomía (issue #2 del repo)</h3>
+<ul>
+<li><strong>“Commit and Push — push to the main line at the end”</strong>: sin revisión humana del diff. Inaceptable como regla global por defecto.</li>
+<li><strong>“Worktree Cleanup — reclaim the disk”</strong>: el agente decide qué borrar. Debe ser propuesta + confirmación, nunca ejecución directa.</li>
+<li><strong>“Attack the Premise”</strong> viene comprimido sin ejemplo (“count which actors hold the imbalance”); sin glosario local se aplica mal.</li>
+</ul>
+</div>
+<div class="card">
+<h3>ℹ️ Estado del repo (medido 15/12/2026)</h3>
+<ul>
+<li><strong>Licencia: MIT</strong> — añadida el 02/11/2026 (último commit). Artículos de oct/2026 que dicen “sin licencia” están desactualizados.</li>
+<li><strong>5 commits en total</strong>, un solo autor, último push 02/11/2026 (~6 semanas). Tamaño: 2 KB. Issues abiertos: 16.</li>
+<li><strong>Velocidad de estrellas anómala</strong> (9.507 ★ en ~7 semanas desde el 25/10/2026): parte es efecto “Uncle Bob”/curiosidad, no adopción probada. Tratar ★ como atención, no como madurez.</li>
+<li>Frontmatter solo se activa con <code>/ub-mode</code>; para “siempre” hace falta una regla en <code>AGENTS.md</code> global (mecanismo del issue #6, verificado en OpenCode/Claude).</li>
+</ul>
+</div>
+</div>
+
+<h2>5. Matriz de decisión para instalación “para todos los LLM”</h2>
+<table>
+<tr><th>Criterio</th><th>ub-mode</th><th>obra/superpowers</th><th>addyosmani/agent-skills</th><th>garrytan/gstack</th></tr>
+<tr><td>Portabilidad multi-LLM (un archivo <code>SKILL.md</code>)</td><td><span class="badge b-ok">EXCELENTE</span> Copia/pega en <code>~/.agents</code>, <code>~/.claude</code>, <code>~/.codex</code>, <code>~/.cursor</code>, OpenCode…</td><td><span class="badge b-ok">BUENA</span> Plugins por host ya preparados</td><td><span class="badge b-ok">BUENA</span> Multi-host con carpetas por agente</td><td><span class="badge b-warn">MEDIA</span> Pensado para Claude/Codex</td></tr>
+<tr><td>Superficie / peso</td><td><span class="badge b-ok">MÍNIMA</span> 741 palabras</td><td><span class="badge b-warn">ALTA</span> Framework completo</td><td><span class="badge b-warn">MEDIA</span> Colección grande</td><td><span class="badge b-bad">MUY ALTA</span> 326 MB según API</td></tr>
+<tr><td>Solape con skills ya instaladas en este proyecto</td><td><span class="badge b-ok">BAJO</span> Complementa TDD/debugging/verificación existentes</td><td><span class="badge b-bad">ALTO</span> Duplica TDD, debugging, brainstorming, verificación…</td><td><span class="badge b-warn">MEDIO</span> Parcial</td><td><span class="badge b-warn">MEDIO</span> Parcial (review/QA)</td></tr>
+<tr><td>Gates deterministas (no solo prompt)</td><td><span class="badge b-warn">CON TOOLS</span> crapper/dryer/mutator (Java ✓), instalación aparte</td><td><span class="badge b-warn">PARCIAL</span> Hooks/scripts propios</td><td><span class="badge b-warn">PARCIAL</span> Evals/hooks</td><td><span class="badge b-ok">SÍ</span> Guardas y evidencia en PRs</td></tr>
+<tr><td>Riesgo si se activa siempre</td><td><span class="badge b-warn">CORREGIBLE</span> Push a main + borrado (2 líneas)</td><td><span class="badge b-warn">MEDIO</span> Metodología larga siempre-on pesa en contexto</td><td><span class="badge b-warn">MEDIO</span> Selección de skills por tarea</td><td><span class="badge b-warn">MEDIO</span> Comandos destructivos guardados, pero stack invasivo</td></tr>
+<tr><td>Licencia</td><td>MIT</td><td>MIT</td><td>MIT</td><td>MIT</td></tr>
+</table>
+
+<h2>6. Recomendación final</h2>
+<ol>
+<li><strong>Instalar ub-mode global, no por proyecto:</strong> copia única en <code>~/.agents/skills/ub-mode/SKILL.md</code> (catálogo universal que leen Kilo/OpenCode/Claude/Codex/Cursor por compatibilidad) y, solo si algún host no lo ve, replicar el <em>archivo</em> (no clonar el repo) en <code>~/.claude/skills/</code>, <code>~/.codex/skills/</code>, <code>~/.cursor/skills/</code> y <code>~/.config/opencode/skills/</code>. Evitar repetir el antipatrón actual de dos clones con <code>.git</code> dentro del proyecto.</li>
+<li><strong>Parchear la copia global antes de activarla siempre</strong> (no tocar la copia del proyecto sin decidirlo): sustituir “push to the main line” por “commit en ramas pequeñas; push solo tras revisión/confirmación humana” y “worktree cleanup” por “listar candidatos a borrar y esperar confirmación”. Añadir una línea de regla global en <code>~/.config/opencode/AGENTS.md</code> (y equivalente) si se quiere carga automática al escribir código.</li>
+<li><strong>No instalar superpowers/gstack globalmente ahora:</strong> son los de más estrellas, pero duplican skills que el proyecto ya usa (superpowers) o imponen un stack nuevo (gstack). Dejarlos como referencia; reevaluar solo si se quiere cambiar de marco metodológico completo.</li>
+<li><strong>Tools compañeros: piloto, no global inmediato.</strong> Clonar crapper/dryer/mutator en un scratch (<code>/tmp</code>), probarlos contra un módulo Java acotado de este repo (mutator con <code>--changed</code>/un solo paquete: es lento por diseño) y recién entonces poner wrappers en el PATH del usuario.</li>
+<li><strong>Reutilizar anthropics/skills como catálogo de referencia</strong> para futuras skills, no como “modo”.</li>
+</ol>
+
+<h3>Comandos propuestos (NO ejecutados — quedan para tu OK)</h3>
+<pre><code># 1) Copia global única (universal)
+mkdir -p ~/.agents/skills/ub-mode
+curl -fsSL https://raw.githubusercontent.com/unclebob/ub-mode/master/SKILL.md \
+  -o ~/.agents/skills/ub-mode/SKILL.md
+curl -fsSL https://raw.githubusercontent.com/unclebob/ub-mode/master/LICENSE \
+  -o ~/.agents/skills/ub-mode/LICENSE
+
+# 2) Réplicas solo donde el host no lea ~/.agents/skills (verificar antes):
+#    ~/.claude/skills/ub-mode/  ~/.codex/skills/ub-mode/
+#    ~/.cursor/skills/ub-mode/ ~/.config/opencode/skills/ub-mode/
+
+# 3) Parche de seguridad en la copia global (sustituir, no borrar la skill):
+#    - "Push to the main line"  -> "Push only after human review/confirmation"
+#    - "Worktree Cleanup"       -> "Propose deletions; wait for confirmation"
+
+# 4) Piloto de tools (fuera del PATH global por ahora):
+mkdir -p /tmp/opencode/ub-tools &amp;&amp; cd /tmp/opencode/ub-tools
+git clone https://github.com/unclebob/crapper
+git clone https://github.com/unclebob/dryer
+git clone https://github.com/unclebob/mutator
+crapper/crapper --help; dryer/dryer --help; mutator/mutator --help</code></pre>
+
+<h2>7. Fuentes</h2>
+<ul>
+<li><a href="https://github.com/unclebob/ub-mode">github.com/unclebob/ub-mode</a> — repo oficial (9.507 ★, 563 forks, MIT, 5 commits, creado 25/10/2026) y su <a href="https://github.com/unclebob/ub-mode/blob/master/SKILL.md">SKILL.md</a>.</li>
+<li>Issues del repo: #2 (riesgos push/borrado) y #6 (instalación en OpenCode y carga “siempre activa” vía AGENTS.md).</li>
+<li>API de GitHub consultada el 15/12/2026 para: obra/superpowers, anthropics/skills, DietrichGebert/ponytail, garrytan/gstack, addyosmani/agent-skills, ComposioHQ/awesome-claude-skills, VoltAgent/claude-code-skills, derivados de pstack, ciembor/agent-rules-books, ramziddin/solid-skills, Zhen-Bo/smell-check, unclebob/crapper, unclebob/dryer, unclebob/mutator.</li>
+<li>Verificación local: <code>ls ~/.agents/skills</code> (sin ub-mode global), <code>.agents/skills/ub-mode/</code> y <code>.claude/skills/ub-mode/</code> en el proyecto, <code>diff</code> contra upstream = idéntico.</li>
+</ul>
+<p class="small">Nota metodológica: las cifras de ★ son una foto instantánea de la API el 15/12/2026 y cambian a diario; además, los repos de tipo “framework/catálogo” acumulan ★ por descubrimiento, no por uso como modo disciplinario. Donde un artículo público previo afirmaba “ub-mode sin licencia”, queda corregido por la licencia MIT añadida el 02/11/2026.</p>
+
+<h2>8. Ejecución (15/12/2026, tras aprobación)</h2>
+<ul>
+<li><strong>ub-mode global instalado y parcheado</strong> en <code>~/.agents/skills/ub-mode/</code> + réplicas de archivo en <code>~/.claude/skills/</code>, <code>~/.codex/skills/</code>, <code>~/.cursor/skills/</code> y <code>~/.config/opencode/skills/</code> (md5 idénticos). Parche: sin push a <code>main</code> autónomo y sin borrado sin confirmación humana, con nota de procedencia.</li>
+<li><strong>Activación:</strong> bloque <code>ub-mode (global)</code> añadido a <code>~/.config/opencode/AGENTS.md</code> y <code>~/.codex/AGENTS.md</code>. Claude/Cursor/Kilo descubren la skill desde sus directorios de skills.</li>
+<li><strong>Tools NO globalizados:</strong> piloto en <code>/tmp/opencode/ub-tools</code>. Hallazgo: tal cual upstream se rompen por drift de <code>tree-sitter-language-pack</code> (2.x sin <code>download</code>/<code>get_parser</code>; 0.7.2 sin <code>download</code>). Con pin <code>==0.7.2</code> + retirar <code>download()</code> en scratch funcionaron: crapper dio CC correctos, dryer marcó duplicado 1.00 (umbral 0.8) y mutator escaneó 11 sitios en el fixture Java. Sin wrappers en PATH.</li>
+<li><strong>Pendiente de decisión:</strong> las copias de proyecto (<code>.agents/skills/ub-mode</code>, <code>.claude/skills/ub-mode</code>) quedan vanilla upstream a propósito; según el host, la copia de proyecto puede tener precedencia sobre la global dentro de este repo.</li>
+</ul>
+<div class="foot">Reporte generado el 15/12/2026 · Sin instalaciones realizadas · Pendiente: tu aprobación para ejecutar la sección 6.</div>
+
+</main>
+</body>
+</html>

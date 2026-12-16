@@ -57,23 +57,43 @@ public class UsuariosMesonerosRolesE2EVirtual {
             boolean remoto = robot.edt(() -> robot.campo(sistemaInicial, "adaptadorConfigHttp") != null);
             System.out.println("Modo detectado: " + (remoto ? "REMOTO" : "MONOLITO"));
 
-            System.out.println("== [UsuariosRoles] Paso 2: alta de mesonero por UI (Configuración) ==");
+            System.out.println("== [UsuariosRoles] Paso 2: alta y desactivación de mesonero por UI (Configuración) ==");
             robot.clic((Component) robot.campo(sistema, "btnConfig"));
             JTabbedPane tabConfig = (JTabbedPane) robot.campo(sistema, "tabConfigDerecha");
             robot.seleccionarPestaña(tabConfig, "Mesoneros");
             JTextField txtNombreMesonero = (JTextField) robot.campo(sistema, "txtMesoneroNombre");
             JTextField txtCedulaMesonero = (JTextField) robot.campo(sistema, "txtMesoneroCedula");
+            JTextField txtTelefonoMesonero = (JTextField) robot.campo(sistema, "txtMesoneroTelefono");
+            JCheckBox chkMesoneroActivo = (JCheckBox) robot.campo(sistema, "chkMesoneroActivo");
             JTable tblMesoneros = (JTable) robot.campo(sistema, "tableMesonerosConfig");
             robot.esperar(txtNombreMesonero::isShowing, "tab Mesoneros visible");
             robot.reemplazarTexto(txtNombreMesonero, nombreMesonero);
             robot.reemplazarTexto(txtCedulaMesonero, cedulaMesonero);
+            robot.reemplazarTexto(txtTelefonoMesonero, "0414-5550101");
             JButton btnGuardarMesonero = buscarBotonPorTexto(
                     (Container) tabConfig.getComponentAt(tabConfig.getSelectedIndex()), "Guardar");
             exigir(btnGuardarMesonero != null, "botón Guardar de Mesoneros no localizado");
             robot.clic(btnGuardarMesonero);
             robot.esperar(() -> filaContieneTexto(robot, tblMesoneros, nombreMesonero),
                     "mesonero creado visible en la tabla");
-            System.out.println("OK   mesonero '" + nombreMesonero + "' creado por UI");
+            // Seleccionar fila y desactivar mesonero
+            int filaMes = filaIndiceConTexto(robot, tblMesoneros, nombreMesonero);
+            exigir(filaMes >= 0, "fila del mesonero creado no encontrada");
+            robot.clicCelda(tblMesoneros, filaMes, 0);
+            robot.esperar(() -> {
+                try {
+                    return nombreMesonero.equals(robot.edt(txtNombreMesonero::getText).trim());
+                } catch (Exception ex) {
+                    return false;
+                }
+            }, "mesonero cargado en formulario al seleccionar fila");
+            if (robot.edt(chkMesoneroActivo::isSelected)) {
+                robot.clic(chkMesoneroActivo);
+            }
+            robot.clic(btnGuardarMesonero);
+            robot.esperar(() -> filaContieneTexto(robot, tblMesoneros, "Vacaciones / Inactivo"),
+                    "mesonero desactivado en UI");
+            System.out.println("OK   mesonero '" + nombreMesonero + "' creado con teléfono y desactivado por UI");
 
             System.out.println("== [UsuariosRoles] Paso 3: crear usuario Cajero (tab Usuarios) ==");
             robot.clic((Component) robot.campo(sistema, "btnUsuarios"));
@@ -104,16 +124,20 @@ public class UsuariosMesonerosRolesE2EVirtual {
                         "controles de Roles deshabilitados en remoto");
                 System.out.println("OK   roles: edición deshabilitada en remoto (por diseño)");
             } else {
-                System.out.println("== [UsuariosRoles] Paso 4 (mono): quitar COBRAR_PEDIDOS al Cajero ==");
+                System.out.println("== [UsuariosRoles] Paso 4 (mono): quitar COBRAR_PEDIDOS y CONSULTAR_HISTORIAL al Cajero ==");
                 robot.clic((Component) robot.campo(sistema, "btnConfig"));
                 robot.seleccionarPestaña(tabConfig, "Roles y accesos");
                 JComboBox<?> cbRol = (JComboBox<?>) robot.campo(sistema, "cbRolAccesos");
                 robot.esperar(cbRol::isShowing, "tab Roles visible");
                 robot.seleccionarCombo(cbRol, "Cajero");
                 JCheckBox chkCobrar = checkDePermiso(robot, sistema, PoliticaAcceso.Accion.COBRAR_PEDIDOS);
+                JCheckBox chkHistorial = checkDePermiso(robot, sistema, PoliticaAcceso.Accion.CONSULTAR_HISTORIAL);
                 robot.esperar(chkCobrar::isEnabled, "checks de permisos habilitados");
                 if (robot.edt(chkCobrar::isSelected)) {
                     robot.clic(chkCobrar);
+                }
+                if (robot.edt(chkHistorial::isSelected)) {
+                    robot.clic(chkHistorial);
                 }
                 robot.clic((JButton) robot.campo(sistema, "btnGuardarPermisosRol"));
                 JLabel lblEstado = (JLabel) robot.campo(sistema, "lblEstadoPermisosRol");
@@ -124,17 +148,23 @@ public class UsuariosMesonerosRolesE2EVirtual {
                         return false;
                     }
                 }, "permisos guardados");
-                System.out.println("OK   COBRAR_PEDIDOS retirado al rol Cajero");
+                System.out.println("OK   COBRAR_PEDIDOS y CONSULTAR_HISTORIAL retirados al rol Cajero");
 
-                System.out.println("== [UsuariosRoles] Paso 5 (mono): login como Cajero sin permiso de cobro ==");
+                System.out.println("== [UsuariosRoles] Paso 5 (mono): login como Cajero sin permisos de cobro/historial ==");
                 final Sistema sistemaACerrar = sistema;
                 robot.edt(() -> { sistemaACerrar.dispose(); return null; });
                 final Sistema sesionCajero = login(robot, correoCajero, claveCajero);
-                robot.esperar(() -> !sesionCajero.getBtnFinalizar().isEnabled(),
-                        "Finalizar deshabilitado para el Cajero sin COBRAR_PEDIDOS");
-                System.out.println("OK   login con usuario nuevo y restricción visible en UI");
+                robot.esperar(() -> {
+                    try {
+                        return !sesionCajero.getBtnFinalizar().isEnabled()
+                                && !((Component) robot.campo(sesionCajero, "btnVentas")).isEnabled();
+                    } catch (Exception ex) {
+                        return false;
+                    }
+                }, "Finalizar y Historial (btnVentas) deshabilitados para Cajero sin permisos");
+                System.out.println("OK   login con usuario nuevo y restricciones múltiples visibles en UI");
 
-                System.out.println("== [UsuariosRoles] Paso 6 (mono): restaurar permiso como admin ==");
+                System.out.println("== [UsuariosRoles] Paso 6 (mono): restaurar permisos como admin ==");
                 robot.edt(() -> { sesionCajero.dispose(); return null; });
                 sistema = login(robot,
                         SeedBaseE2EVirtual.credencialObligatoria("E2E_LOGIN_USERNAME"),
@@ -144,9 +174,13 @@ public class UsuariosMesonerosRolesE2EVirtual {
                 robot.seleccionarPestaña(tabConfig, "Roles y accesos");
                 robot.seleccionarCombo((JComboBox<?>) robot.campo(sistema, "cbRolAccesos"), "Cajero");
                 JCheckBox chkCobrar2 = checkDePermiso(robot, sistema, PoliticaAcceso.Accion.COBRAR_PEDIDOS);
+                JCheckBox chkHistorial2 = checkDePermiso(robot, sistema, PoliticaAcceso.Accion.CONSULTAR_HISTORIAL);
                 robot.esperar(chkCobrar2::isEnabled, "checks de permisos habilitados (restauración)");
                 if (!robot.edt(chkCobrar2::isSelected)) {
                     robot.clic(chkCobrar2);
+                }
+                if (!robot.edt(chkHistorial2::isSelected)) {
+                    robot.clic(chkHistorial2);
                 }
                 robot.clic((JButton) robot.campo(sistema, "btnGuardarPermisosRol"));
                 JLabel lblEstado2 = (JLabel) robot.campo(sistema, "lblEstadoPermisosRol");
@@ -238,6 +272,24 @@ public class UsuariosMesonerosRolesE2EVirtual {
         JCheckBox chk = checks.get(accion);
         exigir(chk != null, "sin check para la acción " + accion);
         return chk;
+    }
+
+    private static int filaIndiceConTexto(DiaE2ERobot robot, JTable tabla, String texto) {
+        try {
+            return robot.edt(() -> {
+                for (int i = 0; i < tabla.getRowCount(); i++) {
+                    for (int c = 0; c < tabla.getColumnCount(); c++) {
+                        Object v = tabla.getValueAt(i, c);
+                        if (v != null && texto.equals(String.valueOf(v))) {
+                            return i;
+                        }
+                    }
+                }
+                return -1;
+            });
+        } catch (Exception ex) {
+            return -1;
+        }
     }
 
     private static boolean filaContieneTexto(DiaE2ERobot robot, JTable tabla, String texto) {

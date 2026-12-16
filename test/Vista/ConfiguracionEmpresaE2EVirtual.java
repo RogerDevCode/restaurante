@@ -62,13 +62,29 @@ public class ConfiguracionEmpresaE2EVirtual {
             System.out.println("Modo detectado: " + (remoto ? "REMOTO" : "MONOLITO"));
             esperarConf(robot, sistema);
 
-            System.out.println("== [ConfigEmpresa] Paso 2: Datos de la Empresa (guardar mensaje) ==");
+            System.out.println("== [ConfigEmpresa] Paso 2: Datos de la Empresa (validación negativa + guardar mensaje) ==");
             robot.clic((Component) robot.campo(sistema, "btnConfig"));
             JTextField txtRuc = (JTextField) robot.campo(sistema, "txtRucConfig");
+            JTextField txtTasa = (JTextField) robot.campo(sistema, "txtTasaConfig");
             JTextField txtMensaje = (JTextField) robot.campo(sistema, "txtMensaje");
             JButton btnActualizar = (JButton) robot.campo(sistema, "btnActualizarConfig");
             robot.esperar(() -> txtRuc.isShowing() && btnActualizar.isShowing(),
                     "formulario de empresa visible");
+            String tasaOriginal = robot.edt(txtTasa::getText);
+            robot.reemplazarTexto(txtTasa, "0");
+            robot.clic(btnActualizar);
+            robot.esperar(() -> {
+                try {
+                    return robot.edt(() -> txtTasa.getClientProperty("ux.alertaPopup") != null
+                            || (txtTasa.getToolTipText() != null && !txtTasa.getToolTipText().isBlank()))
+                            || cerrarDialogoAvisoSiExiste(robot);
+                } catch (Exception ex) {
+                    return false;
+                }
+            }, "aviso por tasa inválida (0)");
+            robot.reemplazarTexto(txtTasa, tasaOriginal);
+            System.out.println("OK   empresa: validación negativa de tasa <= 0 verificada");
+
             String mensajeOriginal = robot.edt(txtMensaje::getText);
             String mensajeNuevo = "E2E CONFIG " + (System.nanoTime() % 100000000L);
             robot.reemplazarTexto(txtMensaje, mensajeNuevo);
@@ -83,26 +99,56 @@ public class ConfiguracionEmpresaE2EVirtual {
             }, "mensaje guardado y reflejado en conf");
             System.out.println("OK   empresa: mensaje persistido (" + mensajeNuevo + ")");
 
-            System.out.println("== [ConfigEmpresa] Paso 3: Impresión y Cocina (toggle + guardar) ==");
+            System.out.println("== [ConfigEmpresa] Paso 3: Impresión y Cocina (combinatoria de checkboxes + indicaciones) ==");
             JTabbedPane tabConfig = (JTabbedPane) robot.campo(sistema, "tabConfigDerecha");
             robot.seleccionarPestaña(tabConfig, "Impresión y Cocina");
             JCheckBox chkComanda = (JCheckBox) robot.campo(sistema, "chkImprimirComandaCocina");
+            JCheckBox chkLogoTicket = (JCheckBox) robot.campo(sistema, "chkImprimirLogoTicket");
+            JCheckBox chkKds = (JCheckBox) robot.campo(sistema, "chkPantallaCocina");
+            javax.swing.JTextArea txtIndicaciones = (javax.swing.JTextArea) robot.campo(sistema, "txtIndicacionesCocina");
             robot.esperar(chkComanda::isShowing, "tab Impresión y Cocina visible");
             boolean comandaOriginal = robot.edt(chkComanda::isSelected);
+            boolean logoTicketOriginal = robot.edt(chkLogoTicket::isSelected);
+            boolean kdsOriginal = robot.edt(chkKds::isSelected);
+            String indicacionesOriginal = robot.edt(txtIndicaciones::getText);
+            String indicacionesNuevas = "SIN SAL E2E " + (System.nanoTime() % 10000L);
+
             robot.clic(chkComanda);
+            robot.clic(chkLogoTicket);
+            robot.clic(chkKds);
+            robot.edt(() -> { txtIndicaciones.setText(indicacionesNuevas); return null; });
             robot.clic(btnActualizar);
-            Thread.sleep(1500);
             robot.esperar(() -> {
                 try {
-                    return robot.edt(chkComanda::isSelected) != comandaOriginal;
+                    Config conf = confDe(robot, sistema);
+                    return conf != null
+                            && conf.isImprimirLogoTicket() != logoTicketOriginal
+                            && robot.edt(chkComanda::isSelected) != comandaOriginal
+                            && robot.edt(chkKds::isSelected) != kdsOriginal
+                            && indicacionesNuevas.equals(robot.edt(txtIndicaciones::getText));
                 } catch (Exception ex) {
                     return false;
                 }
-            }, "toggle de comanada aplicado tras guardar");
+            }, "combinatoria de impresión/KDS/indicaciones persistida");
+
+            // Restaurar valores originales
             robot.clic(chkComanda);
+            robot.clic(chkLogoTicket);
+            robot.clic(chkKds);
+            robot.edt(() -> { txtIndicaciones.setText(indicacionesOriginal == null ? "" : indicacionesOriginal); return null; });
             robot.clic(btnActualizar);
-            Thread.sleep(1500);
-            System.out.println("OK   impresión: toggle ejercido y restaurado");
+            robot.esperar(() -> {
+                try {
+                    Config conf = confDe(robot, sistema);
+                    return conf != null
+                            && conf.isImprimirLogoTicket() == logoTicketOriginal
+                            && robot.edt(chkComanda::isSelected) == comandaOriginal
+                            && robot.edt(chkKds::isSelected) == kdsOriginal;
+                } catch (Exception ex) {
+                    return false;
+                }
+            }, "combinatoria de impresión/KDS restaurada");
+            System.out.println("OK   impresión: combinatoria de 3 toggles + indicaciones ejercida y restaurada");
 
             System.out.println("== [ConfigEmpresa] Paso 4: Logo e Ícono ==");
             robot.seleccionarPestaña(tabConfig, "Logo e Ícono");
@@ -269,6 +315,26 @@ public class ConfiguracionEmpresaE2EVirtual {
     private static void exigir(boolean condicion, String mensaje) {
         if (!condicion) {
             throw new AssertionError(mensaje);
+        }
+    }
+
+    private static boolean cerrarDialogoAvisoSiExiste(DiaE2ERobot robot) {
+        try {
+            return robot.edt(() -> {
+                for (java.awt.Window w : java.awt.Window.getWindows()) {
+                    if (w.isShowing() && w instanceof JDialog d) {
+                        JButton ok = buscarBotonPorTexto(d, "OK");
+                        if (ok == null) ok = buscarBotonPorTexto(d, "Aceptar");
+                        if (ok != null) {
+                            ok.doClick();
+                            return true;
+                        }
+                    }
+                }
+                return false;
+            });
+        } catch (Exception ex) {
+            return false;
         }
     }
 }

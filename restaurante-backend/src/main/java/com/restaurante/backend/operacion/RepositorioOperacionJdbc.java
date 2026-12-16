@@ -1032,7 +1032,7 @@ public final class RepositorioOperacionJdbc implements RepositorioOperacionBacke
         String sqlItems = """
                 SELECT d.id, d.nombre, d.cantidad, d.comentario
                 FROM detalle_pedidos d
-                WHERE d.id_pedido = ?
+                WHERE d.id_pedido = ? AND COALESCE(d.enviar_cocina, 1) = 1
                 ORDER BY d.id ASC
                 """;
         List<ComandaCocinaRow> filas = new ArrayList<>();

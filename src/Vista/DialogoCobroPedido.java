@@ -40,9 +40,11 @@ import java.util.logging.Logger;
 /**
  * Diálogo modal de cobro para restaurante, bi-moneda (USD base, Bs derivado).
  *
- * <p>Diseñado ergonómicamente para pantallas táctiles y resoluciones de 960×600 y 1024×600
- * (altura acotada a 525 px). Camino de 0 clics con Efectivo $ precargado (ENTER cobra).
- * Acceso directo a Pre-Factura y atajos F1-F6.</p>
+ * <p>Diseñado ergonómicamente para pantallas táctiles y resoluciones de 1024×600
+ * (altura acotada a 560 px). Los métodos de pago son tiles grandes con iconos
+ * vectoriales Java2D ({@link BotonMetodoPago} / {@link IconoMetodoPago}) de ancho
+ * completo, nítidos a cualquier DPI. Camino de 0 clics con Efectivo $ precargado
+ * (ENTER cobra). Acceso directo a Pre-Factura y atajos F1-F9.</p>
  */
 public class DialogoCobroPedido extends JDialog {
 
@@ -71,18 +73,18 @@ public class DialogoCobroPedido extends JDialog {
         }
     }
 
-    private record EstiloMetodo(String etiqueta, String nombreComponente, Color color, int tecla) { }
+    private record EstiloMetodo(String etiqueta, String subtitulo, String nombreComponente, Color color, int tecla) { }
 
     private static final Map<Metodo, EstiloMetodo> ESTILOS = new EnumMap<>(Metodo.class);
 
     static {
-        ESTILOS.put(Metodo.EFECTIVO_USD, new EstiloMetodo("💵 Efectivo $", "btnCobroEfectivoUsd", new Color(39, 174, 96), KeyEvent.VK_F2));
-        ESTILOS.put(Metodo.EFECTIVO_BS, new EstiloMetodo("💵 Efectivo Bs", "btnCobroEfectivoBs", new Color(41, 128, 185), KeyEvent.VK_F3));
-        ESTILOS.put(Metodo.TARJETA, new EstiloMetodo("💳 Punto / Tarjeta", "btnCobroTarjeta", new Color(52, 73, 94), KeyEvent.VK_F4));
-        ESTILOS.put(Metodo.PAGO_MOVIL, new EstiloMetodo("📱 Pago Móvil", "btnCobroPagoMovil", new Color(142, 68, 173), KeyEvent.VK_F5));
-        ESTILOS.put(Metodo.TRANSFERENCIA, new EstiloMetodo("🏦 Transferencia", "btnCobroTransferencia", new Color(22, 160, 133), KeyEvent.VK_F6));
-        ESTILOS.put(Metodo.CORTESIA, new EstiloMetodo("🎁 Cortesía", "btnCobroCortesia", new Color(211, 84, 0), KeyEvent.VK_F7));
-        ESTILOS.put(Metodo.CASHEA, new EstiloMetodo("CASHEA", "btnCobroCashea", new Color(231, 184, 44), KeyEvent.VK_F9));
+        ESTILOS.put(Metodo.EFECTIVO_USD, new EstiloMetodo("Efectivo $", "Divisas · IGTF", "btnCobroEfectivoUsd", new Color(39, 174, 96), KeyEvent.VK_F2));
+        ESTILOS.put(Metodo.EFECTIVO_BS, new EstiloMetodo("Efectivo Bs", "Bolívares", "btnCobroEfectivoBs", new Color(41, 128, 185), KeyEvent.VK_F3));
+        ESTILOS.put(Metodo.TARJETA, new EstiloMetodo("Punto / Tarjeta", "Débito · Crédito", "btnCobroTarjeta", new Color(52, 73, 94), KeyEvent.VK_F4));
+        ESTILOS.put(Metodo.PAGO_MOVIL, new EstiloMetodo("Pago Móvil", "Bolívares", "btnCobroPagoMovil", new Color(142, 68, 173), KeyEvent.VK_F5));
+        ESTILOS.put(Metodo.TRANSFERENCIA, new EstiloMetodo("Transferencia", "Bolívares", "btnCobroTransferencia", new Color(22, 160, 133), KeyEvent.VK_F6));
+        ESTILOS.put(Metodo.CORTESIA, new EstiloMetodo("Cortesía", "Con permiso", "btnCobroCortesia", new Color(211, 84, 0), KeyEvent.VK_F7));
+        ESTILOS.put(Metodo.CASHEA, new EstiloMetodo("CASHEA", "Bolívares", "btnCobroCashea", new Color(231, 184, 44), KeyEvent.VK_F9));
     }
 
     // ---------------------------------------------------------------- datos del pedido
@@ -207,8 +209,8 @@ public class DialogoCobroPedido extends JDialog {
     // ================================================================= construcción de la UI
 
     private void construirUi() {
-        setSize(920, 525);
-        setMinimumSize(new Dimension(880, 500));
+        setSize(960, 560);
+        setMinimumSize(new Dimension(900, 525));
         setResizable(true);
         setLocationRelativeTo(getOwner());
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
@@ -232,10 +234,21 @@ public class DialogoCobroPedido extends JDialog {
 
         principal.add(crearPanelCabecera(), BorderLayout.NORTH);
 
-        JPanel centro = new JPanel(new GridLayout(1, 2, 10, 0));
+        JPanel centro = new JPanel();
+        centro.setLayout(new BoxLayout(centro, BoxLayout.Y_AXIS));
         centro.setOpaque(false);
-        centro.add(crearPanelIzquierdo());
-        centro.add(crearPanelDerecho());
+        JPanel pnlMetodos = crearPanelMetodos();
+        pnlMetodos.setAlignmentX(Component.LEFT_ALIGNMENT);
+        pnlMetodos.setMaximumSize(new Dimension(Short.MAX_VALUE, 196));
+        pnlMetodos.setPreferredSize(new Dimension(900, 196));
+        centro.add(pnlMetodos);
+        centro.add(Box.createVerticalStrut(8));
+        JPanel inferior = new JPanel(new GridLayout(1, 2, 10, 0));
+        inferior.setOpaque(false);
+        inferior.setAlignmentX(Component.LEFT_ALIGNMENT);
+        inferior.add(crearPanelIzquierdo());
+        inferior.add(crearPanelDerecho());
+        centro.add(inferior);
         principal.add(centro, BorderLayout.CENTER);
 
         JPanel sur = new JPanel(new BorderLayout(0, 4));
@@ -270,19 +283,20 @@ public class DialogoCobroPedido extends JDialog {
         return cab;
     }
 
-    // ----------------------------------------------------------------- panel izquierdo: métodos y monto
+    // ----------------------------------------------------------------- panel superior: forma de pago (tiles)
 
-    private JPanel crearPanelIzquierdo() {
+    private JPanel crearPanelMetodos() {
         JPanel pnl = panelBlanco();
 
-        JLabel titMetodos = etiqueta("MÉTODO DE PAGO  (clic = paga saldo completo)", 11, Font.BOLD, COLOR_TEXTO);
+        JLabel titMetodos = etiqueta("FORMA DE PAGO  (clic = paga saldo completo)", 11, Font.BOLD, COLOR_TEXTO);
         alinear(titMetodos);
         pnl.add(titMetodos);
         pnl.add(Box.createVerticalStrut(4));
 
-        JPanel gridMetodos = new JPanel(new GridLayout(4, 2, 6, 6));
+        JPanel gridMetodos = new JPanel(new GridLayout(2, 4, 8, 8));
         gridMetodos.setOpaque(false);
-        gridMetodos.setMaximumSize(new Dimension(Short.MAX_VALUE, 160));
+        gridMetodos.setMaximumSize(new Dimension(Short.MAX_VALUE, 164));
+        gridMetodos.setPreferredSize(new Dimension(900, 164));
         alinear(gridMetodos);
         for (Metodo m : Metodo.values()) {
             JButton b = crearBotonMetodo(m);
@@ -291,8 +305,30 @@ public class DialogoCobroPedido extends JDialog {
             bordesPintados.put(m, b.isBorderPainted());
             gridMetodos.add(b);
         }
+        gridMetodos.add(crearCeldaPagoMixto());
         pnl.add(gridMetodos);
-        pnl.add(Box.createVerticalStrut(6));
+        return pnl;
+    }
+
+    private JPanel crearCeldaPagoMixto() {
+        JPanel celda = new JPanel(new BorderLayout());
+        celda.setName("pnlCobroPagoMixtoInfo");
+        celda.setOpaque(false);
+        celda.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createDashedBorder(new Color(160, 172, 184), 6f, 4f),
+                new EmptyBorder(6, 10, 6, 10)));
+        JLabel txt = etiqueta("<html><center><b>Pago mixto</b><br>"
+                + "<span style='color:#607080;'>Combine varios métodos y pulse COBRAR</span></center></html>",
+                11, Font.PLAIN, COLOR_TEXTO);
+        txt.setHorizontalAlignment(SwingConstants.CENTER);
+        celda.add(txt, BorderLayout.CENTER);
+        return celda;
+    }
+
+    // ----------------------------------------------------------------- panel izquierdo: monto y billetes
+
+    private JPanel crearPanelIzquierdo() {
+        JPanel pnl = panelBlanco();
 
         JLabel titMonto = etiqueta("MONTO A PAGAR  (opcional, para pago parcial o vuelto)", 11, Font.BOLD, COLOR_TEXTO);
         alinear(titMonto);
@@ -364,15 +400,14 @@ public class DialogoCobroPedido extends JDialog {
         return pnl;
     }
 
-    private JButton crearBotonMetodo(Metodo m) {
+    private BotonMetodoPago crearBotonMetodo(Metodo m) {
         EstiloMetodo e = ESTILOS.get(m);
-        JButton b = new JButton(e.etiqueta());
+        BotonMetodoPago b = new BotonMetodoPago(m, e.etiqueta(), e.subtitulo(), e.color(),
+                KeyEvent.getKeyText(e.tecla()));
         b.setName(e.nombreComponente());
-        b.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        b.setPreferredSize(new Dimension(200, 78));
         b.setToolTipText(m.nombreCorto() + " (" + KeyEvent.getKeyText(e.tecla()) + ")"
                 + ((!tasaValida && m != Metodo.EFECTIVO_USD) ? " — requiere tasa de cambio" : ""));
-        b.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        Sistema.botonSolido(b, e.color(), Color.WHITE);
         b.addActionListener(ev -> aplicarDesdeUi(m));
         return b;
     }
@@ -525,19 +560,21 @@ public class DialogoCobroPedido extends JDialog {
         barra.setOpaque(false);
 
         // Izquierda: Pre-Factura, Menú Más y Ayuda (F1)
-        btnPreFactura = new JButton("🧾 Pre-Factura (F8)");
+        btnPreFactura = new JButton("Pre-Factura (F8)");
         btnPreFactura.setName("btnCobroPreFactura");
         btnPreFactura.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        btnPreFactura.setPreferredSize(new Dimension(150, 40));
+        btnPreFactura.setPreferredSize(new Dimension(160, 42));
         btnPreFactura.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        Sistema.botonSolido(btnPreFactura, new Color(41, 128, 185), Color.WHITE);
+        Sistema.botonSolido(btnPreFactura, IconosSistema.AZUL_PRIMARIO, Color.WHITE);
+        IconosSistema.aplicar(btnPreFactura, IconosSistema.Tipo.FACTURA, 18, Color.WHITE);
         btnPreFactura.setToolTipText("Imprimir comprobante preliminar / cuenta para el cliente sin cerrar la mesa (Atajo: F8)");
         btnPreFactura.addActionListener(e -> emitirPreFactura());
 
-        btnMas = new JButton("⋯ Más");
+        btnMas = new JButton("Más");
         btnMas.setName("btnCobroMas");
         btnMas.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        btnMas.setPreferredSize(new Dimension(85, 40));
+        btnMas.setPreferredSize(new Dimension(92, 42));
+        IconosSistema.aplicarAdaptativo(btnMas, IconosSistema.Tipo.LISTA, 17);
         btnMas.setToolTipText("Opciones avanzadas: Previsualizar ticket o registrar Fuga / No pagó");
         menuMas = crearMenuMas();
         btnMas.addActionListener(e -> {
@@ -546,10 +583,11 @@ public class DialogoCobroPedido extends JDialog {
             }
         });
 
-        btnAyuda = new JButton("❓ Ayuda (F1)");
+        btnAyuda = new JButton("Ayuda (F1)");
         btnAyuda.setName("btnCobroAyuda");
         btnAyuda.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        btnAyuda.setPreferredSize(new Dimension(125, 40));
+        btnAyuda.setPreferredSize(new Dimension(130, 42));
+        IconosSistema.aplicarAdaptativo(btnAyuda, IconosSistema.Tipo.AYUDA, 18);
         btnAyuda.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnAyuda.setToolTipText("Guía interactiva con resumen de situaciones frecuentes de cobro (Atajo: F1)");
         btnAyuda.addActionListener(e -> mostrarGuiaAyudaCobro());
@@ -573,23 +611,25 @@ public class DialogoCobroPedido extends JDialog {
         JPanel derecha = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         derecha.setOpaque(false);
 
-        btnCancelar = new JButton("✖ Cancelar (ESC)");
+        btnCancelar = new JButton("Cancelar (ESC)");
         btnCancelar.setName("btnCancelarCobro");
         btnCancelar.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        btnCancelar.setPreferredSize(new Dimension(145, 40));
+        btnCancelar.setPreferredSize(new Dimension(150, 42));
         btnCancelar.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        Sistema.botonSolido(btnCancelar, new Color(192, 57, 43), Color.WHITE);
+        Sistema.botonSolido(btnCancelar, IconosSistema.ROJO_PELIGRO, Color.WHITE);
+        IconosSistema.aplicar(btnCancelar, IconosSistema.Tipo.CERRAR, 18, Color.WHITE);
         btnCancelar.setToolTipText("Cancelar operación y regresar a la atención de mesas (Atajo: ESC)");
         btnCancelar.addActionListener(e -> cancelarYCerrar());
         derecha.add(btnCancelar);
 
-        btnConfirmarCobro = new JButton("✔ COBRAR (ENTER)");
+        btnConfirmarCobro = new JButton("COBRAR (ENTER)");
         btnConfirmarCobro.setName("btnConfirmarCobro");
         btnConfirmarCobro.setFont(new Font("Segoe UI", Font.BOLD, 14));
-        btnConfirmarCobro.setPreferredSize(new Dimension(175, 40));
+        btnConfirmarCobro.setPreferredSize(new Dimension(185, 42));
         btnConfirmarCobro.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnConfirmarCobro.setToolTipText("Confirmar pagos, liberar mesa y emitir factura fiscal (Atajo: ENTER)");
-        Sistema.botonSolido(btnConfirmarCobro, new Color(39, 174, 96), Color.WHITE);
+        Sistema.botonSolido(btnConfirmarCobro, IconosSistema.VERDE_PRIMARIO, Color.WHITE);
+        IconosSistema.aplicar(btnConfirmarCobro, IconosSistema.Tipo.CAJA, 20, Color.WHITE);
         btnConfirmarCobro.addActionListener(e -> ejecutarCobro());
         derecha.add(btnConfirmarCobro);
 
@@ -991,8 +1031,12 @@ public class DialogoCobroPedido extends JDialog {
             boolean disponible = tasaValida || m == Metodo.EFECTIVO_USD;
             b.setEnabled(libre && disponible);
             boolean activo = m == metodoActivo;
-            b.setBorder(activo ? BORDE_ACTIVO : bordesOriginales.get(m));
-            b.setBorderPainted(activo || Boolean.TRUE.equals(bordesPintados.get(m)));
+            if (b instanceof BotonMetodoPago tile) {
+                tile.setMetodoActivo(activo);
+            } else {
+                b.setBorder(activo ? BORDE_ACTIVO : bordesOriginales.get(m));
+                b.setBorderPainted(activo || Boolean.TRUE.equals(bordesPintados.get(m)));
+            }
         }
 
         List<BigDecimal> sugeridos = libre ? plan.sugerirBilletesUsd() : List.of();

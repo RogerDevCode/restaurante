@@ -43,7 +43,7 @@ public final class ReglasCatalogo {
     public static final BigDecimal PRECIO_MAXIMO_PLATO = new BigDecimal("99999999.99");
     public static final int MAX_IDEMPOTENCY_KEY = 100;
 
-    private static final Set<String> PALABRAS_IGNORADAS_PREFIJO = Set.of(
+    static final Set<String> PALABRAS_IGNORADAS_PREFIJO = Set.of(
             "SALA", "SALON", "AREA", "ZONA", "ESPACIO", "SECTOR", "DE", "DEL", "LA", "EL", "LOS", "LAS"
     );
     private static final Pattern PATRON_COLOR_HEX = Pattern.compile("^#[0-9A-Fa-f]{6}$");
@@ -179,34 +179,7 @@ public final class ReglasCatalogo {
 
     /** Genera un mapa {@code idSala -> prefijo} único resolviendo colisiones de iniciales entre salas. */
     public static Map<Integer, String> generarPrefijosSalas(Collection<SalaDto> salas) {
-        if (salas == null || salas.isEmpty()) {
-            return Collections.emptyMap();
-        }
-        Map<Integer, String> resultado = new LinkedHashMap<>();
-        Set<String> prefijosAsignados = new HashSet<>();
-        for (SalaDto s : salas) {
-            if (s == null) {
-                continue;
-            }
-            boolean esBarra = TIPO_SALA_BARRA.equalsIgnoreCase(s.tipo());
-            String base = sugerirPrefijoSala(s.nombre(), esBarra);
-            String elegido = base;
-            if (prefijosAsignados.contains(elegido)) {
-                String extendido = sugerirPrefijoExtendido(s.nombre());
-                if (extendido != null && !prefijosAsignados.contains(extendido)) {
-                    elegido = extendido;
-                } else {
-                    int sufijo = 2;
-                    while (prefijosAsignados.contains(base + sufijo)) {
-                        sufijo++;
-                    }
-                    elegido = base + sufijo;
-                }
-            }
-            prefijosAsignados.add(elegido);
-            resultado.put(s.id(), elegido);
-        }
-        return Collections.unmodifiableMap(resultado);
+        return PrefixAllocator.allocateOnce(salas);
     }
 
     /** Sugiere el prefijo base de 1 o 2 caracteres para una sala o barra. */
@@ -242,19 +215,6 @@ public final class ReglasCatalogo {
     public static String formatearCodigoMesa(String prefijo, int numMesa) {
         String p = (prefijo != null && !prefijo.trim().isEmpty()) ? prefijo.trim().toUpperCase(Locale.ROOT) : "M";
         return p + "-" + Math.max(1, numMesa);
-    }
-
-    private static String sugerirPrefijoExtendido(String nombreSala) {
-        if (nombreSala == null || nombreSala.trim().isEmpty()) {
-            return null;
-        }
-        String[] palabras = nombreSala.trim().toUpperCase(Locale.ROOT).split("[\\s_\\-]+");
-        for (String palabra : palabras) {
-            if (!palabra.isEmpty() && !PALABRAS_IGNORADAS_PREFIJO.contains(palabra) && palabra.length() >= 2) {
-                return palabra.substring(0, 2);
-            }
-        }
-        return null;
     }
 
     private static ExcepcionApi validacion(String mensaje) {
