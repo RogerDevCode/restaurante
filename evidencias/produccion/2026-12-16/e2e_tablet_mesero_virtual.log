@@ -1,0 +1,453 @@
+Duration: 31s
+Command exited with code 0.
+
+Command output:
+== MySQL efímero (restaurante-tablet-e2e-179932-1797429914) ==
+[+] Running 3/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ✔ Container restaurante-tablet-e2e-179932-1797429914-db-1            Created0.0s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠙ Container restaurante-tablet-e2e-179932-1797429914-db-1            Starting0.1s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠹ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting0.2s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠸ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting0.3s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠼ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting0.4s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠴ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting0.5s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠦ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting0.6s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠧ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting0.7s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠇ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting0.8s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠏ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting0.9s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠋ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting1.0s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠙ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting1.1s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠹ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting1.2s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠸ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting1.3s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠼ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting1.4s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠴ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting1.5s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠦ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting1.6s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠧ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting1.7s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠇ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting1.8s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠏ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting1.9s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠋ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting2.0s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠙ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting2.1s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠹ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting2.2s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠸ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting2.3s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠼ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting2.4s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠴ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting2.5s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠦ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting2.6s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠧ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting2.7s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠇ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting2.8s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠏ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting2.9s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠋ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting3.0s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠙ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting3.1s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠹ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting3.2s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠸ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting3.3s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠼ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting3.4s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠴ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting3.5s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠦ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting3.6s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠧ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting3.7s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠇ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting3.8s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠏ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting3.9s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠋ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting4.0s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠙ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting4.1s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠹ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting4.2s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠸ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting4.3s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠼ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting4.4s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠴ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting4.5s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠦ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting4.6s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠧ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting4.7s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠇ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting4.8s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠏ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting4.9s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠋ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting5.0s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠙ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting5.1s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠹ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting5.2s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠸ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting5.3s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠼ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting5.4s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠴ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting5.5s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠦ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting5.6s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠧ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting5.7s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠇ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting5.8s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠏ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting5.9s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠋ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting6.0s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠙ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting6.1s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠹ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting6.2s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠸ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting6.3s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠼ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting6.4s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠴ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting6.5s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠦ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting6.6s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠧ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting6.7s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠇ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting6.8s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠏ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting6.9s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠋ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting7.0s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠙ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting7.1s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠹ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting7.2s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠸ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting7.3s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠼ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting7.4s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠴ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting7.5s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠦ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting7.6s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠧ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting7.7s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠇ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting7.8s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠏ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting7.9s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠋ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting8.0s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠙ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting8.1s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠹ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting8.2s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠸ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting8.3s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠼ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting8.4s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠴ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting8.5s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠦ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting8.6s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠧ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting8.7s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠇ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting8.8s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠏ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting8.9s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠋ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting9.0s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠙ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting9.1s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠹ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting9.2s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠸ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting9.3s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠼ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting9.4s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠴ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting9.5s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠦ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting9.6s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠧ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting9.7s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠇ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting9.8s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠏ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting9.9s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠋ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting10.0s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠙ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting10.1s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠹ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting10.2s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠸ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting10.3s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠼ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting10.4s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠴ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting10.5s 
+[+] Running 2/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ⠦ Container restaurante-tablet-e2e-179932-1797429914-db-1            Waiting10.6s 
+[+] Running 3/3
+ ✔ Network restaurante-tablet-e2e-179932-1797429914_default           Created0.0s 
+ ✔ Volume restaurante-tablet-e2e-179932-1797429914_tablet_mysql_data  Created0.0s 
+ ✔ Container restaurante-tablet-e2e-179932-1797429914-db-1            Healthy10.7s 
+Inicializando BD de pruebas (DATOS) en contenedor: restaurante-tablet-e2e-179932-1797429914-db-1
+mysql: [Warning] Using a password on the command line interface can be insecure.
+mysql: [Warning] Using a password on the command line interface can be insecure.
+mysql: [Warning] Using a password on the command line interface can be insecure.
+mysql: [Warning] Using a password on the command line interface can be insecure.
+mysql: [Warning] Using a password on the command line interface can be insecure.
+mysql: [Warning] Using a password on the command line interface can be insecure.
+BD_INICIALIZADA_OK: esquema + BD-test.sql cargado (platos=109, mapeos=109).
+Sugerencia inmediata: ./verificar_bd_test.sh
+== Empaquetando backend (shared + backend) ==
+== Backend en 127.0.0.1:46069 ==
+BACKEND_OK: {"estado":"OK","servicio":"restaurante-backend","version":"dev","baseDatosDisponible":true,"timestamp":"2026-12-16T14:05:38.165150873Z"}
+== E2E PWA: /home/manager/Sync/java_proyects/RETAURANTE2026/Restaurante/test/tablet/mesero_pwa_e2e.py ==
+TABLET_REIMPRESION_OK: comanda #1 reimpresa sin crear marcha nueva
+TABLET_REENVIO_OK: marcha #2 creada una sola vez
+TABLET_MESONERO_E2E_OK

@@ -69,7 +69,7 @@
     <h1>Plan y Evidencia de Fix para Producción — Puntos 1, 3, 4 y 5</h1>
     <p class="subtitle">Documento actualizado tras la auditoría Red Team v3 (16/12/2026). Registra comportamiento verificado en código y pruebas ejecutadas en Linux; excluye aceptación física de impresora (Punto 2) y ejecución presencial en host Windows 10/11 (Punto 1).</p>
     <div class="meta-row">
-      <span class="badge">Actualizado: 16/12/2026 (cierre técnico pre-gates finales)</span>
+      <span class="badge">Actualizado: 16/12/2026 (evidencia post-commit 1dabfaf/fd80ff9)</span>
       <span class="badge badge-ok">Punto 4: C2 PIN PBKDF2 + C5 Fail-Closed/Monolito</span>
       <span class="badge badge-warn">Punto 5: Remoto (Logo/Roles/Mesas clásico OK · Split pendiente)</span>
       <span class="badge badge-ok">Punto 3: Drill V26 + Esquema/Checksums</span>
@@ -94,7 +94,7 @@
       </li>
     </ul>
     <div class="gate-box">
-      <strong>Evidencia unitaria pre-commit:</strong> <code>./mvnw clean test</code> → <strong>BUILD SUCCESS</strong> (5 módulos: <code>restaurante-shared</code>, <code>restaurante-backend</code>, <code>restaurante-swing</code>, <code>restaurante-launcher</code>; incluye <code>ServicioSesionMesoneroBackendTest.autenticarPorCodigoExigePinPbkdf2YRechazaIdOCedulaOInactivo</code> y <code>RepositorioAutenticacionJdbcTest.purgaJtiExpiradosYFallaCerradoAnteValorCorruptoDeCorte</code>). Se complementará tras commit con gates E2E/PWA.
+      <strong>Evidencia post-commit archivada (HEAD <code>1dabfaf</code>):</strong> <code>./mvnw clean test</code> (5 módulos en verde), <code>ant clean compile jar</code> + <code>InstaladoresSeguridadTest</code> (9/9) y <code>./e2e_tablet_mesero_virtual.sh</code> → <strong>TABLET_MESONERO_E2E_OK</strong> (login por PIN PBKDF2 en PWA + reimpresión/reenvío sin duplicar) archivado en <code>evidencias/produccion/2026-12-16/e2e_tablet_mesero_virtual.log</code>.
     </div>
   </section>
 
@@ -115,17 +115,17 @@
             <code>ControladorConfiguracionHttp</code>: acepta carpeta inyectable para pruebas herméticas (<code>@TempDir</code>), persiste inmediatamente <code>config/logo_empresa.&lt;ext&gt;</code> en BD al subir por <code>POST /api/v1/configuracion/logo</code> (limpiando extensiones previas, pre-decode Base64 ≤2 MiB, firma PNG/JPEG y decodificación <code>ImageReader</code> ≤<code>4096×4096 px</code>); <code>GET /api/v1/configuracion/logo</code> resuelve únicamente dentro de la carpeta configurada rechazando symlinks (404); <code>PUT /api/v1/empresa</code> restringe <code>logoPath</code> estrictamente a vacío o ruta canónica <code>config/logo_empresa.(png|jpg|jpeg)</code>.<br>
             <code>Sistema.java</code> + <code>AdaptadorConfiguracionHttp</code>: subida y decodificación de preview fuera del EDT (<code>ConcurrenciaServicio.ejecutarAsync</code>), descarga remota forzada en modo remoto aunque exista copia local relativa, y carpeta <code>config/</code> ignorada en <code>.gitignore</code> (cero archivos sucios en la raíz).
           </td>
-          <td><code>ManejadorAccesoHttpYConfiguracionEndpointsTest.logoPostYGetRechazanPayloadsInvalidosYPathTraversal</code> (con <code>@TempDir</code>, GET, symlink escape 404 y límite 4097 px 400) + E2E remoto post-commit.</td>
+          <td><code>ManejadorAccesoHttpYConfiguracionEndpointsTest.logoPostYGetRechazanPayloadsInvalidosYPathTraversal</code> (con <code>@TempDir</code>) + <code>evidencias/produccion/2026-12-16/e2e_remoto_Vista.ConfiguracionEmpresaE2EVirtual.log</code> → <strong>CONFIG_EMPRESA_E2E_OK</strong> (HEAD <code>1dabfaf</code>).</td>
         </tr>
         <tr>
           <td><strong>5b. Tab Roles y accesos remoto</strong></td>
           <td><code>Sistema.java</code> habilita carga y guardado asíncrono (<code>ConcurrenciaServicio.ejecutarAsync</code>) vía <code>AdaptadorOperacionHttp</code> y agrega guarda simétrica de modo mixto en <code>guardarPermisosRolSeleccionado()</code> (<code>adaptadorConfigHttp != null &amp;&amp; adaptadorOperacionHttp == null</code>).</td>
-          <td>E2E remoto post-commit (<code>Vista.UsuariosMesonerosRolesE2EVirtual</code>).</td>
+          <td><code>evidencias/produccion/2026-12-16/e2e_remoto_Vista.UsuariosMesonerosRolesE2EVirtual.log</code> → <strong>USUARIOS_MESONEROS_ROLES_E2E_OK</strong> (HEAD <code>1dabfaf</code>).</td>
         </tr>
         <tr>
           <td><strong>5c. Mesas remoto</strong></td>
           <td>Cobertura E2E remota de <strong>Mesas clásico</strong> (abrir mesa, 2 rondas de comanda, liberación por UI) sin driver MySQL. <em>Split remoto</em> (<code>AtencionDirectaCompletoE2EVirtual</code> / <code>OpcionCSplitE2EVirtual</code>) requiere pre-siembra de salas P/T/B no incluida en <code>BD-test.sql</code>.</td>
-          <td>E2E remoto post-commit (<code>Vista.E2EVirtual</code>).</td>
+          <td><code>evidencias/produccion/2026-12-16/e2e_remoto_Vista.E2EVirtual.log</code> → <strong>E2E_OK</strong> (HEAD <code>1dabfaf</code>).</td>
         </tr>
       </tbody>
     </table>
@@ -143,7 +143,7 @@
       <li>Cero volcados SQL en <code>evidencias/</code>; respaldo real de producción validado contra firma HMAC en el tercer servidor (<code>3309</code>).</li>
     </ul>
     <div class="gate-box">
-      <strong>Evidencia archivada:</strong> se actualizará inmediatamente tras el commit del código con la corrida en HEAD limpio de <code>drill_restauracion_bd_secundaria.sh</code>.
+      <strong>Evidencia archivada (HEAD <code>fd80ff9</code>):</strong> <code>evidencias/produccion/2026-12-16/drill_secundaria.log</code> → <strong>RESTAURACION_SECUNDARIA_OK</strong> (29/29 tablas base verificadas, <code>schema_migrations</code> y columnas idénticas).
     </div>
   </section>
 

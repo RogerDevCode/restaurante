@@ -1,26 +1,676 @@
+Duration: 1m39s
+Command exited with code 0.
+
+Command output:
+== MySQL efímero (restaurante-fase6-remota-173498-1797429720) ==
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠋ Container restaurante-fase6-remota-173498-1797429720-db-1           Starting0.1s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠙ Container restaurante-fase6-remota-173498-1797429720-db-1           Starting0.2s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠹ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting0.3s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠸ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting0.4s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠼ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting0.5s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠴ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting0.6s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠦ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting0.7s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠧ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting0.8s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠇ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting0.9s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠏ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting1.0s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠋ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting1.1s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠙ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting1.2s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠹ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting1.3s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠸ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting1.4s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠼ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting1.5s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠴ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting1.6s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠦ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting1.7s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠧ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting1.8s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠇ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting1.9s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠏ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting2.0s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠋ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting2.1s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠙ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting2.2s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠹ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting2.3s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠸ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting2.4s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠼ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting2.5s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠴ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting2.6s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠦ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting2.7s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠧ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting2.8s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠇ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting2.9s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠏ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting3.0s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠋ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting3.1s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠙ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting3.2s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠹ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting3.3s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠸ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting3.4s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠼ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting3.5s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠴ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting3.6s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠦ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting3.7s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠧ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting3.8s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠇ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting3.9s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠏ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting4.0s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠋ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting4.1s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠙ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting4.2s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠹ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting4.3s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠸ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting4.4s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠼ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting4.5s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠴ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting4.6s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠦ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting4.7s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠧ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting4.8s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠇ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting4.9s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠏ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting5.0s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠋ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting5.1s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠙ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting5.2s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠹ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting5.3s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠸ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting5.4s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠼ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting5.5s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠴ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting5.6s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠦ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting5.7s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠧ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting5.8s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠇ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting5.9s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠏ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting6.0s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠋ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting6.1s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠙ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting6.2s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠹ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting6.3s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠸ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting6.4s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠼ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting6.5s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠴ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting6.6s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠦ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting6.7s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠧ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting6.8s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠇ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting6.9s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠏ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting7.0s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠋ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting7.1s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠙ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting7.2s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠹ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting7.3s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠸ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting7.4s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠼ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting7.5s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠴ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting7.6s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠦ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting7.7s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠧ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting7.8s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠇ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting7.9s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠏ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting8.0s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠋ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting8.1s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠙ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting8.2s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠹ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting8.3s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠸ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting8.4s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠼ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting8.5s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠴ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting8.6s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠦ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting8.7s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠧ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting8.8s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠇ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting8.9s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠏ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting9.0s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠋ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting9.1s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠙ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting9.2s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠹ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting9.3s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠸ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting9.4s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠼ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting9.5s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠴ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting9.6s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠦ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting9.7s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠧ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting9.8s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠇ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting9.9s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠏ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting10.0s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠋ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting10.1s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠙ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting10.2s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠹ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting10.3s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠸ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting10.4s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠼ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting10.5s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠴ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting10.6s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠦ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting10.7s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠧ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting10.8s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠇ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting10.9s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠏ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting11.0s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠋ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting11.1s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠙ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting11.2s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠹ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting11.3s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠸ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting11.4s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠼ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting11.5s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠴ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting11.6s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠦ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting11.7s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠧ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting11.8s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠇ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting11.9s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠏ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting12.0s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠋ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting12.1s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠙ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting12.2s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠹ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting12.3s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠸ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting12.4s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠼ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting12.5s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠴ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting12.6s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠦ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting12.7s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠧ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting12.8s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠇ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting12.9s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠏ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting13.0s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠋ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting13.1s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠙ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting13.2s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠹ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting13.3s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠸ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting13.4s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠼ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting13.5s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠴ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting13.6s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠦ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting13.7s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠧ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting13.8s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠇ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting13.9s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠏ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting14.0s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠋ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting14.1s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠙ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting14.2s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠹ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting14.3s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠸ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting14.4s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠼ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting14.5s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠴ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting14.6s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠦ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting14.7s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠧ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting14.8s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠇ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting14.9s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠏ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting15.0s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠋ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting15.1s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠙ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting15.2s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠹ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting15.3s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠸ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting15.4s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠼ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting15.5s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠴ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting15.6s 
+[+] Running 2/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ⠦ Container restaurante-fase6-remota-173498-1797429720-db-1           Waiting15.7s 
+[+] Running 3/3
+ ✔ Network restaurante-fase6-remota-173498-1797429720_default          Created0.0s 
+ ✔ Volume restaurante-fase6-remota-173498-1797429720_fase6_mysql_data  Created0.0s 
+ ✔ Container restaurante-fase6-remota-173498-1797429720-db-1           Healthy15.7s 
+Inicializando BD de pruebas (DATOS) en contenedor: restaurante-fase6-remota-173498-1797429720-db-1
+mysql: [Warning] Using a password on the command line interface can be insecure.
+mysql: [Warning] Using a password on the command line interface can be insecure.
+mysql: [Warning] Using a password on the command line interface can be insecure.
+mysql: [Warning] Using a password on the command line interface can be insecure.
+mysql: [Warning] Using a password on the command line interface can be insecure.
+mysql: [Warning] Using a password on the command line interface can be insecure.
+BD_INICIALIZADA_OK: esquema + BD-test.sql cargado (platos=109, mapeos=109).
+Sugerencia inmediata: ./verificar_bd_test.sh
+== Empaquetando módulos (shared, backend y cliente Swing) ==
+== Backend separado en 127.0.0.1:35929 ==
+BACKEND_REMOTO_OK: {"estado":"OK","servicio":"restaurante-backend","version":"dev","baseDatosDisponible":true,"timestamp":"2026-12-16T14:02:33.782056953Z"}
+== E2E remoto (Vista.UsuariosMesonerosRolesE2EVirtual) ==
 == Compilando tests ==
 Trying to override old definition of task http://www.netbeans.org/ns/j2se-project/3:test-impl
 
 BUILD SUCCESSFUL
-Total time: 21 seconds
+Total time: 22 seconds
 == Xvfb :99 (1366x711x24) ==
 1366 711
 == E2E: Vista.UsuariosMesonerosRolesE2EVirtual (DISPLAY=:99) ==
 == Modo estricto cliente remoto: SIN mysql-connector-j ni DB_URL ==
 == [UsuariosRoles] Paso 1: Login admin ==
-Dec 16, 2026 1:29:27 PM com.restaurante.shared.seguridad.SoporteCifradoLicencia cargarDesdeSistema
+Dec 16, 2026 2:03:02 PM com.restaurante.shared.seguridad.SoporteCifradoLicencia cargarDesdeSistema
 INFO: No se encontró archivo 'licencia.lic'. Operando en modo predeterminado.
-Dec 16, 2026 1:29:27 PM java.util.prefs.FileSystemPreferences$1 run
+Dec 16, 2026 2:03:03 PM java.util.prefs.FileSystemPreferences$1 run
 INFO: Created user preferences directory.
 Modo detectado: REMOTO
 == [UsuariosRoles] Paso 2: alta y desactivación de mesonero por UI (Configuración) ==
-OK   mesonero 'Mesonero E2E 31466733' creado con teléfono y desactivado por UI
+OK   mesonero 'Mesonero E2E 53796923' creado con teléfono y desactivado por UI
 == [UsuariosRoles] Paso 3: crear usuario Cajero (tab Usuarios) ==
-OK   usuario Cajero creado: cajero.e2e.31466733@test.local
+OK   usuario Cajero creado: cajero.e2e.53796923@test.local
 == [UsuariosRoles] Paso 4 (remoto): quitar COBRAR_PEDIDOS y CONSULTAR_HISTORIAL al Cajero ==
 OK   COBRAR_PEDIDOS y CONSULTAR_HISTORIAL retirados al rol Cajero
 == [UsuariosRoles] Paso 5: login como Cajero sin permisos de cobro/historial ==
-Dec 16, 2026 1:29:54 PM Modelo.ErrorAplicacionException <init>
+Dec 16, 2026 2:03:28 PM Modelo.ErrorAplicacionException <init>
 WARNING: Tu rol no permite realizar esta acción.
 java.lang.IllegalArgumentException: Tu rol no permite realizar esta acción.
 	at Modelo.ErrorAplicacionException.validacion(ErrorAplicacionException.java:19)
@@ -36,7 +686,7 @@ java.lang.IllegalArgumentException: Tu rol no permite realizar esta acción.
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 16, 2026 1:29:54 PM Modelo.ErrorAplicacionException <init>
+Dec 16, 2026 2:03:28 PM Modelo.ErrorAplicacionException <init>
 WARNING: Tu rol no permite realizar esta acción.
 java.lang.IllegalArgumentException: Tu rol no permite realizar esta acción.
 	at Modelo.ErrorAplicacionException.validacion(ErrorAplicacionException.java:19)
@@ -52,7 +702,7 @@ java.lang.IllegalArgumentException: Tu rol no permite realizar esta acción.
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 16, 2026 1:29:54 PM Modelo.ErrorAplicacionException <init>
+Dec 16, 2026 2:03:29 PM Modelo.ErrorAplicacionException <init>
 WARNING: Tu rol no permite realizar esta acción.
 java.lang.IllegalArgumentException: Tu rol no permite realizar esta acción.
 	at Modelo.ErrorAplicacionException.validacion(ErrorAplicacionException.java:19)
@@ -68,23 +718,7 @@ java.lang.IllegalArgumentException: Tu rol no permite realizar esta acción.
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 16, 2026 1:29:54 PM Modelo.ErrorAplicacionException <init>
-WARNING: Tu rol no permite realizar esta acción.
-java.lang.IllegalArgumentException: Tu rol no permite realizar esta acción.
-	at Modelo.ErrorAplicacionException.validacion(ErrorAplicacionException.java:19)
-	at Servicio.PlatosServicio.exigir(PlatosServicio.java:142)
-	at Servicio.PlatosServicio.listarPlatosParaVenta(PlatosServicio.java:50)
-	at Controlador.PlatosControlador.listarPlatosParaVenta(PlatosControlador.java:24)
-	at Vista.ListaPlatosSwingWorker.doInBackground(ListaPlatosSwingWorker.java:43)
-	at Vista.ListaPlatosSwingWorker.doInBackground(ListaPlatosSwingWorker.java:13)
-	at java.desktop/javax.swing.SwingWorker$1.call(SwingWorker.java:305)
-	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
-	at java.desktop/javax.swing.SwingWorker.run(SwingWorker.java:342)
-	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
-	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
-	at java.base/java.lang.Thread.run(Thread.java:1583)
-
-Dec 16, 2026 1:29:54 PM Modelo.ErrorAplicacionException <init>
+Dec 16, 2026 2:03:29 PM Modelo.ErrorAplicacionException <init>
 WARNING: Tu rol no permite realizar esta acción.
 java.lang.IllegalArgumentException: Tu rol no permite realizar esta acción.
 	at Modelo.ErrorAplicacionException.validacion(ErrorAplicacionException.java:19)
@@ -100,7 +734,23 @@ java.lang.IllegalArgumentException: Tu rol no permite realizar esta acción.
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
 	at java.base/java.lang.Thread.run(Thread.java:1583)
 
-Dec 16, 2026 1:29:54 PM Vista.Sistema lambda$listarMesonerosConfig$227
+Dec 16, 2026 2:03:29 PM Modelo.ErrorAplicacionException <init>
+WARNING: Tu rol no permite realizar esta acción.
+java.lang.IllegalArgumentException: Tu rol no permite realizar esta acción.
+	at Modelo.ErrorAplicacionException.validacion(ErrorAplicacionException.java:19)
+	at Servicio.PlatosServicio.exigir(PlatosServicio.java:142)
+	at Servicio.PlatosServicio.listarPlatosParaVenta(PlatosServicio.java:50)
+	at Controlador.PlatosControlador.listarPlatosParaVenta(PlatosControlador.java:24)
+	at Vista.ListaPlatosSwingWorker.doInBackground(ListaPlatosSwingWorker.java:43)
+	at Vista.ListaPlatosSwingWorker.doInBackground(ListaPlatosSwingWorker.java:13)
+	at java.desktop/javax.swing.SwingWorker$1.call(SwingWorker.java:305)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.desktop/javax.swing.SwingWorker.run(SwingWorker.java:342)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+Dec 16, 2026 2:03:29 PM Vista.Sistema lambda$listarMesonerosConfig$228
 WARNING: Error al listar mesoneros: No tienes permiso para realizar esta acción
 OK   login con usuario nuevo y restricciones múltiples visibles en UI
 == [UsuariosRoles] Paso 6: restaurar permisos como admin ==
