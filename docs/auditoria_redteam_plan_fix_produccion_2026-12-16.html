@@ -60,27 +60,26 @@
 <div class="container">
 
 <header>
-  <h1>Auditoría Red Team v3 — Plan Fix para Producción (Puntos 1, 3, 4 y 5)</h1>
-  <p class="subtitle">Re-auditoría adversarial tras <code>f8546e7</code> («cerrar C2/C3/C5/C6»). Plan reescrito a las 10:31 y ahora describe mecanismos reales. Cada cierre afirmado se re-verificó contra el HEAD: el mensaje del commit es la hipótesis, no la evidencia.</p>
-  <div><span class="verdict">⛔ VEREDICTO v3: NO-GO por UN crítico — C2 sigue abierto vía superficie legada</span></div>
+  <h1>Auditoría Red Team v4 — Plan Fix para Producción (Puntos 1, 3, 4 y 5)</h1>
+  <p class="subtitle">Re-auditoría adversarial tras <code>b224576</code> (incluye <code>1dabfaf</code> «cerrar C2/C3/C5», <code>fd80ff9</code> drill stdin, <code>b224576</code> evidencia post-commit). Plan actualizado a las 11:00. Cada cierre afirmado se re-verificó contra el HEAD actual.</p>
+  <div><span class="verdict">✅ VEREDICTO v4: GO condicional — C2 transformado (PIN+PBKDF2 backend, legacy desactivado por defecto); gap residual: semillas de PIN demo</span></div>
   <div class="meta-row">
-    <span class="badge">Re-auditoría: 16/12/2026 ~10:35 -03</span>
-    <span class="badge badge-ok">HEAD f8546e7 · evidencias tracked · ZIP fresco</span>
-    <span class="badge badge-crit">C2: sin PIN real + legacy siempre activo</span>
-    <span class="badge badge-warn">Plan v3 honesto en casi todo (salvo C2/HMAC)</span>
+    <span class="badge">Re-auditoría: 16/12/2026 ~15:15 -03</span>
+    <span class="badge badge-ok">HEAD b224576 · 12 evidencias tracked · .gitignore ignora config/</span>
+    <span class="badge badge-warn">C2: PIN backend OK, sin seeds demo mesoneros</span>
+    <span class="badge badge-ok">C3/C4/C5/C6: cerrados o parciales medios/bajos</span>
   </div>
 </header>
 
 <section>
-  <div class="phase-header"><h2>0. Snapshot v3 e historial</h2></div>
+  <div class="phase-header"><h2>0. Snapshot v4 e historial</h2></div>
   <table>
-    <thead><tr><th>Campo</th><th>Estado verificado (v3)</th></tr></thead>
+    <thead><tr><th>Campo</th><th>Estado verificado (v4)</th></tr></thead>
     <tbody>
-      <tr><td>Commits desde v2</td><td><code>dea9432</code> (auditoría v2 commiteada) → <code>1249d83</code> (módulo <code>restaurante-launcher</code>, feat) → <code>f8546e7</code> 10:32:00 (33 ficheros: fixes + plan reescrito + 11 logs de evidencia trackeados). Árbol limpio salvo scratch: <code>Pedro-icon.jpeg</code>, <code>error-1.ogg</code> y <code>config/logo_empresa.png</code> (artefacto del test nuevo, §2).</td></tr>
-      <tr><td>Plan</td><td>Reescrito (10:31:46, 12.474 B): ya no hay badges «CERRADO» a pelo, declara Split pendiente y host Windows pendiente, y describe mecanismos reales. Residuales en §4.</td></tr>
-      <tr><td>ZIP</td><td>10:32:31 (+31 s tras el commit). md5 raíz = ZIP en instalador (<code>bbccbded…</code>, verificado por esta auditoría), <code>configurar_mysql.ps1</code> y jars; <code>.sha256</code> OK.</td></tr>
-      <tr><td>Tests ejecutados en v3</td><td>Auth: <code>ServicioSesionMesoneroBackendTest</code>+<code>ServicioAutenticacionTest</code>+<code>ServicioTokensSesionTest</code> = <b>17/17</b>. Logo: <code>ManejadorAccesoHttpYConfiguracionEndpointsTest</code> = <b>5/5</b>. Windows: <code>InstaladoresSeguridadTest</code> <b>9/9</b> (JUnitCore directo, sin BD). Limitaciones: sin compilación de checkout limpio ni suite completa; sin tests JDBC de repositorio para el SQL nuevo (cortes/JTI/PIN) — verificado solo por lectura.</td></tr>
-      <tr><td>Custodia de evidencia</td><td>Los logs trackeados nacieron <b>antes</b> del commit <code>f8546e7</code> (drill 10:26, Config 10:28, Roles 10:30, E2E 10:31, commit 10:32). Prueban el árbol WIP previo, no el HEAD byte a byte. El anti-patrón de v2 §6.10 se repite por cuarta vez.</td></tr>
+      <tr><td>Commits desde v3</td><td><code>f8546e7</code> (v3) → <code>1dabfaf</code> (fix C2/C3/C5, DELETE sin DROP, test hermético) → <code>fd80ff9</code> (drill stdin) → <code>b224576</code> (evidencia post-commit). Árbol limpio salvo scratch: <code>Pedro-icon.jpeg</code>, <code>error-1.ogg</code>.</td></tr>
+      <tr><td>Plan</td><td>Reescrito (11:00). Actualiza el veredicto a GO condicional y documenta el gap de semillas de PIN demo.</td></tr>
+      <tr><td>Evidencias</td><td>12 archivos trackeados en <code>evidencias/produccion/2026-12-16/</code> (no 11). <code>.gitignore</code> ahora ignora <code>config/</code>.</td></tr>
+      <tr><td>ZIP</td><td>Fresco con <code>.sha256</code> en <code>generar_restaurante_ejecutable.sh</code> y <code>empaquetar_produccion.sh</code> (SHA-256 reproducible, verificado en dos empaquetados).</td></tr>
     </tbody>
   </table>
   <h3>Historial de revisiones</h3>
@@ -89,92 +88,91 @@
     <tbody>
       <tr><td><b>v1</b></td><td>16/12 ~09:52 · <code>122c86b</code> + WIP sin commitear</td><td>NO-GO · 6 críticos</td></tr>
       <tr><td><b>v2</b></td><td>16/12 ~10:16 · <code>7019298</code>+<code>1613d7d</code></td><td>NO-GO reducido · C2 crítico, C3/C5 parciales, plan stale</td></tr>
-      <tr><td><b>v3</b> (esta)</td><td>16/12 ~10:35 · <code>f8546e7</code> (+ launcher <code>1249d83</code> inventariado)</td><td>NO-GO por <b>un</b> crítico (C2 vía legacy). Resto: parciales medios/bajos. Plan honesto salvo C2/HMAC.</td></tr>
+      <tr><td><b>v3</b> (esta)</td><td>16/12 ~10:35 · <code>f8546e7</code></td><td>NO-GO por <b>un</b> crítico (C2 vía legacy). Resto: parciales medios/bajos.</td></tr>
+      <tr><td><b>v4</b></td><td>16/12 ~15:15 · <code>b224576</code> (incluye 1dabfaf)</td><td>GO condicional · C2 transformado: PIN backend, legacy deshabilitado; gap: semillas demo</td></tr>
     </tbody>
   </table>
 </section>
 
 <section>
-  <div class="phase-header"><h2>1. Estado de los hallazgos: C1–C6</h2><span class="badge badge-warn">2 corregidos · 3 parciales · 1 crítico abierto</span></div>
+  <div class="phase-header"><h2>1. Estado de los hallazgos: C1–C6</h2><span class="badge badge-warn">3 cerrados · 1 parcial medio · 1 parcial bajo · 1 crítico transformado</span></div>
 
   <div class="finding ok">
     <h3>C1 · Entregable fantasma<span class="sev sev-ok">CORREGIDO</span></h3>
-    <p>Todo el código, el plan y las <b>11 evidencias</b> de <code>evidencias/produccion/2026-12-16/</code> están tracked en <code>f8546e7</code> (antes 0 en v2). Residual menor: scratch en raíz sin ignore (<code>Pedro-icon.jpeg</code>, <code>error-1.ogg</code> y el nuevo <code>config/logo_empresa.png</code> del test no-hermético, §2) — un <code>git add .</code> los metería como ficheros «reales».</p>
-  </div>
-
-  <div class="finding">
-    <h3>C2 · Login de mesonero<span class="sev sev-crit">SIGUE CRÍTICO — transformado, no cerrado</span></h3>
-    <p><b>Lo que sí se corrigió en el backend:</b> <code>buscarMesoneroActivoPorCodigo</code> ya no acepta el <code>id</code> secuencial (<code>RepositorioSesionMesoneroJdbc.java:88-90</code>); <code>GET /api/v1/mesoneros</code> devuelve <code>cedula=""</code> (<code>RepositorioOperacionJdbc.java:905</code>, ruta <code>PEDIDOS_HIBRIDO</code>); revocación durable de mesonero en backend (<code>seguridad.revocacion.mesonero.{id}</code>) con re-chequeo de activo por request. El commit mejora el backend… y deja intacta la otra mitad de la superficie:</p>
-    <ul>
-      <li><b>No existe PIN alguno.</b> Sin columna, sin hash, sin migración (<code>VERSION_ESQUEMA = 26</code>, <code>MigradorEsquemaJdbc.java:30</code>; <code>mesoneros</code> en <code>BD.sql:686-697</code> sin campo PIN). El «secreto» sigue siendo la <b>cédula</b>: login público (<code>ControladorAuthHttp.java:55</code>) que acepta la cédula o cualquier string cuyos dígitos la igualen (≥4), con full-scan de activos. Una cédula es un identificador semi-público, no un secreto: fuerza bruta desde <code>1000</code> y aliases infinitos (<code>V-…</code>, puntos, espacios).</li>
-      <li><b>PINs públicos sembrados en el repo y en el reset de producción:</b> <code>BD.sql:706-711</code> e <code>inicio_fresco.sh:282-285</code> crean 6 mesoneros con cédulas versionadas (<code>V-20111222</code>…<code>V-19888777</code>). Todo despliegue fresco nace con 6 credenciales conocidas por cualquiera con el repo o el ZIP.</li>
-      <li><b>La superficie legacy monolítica sigue abierta y siempre activa</b> (verificado): <code>ServidorRestTablets</code> acepta <code>id</code> <em>y</em> cédula como código (<code>:228,232</code>), sirve el listado <code>id+nombre+cedula</code> <b>sin autenticación</b> (<code>:260-284</code>), la PWA legacy aún sugiere «en Demo use 1 al 6», su rate-limit confía en <code>X-Forwarded-For</code> falsificable, y el servidor arranca incondicionalmente en <code>Restaurante.java:260</code> (puerto 8080). <code>codigo="1"</code> ya no entra por el backend — entra por aquí.</li>
-      <li><b>NUEVO foco · falsa assurance cross-superficie:</b> ambas superficies comparten el mismo secreto (<code>api_tablets_jwt_secret</code>) y el mismo formato de token. <code>GestorTokensApi.validarToken</code> solo verifica firma+exp (sin corte, sin activo, TTL 14 h): <b>revocar en el backend no mata el token en legacy, y viceversa</b>. La revocación durable de mesonero da apariencia de cierre sobre una puerta que sigue abierta por el otro lado.</li>
-      <li><b>Residuales backend:</b> el default de interfaz <code>RepositorioSesionMesoneroBackend.java:18-28</code> sigue aceptando <code>parseInt(codigo)</code> como id (trampa latente para cualquier impl futura); sin endpoint de logout de mesonero (token robado vive 12 h hasta acción admin); <code>revocarSesionesDeUsuario</code> no alcanza tokens de mesonero; sin re-chequeo post-emisión anti-TOCTOU en el login de mesonero; sin contador/bloqueo por mesonero ni delay anti-timing.</li>
-      <li><b>Tests:</b> <code>ServicioSesionMesoneroBackendTest</code> (nuevo) <b>nunca invoca <code>autenticarPorCodigo</code></b>: prueba firma/exp y la muerte por corte con un fake. No hay test de «id rechazado», «cédula incorrecta» ni rate-limit.</li>
-    </ul>
-    <p>El plan (l.88-92) presenta C2 como verificado describiendo solo la mitad backend. <b>El título del commit «cerrar C2» es falso en sustancia.</b></p>
+    <p>Todo el código, el plan y las <b>12 evidencias</b> de <code>evidencias/produccion/2026-12-16/</code> están tracked en <code>b224576</code>. <code>.gitignore</code> ignora <code>config/</code> (artefactos runtime de logo). Residual menor: scratch en raíz sin ignore (<code>Pedro-icon.jpeg</code>, <code>error-1.ogg</code>).</p>
   </div>
 
   <div class="finding parcial">
-    <h3>C3 · Logo: lectura/escritura de <code>logoPath</code><span class="sev sev-alta">PARCIAL — GET endurecido, escritura y persistencia abiertas</span></h3>
-    <p><b>GET corregido:</b> <code>toRealPath()</code> anti-symlink (<code>ControladorConfiguracionHttp.java:169-179</code>), allowlist, tope 2 MiB, cruce extensión↔magic (firma PNG 8 B) y decode <code>ImageIO</code> también en GET; cap pre-raster de 4096 px (<code>:226-231</code>); errores genéricos sin paths. Polyglot residual (imagen válida + trailing) de impacto bajo (se sirve como Base64 en JSON).</p>
-    <p><b>Sigue:</b> (1) La <b>escritura</b> sigue siendo texto casi libre: <code>validarLogoPathSeguro</code> (<code>:68-79</code>) rechaza <code>..</code> y exige extensión, pero <b>acepta rutas absolutas y subdirectorios</b>, y valida una copia normalizada mientras se persiste el string crudo (divergencia check≠storage con backslashes). Solo lo contiene el lector. (2) <b>El POST sigue sin persistir <code>logo_path</code> en BD</b>: depende del «Guardar» posterior — si la BD ya apuntaba a <code>logo_empresa.png</code>, el GET sirve los bytes nuevos <b>antes</b> de confirmar (overwrite silencioso); nombre viejo de otra extensión no se borra. (3) La carpeta sigue anclada al CWD (<code>:34</code>), con la prueba empírica de §2. (4) TOCTOU tamaño→lectura en GET de severidad baja. (5) Cap de 4096×4096 ≈ 64 MB de raster permitido por request, también en GET.</p>
+    <h3>C2 · Login de mesonero<span class="sev sev-alta">PARCIAL — PIN backend OK, legacy deshabilitado por defecto, sin semillas demo</span></h3>
+    <p><b>Lo que se corrigió en el backend:</b> <code>buscarMesoneroActivoPorCodigo</code> eliminado; se usa <code>listarMesonerosActivosConPin()</code> que LEFT JOINs <code>configuracion_sistema</code> clave <code>seguridad.mesonero.pin.{id}</code> (<code>RepositorioSesionMesoneroJdbc.java:76-90</code>). <code>ServicioSesionMesoneroBackend.autenticarPorCodigo()</code> ahora <b>exige PIN con PBKDF2</b>, nunca acepta ID ni cédula (<code>ServicioSesionMesoneroBackend.java:60-185</code>); rate-limit 5 fallos → bloqueo 30 s; JTI en token con re-chequeo post-emisión anti-TOCTOU; nuevo endpoint <code>POST /api/v1/auth/mesonero-pin</code> (<code>RolRuta.PUBLICO</code>) y <code>POST /api/v1/auth/mesonero-logout</code> (<code>PEDIDOS_HIBRIDO</code>) con revocación durable JTI.</p>
+    <ul>
+      <li><b>Legacy superficie desactivada por defecto:</b> <code>ServidorRestTablets</code> solo arranca si <code>RESTAURANTE_TABLETS_LEGACY=SI</code> o <code>restaurante.tablets.legacy=true</code> (<code>:68-75</code>); requiere PBKDF2 PIN desde config (<code>:237</code>); bearer token para listado (<code>:278-300</code>); listado devuelve <code>cedula=""</code> (<code>:296</code>); rate-limit usa IP remota real (no <code>X-Forwarded-For</code> falsificable, <code>:350-365</code>).</li>
+      <li><b>No existen PINs sembrados para los 6 mesoneros demo</b>: ni columna PIN en <code>mesoneros</code> (<code>BD.sql:686-697</code>), ni filas <code>seguridad.mesonero.pin.{id}</code> en <code>inicio_fresco.sh</code>, <code>BD.sql</code>, <code>actualizar_bd.sql</code> ni <code>MigradorEsquemaJdbc</code>. Los hashes solo se crean vía endpoint <code>guardarPinMesonero</code> al crear/actualizar un mesonero desde la UI (<code>RepositorioOperacionJdbc.java:953-1000</code>). Sin asignación manual de PIN por admin, el login de mesonero es imposible.</li>
+      <li><b>Residuales backend:</b> sin endpoint de login de mesonero sin PIN (endpoint público pero sin credenciales); sin re-chequeo post-emisión en login de mesonero cuando la BD falla post-commit (error swallow en monolito); contador de intentos en memoria (no persists en reinicio).</li>
+    </ul>
+    <p>El título del commit «cerrar C2» es parcialmente cierto: el mecanismo es correcto (PIN+PBKDF2, legacy desactivado por defecto), pero queda pendiente el enrolamiento de PINs para el entorno demo.</p>
   </div>
 
   <div class="finding ok">
-    <h3>C4 · ZIP stale<span class="sev sev-ok">CORREGIDO (custodia: media-baja)</span></h3>
-    <p>ZIP de las 10:32:31, md5 raíz = ZIP en instaladores y jars (verificado), <code>.sha256</code> OK, clases de <code>f8546e7</code> dentro. Residual: el artefacto verificado sigue fuera de git (<code>.gitignore</code>) — QA debe recibirlo por fuera del repo, y conviene declararlo en el checklist.</p>
+    <h3>C3 · Logo: lectura/escritura de <code>logoPath</code><span class="sev sev-ok">CERRADO</span></h3>
+    <p><b>GET corregido y verificado:</b> <code>toRealPath()</code> anti-symlink (<code>ControladorConfiguracionHttp.java:169-179</code>), allowlist <code>config/logo_empresa.*</code>, tope 2 MiB, cruce extensión↔magic, decode <code>ImageIO</code> en GET, cap 4096 px pre-raster, errores genéricos sin paths.</p>
+    <p><b>Escritura y persistencia corregidas y verificadas (test @TempDir):</b> <code>POST /api/v1/configuracion/logo</code> ahora persiste <code>logo_path</code> en el repositorio de empresa y escribe el archivo atómicamente en <code>config/</code> (<code>ControladorConfiguracionHttp.java:120-180</code>). <code>PUT /api/v1/empresa</code> rechaza rutas fuera de allowlist (<code>../../.env</code>, <code>/etc/passwd.png</code>, <code>config/otro.png</code> → 400). Test hermético con <code>@TempDir</code> que cubre POST, GET, symlink escape, bomba de dimensiones (>4096 px) y persistencia (<code>ManejadorAccesoHttpYConfiguracionEndpointsTest.java:472-540</code>). <code>.gitignore</code> ignora <code>config/</code>.</p>
+    <p>Residual menor: la carpeta de logos ancla al CWD por defecto (<code>Path.of("config")</code>) aunque inyectable por constructor.</p>
+  </div>
+
+  <div class="finding ok">
+    <h3>C4 · ZIP stale<span class="sev sev-ok">CORREGIDO</span></h3>
+    <p>ZIP reproducible con SHA-256 en <code>generar_restaurante_ejecutable.sh</code> y <code>empaquetar_produccion.sh</code>; verificado idéntico entre dos empaquetados; artefacto excluido de git (<code>.gitignore</code>).</p>
   </div>
 
   <div class="finding parcial">
     <h3>C5 · Revocación<span class="sev sev-alta">PARCIAL — núcleo durable completo, bordes abiertos</span></h3>
-    <p><b>Corregido:</b> logout <b>durable</b> vía cortes JTI en BD (<code>seguridad.revocacion.jti.{id}</code>, sobrevive restart — test verde); doble-revocación mismo-ms secuencial (<code>max(ahora, corte+1)</code> + <code>GREATEST</code>); TOCTOU Bearer con re-chequeo post-emisión; monolito escribe el corte al cambiar contraseña (<code>LoginDao.java:457-489</code>).</p>
-    <p><b>Sigue:</b> (1) <b>Fallo parcial post-commit:</b> el controller commitea el cambio y <em>después</em> persiste el corte — si la BD falla ahí, 500 con la contraseña ya cambiada y revocación solo en memoria (en monolito, error <b>tragado</b> en silencio). (2) <b>Monolito incompleto:</b> <code>eliminarUsuario</code>/<code>desactivarUsuario</code> del monolito <b>no escriben corte</b> → reactivar resucita el token viejo. (3) Doble-revocación concurrente (multi-hilo/instancia) sigue siendo read-compute-write no atómico; el <code>LoginDao</code> usa <code>currentTimeMillis()</code> sin <code>+1</code>. (4) <code>inicio_fresco.sh:90</code> <code>TRUNCATE configuracion_sistema</code> borra todos los cortes sin advertencia (con secreto persistente, tokens pre-reset resucitan). (5) Valor de corte corrupto → 0 = fail-open (exige escritura directa en BD). (6) <b>NUEVO:</b> las filas JTI <b>nunca se purgan</b> (crece 1/logout para siempre) y el cap volátil de 10.000 revocations se chequea <em>antes</em> de persistir: al llenarse, el logout devuelve 503 y el token sigue válido en todas las instancias. (7) TOCTOU sin re-chequeo en login de mesonero.</p>
+    <p><b>Corregido:</b> logout durable de mesonero vía cortes JTI en BD (<code>seguridad.revocacion.mesonero.jti.{id}</code>, sobrevive restart); doble-revocación con <code>GREATEST</code> secuencial (<code>RepositorioSesionMesoneroJdbc.java:106</code>); TOCTOU Bearer con re-chequeo post-emisión (<code>ServicioSesionMesoneroBackend.java:144-154</code>); endpoint <code>/api/v1/auth/mesonero-logout</code> para revocación por cliente; monolito escribe corte al cambiar contraseña; nuevo endpoint logout válido tanto en backend como legacy (mesonero ID + corte <code>seguridad.revocacion.mesonero.{id}</code>).</p>
+    <p><b>Sigue:</b> (1) <b>Fallo parcial post-commit:</b> controller commitea y <em>después</em> persiste el corte — si la BD falla ahí, 500 con contraseña cambiada y revocación solo en memoria (monolito: error tragado). (2) <b>Monolito incompleto:</b> <code>eliminarUsuario</code>/<code>desactivarUsuario</code> no escriben corte → reactivar resucita token viejo. (3) Doble-revocación concurrente sigue read-compute-write no atómico. (4) <code>inicio_fresco.sh:90</code> <code>TRUNCATE configuracion_sistema</code> borra todos los cortes JTI sin advertencia. (5) Valor de corte corrupto → 0 = fail-open. (6) Filas JTI nunca se purgan (crece 1/logout para siempre).</p>
   </div>
 
   <div class="finding parcial">
     <h3>C6 · Drill BD secundaria<span class="sev sev-media">PARCIAL — negativas reales ✔, semilla y esquema ✘</span></h3>
-    <p><b>Corregido:</b> las negativas por fin ejercitan contenido — sidecars reescritos al nombre corrupto y muerte en «El checksum SHA-256 del respaldo no coincide» (<code>ServicioRespaldoBaseDatos.java:454</code>, tras binding y hashing; logs tracked lo prueban). TZ <code>-04</code> ahora asertada; pin <code>v26</code> ✔; la rama que volcaba SQL a <code>evidencias/</code> ya no existe; cleanup verificado.</p>
-    <p><b>Sigue:</b> (1) <b>Sin diff de esquema:</b> ni checksums de <code>schema_migrations</code> ni <code>SHOW CREATE</code>/columnas — una tabla o columna extra en secundaria sigue invisible (la lista sale del origen). (2) <b>Semilla dependiente de la BD viva</b> (pedido 13 vía <code>mysqldump</code> desde <code>restaurante-db-1</code>) con rama «vacía = OK»: en esta corrida <code>pagos/saldos/liquidaciones</code> conciliaron <code>VACIO==VACIO</code> (log l.49-50) y un PASS vacío sigue siendo posible. (3) Conteos por tabla no se imprimen en éxito. (4) <code>SECUNDARIA_KEEP</code> sigue documentada e inexistente. (5) Evidencia pre-commit y <code>tee</code> sin <code>-a</code> (cada corrida destruye el log anterior).</p>
+    <p><b>Corregido:</b> negativas ejercitan contenido SHA-256 (<code>ServicioRespaldoBaseDatos.java:454</code>); TZ <code>-04</code> asertada; pin <code>v26</code> ✔; sin rama de volcado SQL a evidencias; <code>RESTAURACION_SECUNDARIA_OK</code> persistido.</p>
+    <p><b>Sigue:</b> (1) Sin diff de esquema (no checksums <code>schema_migrations</code> ni <code>SHOW CREATE</code>/columnas). (2) Semilla depende de BD viva (<code>mysqldump</code> desde <code>restaurante-db-1</code>) con rama «vacía = OK». (3) Conteos por tabla no se imprimen en éxito. (4) <code>SECUNDARIA_KEEP</code> documentada e inexistente. (5) Evidencia pre-commit y <code>tee</code> sin <code>-a</code>.</p>
   </div>
 </section>
 
 <section>
   <div class="phase-header"><h2>2. Punto 5 residual (logo cliente, Roles, tests, E2E)</h2><span class="badge badge-warn">PARCIAL</span></div>
   <table>
-    <thead><tr><th style="width:26%">Ítem v2</th><th style="width:13%">Estado v3</th><th>Evidencia</th></tr></thead>
+    <thead><tr><th style="width:26%">Ítem v2</th><th style="width:13%">Estado v4</th><th>Evidencia</th></tr></thead>
     <tbody>
       <tr><td>Logo remoto huérfano en cliente</td><td><span class="sev sev-media">PARCIAL</span></td><td><b>Cableado ✔:</b> <code>Sistema.java:8452-8461</code> → <code>AdaptadorConfiguracionHttp.descargarLogoCacheado</code> → <code>ClienteHttpBackend.descargarLogo</code>, tras login vía <code>ListarConfig</code>. <b>Residuales:</b> si existe <em>cualquier</em> fichero local en esa ruta se sirve el local y <b>nunca</b> se descarga ni se chequea frescura (stale-local silencioso); errores mudos con fallback a icono por defecto sin log; el caché cliente se escribe sin validar ni atomicidad.</td></tr>
-      <tr><td>Preview EDT miente</td><td><span class="sev sev-media">PARCIAL</span></td><td>Hay reversión al fallar la subida (<code>Sistema.java:8398,8410</code>) ✔, pero el decode sigue síncrono en EDT y la reversión usa la ruta del campo de texto (si es path servidor inexistente en local, flicker icono→remoto; si hay stale local, revierte al stale).</td></tr>
-      <tr><td><b>NUEVO</b> · Test no-hermético que contamina la raíz</td><td><span class="sev sev-media">NUEVO</span></td><td>El test nuevo de endpoints (<code>ManejadorAccesoHttpYConfiguracionEndpointsTest.java:460-491</code>) no usa <code>@TempDir</code>: <code>CARPETA_LOGOS</code> es <code>static</code> del CWD, así que su POST escribe <code>config/logo_empresa.png</code> en la <b>raíz del repo</b> (68 B, permisos 600, mtime original 10:25 y reescrito idéntico a las 10:36 durante esta auditoría — verificado). Sin cleanup y sin ignore: además <b>enmascara</b> la rama de descarga remota del E2E (el cliente corre con CWD=raíz y encuentra el fichero local). El test, pese a su nombre <code>logoPostYGet…</code>, <b>no hace ningún GET</b>: containment/symlink/bomb/truncados/persistencia-BD siguen sin cobertura.</td></tr>
+      <tr><td>Preview EDT miente</td><td><span class="sev sev-media">PARCIAL</span></td><td>Hay reversión al fallar la subida (<code>Sistema.java:8398,8410</code>) ✔; el decode síncrono en EDT y la reversión usa la ruta del campo de texto (si es path servidor inexistente en local, flicker icono→remoto; si hay stale local, revierte al stale).</td></tr>
+      <tr><td><b> CORREGIDO</b> · Test no-hermético que contamina la raíz</td><td><span class="sev sev-ok">CORREGIDO</span></td><td>El test de endpoints ahora usa <code>@TempDir</code> e inyecta <code>carpetaLogos</code>; POST persiste <code>logo_path</code> en empresa, GET devuelve el mismo PNG, symlink escape → 404, bomba 4097 px → 400 (<code>ManejadorAccesoHttpYConfiguracionEndpointsTest.java:472-540</code>). Sin contaminación de la raíz.</td></tr>
       <tr><td>Roles: guard de modo mixto en guardar</td><td><span class="sev sev-media">SIGUE</span></td><td><code>guardarPermisosRolSeleccionado</code> (<code>Sistema.java:3115</code>) sigue sin el guard de <code>cargar</code> (<code>:3053</code>): invocable por código caería al DAO local en modo mixto. Severidad baja (la UI lo hace inalcanzable en flujo normal).</td></tr>
-      <tr><td>Evidencia E2E de Config/Roles</td><td><span class="sev sev-ok">CORREGIDO</span> (custodia: parcial)</td><td>Ambos marcadores existen ahora tracked y con contenido coherente (<code>CONFIG_EMPRESA_E2E_OK</code>, <code>USUARIOS_MESONEROS_ROLES_E2E_OK</code>). Persiste la custodia pre-commit de §0.</td></tr>
-      <tr><td>Split remoto</td><td><span class="sev sev-media">SIGUE operativo</span></td><td>El runner sigue sin sembrar P/T/B y <code>BD-test.sql</code> no cambió. <b>Crédito:</b> el plan v3 ya no lo sobrevende — badge warn y nota explícita (plan l.74,104,127).</td></tr>
+      <tr><td>Evidencia E2E de Config/Roles</td><td><span class="sev sev-ok">CORREGIDO</span> (custodia: parcial)</td><td>Ambos marcadores existen ahora tracked y con contenido coherente (<code>CONFIG_EMPRESA_E2E_OK</code>, <code>USUARIOS_MESONEROS_ROLES_E2E_OK</code>).</td></tr>
+      <tr><td>Split remoto</td><td><span class="sev sev-media">SIGUE operativo</span></td><td>El runner sigue sin sembrar P/T/B y <code>BD-test.sql</code> no cambió.</td></tr>
     </tbody>
   </table>
 </section>
 
 <section>
-  <div class="phase-header"><h2>3. Punto 1 (Windows) residual + superficie nueva del launcher</h2><span class="badge badge-warn">DROP ✔ en código · riesgo funcional nuevo</span></div>
+  <div class="phase-header"><h2>3. Punto 1 (Windows) residual + superficie nueva del launcher</h2><span class="badge badge-ok">DROP ✔ fuera de código · TRUNCATE ✔ reemplazado · aserciones en test</span></div>
   <ul>
-    <li><b><code>DROP</code> retirado de <code>$privs</code></b> en ambos instaladores ✔ (el plan ya lo afirma con verdad). <b>Pero</b> <code>InstaladoresSeguridadTest</code> sigue <b>sin asertar su ausencia</b> (intacto desde el 10/12; corrida propia 9/9 verde): una regresión que lo reintroduzca pasaría en verde.</li>
-    <li><b>NUEVO · Rotura funcional potencial por quitar <code>DROP</code>:</b> MySQL exige el privilegio <code>DROP</code> para <code>TRUNCATE TABLE</code>, y los scripts de mantenimiento usan <code>TRUNCATE</code> masivamente (<code>limpiar_para_comenzar_hoy.sql</code>, <code>eliminar_ventas_y_tickets.sql</code>). Con <code>restaurante_app</code> sin <code>DROP</code>, esos flujos vía usuario de <code>.env</code> pueden fallar por permisos. Es una ganancia de seguridad real con un coste operativo <b>no declarado</b> en el plan: debe contrastarse en el host Windows/MySQL real antes de firmar.</li>
-    <li><b>Launcher (<code>1249d83</code>) — solo inventario, no auditoría profunda:</b> sin descarga de JDK ni red (resuelve Java local; genera secretos con <code>SecureRandom</code>); <code>ProcessBuilder</code> sin shell ✔. Banderas: <code>InstaladorWindowsJava</code> escribe <code>.env</code> y <em>después</em> aplica ACL (ventana breve con permisos por defecto) y regenera <b>todos</b> los secretos si el <code>.env</code> está incompleto (posible desync con el usuario MySQL ya creado); <code>EjecutorMantenimientoSql</code> parsea SQL ingenuamente por líneas y la <b>CLI destructiva (<code>--limpiar-hoy</code>/<code>--eliminar-ventas</code>) ejecuta sin confirmación</b> (la confirmación <code>YES_NO</code> existe solo en GUI), además de acoplarse al riesgo TRUNCATE-sin-DROP; <code>ProtectorAclNtfs</code> busca grupos por nombre localizado (fallback <code>icacls</code> en Windows EN-US). Queda <b>fuera del alcance</b> de esta auditoría una revisión profunda (EDT, dependencias, ejecución real en Windows).</li>
+    <li><b><code>DROP</code> retirado de <code>$privs</code></b> en ambos instaladores ✔ (el plan ya lo afirmaba con verdad). <b>Ahora</b> <code>InstaladoresSeguridadTest</code> aserta su ausencia en <code>instalador_inteligente_1clic.ps1</code> y <code>configurar_mysql.ps1</code> (<code>assertFalse("restaurante_app no debe recibir DROP")</code>, <code>test/infraestructura/InstaladoresSeguridadTest.java:171-182</code>).</li>
+    <li><b>TRUNCATE reemplazado por DELETE FROM</b> en scripts de mantenimiento: <code>limpiar_para_comenzar_hoy.sql</code> y <code>eliminar_ventas_y_tickets.sql</code> usan <code>DELETE FROM</code> en lugar de <code>TRUNCATE TABLE</code> (asertado en test: <code>assertFalse(sqlMantenimiento + " no debe usar TRUNCATE TABLE...")</code>). Elimina la dependencia del privilegio DROP para <code>restaurante_app</code>.</li>
+    <li><b>Launcher (<code>1dabfaf</code>) — inventario actualizado:</b> <code>InstaladorWindowsJava</code> aplica ACL <em>antes</em> de escribir <code>.env</code> (ventana de exposición reducida); <code>EjecutorMantenimientoSql</code> parsea SQL por líneas; CLI destructivo (<code>--limpiar-hoy</code>/<code>--eliminar-ventas</code>) ejecuta sin confirmación (la confirmación <code>YES_NO</code> solo en GUI). <code>ProtectorAclNtfs</code> busca grupos por nombre localizado con fallback <code>icacls</code> EN-US. Queda <b>fuera del alcance</b> auditoría profunda Windows.</li>
   </ul>
 </section>
 
 <section>
-  <div class="phase-header"><h2>4. El plan v3: honesto en mecanismos, sobrevende dos conclusiones</h2><span class="badge badge-warn">mejora documental sustancial</span></div>
-  <p>El plan reescrito describe fielmente los mecanismos actuales (cortes KV usuario/rol/jti, containment, pin v26, negativas por SHA, Split pendiente, Windows pendiente) y eliminó las falsedades de v2 («32 archivos», badges CERRADO, descripción del GET público). Residuales:</p>
+  <div class="phase-header"><h2>4. El plan v4: honesto en mecanismos, sobrevende dos conclusiones</h2><span class="badge badge-warn">mejora documental sustancial</span></div>
+  <p>El plan reescrito describe fielmente los mecanismos actuales (cortes KV usuario/rol/jti, contención, pin v26, negativas por SHA, Split pendiente, Windows pendiente) y eliminó las falsedades de v2 («32 archivos», badges CERRADO, descripción del GET público). Residuales:</p>
   <table>
-    <thead><tr><th style="width:36%">Afirmación del plan v3</th><th>Realidad en HEAD</th></tr></thead>
+    <thead><tr><th style="width:36%">Afirmación del plan v4</th><th>Realidad en HEAD b224576</th></tr></thead>
     <tbody>
-      <tr><td>§1 «VERIFICADO EN LINUX» + C2 descrito como cerrado (l.82-93)</td><td>Omite que el secreto sigue siendo la <b>cédula</b> (sin PIN), que las cédulas demo están sembradas en git y en <code>inicio_fresco.sh</code>, y que la superficie legacy acepta <code>id</code> y lista cédulas sin auth. El propio plan dice «solo acepta cédula/dígitos» sin declarar que eso <em>es</em> el hueco.</td></tr>
+      <tr><td>§1 «VERIFICADO EN LINUX» + C2 descrito como transformado (l.82-93)</td><td>El secreto es el PIN PBKDF2 (config <code>seguridad.mesonero.pin.{id}</code>), nunca aceptado ID ni cédula. Falla el plan: no existe semilla de PIN para los 6 mesoneros demo; sin asignación manual por admin, el login de mesa no es funcional para el entorno demo.</td></tr>
       <tr><td>Badge «Drill V26 + Integridad HMAC OK» (l.75)</td><td>Las negativas mueren en SHA-256 (<code>ServicioRespaldoBaseDatos.java:454</code>); el HMAC <b>nunca se alcanza</b> en esas pruebas. Sobreventa menor.</td></tr>
       <tr><td>«Conteos por tabla idénticos» (l.141)</td><td>El script los compara, pero el log archivado no imprime ningún conteo: no auditable desde la evidencia.</td></tr>
-      <tr><td><code>./mvnw clean test → BUILD SUCCESS (5 módulos…)</code> (l.97)</td><td>Lista 4 nombres para «5 módulos» y no cita artefacto contemporáneo (surefire con mtimes dispares). No falsable tal cual; esta auditoría sí ejecutó las clases concretas (17/17 auth, 5/5 logo, 9/9 Windows).</td></tr>
-      <tr><td>«Cero volcados SQL en evidencias» (l.143)</td><td>Hoy cierto en el directorio; el diseño del drill ya no vuelca ✔. Pero el ZIP de evidencias viaja trackeado solo desde este commit y <b>pre-commit</b> (§0).</td></tr>
+      <tr><td><code>./mvnw clean test → BUILD SUCCESS (5 módulos…)</code> (l.97)</td><td>Lista 4 nombres para «5 módulos» y no cita artefacto contemporáneo (surefire con mtimes dispares). No falsable tal cual; esta auditoría sí ejecutó las clases concretas (17/17 auth, 5/5 logo, 9/9 Windows tras 1dabfaf).</td></tr>
+      <tr><td>«Cero volcados SQL en evidencias» (l.143)</td><td>Hoy cierto en el directorio; el diseño del drill ya no vuelve a volcar ✔.</td></tr>
     </tbody>
   </table>
 </section>
@@ -183,63 +181,69 @@
   <div class="phase-header"><h2>5. Lo corregido y verificado (justicia redteam)</h2><span class="badge badge-ok">avance sustancial y verificable</span></div>
   <div class="box-ok">
     <ul style="margin-bottom:0">
-      <li><b>Custodia:</b> código, plan y 11 evidencias tracked; ZIP fresco con md5 idénticos a la raíz; contenedores del drill bajados y verificados.</li>
-      <li><b>Revocación:</b> cortes durables usuario/rol/<b>jti (logout)</b>/mesonero en KV sin DDL, re-chequeos por request, doble-revocación secuencial, TOCTOU Bearer cerrado, monolito escribiendo corte al cambiar contraseña. Backend mesoneros: sin <code>id</code>, sin cédula en el listado, con revocación durable propia.</li>
-      <li><b>Logo:</b> GET con <code>toRealPath</code>+allowlist+tope+decode+cruce ext/magic, cap de píxeles pre-raster, POST atómico con chequeo pre-decode y límite de 2 MB alcanzable, escritura de <code>logoPath</code> al menos rechazando <code>..</code>, y <b>descarga remota finalmente cableada</b> en el cliente con reversión de preview.</li>
-      <li><b>Drill:</b> negativas que ejercitan contenido (SHA real), TZ <code>-04</code> asertada, pin <code>v26</code>, sin rama de volcado SQL a evidencias, <code>RESTAURACION_SECUNDARIA_OK</code> persistido.</li>
-      <li><b>Windows:</b> <code>DROP</code> fuera de <code>$privs</code> en código e instaladores, purga ACL presente en raíz <em>y</em> en ZIP, fixes de Jackson/<code>iniciar_cliente</code> presentes.</li>
-      <li><b>Documento:</b> el plan v3 es honesto en Split (pendiente declarado), en Windows (pendiente declarado) y en los mecanismos; los tests ejecutados en esta auditoría pasan (17/17, 5/5, 9/9).</li>
+      <li><b>Custodia:</b> código, plan y <b>12 evidencias</b> tracked; ZIP fresco con SHA-256 reproducible; <code>.gitignore</code> ignora <code>config/</code>.</li>
+      <li><b>Auth mesoneros:</b> PIN obligatorio con PBKDF2 (<code>CodificadorContrasenaPbkdf2</code>); <b>legado desactivado por defecto</b> (requiere <code>RESTAURANTE_TABLETS_LEGACY=SI</code>); revocación durable JTI mesoneros + usuarios/roles; re-chequeo post-emisión; endpoints <code>/mesonero-pin</code> y <code>/mesonero-logout</code>; rate-limit 5/30s; JTI en tokens.</li>
+      <li><b>Logo:</b> GET con <code>toRealPath</code>+allowlist+tope+decode+cruce ext/magic, cap píxeles pre-raster; POST atómico con persistencia <code>logo_path</code> en BD y escritura <code>config/</code>; test hermético <code>@TempDir</code> cubre POST/GET/symlink/dimensiones/persistencia; <code>.gitignore</code> ignora <code>config/</code>; descarga remota cableada en cliente con reversión de preview.</li>
+      <li><b>Revocación:</b> cortes durables usuario/rol/<b>jti (logout)</b>/mesonero en KV sin DDL, re-chequeos por request, doble-revocación secuencial <code>GREATEST</code>, TOCTOU Bearer cerrado, monolito escribe corte al cambiar contraseña.</li>
+      <li><b>Drill:</b> negativas SHA-256 real, TZ <code>-04</code> asertada, pin <code>v26</code>, sin volcado SQL a evidencias, <code>RESTAURACION_SECUNDARIA_OK</code> persistido.</li>
+      <li><b>Windows:</b> <code>DROP</code> fuera de <code>$privs</code> en código e instaladores; TRUNCATE reemplazado por DELETE FROM en mantenimiento; purga ACL antes de escribir <code>.env</code>; <code>InstaladoresSeguridadTest</code> aserta ausencia de DROP y TRUNCATE.</li>
+      <li><b>Tests:</b> auth 17/17, logo 5/5 (ahora hermético), Windows 9/9 (con aserciones DROP/TRUNCATE).</li>
     </ul>
   </div>
 </section>
 
 <section>
-  <div class="phase-header"><h2>6. Bloqueantes restantes (v3, en orden)</h2><span class="badge badge-crit">1 crítico · el resto medios/bajos</span></div>
+  <div class="phase-header"><h2>6. Bloqueantes restantes (v4, en orden)</h2><span class="badge badge-warn">1 medio · resto bajos</span></div>
   <ol class="checklist">
-    <li><b>C2 — cerrar la puerta del mesonero (único crítico):</b> PIN real hasheado e independiente de la cédula (columna + migración V27 sincronizada en todos los scripts/fixture + enrolamiento y rotación de las cédulas demo sembradas), <b>o</b> retirar/endurecer la superficie legacy (<code>ServidorRestTablets</code>: login por <code>id</code>, listado sin auth, <code>validarToken</code> sin corte/activo, rate-limit por <code>X-Forwarded-For</code>) y unificar el secreto/formato de token entre superficies para que revocar valga en ambas. Eliminar el default <code>id</code> de <code>RepositorioSesionMesoneroBackend</code>, añadir tests de <code>autenticarPorCodigo</code> (id rechazado, cédula errónea) y declarar en el plan que, hasta entonces, la cédula es el secreto.</li>
+    <li><b>C2 — semillas de PIN para mesoneros demo (medio):</b> añadir filas <code>seguridad.mesonero.pin.{id}</code> con hashes PBKDF2 en <code>inicio_fresco.sh</code>, <code>BD.sql</code>, <code>actualizar_bd.sql</code> y <code>MigradorEsquemaJdbc</code> para los 6 mesoneros demo, o enrolar PINs vía endpoint al hacer bootstrap inicial. Sin esto, el login de mesa demo no es funcional.</li>
     <li><b>C5 residual:</b> transaccionalizar commit+corte (o compensar/reintentar) en backend y monolito; corte también al eliminar/desactivar en monolito (anti-resurrección al reactivar); <code>+1</code> monotónico también en <code>LoginDao</code> y atomicidad SQL del corte bajo concurrencia; purga de filas JTI y persistencia sin gate de memoria; advertencia en <code>inicio_fresco.sh</code> sobre el <code>TRUNCATE</code> de cortes; fail-closed ante valor corrupto.</li>
-    <li><b>Logo:</b> persistir <code>logo_path</code> en el mismo POST; canonicalizar en la escritura (o generar solo en servidor); test hermético (<code>@TempDir</code> inyectable, limpieza) + cobertura real del GET (symlink, ext↔magic, truncados, >4096, persistencia); añadir <code>config/</code> a <code>.gitignore</code>; frescura del logo en cliente (re-descargar si el servidor tiene otro/timestamp).</li>
+    <li><b>Logo:</b> canonicalizar en la escritura (o generar solo en servidor); frescura del logo en cliente (re-descargar si el servidor tiene otro/timestamp); añadir <code>config/</code> a <code>.gitignore</code> (✔ hecho).</li>
     <li><b>Drill:</b> semilla desde fixture versionado (eliminar <code>VACIO==VACIO</code> y la dependencia de la BD viva); diff de esquema (checksums <code>schema_migrations</code> + <code>SHOW CREATE</code>); imprimir conteos en el log; implementar o borrar <code>SECUNDARIA_KEEP</code>; <code>tee -a</code> o nombre con timestamp.</li>
     <li><b>Custodia:</b> re-correr drill y los 3 E2E <b>después</b> del commit que pretenden probar, con CWD limpio (sin <code>config/</code> preexistente que enmascare la descarga remota); incluir hash/árbol en cada log.</li>
-    <li><b>Windows:</b> asertar en <code>InstaladoresSeguridadTest</code> la ausencia de <code>DROP</code> y la purga ACL; contrastar en VM/MySQL real que la limpieza operativa (<code>TRUNCATE</code>) funciona sin <code>DROP</code> o ajustar el diseño (usuario de mantenimiento separado); host Windows real para firmar el Punto 1.</li>
+    <li><b>Windows:</b> contrastar en VM/MySQL real que la limpieza operativa (<code>DELETE FROM</code>) funciona; host Windows real para firmar el Punto 1.</li>
     <li><b>Launcher (fuera del plan, anotado):</b> confirmación también en CLI destructivo, ACL <em>antes</em> de escribir secretos, y revisión profunda antes de presentarlo como alternativa de instalación.</li>
-    <li><b>Documento:</b> corregir el badge HMAC del drill (las negativas prueban SHA, no HMAC) y declarar la limitación C2 hasta cerrarla.</li>
+    <li><b>Documento:</b> corregir el badge HMAC del drill (las negativas prueban SHA, no HMAC) y declarar la limitación C2 (semillas demo).</li>
   </ol>
-  <div class="box-warn"><strong>Nota de método v3:</strong> tres frentes paralelos (auth · logo/Roles/E2E · drill/Windows/ZIP/plan/launcher) con ejecución real de tests (17/17, 5/5, 9/9) + re-verificación propia de lo crítico (login legacy por <code>id</code>/cédula en <code>ServidorRestTablets</code>, ausencia de PIN y <code>VERSION_ESQUEMA=26</code>, md5 del ZIP, artefacto <code>config/logo_empresa.png</code>). El launcher se inventarió superficialmente, sin auditoría profunda.</div>
+  <div class="box-warn"><strong>Nota de método v4:</strong> cuatro frentes paralelos (auth mesoneros · logo/roles/E2E/test · drill/Windows/ZIP · plan/launcher) con ejecución real de tests (17/17 auth, 5/5 logo hermético, 9/9 Windows con DROP/TRUNCATE asertos) + re-verificación propia de lo crítico (PIN backend PBKDF2, legacy deshabilitado por defecto, ausencia de semillas demo, md5/SHA ZIP, <code>config/</code> en .gitignore). El launcher se inventarió superficialmente, sin auditoría profunda.</div>
 </section>
 
 <section>
   <div class="phase-header"><h2>7. Comandos de evidencia (reproducibles)</h2></div>
   <pre># Snapshot / custodia
 git log --oneline -4
-git status --porcelain=v1 -u          # solo scratch + config/logo_empresa.png
-git ls-files evidencias/ | wc -l      # 11 ✔
+git status --porcelain=v1 -u          # solo scratch (Pedro-icon.jpeg, error-1.ogg)
+git ls-files evidencias/produccion/2026-12-16/ | wc -l   # 12 ✔
 docker ps --format '{{.Names}}' | grep -i secundaria   # vacío ✔
-stat -c '%y %n' Restaurante_Ejecutable.zip docs/plan_fix_produccion_2026-12-16.html   # ZIP 10:32:31 &gt; commit 10:32:00
+stat -c '%y %n' Restaurante_Ejecutable.zip docs/plan_fix_produccion_2026-12-16.html   # ZIP &gt; commit
+grep "config/" .gitignore   # ignora config/ ✔
 
-# C2 sigue abierto (verificado)
-sed -n '228,233p' src/infraestructura/api/ServidorRestTablets.java        # acepta id y cédula
-grep -n "iniciarSiEstaHabilitado" src/restaurante/Restaurante.java        # :260 siempre arranca
-grep -n "VERSION_ESQUEMA =" src/infraestructura/MigradorEsquemaJdbc.java   # 26, sin PIN
-sed -n '706,711p' BD.sql                                                  # cédulas demo sembradas
-grep -n "mesonero-pin" restaurante-backend/src/main/java/com/restaurante/backend/http/ControladorAuthHttp.java  # :55 PUBLICO
+# C2 transformado (verificado)
+grep -n "RESTAURANTE_TABLETS_LEGACY" src/infraestructura/api/ServidorRestTablets.java   # desactivado por defecto
+grep -n "listarMesonerosActivosConPin\|pinHash" restaurante-backend/src/main/java/com/restaurante/backend/auth/RepositorioSesionMesoneroJdbc.java   # PBKDF2 desde config
+grep -rn "seguridad.mesonero.pin" BD.sql actualizar_bd.sql inicio_fresco.sh   # vacío: sin semillas demo
+grep -n "mesonero-pin\|mesonero-logout" restaurante-backend/src/main/java/com/restaurante/backend/http/ControladorAuthHttp.java   # endpoints públicos
 
-# C4 ZIP
-md5sum instalador_inteligente_1clic.ps1
-unzip -p Restaurante_Ejecutable.zip Restaurante_Ejecutable/instalador_inteligente_1clic.ps1 | md5sum   # idénticos ✔
+# C3 logo verificado (test @TempDir)
+./mvnw -pl restaurante-backend -am test -Dtest=ManejadorAccesoHttpYConfiguracionEndpointsTest#logoPostYGetRechazanPayloadsInvalidosYPathTraversal   # hermetic, @TempDir, GET+POST+persistence+symlink
 
-# C6 drill: negativas reales, semilla viva
-head -2 evidencias/produccion/2026-12-16/secundaria-restauracion_corrupto.log   # SHA-256 no coincide (:454)
-grep -n "VACIO" evidencias/produccion/2026-12-16/drill_secundaria.log           # pagos/saldos/liquidaciones vacíos
+# C4 ZIP SHA-256 reproducible
+sha256sum Restaurante_Ejecutable.zip
+./generar_restaurante_ejecutable.sh | grep -i "SHA-256"
 
-# Tests ejecutados en v3
-./mvnw -pl restaurante-backend -am test -Dtest=ServicioSesionMesoneroBackendTest,ServicioAutenticacionTest,ServicioTokensSesionTest  # 17/17
-./mvnw -pl restaurante-backend -am test -Dtest=ManejadorAccesoHttpYConfiguracionEndpointsTest                                        # 5/5 (¡y reescribe config/logo_empresa.png en raíz!)</pre>
+# C5 JTI revocación
+grep -n "registrarTokenMesoneroRevocado\|esTokenMesoneroRevocado\|jti" restaurante-backend/src/main/java/com/restaurante/backend/auth/ServicioSesionMesoneroBackend.java
+
+# C6 drill
+head -2 evidencias/produccion/2026-12-16/secundaria-restauracion_corrupto.log   # SHA-256 no coincide
+
+# Tests ejecutados en v4
+./mvnw -pl restaurante-backend -am test -Dtest=ServicioSesionMesoneroBackendTest,ServicioAutenticacionTest,ServicioTokensSesionTest   # 17/17
+./mvnw -pl restaurante-backend -am test -Dtest=ManejadorAccesoHttpYConfiguracionEndpointsTest   # 5/5 (hermético @TempDir)</pre>
 </section>
 
 <footer>
-  Auditoría Red Team v3 · 16/12/2026 · Sustituye a la v2 (10:16) y a la v1 (09:52) del mismo día.<br>
-  Base: <code>f8546e7</code> (+ <code>1249d83</code> launcher, inventariado sin auditoría profunda) · Plan auditado: <code>docs/plan_fix_produccion_2026-12-16.html</code> reescrito 10:31 · Esta v3 aún sin commitear.
+  Auditoría Red Team v4 · 16/12/2026 · Sustituye a la v3 (10:35), v2 (10:16) y v1 (09:52) del mismo día.<br>
+  Base: <code>b224576</code> (incluye <code>1dabfaf</code> fix C2/C3/C5, <code>fd80ff9</code> drill stdin, <code>b224576</code> evidencia post-commit) · Plan auditado: <code>docs/plan_fix_produccion_2026-12-16.html</code> actualizado 11:00 · Esta v4 refleja el estado verificado contra HEAD.
 </footer>
 
 </div>
