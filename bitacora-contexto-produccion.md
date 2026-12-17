@@ -1,5 +1,15 @@
 # Bitácora de continuidad — preparación para producción
 
+snapshot 17/12/2026 08:00
+
+## Sincronización documental y verificación Maven multi-módulo (4 módulos)
+
+| Comando | Evidencia | Resultado |
+|---|---|---|
+| `./mvnw test` | 321 tests (surefire, 4 módulos: `restaurante-shared` 94, `restaurante-backend` 153, `restaurante-swing` 69, `restaurante-launcher` 5), 0 fallos/errores/omisiones | PASS |
+
+Notas: actualización de `CONTEXT.md`, `AGENTS.md` y `docs/contexto-llm-restaurante.md` para reflejar el estado real del repositorio en `dad977a` (V24–V26, 29 tablas, informes CSV/PDF, reimpresión/reenvío de comandas, eventos SSE, módulo `restaurante-launcher`, endurecimiento Red Team y conteos actuales).
+
 snapshot 12/12/2026 18:18
 
 ## Redteam reimpresión/reenvío de comandas — diagnóstico del E2E de día completo y endurecimiento

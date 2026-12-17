@@ -431,28 +431,34 @@ public class DialogoConfigurarVariantes extends JDialog {
         });
         panel.add(new JScrollPane(tblOpciones), BorderLayout.CENTER);
 
-        // Sur opciones: Edición en línea de opción seleccionada
-        JPanel formOp = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 4));
+        // Sur opciones: Edición en línea de opción seleccionada (2 filas para evitar wrap/clip)
+        JPanel formOp = new JPanel();
+        formOp.setLayout(new javax.swing.BoxLayout(formOp, javax.swing.BoxLayout.Y_AXIS));
         formOp.setOpaque(false);
         formOp.setBorder(BorderFactory.createTitledBorder("Editar opción seleccionada"));
 
-        txtNombreOpcionEditar = new JTextField(16);
+        JPanel filaOpCampos = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 2));
+        filaOpCampos.setOpaque(false);
+        txtNombreOpcionEditar = new JTextField(18);
         txtNombreOpcionEditar.setName("txtNombreOpcionEditarModal");
         txtNombreOpcionEditar.addActionListener(e -> guardarOpcionInline());
-        formOp.add(txtNombreOpcionEditar);
+        filaOpCampos.add(txtNombreOpcionEditar);
 
         chkOpcionActiva = new JCheckBox("Activa", true);
         chkOpcionActiva.setName("chkOpcionActivaModal");
         chkOpcionActiva.setOpaque(false);
-        formOp.add(chkOpcionActiva);
+        filaOpCampos.add(chkOpcionActiva);
+        formOp.add(filaOpCampos);
 
+        JPanel filaOpBotones = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 2));
+        filaOpBotones.setOpaque(false);
         btnGuardarOpcion = new JButton("Actualizar");
         btnGuardarOpcion.setName("btnGuardarOpcionModal");
         btnGuardarOpcion.setFont(new Font("Segoe UI", Font.BOLD, 11));
         Sistema.botonSolido(btnGuardarOpcion, IconosSistema.TEAL_MARCA, Color.WHITE);
         IconosSistema.aplicar(btnGuardarOpcion, IconosSistema.Tipo.GUARDAR, 14, Color.WHITE);
         btnGuardarOpcion.addActionListener(e -> guardarOpcionInline());
-        formOp.add(btnGuardarOpcion);
+        filaOpBotones.add(btnGuardarOpcion);
 
         btnEliminarOpcion = new JButton("Eliminar");
         btnEliminarOpcion.setName("btnEliminarOpcionModal");
@@ -460,7 +466,8 @@ public class DialogoConfigurarVariantes extends JDialog {
         Sistema.botonSolido(btnEliminarOpcion, IconosSistema.ROJO_PELIGRO, Color.WHITE);
         IconosSistema.aplicar(btnEliminarOpcion, IconosSistema.Tipo.ELIMINAR, 14, Color.WHITE);
         btnEliminarOpcion.addActionListener(e -> eliminarOpcionSeleccionada());
-        formOp.add(btnEliminarOpcion);
+        filaOpBotones.add(btnEliminarOpcion);
+        formOp.add(filaOpBotones);
 
         panel.add(formOp, BorderLayout.SOUTH);
         return panel;

@@ -318,7 +318,7 @@ public final class ServicioOperacionBackend {
     }
 
     public MesoneroDetalleDto registrarMesonero(SolicitudMesoneroDto solicitud) {
-        validarSolicitudMesonero(solicitud);
+        validarSolicitudMesonero(solicitud, true);
         MesoneroDetalleDto registrado = repositorio.registrarMesonero(solicitud);
         publicar(TopicosEventos.USUARIOS);
         return registrado;
@@ -328,7 +328,7 @@ public final class ServicioOperacionBackend {
         if (id <= 0) {
             throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "El identificador del mesonero debe ser positivo.");
         }
-        validarSolicitudMesonero(solicitud);
+        validarSolicitudMesonero(solicitud, false);
         MesoneroDetalleDto modificado = repositorio.modificarMesonero(id, solicitud);
         publicar(TopicosEventos.USUARIOS);
         return modificado;
@@ -350,7 +350,7 @@ public final class ServicioOperacionBackend {
         publicar(TopicosEventos.USUARIOS);
     }
 
-    private void validarSolicitudMesonero(SolicitudMesoneroDto solicitud) {
+    private void validarSolicitudMesonero(SolicitudMesoneroDto solicitud, boolean pinObligatorio) {
         if (solicitud == null) {
             throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "Los datos del mesonero son obligatorios.");
         }
@@ -360,8 +360,12 @@ public final class ServicioOperacionBackend {
         if (solicitud.cedula().isBlank()) {
             throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "La cédula o documento del mesonero es obligatorio.");
         }
-        if (!solicitud.pin().isBlank() && (solicitud.pin().length() < 4 || solicitud.pin().length() > 40)) {
-            throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "El PIN del mesonero debe tener entre 4 y 40 caracteres.");
+        String pin = solicitud.pin();
+        if (pinObligatorio && pin.isBlank()) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "El PIN del mesonero es obligatorio (4 a 40 dígitos numéricos).");
+        }
+        if (!pin.isBlank() && !pin.matches("\\d{4,40}")) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "El PIN del mesonero debe contener solo dígitos numéricos (4 a 40 dígitos).");
         }
     }
 

@@ -939,25 +939,29 @@ public final class RepositorioOperacionJdbc implements RepositorioOperacionBacke
     @Override
     public MesoneroDetalleDto registrarMesonero(SolicitudMesoneroDto solicitud) {
         String sql = "INSERT INTO mesoneros (nombre_completo, cedula, telefono, activo, eliminado) VALUES (?, ?, ?, ?, 0)";
-        try (Connection con = dataSource.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-            ps.setString(1, solicitud.nombreCompleto());
-            ps.setString(2, solicitud.cedula());
-            ps.setString(3, solicitud.telefono());
-            ps.setBoolean(4, solicitud.activo());
-            ps.executeUpdate();
-            try (ResultSet rs = ps.getGeneratedKeys()) {
-                if (rs.next()) {
-                    int nuevoId = rs.getInt(1);
-                    if (!solicitud.pin().isBlank()) {
-                        guardarPinMesonero(con, nuevoId, solicitud.pin());
+        try (Connection con = dataSource.getConnection()) {
+            if (!solicitud.pin().isBlank()) {
+                asegurarPinUnico(con, 0, solicitud.pin());
+            }
+            try (PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+                ps.setString(1, solicitud.nombreCompleto());
+                ps.setString(2, solicitud.cedula());
+                ps.setString(3, solicitud.telefono());
+                ps.setBoolean(4, solicitud.activo());
+                ps.executeUpdate();
+                try (ResultSet rs = ps.getGeneratedKeys()) {
+                    if (rs.next()) {
+                        int nuevoId = rs.getInt(1);
+                        if (!solicitud.pin().isBlank()) {
+                            guardarPinMesonero(con, nuevoId, solicitud.pin());
+                        }
+                        return new MesoneroDetalleDto(
+                                nuevoId,
+                                solicitud.nombreCompleto(),
+                                solicitud.cedula(),
+                                solicitud.telefono(),
+                                solicitud.activo());
                     }
-                    return new MesoneroDetalleDto(
-                            nuevoId,
-                            solicitud.nombreCompleto(),
-                            solicitud.cedula(),
-                            solicitud.telefono(),
-                            solicitud.activo());
                 }
             }
             throw new IllegalStateException("No se obtuvo el ID del mesonero registrado.");
@@ -973,27 +977,54 @@ public final class RepositorioOperacionJdbc implements RepositorioOperacionBacke
     @Override
     public MesoneroDetalleDto modificarMesonero(int id, SolicitudMesoneroDto solicitud) {
         String sql = "UPDATE mesoneros SET nombre_completo = ?, cedula = ?, telefono = ?, activo = ? WHERE id = ? AND eliminado = 0";
-        try (Connection con = dataSource.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setString(1, solicitud.nombreCompleto());
-            ps.setString(2, solicitud.cedula());
-            ps.setString(3, solicitud.telefono());
-            ps.setBoolean(4, solicitud.activo());
-            ps.setInt(5, id);
-            if (ps.executeUpdate() == 0) {
-                throw new ExcepcionApi(CodigoErrorApi.NO_ENCONTRADO, "Mesonero no encontrado.");
-            }
+        try (Connection con = dataSource.getConnection()) {
             if (!solicitud.pin().isBlank()) {
-                guardarPinMesonero(con, id, solicitud.pin());
+                asegurarPinUnico(con, id, solicitud.pin());
             }
-            return new MesoneroDetalleDto(
-                    id, solicitud.nombreCompleto(), solicitud.cedula(), solicitud.telefono(), solicitud.activo());
+            try (PreparedStatement ps = con.prepareStatement(sql)) {
+                ps.setString(1, solicitud.nombreCompleto());
+                ps.setString(2, solicitud.cedula());
+                ps.setString(3, solicitud.telefono());
+                ps.setBoolean(4, solicitud.activo());
+                ps.setInt(5, id);
+                if (ps.executeUpdate() == 0) {
+                    throw new ExcepcionApi(CodigoErrorApi.NO_ENCONTRADO, "Mesonero no encontrado.");
+                }
+                if (!solicitud.pin().isBlank()) {
+                    guardarPinMesonero(con, id, solicitud.pin());
+                }
+                return new MesoneroDetalleDto(
+                        id, solicitud.nombreCompleto(), solicitud.cedula(), solicitud.telefono(), solicitud.activo());
+            }
         } catch (SQLException ex) {
             if (ex.getErrorCode() == 1062) {
                 throw new ExcepcionApi(CodigoErrorApi.CONFLICTO,
                         "Ya existe otro mesonero con la cédula '" + solicitud.cedula() + "'.");
             }
             throw new IllegalStateException("No se pudo actualizar el mesonero: " + ex.getMessage(), ex);
+        }
+    }
+
+    private static void asegurarPinUnico(Connection con, int idExcluir, String pin) throws SQLException {
+        String sql = "SELECT m.id, cs.valor AS pin_hash "
+                + "FROM mesoneros m "
+                + "INNER JOIN configuracion_sistema cs ON cs.clave = CONCAT('seguridad.mesonero.pin.', m.id) "
+                + "WHERE m.eliminado = 0 AND m.id <> ?";
+        char[] chars = pin.trim().toCharArray();
+        CodificadorContrasenaPbkdf2 codificador = new CodificadorContrasenaPbkdf2();
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, idExcluir);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    String hash = rs.getString("pin_hash");
+                    if (hash != null && codificador.esHashSoportado(hash) && codificador.verificar(chars, hash)) {
+                        throw new ExcepcionApi(CodigoErrorApi.CONFLICTO,
+                                "El PIN ya está asignado a otro mesonero.");
+                    }
+                }
+            }
+        } finally {
+            java.util.Arrays.fill(chars, '\0');
         }
     }
 

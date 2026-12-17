@@ -988,24 +988,24 @@ public final class DiaCompletoFiscalE2EVirtual {
             }
         }, "código del plato con variantes cargado");
 
-        JTable tblGrupos = (JTable) robot.campo(sistema, "tblGruposVariante");
-        JTable tblOpciones = (JTable) robot.campo(sistema, "tblOpcionesVariante");
-        robot.clic((Component) robot.campo(sistema, "btnAgregarGrupoVariante"));
-        robot.llenarDialogoInput("Nuevo grupo", "Tamaño");
-        confirmarDialogoSeleccionVariante(robot);
+        robot.clic((Component) robot.campo(sistema, "btnConfigurarVariantes"));
+        DialogoConfigurarVariantes dlg = robot.esperarVentana(DialogoConfigurarVariantes.class);
+        robot.reemplazarTexto((JTextField) robot.campo(dlg, "txtNombreGrupo"), "Tamaño");
+        javax.swing.JRadioButton rbUnica = (javax.swing.JRadioButton) robot.campo(dlg, "rbUnica");
+        if (!robot.edt(rbUnica::isSelected)) {
+            robot.clic(rbUnica);
+        }
+        robot.clic((Component) robot.campo(dlg, "btnGuardarGrupo"));
+        JTable tblGrupos = (JTable) robot.campo(dlg, "tblGrupos");
         robot.esperar(() -> tblGrupos.getModel().getRowCount() >= 1
                 && "Tamaño".equals(String.valueOf(tblGrupos.getModel().getValueAt(0, 1))), "grupo Tamaño creado");
-        robot.edt(() -> { tblGrupos.setRowSelectionInterval(0, 0); return null; });
-        int esperadas = 0;
-        for (String opcion : new String[]{"Personal", "Familiar"}) {
-            esperadas++;
-            final int total = esperadas;
-            robot.clic((Component) robot.campo(sistema, "btnAgregarOpcionVariante"));
-            robot.llenarDialogoInput("Nueva opción", opcion);
-            robot.esperar(() -> tblOpciones.getModel().getRowCount() >= total,
-                    "opción creada: " + opcion, 10_000);
-            Thread.sleep(300);
-        }
+        robot.clicCelda(tblGrupos, 0, 0);
+        robot.reemplazarTexto((JTextField) robot.campo(dlg, "txtOpcionesRapidas"), "Personal, Familiar");
+        robot.clic((Component) robot.campo(dlg, "btnAgregarOpcionesRapidas"));
+        JTable tblOpciones = (JTable) robot.campo(dlg, "tblOpciones");
+        robot.esperar(() -> tblOpciones.getModel().getRowCount() >= 2, "opciones Personal y Familiar creadas", 10_000);
+        robot.clic((Component) robot.campo(dlg, "btnCerrar"));
+        robot.esperar(() -> !dlg.isShowing(), "modal Configurar Variantes cerrado");
         return nombreVar;
     }
 

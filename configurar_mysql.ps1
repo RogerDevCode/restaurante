@@ -201,8 +201,7 @@ FLUSH PRIVILEGES;
         exit 1
     }
 
-    $appFile = New-ClientOptionFile "restaurante_app" $appPass "127.0.0.1" "3306"
-    $importOut = Get-Content -LiteralPath $sqlFile -Raw -Encoding UTF8 | & $mysqlCmd "--defaults-extra-file=$appFile" "restaurante" 2>&1
+    $importOut = Get-Content -LiteralPath $sqlFile -Raw -Encoding UTF8 | & $mysqlCmd "--defaults-extra-file=$rootFile" "restaurante" 2>&1
     if ($LASTEXITCODE -ne 0) {
         Write-Host "[ERROR] Falló la importación de BD.sql: $importOut" -ForegroundColor Red
         pause

@@ -3,7 +3,7 @@
 > Documento de contexto para asistentes LLM y onboarding humano. Describe qué es el
 > sistema, su arquitectura (legado Ant + multi-módulo Maven), cómo compilarlo/ejecutarlo,
 > el estado real del repositorio y la deuda técnica conocida.
-> Actualizado: **11/12/2026**. Reglas operativas: ver `AGENTS.md`.
+> Actualizado: **17/12/2026**. Reglas operativas: ver `AGENTS.md`.
 
 ---
 
@@ -30,14 +30,20 @@ El cliente de escritorio es **Java Swing** y puede ejecutarse en dos modos:
   principal. Look & Feel del sistema con overrides de `UIManager`.
 - **Build:** doble vía — Apache **Ant** (`build.xml`, `nbproject/`) para el árbol legado
   `src/` y **Maven multi-módulo** (`pom.xml`, `./mvnw`).
-- **Módulos Maven:**
-  - `restaurante-shared`: DTOs de contrato y utilidades (p. ej. `LectorArchivoEnv`).
+- **Módulos Maven (4):**
+  - `restaurante-shared`: DTOs de contrato y utilidades (p. ej. `LectorArchivoEnv`, contratos de variantes N2, indicaciones N1, destino a cocina e informes gerenciales).
   - `restaurante-backend`: API **Javalin 7.3.0** + Jackson 2.23.0 + HikariCP 7.1.0 +
-    MySQL Connector/J 9.7.0 + Logback; controladores HTTP, repositorios JDBC y el PWA
+    MySQL Connector/J 9.7.0 + Logback; controladores HTTP, informes CSV/PDF (`informes/`),
+    eventos SSE post-commit (`eventos/`), repositorios JDBC y el PWA
     (`src/main/resources/web/{pwa,cocina,gerencia}.html`, `service-worker.js`).
-  - `restaurante-swing`: adaptadores HTTP (`AdaptadorCatalogoHttp`, `AdaptadorPedidosHttp`,
-    `AdaptadorOperacionHttp`, `ClienteHttpBackend`); vía `build-helper` añade `../src`
-    como fuente, por lo que compila también el código legado. Sin driver MySQL en runtime.
+  - `restaurante-swing`: adaptadores HTTP (`AdaptadorAutenticacionHttp`,
+    `AdaptadorCatalogoHttp`, `AdaptadorConfiguracionHttp`, `AdaptadorOperacionHttp`,
+    `AdaptadorPedidosHttp`, `AdaptadorVariantesHttp`, `ClienteHttpBackend`); vía
+    `build-helper` añade `../src` como fuente, por lo que compila también el código legado.
+    Sin driver MySQL en runtime.
+  - `restaurante-launcher`: lanzador y centro de control Java 21 (GUI + CLI,
+    `RestauranteLauncherMain`, `CentroControlLauncherFrame`) como alternativa nativa a los
+    scripts Windows 10/11.
 - **Persistencia:** JDBC directo, **sin ORM**, tanto en DAOs legacy como en repositorios
   del backend. Connector/J 8.0.31 en `librerias/` (Ant); 9.7.0 gestionado por Maven.
 - **PDF / impresión:** iTextPDF 5.5.13.4 + PDFBox 2.0.37/FontBox (tickets y reportes) e
@@ -59,10 +65,10 @@ El cliente de escritorio es **Java Swing** y puede ejecutarse en dos modos:
   árbol de dependencias (DI por constructor) antes de mostrar `FrmLogin` (o
   `FrmBootstrapInicial` en BD virgen). `SimularUsuario.java` y `ServicioSembradorDemo.java`
   son soporte de pruebas/demo.
-- `Vista/` — UI Swing. `Sistema.java` (~14.172 líneas) es la ventana principal con un
+- `Vista/` — UI Swing. `Sistema.java` (~16.892 líneas) es la ventana principal con un
   `JTabbedPane` y barra lateral de navegación: Salas, Mesas, Platos, Inventario,
-  Finalizar Pedido, Historial, Empresa, Usuarios, Dashboard, Categorías. Incluye paneles y
-  diálogos especializados (`PanelAtencionMesasSplit`, `DialogoInventario`,
+  Finalizar Pedido, Historial, Empresa, Usuarios, Dashboard, Informes, Categorías. Incluye
+  paneles y diálogos especializados (`PanelAtencionMesasSplit`, `DialogoInventario`,
   `DialogoCobroPedido`, `DialogoAnulacionAsistida`, `DialogoLibroVentas`,
   `DialogoReporteAnulados`, `DialogoGuiaCobro`, `DialogoAtajosTeclado`, `FrmLogin`,
   `FrmBootstrapInicial`, `ToastNotificacion`). Los `*SwingWorker.java` cargan datos de
@@ -81,8 +87,8 @@ El cliente de escritorio es **Java Swing** y puede ejecutarse en dos modos:
   generadores de PDF/Excel/HTML (`PedidoPdfServicio`, `GeneradorPdfPedido`,
   `GeneradorPdfCierre`, `ServicioImpresionTicket`, `GeneradorPdfLibroVentas`,
   `GeneradorExcelLibroVentas`, `GeneradorHtmlLibroVentas`,
-  `GeneradorPdfReporteAnulados`, `GeneradorHtmlReporteAnulados`) y
-  `GeneradorPdfReportesOperativos` (nuevo, sin commitear; ver §7).
+  `GeneradorPdfReporteAnulados`, `GeneradorHtmlReporteAnulados`,
+  `GeneradorPdfReportesOperativos`).
 - `Modelo/` — entidades (`Pedidos`, `DetallePedido`, `Platos`, `Salas`, `Categoria`,
   `Cliente`, `Mesonero`, `Usuario`, `Config`, `CierreCaja`, `PagoPedido`, `ComandaMarcha`,
   `MovimientoComanda`, `MovimientoSaldoPedido`, `AuditoriaPedido`, `EstadisticasDashboard`,
@@ -146,6 +152,21 @@ conserva los tres campos (regresión corregida en `9d264ad`). El módulo Swing
 `DialogoInventario` consulta el backend o el DAO local y dispone de entrada, ajuste y
 movimientos por producto.
 
+### Variantes, indicaciones, comanda opcional y destino a cocina (V24–V26)
+
+- **V24 (variantes configurables N2 e indicaciones N1):** tablas `plato_grupo_variantes` y
+  `plato_variante_opcion`, más catálogo en `configuracion_sistema` (`indicaciones_cocina`),
+  con modal unificado de variantes en Swing y soporte en PWA (permitiendo repetir el mismo
+  plato en la ronda con variantes distintas).
+- **V25 (comanda opcional por ítem):** `detalle_pedidos.enviar_cocina` permite marcar
+  ítems que no deben imprimirse/enviarse a cocina, con vista de comandas enviadas en PWA y
+  Swing.
+- **V26 (destino a cocina a dos niveles):** `categorias.va_a_cocina` y
+  `platos.enviar_cocina` (`NULL` = hereda de la categoría).
+- **Reimpresión y reenvío inteligente de comandas:** `POST /api/v1/pedidos/{id}/comandas/{secuencia}/reimprimir|reenviar`
+  (también disponible en Swing y legacy) con idempotencia anti-duplicado y auditoría
+  (`REIMPRESION_COMANDA`, `REENVIO_COMANDA`).
+
 ### Marchas parciales de cocina
 
 `comandas_marchas` y `comandas_marchas_detalle` actúan como diario inmutable de lo enviado a
@@ -174,10 +195,10 @@ para cuadrar el Cierre Z inmutable).
 #Cliente Swing legado (Ant)
 ant -q compile jar && cp -f dist/Restaurante.jar Restaurante_Ejecutable/Restaurante.jar
 
-# Suite Maven (3 módulos)
+# Suite Maven (4 módulos)
 ./mvnw test
 
-# Paquete ejecutable completo (3 jars + zips)
+# Paquete ejecutable completo (4 jars + zips)
 ./generar_restaurante_ejecutable.sh
 
 # Modo monolítico
@@ -239,35 +260,31 @@ pool/timeouts/TLS. `PDF_FACTURAS_DIR` permite cambiar el directorio de salida de
 
 ## 7. Estado del repositorio
 
-- Rama: `main`, último commit **`6628da9` (11/12/2026)** — *fix(pedidos,e2e,demo): route
-  listarPedidos via HTTP, enforce strict no-MySQL-driver in remote E2E, seed demo stock items*.
-- Trabajo consolidado en `main` (09–11/12/2026):
+- Rama: `main`, último commit **`dad977a` (16/12/2026)** — *docs(auditoria): registrar auditoria Red Team v4*.
+- Trabajo consolidado en `main` (09–16/12/2026):
   - **Inventario V23**: DTOs Shared (`ItemInventarioDto`, `MovimientoInventarioDto`,
     `SolicitudMovimientoInventarioDto`), repositorio/controlador/endpoints en Backend,
-    UI `DialogoInventario` y regresión `InventarioE2EVirtual`.
-  - Migración a HTTP de catálogo, mesoneros y `listarPedidos`; E2E remoto con fallo rápido
-    si el cliente incluye `com/mysql/`.
-  - PWA con pantallas de cocina y gerencia; barra de migas, logo cuadrado, avisos en banda;
-    instalador 1-clic con pre-flight, modo demo/Producción virgen, lanzador offline
-    `instalacion_completa_un_clic_vzla.bat` (en `Restaurante_Ejecutable/`) y `--ligero` en
-    `empaquetar_produccion.sh`.
-  - Sincronización de `inicio_fresco.sh`, `limpiar_para_comenzar_hoy.sql` y
-    `eliminar_ventas_y_tickets.sql` con las tablas V23; validación de
-    `CHECKSUM_MIGRACION_V23`.
-- **Trabajo sin commitear en el momento de esta actualización** (11/12/2026):
-  - `src/Vista/DialogoInventario.java`: botones **+ Nuevo producto**, **Habilitar del
-    catálogo**, **Sugerir por defecto** y **Exportar PDF**; creación de platos
-    inventariables habilitando `controla_stock`, selector multi-selección para activar
-    stock en platos existentes, paquete base de 4 productos si el catálogo está vacío.
-  - `src/Servicio/GeneradorPdfReportesOperativos.java` (nuevo): PDFs de inventario,
-    catálogo de platos e informe del dashboard (KPIs y tablas con iText).
-  - `src/Vista/Sistema.java`: botones "Informe PDF" en Dashboard y "Exportar PDF" en
-    administración de platos, más el paso de controladores/tasa al diálogo de inventario.
-  - `?? cocina_preview.png` (captura sin trackear; **no commitear**).
-  - Verificación parcial en esta sesión: `ant -q compile` → `BUILD SUCCESSFUL` (11/12/2026);
-    **no se ejecutaron** `./mvnw test`, `ant integration-test` ni E2E. Por tanto el trabajo
-    está en curso y no debe darse por cerrado hasta completar los gates (incluida la
-    auditoría de sincronización BD↔Java si se toca esquema/SQL).
+    UI `DialogoInventario`, exportación PDF operativa (`GeneradorPdfReportesOperativos`) y
+    regresión `InventarioE2EVirtual`.
+  - **Esquema V24–V26**: variantes por plato (N2) e indicaciones configurables (N1),
+    comanda opcional por ítem (`enviar_cocina`) con vista de comandas enviadas, y destino a
+    cocina por categoría y plato (`CHECKSUM_MIGRACION_V26`).
+  - **Operación y tiempo real**: reimpresión y reenvío inteligente de comandas; informes
+    gerenciales CSV/PDF (8 tipos en backend, pestaña Swing remota y `/gerencia`); bus de
+    eventos SSE post-commit (`BusEventos` / `ControladorEventosHttp`) para PWA, Swing
+    remoto, KDS y gerencia.
+  - **Lanzador Java 21 (`restaurante-launcher`)**: alternativa GUI + CLI
+    (`RestauranteLauncherMain`, `CentroControlLauncherFrame`) a los scripts Windows 10/11.
+  - **Endurecimiento de seguridad y pruebas (15–16/12/2026)**: cierre de hallazgos Red Team
+    (revocación durable de sesiones en BD/en caliente, `GET /api/v1/mesoneros` protegido,
+    containment de ruta en logo, `DELETE FROM` sin `DROP`, paridad Drill V26); E2E «día
+    completo» combinatorio en verde (`E2E_OK`), suite Ant reparada y pruebas por pantalla
+    por dependencia.
+  - **PWA e instaladores**: pantallas de cocina y gerencia, barra de migas, logo cuadrado,
+    instalador 1-clic con pre-flight, lanzador offline `instalacion_completa_un_clic_vzla.bat`
+    y `--ligero` en `empaquetar_produccion.sh`.
+- Suite Maven verificada el **17/12/2026**: `./mvnw test` → **321 tests** (94 shared,
+  153 backend, 69 swing, 5 launcher), 0 fallos.
 
 ---
 
@@ -292,13 +309,12 @@ pool/timeouts/TLS. `PDF_FACTURAS_DIR` permite cambiar el directorio de salida de
 
 ## 9. Deuda técnica / notas conocidas
 
-- `Sistema.java` es un archivo monolítico (~14.172 líneas) con edición manual fuera de
+- `Sistema.java` es un archivo monolítico (~16.892 líneas) con edición manual fuera de
   `Sistema.form`: candidato a refactor incremental por pestañas. No regenerar desde Matisse.
-- **Documentación rezagada** (no se tomaron como fuente para esta actualización):
-  `docs/contexto-llm-restaurante.md` (01/11/2026; describe `VERSION_ESQUEMA = 17`,
-  `Sistema.java` de 7.159 líneas y solo modo monolítico); `bitacora-contexto-produccion.md`
-  (último snapshot 11/11/2026); `docs/plan_separacion_backend_frontend.html` (llega hasta
-  la Fase 8, no registra inventario V23 ni la migración HTTP posterior).
+- **Documentación histórica de fases**: `docs/plan_separacion_backend_frontend.html`
+  documenta las Fases 1–8; la evolución posterior (V23–V26, informes, SSE, launcher y
+  endurecimiento) se registra en `CONTEXT.md`, `bitacora-contexto-produccion.md` y los
+  planes específicos en `docs/`.
 - Los PDFs operativos nuevos (inventario/catálogo/dashboard) carecen aún de tests
   específicos y de verificación E2E; el generador nuevo escribe en `~/Restaurante/facturas`
   o en `PDF_FACTURAS_DIR`.

@@ -176,31 +176,32 @@ public final class VideoPlatoVariantesE2EVirtual {
         }, "código del plato cargado en el formulario");
 
         fase = 6;
-        paso("Agregue el grupo de variantes",
-                "Pulse Agregar Grupo, escriba Tamaño y deje la selección única: el cliente elige un solo tamaño por plato.");
-        JTable tblGrupos = (JTable) robot.campo(sistema, "tblGruposVariante");
-        robot.clic((JButton) robot.campo(sistema, "btnAgregarGrupoVariante"));
-        robot.llenarDialogoInput("Nuevo grupo", GRUPO);
-        confirmarDialogoSeleccion(robot);
+        paso("Abra el modal Configurar Variantes y agregue el grupo",
+                "Pulse Configurar Variantes, escriba Tamaño y deje la selección única: el cliente elige un solo tamaño por plato.");
+        robot.clic((JButton) robot.campo(sistema, "btnConfigurarVariantes"));
+        DialogoConfigurarVariantes dlg = robot.esperarVentana(DialogoConfigurarVariantes.class);
+        robot.reemplazarTexto((JTextField) robot.campo(dlg, "txtNombreGrupo"), GRUPO);
+        javax.swing.JRadioButton rbUnica = (javax.swing.JRadioButton) robot.campo(dlg, "rbUnica");
+        if (!robot.edt(rbUnica::isSelected)) {
+            robot.clic(rbUnica);
+        }
+        robot.clic((JButton) robot.campo(dlg, "btnGuardarGrupo"));
+        JTable tblGrupos = (JTable) robot.campo(dlg, "tblGrupos");
         esperar(robot, () -> robot.edt(() -> tblGrupos.getModel().getRowCount() >= 1
                 && GRUPO.equals(String.valueOf(tblGrupos.getModel().getValueAt(0, 1)))),
                 "grupo Tamaño creado");
-        robot.edt(() -> { tblGrupos.setRowSelectionInterval(0, 0); return null; });
+        robot.clicCelda(tblGrupos, 0, 0);
 
         fase = 7;
         paso("Agregue las opciones del grupo",
-                "Con el grupo seleccionado, agregue cada opción: Personal, Mediano y Familiar.");
-        JTable tblOpciones = (JTable) robot.campo(sistema, "tblOpcionesVariante");
-        int esperadas = 0;
-        for (String opcion : OPCIONES) {
-            esperadas++;
-            final int total = esperadas;
-            robot.clic((JButton) robot.campo(sistema, "btnAgregarOpcionVariante"));
-            robot.llenarDialogoInput("Nueva opción", opcion);
-            esperar(robot, () -> robot.edt(() -> tblOpciones.getModel().getRowCount() >= total),
-                    "opción creada: " + opcion + " (" + total + ")");
-            Thread.sleep(400);
-        }
+                "Con el grupo seleccionado, agregue en una sola pasada: Personal, Mediano y Familiar.");
+        robot.reemplazarTexto((JTextField) robot.campo(dlg, "txtOpcionesRapidas"), String.join(", ", OPCIONES));
+        robot.clic((JButton) robot.campo(dlg, "btnAgregarOpcionesRapidas"));
+        JTable tblOpciones = (JTable) robot.campo(dlg, "tblOpciones");
+        esperar(robot, () -> robot.edt(() -> tblOpciones.getModel().getRowCount() >= OPCIONES.length),
+                "opciones creadas (" + OPCIONES.length + ")");
+        robot.clic((JButton) robot.campo(dlg, "btnCerrar"));
+        esperar(robot, () -> !robot.edt(dlg::isShowing), "modal Configurar Variantes cerrado");
 
         fase = 8;
         paso("Plato con variantes asignadas",

@@ -233,10 +233,8 @@ public class DialogoReporteAnulados extends JDialog {
         fila1.add(txtFechaHasta);
         fila1.add(lblMesa);
         fila1.add(txtMesa);
-        fila1.add(lblUser);
-        fila1.add(cbUsuario);
 
-        // Fila 2: Categoría/Tipo, Búsqueda de texto y botones de ejecución
+        // Fila 2: Usuario y Categoría/Tipo
         JPanel fila2 = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 3));
         fila2.setOpaque(false);
 
@@ -247,9 +245,18 @@ public class DialogoReporteAnulados extends JDialog {
         cbTipoAnulacion.setToolTipText("Filtra entre cuentas que se fugaron/abandonaron y facturas cobradas formalmente revertidas");
         cbTipoAnulacion.addActionListener(e -> ejecutarConsultaFiltros());
 
+        fila2.add(lblUser);
+        fila2.add(cbUsuario);
+        fila2.add(lblTipo);
+        fila2.add(cbTipoAnulacion);
+
+        // Fila 3: Búsqueda de texto y botones de ejecución
+        JPanel fila3 = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 3));
+        fila3.setOpaque(false);
+
         JLabel lblBuscar = new JLabel("Buscar:");
         lblBuscar.setFont(new Font("Segoe UI", Font.BOLD, 11));
-        txtBuscarTexto = new JTextField(14);
+        txtBuscarTexto = new JTextField(16);
         txtBuscarTexto.setToolTipText("Búsqueda libre por motivo, cliente o N° comprobante");
         txtBuscarTexto.addActionListener(e -> ejecutarConsultaFiltros());
 
@@ -277,15 +284,14 @@ public class DialogoReporteAnulados extends JDialog {
             ejecutarConsultaFiltros();
         });
 
-        fila2.add(lblTipo);
-        fila2.add(cbTipoAnulacion);
-        fila2.add(lblBuscar);
-        fila2.add(txtBuscarTexto);
-        fila2.add(btnFiltrar);
-        fila2.add(btnLimpiar);
+        fila3.add(lblBuscar);
+        fila3.add(txtBuscarTexto);
+        fila3.add(btnFiltrar);
+        fila3.add(btnLimpiar);
 
         pnlFiltros.add(fila1);
         pnlFiltros.add(fila2);
+        pnlFiltros.add(fila3);
         return pnlFiltros;
     }
 

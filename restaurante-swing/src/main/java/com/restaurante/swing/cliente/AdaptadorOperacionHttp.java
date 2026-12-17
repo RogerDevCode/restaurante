@@ -117,14 +117,24 @@ public final class AdaptadorOperacionHttp {
 
     public MesoneroDetalleDto registrarMesonero(
             String nombreCompleto, String cedula, String telefono, boolean activo) {
+        return registrarMesonero(nombreCompleto, cedula, telefono, activo, null);
+    }
+
+    public MesoneroDetalleDto registrarMesonero(
+            String nombreCompleto, String cedula, String telefono, boolean activo, String pin) {
         return clienteHttp.registrarMesonero(
-                tokenActivo(), new SolicitudMesoneroDto(nombreCompleto, cedula, telefono, activo));
+                tokenActivo(), new SolicitudMesoneroDto(nombreCompleto, cedula, telefono, activo, pin));
     }
 
     public MesoneroDetalleDto modificarMesonero(
             int idMesonero, String nombreCompleto, String cedula, String telefono, boolean activo) {
+        return modificarMesonero(idMesonero, nombreCompleto, cedula, telefono, activo, null);
+    }
+
+    public MesoneroDetalleDto modificarMesonero(
+            int idMesonero, String nombreCompleto, String cedula, String telefono, boolean activo, String pin) {
         return clienteHttp.modificarMesonero(
-                tokenActivo(), idMesonero, new SolicitudMesoneroDto(nombreCompleto, cedula, telefono, activo));
+                tokenActivo(), idMesonero, new SolicitudMesoneroDto(nombreCompleto, cedula, telefono, activo, pin));
     }
 
     public void cambiarEstadoMesonero(int idMesonero, boolean activo) {

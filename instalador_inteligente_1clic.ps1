@@ -1812,14 +1812,24 @@ default-character-set=utf8mb4
             $uEsc = $cfgUser.Replace("'", "''")
             $pEsc = $cfgPass.Replace("\", "\\").Replace("'", "''")
             $privs = "SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, REFERENCES, LOCK TABLES, CREATE VIEW, SHOW VIEW, TRIGGER"
+            $grantSql = if ($cfgUser -ieq "admin") {
+                @"
+GRANT ALL PRIVILEGES ON *.* TO '$uEsc'@'127.0.0.1' WITH GRANT OPTION;
+GRANT ALL PRIVILEGES ON *.* TO '$uEsc'@'localhost' WITH GRANT OPTION;
+"@
+            } else {
+                @"
+GRANT $privs ON restaurante.* TO '$uEsc'@'127.0.0.1';
+GRANT $privs ON restaurante.* TO '$uEsc'@'localhost';
+"@
+            }
             $sqlAuth = @"
 CREATE DATABASE IF NOT EXISTS restaurante CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE USER IF NOT EXISTS '$uEsc'@'127.0.0.1' IDENTIFIED BY '$pEsc';
 CREATE USER IF NOT EXISTS '$uEsc'@'localhost' IDENTIFIED BY '$pEsc';
 ALTER USER '$uEsc'@'127.0.0.1' IDENTIFIED BY '$pEsc';
 ALTER USER '$uEsc'@'localhost' IDENTIFIED BY '$pEsc';
-GRANT $privs ON restaurante.* TO '$uEsc'@'127.0.0.1';
-GRANT $privs ON restaurante.* TO '$uEsc'@'localhost';
+$grantSql
 FLUSH PRIVILEGES;
 "@
             $authRes = Invoke-MySqlCli $mysqlExe $rootCnf @() $sqlAuth
@@ -1848,15 +1858,10 @@ FLUSH PRIVILEGES;
                 if (-not (Test-Path -LiteralPath $sqlPath)) {
                     throw "No se encontró el archivo esencial '$sqlPath'."
                 }
-                $appCnf = New-MySqlCnf $cfgUser $cfgPass $cfgHost $activePort
-                try {
-                    $rawSql = [System.IO.File]::ReadAllText($sqlPath, [System.Text.Encoding]::UTF8)
-                    $impRes = Invoke-MySqlCli $mysqlExe $appCnf @("restaurante") $rawSql
-                    if ($impRes.Code -ne 0) {
-                        throw "Error importando BD.sql (ExitCode=$($impRes.Code)): $($impRes.Output)"
-                    }
-                } finally {
-                    Remove-Item -LiteralPath $appCnf -Force -ErrorAction SilentlyContinue
+                $rawSql = [System.IO.File]::ReadAllText($sqlPath, [System.Text.Encoding]::UTF8)
+                $impRes = Invoke-MySqlCli $mysqlExe $rootCnf @("restaurante") $rawSql
+                if ($impRes.Code -ne 0) {
+                    throw "Error importando BD.sql (ExitCode=$($impRes.Code)): $($impRes.Output)"
                 }
             } else {
                 Write-DiagLog -Message "Base 'restaurante' existente con $numTablas tablas; se conservarán todos los datos y solo se aplicarán migraciones." -Level "INFO"

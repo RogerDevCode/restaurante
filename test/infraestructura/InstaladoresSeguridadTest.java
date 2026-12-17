@@ -31,6 +31,34 @@ public class InstaladoresSeguridadTest {
     }
 
     @Test
+    public void empaquetadoresLinuxIncluyenTodosLosInstaladoresYConfiguradores() throws Exception {
+        String[] requeridos = {
+            "instalacion_completa_un_clic.bat",
+            "instalacion_completa_un_clic_vzla.bat",
+            "instalador_inteligente_1clic.ps1",
+            "configurar_mysql.ps1",
+            "configurar_tunel_remoto.bat",
+            "demo_7dias_windows.bat",
+            "demo_7dias_windows.ps1",
+            "actualizar_bd.bat",
+            "limpiar_para_comenzar_hoy.bat",
+            "eliminar_ventas_y_tickets.bat",
+            "listar_impresoras.bat",
+            "iniciar_restaurante.bat",
+            "iniciar_backend.bat",
+            "iniciar_cliente.bat",
+            "iniciar_restaurante_silencioso.vbs"
+        };
+        for (String empaquetador : new String[]{"generar_restaurante_ejecutable.sh", "empaquetar_produccion.sh"}) {
+            String contenido = Files.readString(Path.of(empaquetador));
+            for (String archivo : requeridos) {
+                assertTrue(empaquetador + " debe incluir " + archivo,
+                        contenido.contains("\"" + archivo + "\""));
+            }
+        }
+    }
+
+    @Test
     public void scriptsDeActualizacionSqlDuplicadosSeMantienenSincronizados() throws Exception {
         assertArrayEquals(Files.readAllBytes(Path.of("actualizar_bd.sql")),
                 Files.readAllBytes(Path.of("db/migrations/actualizar_bd.sql")));
