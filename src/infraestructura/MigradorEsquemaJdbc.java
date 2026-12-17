@@ -1367,12 +1367,6 @@ public final class MigradorEsquemaJdbc {
             try (Statement stModo = con.createStatement()) {
                 stModo.executeUpdate("INSERT IGNORE INTO configuracion_sistema (clave, valor, descripcion) "
                         + "VALUES ('modo_atencion', 'OPCION_B', 'Modo predeterminado de atención de mesas')");
-                try (PreparedStatement psIndicaciones = con.prepareStatement(
-                        "INSERT IGNORE INTO configuracion_sistema (clave, valor) VALUES ('indicaciones_cocina', ?)")) {
-                    psIndicaciones.setString(1, "Término medio\nBien cocido\nSin cebolla\nBien fría\n"
-                            + "Salsa aparte\nHielo aparte\nPara llevar");
-                    psIndicaciones.executeUpdate();
-                }
 
                 boolean tieneBootstrap = false;
                 try (ResultSet rsBoot = stModo.executeQuery("SELECT 1 FROM configuracion_sistema WHERE clave = 'bootstrap_inicial_completado'")) {

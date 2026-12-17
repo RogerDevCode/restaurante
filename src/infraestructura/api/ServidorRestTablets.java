@@ -635,6 +635,17 @@ public final class ServidorRestTablets {
                     return;
                 }
                 try (Connection con = new ProveedorConexionJdbc().getConnection()) {
+                    String path = exchange.getRequestURI() != null ? exchange.getRequestURI().getPath() : "";
+                    java.util.regex.Matcher varMatcher = java.util.regex.Pattern
+                            .compile("^/api/v1/platos/(\\d+)/variantes/?$")
+                            .matcher(path != null ? path : "");
+                    if (varMatcher.matches()) {
+                        int idPlato = Integer.parseInt(varMatcher.group(1));
+                        List<com.restaurante.shared.dto.GrupoVarianteDto> grupos =
+                                Modelo.VariantesPlatoDao.listarActivosPorPlato(con, idPlato);
+                        enviarJson(exchange, 200, serializarGruposVariantesJson(grupos));
+                        return;
+                    }
                     String sql = """
                         SELECT p.id, p.nombre, p.precio_usd, p.precio_ves, p.aplica_iva,
                                COALESCE(c.nombre, 'General') AS categoria, COALESCE(c.id, 0) AS id_categoria,
@@ -674,6 +685,40 @@ public final class ServidorRestTablets {
             } catch (Exception ex) {
                 enviarError(exchange, 500, "Error consultando platos: " + ex.getMessage());
             }
+        }
+
+        private static String serializarGruposVariantesJson(
+                List<com.restaurante.shared.dto.GrupoVarianteDto> grupos) {
+            StringBuilder sb = new StringBuilder("[");
+            if (grupos != null) {
+                for (int i = 0; i < grupos.size(); i++) {
+                    com.restaurante.shared.dto.GrupoVarianteDto g = grupos.get(i);
+                    if (i > 0) sb.append(",");
+                    sb.append("{\"id\":").append(g.id())
+                      .append(",\"idPlato\":").append(g.idPlato())
+                      .append(",\"nombre\":\"").append(escaparJson(g.nombre())).append("\"")
+                      .append(",\"seleccion\":\"").append(escaparJson(g.seleccion() != null ? g.seleccion().name() : "UNICA")).append("\"")
+                      .append(",\"orden\":").append(g.orden())
+                      .append(",\"activo\":").append(g.activo())
+                      .append(",\"opciones\":[");
+                    List<com.restaurante.shared.dto.OpcionVarianteDto> ops = g.opciones();
+                    if (ops != null) {
+                        for (int j = 0; j < ops.size(); j++) {
+                            com.restaurante.shared.dto.OpcionVarianteDto o = ops.get(j);
+                            if (j > 0) sb.append(",");
+                            sb.append("{\"id\":").append(o.id())
+                              .append(",\"idGrupo\":").append(o.idGrupo())
+                              .append(",\"nombre\":\"").append(escaparJson(o.nombre())).append("\"")
+                              .append(",\"orden\":").append(o.orden())
+                              .append(",\"activo\":").append(o.activo())
+                              .append("}");
+                        }
+                    }
+                    sb.append("]}");
+                }
+            }
+            sb.append("]");
+            return sb.toString();
         }
     }
 
@@ -2528,7 +2573,7 @@ public final class ServidorRestTablets {
                   idMesonero: 1,
                   nombreMesonero: 'Mesonero 1',
                   mesaOcupadaDetalle: null,
-                  indicaciones: ["Término medio", "Bien cocido", "Sin cebolla", "Bien fría", "Salsa aparte", "Hielo aparte", "Para llevar"],
+                  indicaciones: [],
                   variantesCache: new Map(),
                   comandasEnviadas: []
                 };
@@ -2818,6 +2863,7 @@ public final class ServidorRestTablets {
                   try {
                     const res = await authFetch('/api/v1/platos');
                     state.platos = await res.json();
+                    state.variantesCache.clear();
                     state.platosFiltrados = [...state.platos];
                     document.getElementById('lblConteoPlatos').textContent = state.platos.length + ' platos';
                     construirChipsCategorias();
@@ -2897,7 +2943,7 @@ public final class ServidorRestTablets {
                       <div class="chip-group" data-grupo-id="${g.id}" data-seleccion="${g.seleccion || 'UNICA'}">
                         <span class="chip-group-label">${g.nombre}</span>
                         <div class="chips-wrap" data-grupo-id="${g.id}">
-                          ${g.opciones.filter(o => o.activo).sort((a,b) => (a.orden||0)-(b.orden||0)).map(o => `
+                          ${(g.opciones || []).filter(o => o && o.activo !== false).sort((a,b) => (a.orden||0)-(b.orden||0)).map(o => `
                             <span class="chip" data-opcion-id="${o.id}" data-grupo-id="${g.id}">${o.nombre}</span>
                           `).join('')}
                         </div>
@@ -3184,9 +3230,6 @@ public final class ServidorRestTablets {
                              style="background:none; border:none; border-bottom:1px dashed var(--muted); color:#38bdf8; font-size:0.8rem; width:100%; outline:none; margin-top:6px;">
                       <div class="variantes-wrap" style="margin-top:6px;"></div>
                       <div class="chips-summary"></div>
-                      <div class="chips-wrap" style="margin-top:6px;">
-                        ${state.indicaciones.map(m => `<span class="chip" data-indicacion="${m.replace(/"/g, '&quot;')}">${m}</span>`).join('')}
-                      </div>
                     </div>
                   `).join('');
                   state.carrito.forEach(it => {

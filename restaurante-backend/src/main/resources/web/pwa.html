@@ -217,7 +217,7 @@
       idMesonero: 1,
       nombreMesonero: 'Mesonero 1',
       mesaOcupadaDetalle: null,
-      indicaciones: ["Término medio", "Bien cocido", "Sin cebolla", "Bien fría", "Salsa aparte", "Hielo aparte", "Para llevar"],
+      indicaciones: [],
       variantesCache: new Map(),
       comandasEnviadas: []
     };
@@ -296,7 +296,8 @@
       if (topicos.has('salas')) {
         await cargarSalas();
       }
-      if (topicos.has('platos') || topicos.has('categorias') || topicos.has('stock')) {
+      if (topicos.has('platos') || topicos.has('categorias') || topicos.has('stock') || topicos.has('variantes')) {
+        state.variantesCache.clear();
         await cargarPlatos();
       }
       if (topicos.has('configuracion')) {
@@ -587,6 +588,7 @@
           precio_ves: Number(p.precioVes ?? p.precio_ves ?? 0),
           categoria: p.categoriaNombre ?? p.categoria ?? 'General'
         }));
+        state.variantesCache.clear();
         state.platosFiltrados = [...state.platos];
         document.getElementById('lblConteoPlatos').textContent = state.platos.length + ' platos';
         construirChipsCategorias();
@@ -667,7 +669,7 @@
           <div class="chip-group" data-grupo-id="${g.id}" data-seleccion="${g.seleccion || 'UNICA'}">
             <span class="chip-group-label">${g.nombre}</span>
             <div class="chips-wrap" data-grupo-id="${g.id}">
-              ${g.opciones.filter(o => o.activo).sort((a,b) => (a.orden||0)-(b.orden||0)).map(o => `
+              ${(g.opciones || []).filter(o => o && o.activo !== false).sort((a,b) => (a.orden||0)-(b.orden||0)).map(o => `
                 <span class="chip" data-opcion-id="${o.id}" data-grupo-id="${g.id}">${o.nombre}</span>
               `).join('')}
             </div>
@@ -1003,9 +1005,6 @@
                  style="background:none; border:none; border-bottom:1px dashed var(--muted); color:#38bdf8; font-size:0.8rem; width:100%; outline:none; margin-top:6px;">
           <div class="variantes-wrap" style="margin-top:6px;"></div>
           <div class="chips-summary"></div>
-          <div class="chips-wrap" style="margin-top:6px;">
-            ${state.indicaciones.map(m => `<span class="chip" data-indicacion="${m.replace(/"/g, '&quot;')}">${m}</span>`).join('')}
-          </div>
         </div>
       `).join('');
       // Cargar variantes para cada línea (el mismo plato puede repetirse
