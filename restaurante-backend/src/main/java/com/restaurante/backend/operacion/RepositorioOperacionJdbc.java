@@ -1086,7 +1086,7 @@ public final class RepositorioOperacionJdbc implements RepositorioOperacionBacke
                 ORDER BY p.id ASC
                 """;
         String sqlItems = """
-                SELECT d.id, d.nombre, d.cantidad, d.comentario
+                SELECT d.id, d.nombre, d.cantidad, d.comentario, COALESCE(d.variantes, '') AS variantes
                 FROM detalle_pedidos d
                 WHERE d.id_pedido = ? AND COALESCE(d.enviar_cocina, 1) = 1
                 ORDER BY d.id ASC
@@ -1107,6 +1107,7 @@ public final class RepositorioOperacionJdbc implements RepositorioOperacionBacke
                                 rsIt.getString("nombre"),
                                 rsIt.getInt("cantidad"),
                                 rsIt.getString("comentario"),
+                                rsIt.getString("variantes"),
                                 false
                         ));
                     }

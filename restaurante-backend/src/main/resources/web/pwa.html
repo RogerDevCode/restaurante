@@ -694,8 +694,8 @@
       const sel = item.idsVariantes || [];
       const textos = [];
       grupos.forEach(g => {
-        const opt = g.opciones.find(o => sel.includes(o.id));
-        if (opt) textos.push(`${g.nombre}: ${opt.nombre}`);
+        const opts = (g.opciones || []).filter(o => sel.includes(o.id)).map(o => o.nombre);
+        if (opts.length) textos.push(`${g.nombre}: ${opts.join(', ')}`);
       });
       resumen.textContent = textos.length ? textos.join(' · ') : '';
     }

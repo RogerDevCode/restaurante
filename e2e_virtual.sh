@@ -27,8 +27,8 @@ command -v flock >/dev/null || { echo "Falta flock (util-linux)" >&2; exit 1; }
 if [[ "${E2E_BD_DESECHABLE:-}" != "SI" \
       || "${DB_NAME:-}" != "restaurante_test" \
       || "${DB_USER:-}" != "restaurante_test_app" \
-      || ! "${DB_URL:-}" =~ ^jdbc:mysql://(127\.0\.0\.1|localhost):3307/restaurante_test(\?.*)?$ ]]; then
-    echo "E2E rechazado: requiere E2E_BD_DESECHABLE=SI y MySQL local restaurante_test en 127.0.0.1:3307." >&2
+      || ! "${DB_URL:-}" =~ ^jdbc:mysql://(127\.0\.0\.1|localhost):(3306|3307)/restaurante_test(\?.*)?$ ]]; then
+    echo "E2E rechazado: requiere E2E_BD_DESECHABLE=SI y MySQL local restaurante_test en 127.0.0.1:3306 o 3307." >&2
     exit 1
 fi
 

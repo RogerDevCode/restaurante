@@ -299,11 +299,13 @@ public class DialogoConfigurarVariantes extends JDialog {
 
         g.gridy = 1;
         g.gridwidth = 1;
-        rbUnica = new JRadioButton("1 opción (Única)", true);
+        rbUnica = new JRadioButton("1 opción — OR (ej. Término)", true);
         rbUnica.setName("rbSeleccionUnica");
+        rbUnica.setToolTipText("Selección única (OR): solo se puede elegir una opción, ej. término de la carne");
         rbUnica.setOpaque(false);
-        rbMultiple = new JRadioButton("Varias (Múltiple)");
+        rbMultiple = new JRadioButton("Varias — AND (ej. Extras/Contornos)");
         rbMultiple.setName("rbSeleccionMultiple");
+        rbMultiple.setToolTipText("Selección múltiple (AND): se pueden sumar varias opciones a la vez, ej. arroz, ensalada, tajada");
         rbMultiple.setOpaque(false);
         ButtonGroup bgSel = new ButtonGroup();
         bgSel.add(rbUnica);

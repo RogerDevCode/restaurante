@@ -97,6 +97,7 @@ public final class ServidorRestTablets {
             // Endpoints de API REST
             servidorHttp.createContext("/api/v1/health", new HealthHandler());
             servidorHttp.createContext("/api/v1/auth/login", new LoginHandler());
+            servidorHttp.createContext("/api/v1/auth/mesonero-pin", new LoginHandler());
             servidorHttp.createContext("/api/v1/mesoneros", new MesonerosHandler());
             servidorHttp.createContext("/api/v1/salas", new SalasHandler());
             servidorHttp.createContext("/api/v1/mesas/detalle", new MesaDetalleHandler());
@@ -910,6 +911,9 @@ public final class ServidorRestTablets {
                                     det.setIvaPorcentaje(det.getAplicaIva() ? ivaPorcentaje : BigDecimal.ZERO.setScale(2));
                                     det.setComentario(it.notas != null ? it.notas.trim() : "");
                                     det.setEnviarCocina(it.enviarACocina);
+                                    if (it.idsOpcionesVariantes != null && !it.idsOpcionesVariantes.isEmpty()) {
+                                        det.setIdsOpcionesVariantes(new ArrayList<>(it.idsOpcionesVariantes));
+                                    }
                                     itemsNuevos.add(det);
                                 }
                             }
@@ -1615,13 +1619,15 @@ public final class ServidorRestTablets {
         final String nombre;
         final int cantidad;
         final String comentario;
+        final String variantes;
         final int idPlato;
 
-        ItemKds(int id, String nombre, int cantidad, String comentario, int idPlato) {
+        ItemKds(int id, String nombre, int cantidad, String comentario, String variantes, int idPlato) {
             this.id = id;
             this.nombre = nombre;
             this.cantidad = cantidad;
             this.comentario = comentario;
+            this.variantes = variantes != null ? variantes : "";
             this.idPlato = idPlato;
         }
     }
@@ -1669,7 +1675,7 @@ public final class ServidorRestTablets {
                     """;
 
                     String sqlItems = """
-                        SELECT d.id, d.nombre, d.cantidad, d.comentario, d.id_plato
+                        SELECT d.id, d.nombre, d.cantidad, d.comentario, COALESCE(d.variantes, '') AS variantes, d.id_plato
                         FROM detalle_pedidos d
                         WHERE d.id_pedido = ? AND d.enviar_cocina = 1
                         ORDER BY d.id ASC
@@ -1707,6 +1713,7 @@ public final class ServidorRestTablets {
                                             rsIt.getString("nombre"),
                                             rsIt.getInt("cantidad"),
                                             rsIt.getString("comentario"),
+                                            rsIt.getString("variantes"),
                                             rsIt.getInt("id_plato")
                                     ));
                                 }
@@ -1750,6 +1757,7 @@ public final class ServidorRestTablets {
                                 sb.append("\"nombre\":\"").append(escaparJson(it.nombre)).append("\",");
                                 sb.append("\"cantidad\":").append(it.cantidad).append(",");
                                 sb.append("\"comentario\":\"").append(escaparJson(it.comentario != null ? it.comentario : "")).append("\",");
+                                sb.append("\"variantes\":\"").append(escaparJson(it.variantes != null ? it.variantes : "")).append("\",");
                                 sb.append("\"listo\":").append(KDS_ITEMS_LISTOS.contains(it.id));
                                 sb.append("}");
                             }
@@ -2165,6 +2173,7 @@ public final class ServidorRestTablets {
                         <div class="item-qty">${it.cantidad}x</div>
                         <div class="item-content">
                           <div class="item-title">${escaparHtml(it.nombre)}</div>
+                          ${it.variantes ? `<div class="item-variantes" style="color:#38bdf8;font-size:0.85rem;font-weight:600;margin-top:3px;">🔹 ${escaparHtml(it.variantes)}</div>` : ''}
                           ${it.comentario ? `<div class="item-nota">⚠️ ${escaparHtml(it.comentario)}</div>` : ''}
                         </div>
                         <div class="check-icon">✓</div>
@@ -2967,8 +2976,8 @@ public final class ServidorRestTablets {
                   const sel = item.idsVariantes || [];
                   const textos = [];
                   grupos.forEach(g => {
-                    const opt = g.opciones.find(o => sel.includes(o.id));
-                    if (opt) textos.push(g.nombre + ': ' + opt.nombre);
+                    const opts = (g.opciones || []).filter(o => sel.includes(o.id)).map(o => o.nombre);
+                    if (opts.length) textos.push(g.nombre + ': ' + opts.join(', '));
                   });
                   resumen.textContent = textos.length ? textos.join(' · ') : '';
                 }
@@ -3623,37 +3632,36 @@ public final class ServidorRestTablets {
     private static ComandaPayload parsearComandaJson(String json) {
         ComandaPayload p = new ComandaPayload();
         try {
-            p.idSala = extraerInt(json, "id_sala");
-            p.numMesa = extraerInt(json, "num_mesa");
-            p.idMesonero = extraerInt(json, "id_mesonero");
-            p.mesoneroNombre = extraerString(json, "mesonero_nombre");
-            p.imprimirComanda = extraerBoolean(json, "imprimirComanda", true);
+            com.fasterxml.jackson.databind.JsonNode root = new com.fasterxml.jackson.databind.ObjectMapper().readTree(json);
+            if (root.has("idSala")) p.idSala = root.path("idSala").asInt(0);
+            else p.idSala = root.path("id_sala").asInt(0);
+            if (root.has("numeroMesa")) p.numMesa = root.path("numeroMesa").asInt(0);
+            else p.numMesa = root.path("num_mesa").asInt(0);
+            p.idMesonero = root.path("id_mesonero").asInt(0);
+            if (root.has("mesonero_nombre")) p.mesoneroNombre = root.path("mesonero_nombre").asText("Mesonero");
+            p.imprimirComanda = root.path("imprimirComanda").asBoolean(true);
 
-            int idxItems = json.indexOf("\"items\"");
-            if (idxItems > 0) {
-                int start = json.indexOf("[", idxItems);
-                int end = json.indexOf("]", start);
-                if (start > 0 && end > start) {
-                    String itemsArray = json.substring(start + 1, end);
-                    String[] objetos = itemsArray.split("\\},\\s*\\{");
-                    for (String obj : objetos) {
-                        int idPlato = extraerInt(obj, "id_plato");
-                        int cantidad = extraerInt(obj, "cantidad");
-                        String notas = extraerString(obj, "notas");
-
-                        if (obj.contains("\"id_plato\"")) {
-                            ItemComandaDto it = new ItemComandaDto();
-                            it.idPlato = idPlato;
-                            it.cantidad = cantidad;
-                            it.notas = notas;
-                            it.enviarACocina = extraerBoolean(obj, "enviarACocina", true);
-                            if (!obj.contains("\"enviarACocina\"")) {
-                                it.enviarACocina = extraerBoolean(obj, "enviar_cocina",
-                                        extraerBoolean(obj, "enviarCocina", true));
-                            }
-                            p.items.add(it);
+            com.fasterxml.jackson.databind.JsonNode itemsNode = root.path("items");
+            if (itemsNode.isArray()) {
+                for (com.fasterxml.jackson.databind.JsonNode obj : itemsNode) {
+                    int idPlato = obj.has("idPlato") ? obj.path("idPlato").asInt(0) : obj.path("id_plato").asInt(0);
+                    if (idPlato <= 0) continue;
+                    ItemComandaDto it = new ItemComandaDto();
+                    it.idPlato = idPlato;
+                    it.cantidad = obj.path("cantidad").asInt(0);
+                    if (obj.has("comentario")) it.notas = obj.path("comentario").asText("");
+                    else it.notas = obj.path("notas").asText("");
+                    if (obj.has("enviarACocina")) it.enviarACocina = obj.path("enviarACocina").asBoolean(true);
+                    else if (obj.has("enviar_cocina")) it.enviarACocina = obj.path("enviar_cocina").asBoolean(true);
+                    else it.enviarACocina = obj.path("enviarCocina").asBoolean(true);
+                    com.fasterxml.jackson.databind.JsonNode vars = obj.path("idsOpcionesVariantes");
+                    if (vars.isArray()) {
+                        it.idsOpcionesVariantes = new ArrayList<>();
+                        for (com.fasterxml.jackson.databind.JsonNode v : vars) {
+                            if (v.canConvertToInt() && v.asInt() > 0) it.idsOpcionesVariantes.add(v.asInt());
                         }
                     }
+                    p.items.add(it);
                 }
             }
         } catch (Exception ex) {
@@ -3725,6 +3733,7 @@ public final class ServidorRestTablets {
         public int cantidad;
         public String notas = "";
         public boolean enviarACocina = true;
+        public List<Integer> idsOpcionesVariantes;
     }
 
     public static class ComandaPayload {

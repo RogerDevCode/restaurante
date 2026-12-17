@@ -330,6 +330,7 @@
             <div class="item-qty">${it.cantidad}x</div>
             <div class="item-content">
               <div class="item-title">${escaparHtml(it.nombre)}</div>
+              ${it.variantes ? `<div class="item-variantes" style="color:#38bdf8;font-size:0.85rem;font-weight:600;margin-top:3px;">🔹 ${escaparHtml(it.variantes)}</div>` : ''}
               ${it.comentario ? `<div class="item-nota">⚠️ ${escaparHtml(it.comentario)}</div>` : ''}
             </div>
             <div class="check-icon">✓</div>

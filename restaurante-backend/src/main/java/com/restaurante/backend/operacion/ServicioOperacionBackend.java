@@ -392,7 +392,7 @@ public final class ServicioOperacionBackend {
                     : (fila.minutosTranscurridos() < 20 ? "ADVERTENCIA" : "URGENTE");
             List<ItemCocinaDto> items = fila.items().stream()
                     .map(it -> new ItemCocinaDto(it.id(), it.nombre(), it.cantidad(), it.comentario(),
-                            kdsItemsListos.contains(it.id())))
+                            it.variantes(), kdsItemsListos.contains(it.id())))
                     .toList();
             comandas.add(new ComandaCocinaDto(
                     fila.idPedido(),
