@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fase 0 · Seguridad BD, línea base y medición — Reporte de ejecución</title>
+<style>
+  :root{--bg:#f4f6f9;--card:#fff;--ink:#17202b;--muted:#5b6b7d;--accent:#1f5fa8;
+    --accent-soft:#e8f1fb;--border:#d7dee8;--ok:#1b7a43;--ok-soft:#eaf7ef;
+    --bad:#b3261e;--bad-soft:#fdecea;--warn:#b25e09;--warn-soft:#fdf3e3;--code-bg:#0f1b2d;--code-ink:#dce8f7}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;line-height:1.55;font-size:15.5px}
+  header{background:linear-gradient(135deg,#123c69,#1f5fa8 60%,#2b7cd3);color:#fff;padding:36px 24px 28px}
+  header .wrap{max-width:1080px;margin:0 auto}
+  header h1{margin:0 0 8px;font-size:1.8rem;line-height:1.2}
+  header p{margin:2px 0;color:#d5e5f7;max-width:840px}
+  .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .meta span{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:3px 12px;font-size:.82rem}
+  main{max-width:1080px;margin:26px auto 60px;padding:0 18px}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:22px 26px;margin-bottom:20px;box-shadow:0 1px 3px rgba(16,42,67,.06)}
+  h2{margin:0 0 12px;font-size:1.3rem;color:#123c69;border-bottom:2px solid var(--accent-soft);padding-bottom:8px}
+  h3{margin:18px 0 6px;font-size:1.05rem;color:#123c69}
+  p{margin:6px 0 10px}
+  ul,ol{margin:6px 0 12px;padding-left:22px}
+  li{margin:3px 0}
+  table{border-collapse:collapse;width:100%;margin:10px 0 16px;font-size:.93rem}
+  th,td{border:1px solid var(--border);padding:8px 10px;vertical-align:top;text-align:left}
+  th{background:#eef3fa;color:#123c69}
+  tr:nth-child(even) td{background:#f7fafd}
+  code{background:#eef3fa;border-radius:4px;padding:1px 6px;font-size:.88em;font-family:ui-monospace,Consolas,monospace}
+  pre{background:var(--code-bg);color:var(--code-ink);border-radius:8px;padding:14px 16px;overflow-x:auto;font-size:.87rem;line-height:1.5}
+  pre code{background:none;color:inherit;padding:0}
+  .callout{border-left:5px solid var(--accent);background:var(--accent-soft);border-radius:6px;padding:14px 18px;margin:14px 0}
+  .callout.bad{border-color:var(--bad);background:var(--bad-soft)}
+  .callout.warn{border-color:var(--warn);background:var(--warn-soft)}
+  .badge{display:inline-block;border-radius:999px;padding:1px 10px;font-size:.78rem;font-weight:700}
+  .bok{background:var(--ok-soft);color:var(--ok);border:1px solid var(--ok)}
+  .bbad{background:var(--bad-soft);color:var(--bad);border:1px solid var(--bad)}
+  .bwarn{background:var(--warn-soft);color:var(--warn);border:1px solid var(--warn)}
+  .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  footer{max-width:1080px;margin:0 auto 40px;padding:0 18px;color:var(--muted);font-size:.85rem}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Fase 0 · Seguridad de BD, línea base y medición</h1>
+    <p>Reporte de ejecución del plan <code>docs/plan_cobertura_tests_pantallas.html</code> (pasos 0.1–0.5):
+       guardia RT-01, JaCoCo, línea base del árbol legado, triage de <code>main()</code> y matriz pantalla × test.</p>
+    <div class="meta">
+      <span>Fecha: 18/12/2026</span>
+      <span>Commit previo del plan v2: cba81a3 (pusheado a main)</span>
+      <span>Compose efímero: cov-ui-test (3307), ya bajado</span>
+    </div>
+  </div>
+</header>
+<main>
+
+<section>
+  <h2>Veredicto DoD Fase 0</h2>
+  <table>
+    <tr><th>Paso</th><th>Criterio</th><th>Resultado</th><th>Evidencia</th></tr>
+    <tr><td><strong>0.1</strong> [RT-01]</td><td>Guardia fail-fast en perfil <code>legacy-tests</code> que aborte si no apunta a <code>restaurante_test</code>:3307</td>
+        <td><span class="badge bok">PASS</span></td>
+        <td>antrun <code>rt01-db-guard</code> en <code>validate</code> (propiedad, entorno o <code>test-sys-prop</code>). Probado: sin props → aborta (exit 1); apuntando a <code>restaurante</code> → aborta (exit 1); apuntando a <code>restaurante_test</code>:3307 → <code>BUILD SUCCESS</code>. Logs <code>/tmp/opencode/rt01-*.log</code>.</td></tr>
+    <tr><td><strong>0.2</strong> [RT-02]</td><td>JaCoCo en fase <code>test</code>, sin disparar <code>shade</code> bajo <code>-Plegacy-tests</code></td>
+        <td><span class="badge bok">PASS</span></td>
+        <td><code>jacoco-maven-plugin</code> 0.8.12 en <code>pluginManagement</code> raíz (<code>prepare-agent</code> + <code>report</code> en fase <code>test</code>), activado en shared/backend/swing; <code>argLine</code> de Surefire con <code>@{argLine}</code> para conservar el agente. CSVs generados en <code>*/target/site/jacoco/</code>.</td></tr>
+    <tr><td><strong>0.3</strong></td><td>Baseline <code>ant test</code> + <code>-Plegacy-tests</code> contra BD efímera 3307, fallos preexistentes registrados</td>
+        <td><span class="badge bwarn">PASS con fallos preexistentes</span></td>
+        <td>Setup OK (109 platos sembrados). Ant: 876 tests, 10 failures, 2 errors, 32 skipped (exit 1) en 3m40s. Maven legacy: parcial por cuelgue del fork (ver §Incidente): 165 reportes de clase; clases en rojo listadas abajo. Logs <code>/tmp/opencode/fase0-ant.log</code> y <code>fase0-mvn-legacy.log</code>.</td></tr>
+    <tr><td><strong>0.4</strong> [RT-05]</td><td>Triage de los 5 <code>*Test.java</code> con <code>main()</code> y etiquetado de los que requieren BD</td>
+        <td><span class="badge bok">PASS</span></td>
+        <td>Ver §Triage: 1 migrado a <code>@Test</code> y verificado en verde (4/4); 4 reclasificados a harness E2E manual; 2 <code>main()</code> accesorios conservados documentados; 22 archivos con referencia a BD etiquetados en la matriz.</td></tr>
+    <tr><td><strong>0.5</strong></td><td>Matriz pantalla × test × modo + reporte JaCoCo inicial de <code>Vista</code> y <code>Servicio</code></td>
+        <td><span class="badge bok">PASS</span></td>
+        <td>Ver §JaCoCo y §Matriz. Nota: el árbol <code>test/</code> está ignorado por git (<code>.gitignore:56:/test/</code>; solo 24 clases E2E están trackeadas), por lo que la matriz refleja el árbol local.</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2>JaCoCo · Línea base inicial</h2>
+  <p>Generada el 18/12/2026. La de <code>restaurante-swing</code> proviene del <code>jacoco.exec</code> de la corrida
+     legacy parcial (hasta el cuelgue de las 15:11, 165 clases reportadas) vía <code>jacoco:report</code>: es una
+     cota inferior de la cobertura real del árbol legado completo.</p>
+  <table>
+    <tr><th>Módulo / paquete</th><th class="num">Líneas</th><th class="num">Ramas</th></tr>
+    <tr><td><strong>restaurante-swing · Vista</strong></td><td class="num">51,9% (9.859/18.995)</td><td class="num">32,0% (2.710/8.466)</td></tr>
+    <tr><td><strong>restaurante-swing · Servicio</strong></td><td class="num">58,6% (3.199/5.457)</td><td class="num">44,2% (1.358/3.069)</td></tr>
+    <tr><td>restaurante-swing · Modelo</td><td class="num">57,9%</td><td class="num">40,4%</td></tr>
+    <tr><td>restaurante-swing · Controlador</td><td class="num">59,0%</td><td class="num">48,6%</td></tr>
+    <tr><td>restaurante-swing · swing.cliente (adaptadores HTTP)</td><td class="num">67,7%</td><td class="num">55,6%</td></tr>
+    <tr><td>restaurante-swing · infraestructura.* (base / api / impresión / red / seguridad)</td><td class="num">76,5% / 64,5% / 80,8% / 30,5% / 57,4%</td><td class="num">49,5% / 44,8% / 55,8% / 16,0% / 25,5%</td></tr>
+    <tr><td>restaurante-swing · total</td><td class="num">55,9%</td><td class="num">38,0%</td></tr>
+    <tr><td>restaurante-backend · total (164 tests verdes)</td><td class="num">44,2%</td><td class="num">33,7%</td></tr>
+    <tr><td>&nbsp;&nbsp;└ paquetes más bajos: operacion 15,7/14,2 · pedidos 20,8/20,4 · informes 21,4/27,4 · catalogo 41,2/23,8</td><td class="num">—</td><td class="num">—</td></tr>
+    <tr><td>restaurante-shared · total (94 tests verdes)</td><td class="num">78,6%</td><td class="num">58,5%</td></tr>
+  </table>
+  <p>Umbrales meta de la Fase 6 (plan §10): <code>Vista</code> ≥70% líneas / ≥60% ramas; rutas P0 de dinero ≥90% / ≥80%.
+     La línea base medida queda muy por debajo: la brecha es el trabajo de las Fases 1–5, no deuda nueva de esta fase.</p>
+</section>
+
+<section>
+  <h2>Baseline Ant · Fallos preexistentes (12 casos rojos)</h2>
+  <p><code>ant test</code> con BD desechable 3307 y <code>-Dtest-sys-prop.*</code>: 876 tests, 10 failures, 2 errors, 32 skipped, exit 1 (3m40s).
+     Ninguno fue introducido por la Fase 0 (Ant no usa los pom modificados). Detalle:</p>
+  <table>
+    <tr><th>Caso</th><th>Tipo</th><th>Mensaje</th></tr>
+    <tr><td><code>Modelo.LoginDaoCicloVidaTest.carreraConcurrenteNoPermiteDesactivarMutuamenteAUltimosAdministradores</code></td><td>error</td><td>NPE envuelta en AssertionError inesperada</td></tr>
+    <tr><td><code>Modelo.LoginDaoCicloVidaTest.desactivarUsuarioPermitidoSiExistenOtrosAdministradoresActivos</code></td><td>failure</td><td>expected &lt;1&gt; but was &lt;2&gt;</td></tr>
+    <tr><td><code>Vista.UxMejoras6a14Test.testMejora7_EstandarizacionBotonesPosSplit</code></td><td>error</td><td>(sin mensaje)</td></tr>
+    <tr><td><code>infraestructura.ConexionTest.envSinClavesRequeridasPropagaErrorDeConfiguracion</code></td><td>failure</td><td>Se esperaba que la configuración incompleta fallara explícitamente</td></tr>
+    <tr><td><code>infraestructura.ProveedorConexionJdbcTest</code> ×7 (hostRemotoRespetaSslMode…, envIncompleto…, hostRemotoExigeSslTrue…, hostWanPublico…, hostRemotoConTruststore…, hostRemotoRechazaSslFalse…, hostLanPrivada…)</td><td>failure</td><td>Expectativas SSL/env no cumplidas (sslMode/useSSL)</td></tr>
+    <tr><td><code>infraestructura.api.ServidorRestTabletsAdversarialTest.testRechazaComandaConIdPlatoInvalidoMenorOIgualACero</code></td><td>failure</td><td>(sin mensaje)</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2>Baseline Maven legacy · Fallos y cuelgue del fork</h2>
+  <div class="callout warn">
+    <strong>Incidente (resuelto sin romper la corrida):</strong> a las 15:11 el log de Surefire se congeló durante
+    45 min. Diagnóstico por árbol y pila: el hilo principal de Maven esperaba en
+    <code>CountdownCloseable.awaitClosed</code> (EOF del pipe del fork que nunca llegaba) porque el JVM fork había
+    muerto y tres procesos <code>atril</code> huérfanos (PPID 1, nacidos 15:11:08–13, lanzados por
+    <code>Desktop.open</code> de <code>DialogoLibroVentas</code> al exportar/abrir un PDF) heredaban su stdout.
+    Intervención conservadora del watchdog: terminar solo esos 3 PID; Maven cerró con su error, el script
+    ejecutó su cleanup (<code>docker compose down --volumes</code>) y quedó <code>BASELINE_DONE</code> a las 15:57.
+    Esta clase de cuelgue queda prohibida por la regla de watchdogs inteligentes anotada en <code>AGENTS.md</code>;
+    su corrección de fondo (no abrir viewers externos desde tests) es trabajo de la Fase 5 (RT-09).
+  </div>
+  <p>Clases con fallo en los reportes Surefire de la corrida parcial (la mayoría solapa con la baseline Ant):</p>
+  <ul>
+    <li><code>infraestructura.ProveedorConexionJdbcTest</code> — 7 failures (mismos SSL/env que en Ant).</li>
+    <li><code>aceptacion.SincronizacionPantallaBdCierreTest</code> — 3 errors · <code>Servicio.PoliticaAccesoRevocacionVigorTest</code> — 2 errors.</li>
+    <li><code>Modelo.LoginDaoCicloVidaTest</code> — 1F+1E · <code>infraestructura.ConexionTest</code> — 1F.</li>
+    <li><code>Modelo.DestinoCocinaLegacyDaoTest</code> — 1E · <code>Modelo.PedidosDaoTest</code> — 1E (+2 skipped) · <code>aceptacion.PruebaRedTeamIvaIncluidoPlatosTest</code> — 1E.</li>
+    <li><code>Vista.UxMejoras6a14Test</code> — 1E · <code>infraestructura.ServidorRestTabletsTest</code> — 1F · <code>infraestructura.api.ServidorRestTabletsAdversarialTest</code> — 1F.</li>
+  </ul>
+  <p>La corrida no alcanzó a ejecutar el resto de clases del árbol (el fork murió tras <code>Modelo.PagoPedidoTest</code>);
+     la cobertura de clases posteriores en la línea base proviene de Ant, que sí completó las 876.</p>
+</section>
+
+<section>
+  <h2>Triage de <code>main()</code> (paso 0.4)</h2>
+  <table>
+    <tr><th>Archivo</th><th>Clasificación</th><th>Acción aplicada</th></tr>
+    <tr><td><code>test/Vista/TotalesPlatosBolivaresTest.java</code></td><td>Migrable (helpers ya asertivos; su <code>@Test</code> delegaba en un <code>main()</code> con <code>System.exit</code>)</td>
+        <td>Migrado a 4 <code>@Test</code> gated con <code>Assume</code> (sin <code>main()</code> ni <code>exit</code>) + espera por condición de la carga asíncrona de <code>conf</code> en <code>crearSistema</code> (podredumbre preexistente: NPE por race). Verificado: 4/4 PASS con <code>-De2e.permitir=SI</code> contra BD 3307 (log <code>fase0-totales3.log</code>).</td></tr>
+    <tr><td><code>FiltroRapidoPlatosTest</code> → <code>FiltroRapidoPlatosHarnessE2E</code></td><td>Harness E2E manual (compuerta <code>e2e.permitir</code>, ventana visible, sleeps)</td><td>Renombrado fuera del patrón <code>*Test</code> (ya no entra a Ant/Surefire por accidente).</td></tr>
+    <tr><td><code>MetodoPagoVisibleTest</code> → <code>MetodoPagoVisibleHarnessE2E</code></td><td>E2E manual con BD real y Robot (sin compuerta)</td><td>Renombrado idem.</td></tr>
+    <tr><td><code>PreciosVisiblesComponenteTest</code> → <code>PreciosVisiblesComponenteHarnessE2E</code></td><td>Harness visual E2E (compuerta + DISPLAY :99 esperado)</td><td>Renombrado idem.</td></tr>
+    <tr><td><code>TablasIdOcultoComponenteTest</code> → <code>TablasIdOcultoComponenteHarnessE2E</code></td><td>E2E manual con escritura en <code>preferencias_tabla</code> real vía JDBC</td><td>Renombrado idem.</td></tr>
+    <tr><td><code>BoundsInspectorTest</code> (1 <code>@Test</code> + <code>main</code>→<code>runMain()</code>)</td><td>Accesorio manual sobre una clase de test real</td><td>Conservar; documentado aquí.</td></tr>
+    <tr><td><code>ManejadorErroresSwingTest</code> (6 <code>@Test</code> + <code>main</code> en clase anidada)</td><td>Accesorio (entry de sub-proceso del propio test)</td><td>Conservar; documentado aquí.</td></tr>
+  </table>
+  <h3>Archivos que requieren BD (etiquetados en la matriz)</h3>
+  <p>22 <code>*Test.java</code> referencian <code>ProveedorConexionJdbc</code>/<code>Conexion</code>:
+     <code>aceptacion/PruebaRedTeamIvaIncluidoPlatosTest</code>,
+     <code>aceptacion/SincronizacionPantallaBdCierreTest</code>,
+     <code>aceptacion/AceptacionFallosF21aF28Test</code>,
+     <code>aceptacion/AceptacionOperacionesPosYReversionTest</code>,
+     <code>aceptacion/AceptacionFallosRedTeamTest</code>,
+     <code>aceptacion/AceptacionCategoriasSoftDeleteTest</code>,
+     <code>Vista/TablasIdOcultoComponenteTest</code> (hoy harness),
+     <code>Vista/ExhaustivoDashboardUsuarioTest</code>,
+     <code>infraestructura/ConexionTest</code>,
+     <code>infraestructura/ProveedorConexionJdbcTest</code>,
+     <code>infraestructura/api/ServidorRestTabletsAdversarialTest</code>,
+     <code>Servicio/RedTeamConfiguracionClaveValorTest</code>,
+     <code>Servicio/PreciosDecimalesYVisualizacionTest</code>,
+     <code>Servicio/AdversarialIvaTest</code>,
+     <code>Servicio/AdversarialFase3InfraestructuraYStorageTest</code>,
+     <code>Servicio/ServicioBootstrapInicialTest</code>,
+     <code>Servicio/ServicioRespaldoBaseDatosTest</code>,
+     <code>Modelo/AdversarialFase2ConcurrenciaYOptimizacionTest</code>,
+     <code>Modelo/LoginDaoCicloVidaTest</code>, <code>Modelo/SalasDaoTest</code>,
+     <code>Modelo/PedidosDaoTest</code>, <code>Modelo/PlatosDaoTest</code>.
+     Separarlos como <code>*IT</code> es trabajo de la Fase 1 (RT-01 ya impide que toquen la BD operativa).</p>
+</section>
+
+<section>
+  <h2>Matriz pantalla × test × modo (resumen)</h2>
+  <p>Metodología: por clase de <code>src/Vista</code>, archivos unitarios que la mencionan (con suma de sus
+     <code>@Test</code>, con doble conteo si un archivo menciona varias clases) y archivos <code>*E2EVirtual*</code> que la referencian.
+     Dato completo generado en <code>/tmp/opencode/matriz-fase0.csv</code> durante la sesión.</p>
+  <table>
+    <tr><th>Clase Vista</th><th class="num">Unitarios (archivos)</th><th class="num">Σ @Test atribuidos</th><th class="num">E2E Virtual</th><th>Lectura</th></tr>
+    <tr><td><code>Sistema</code></td><td class="num">46</td><td class="num">241</td><td class="num">45</td><td>Concentra la cobertura de tabs por reflexión</td></tr>
+    <tr><td><code>PanelAtencionMesasSplit</code></td><td class="num">12</td><td class="num">58</td><td class="num">17</td><td>Cubierto</td></tr>
+    <tr><td><code>FrmLogin</code></td><td class="num">6</td><td class="num">9</td><td class="num">38</td><td>Unitario escaso; E2E amplio</td></tr>
+    <tr><td><code>DialogoCobroPedido</code></td><td class="num">3</td><td class="num">16</td><td class="num">12</td><td>Unitario por palabra exacta; más <code>DialogoCobroPedidoUxTddTest</code> (Maven)</td></tr>
+    <tr><td><code>DialogoAnulacionAsistida</code></td><td class="num">0</td><td class="num">0</td><td class="num">3</td><td><strong>Hueco P0 unitario total</strong> (Fase 2 #1)</td></tr>
+    <tr><td><code>DialogoConfigurarVariantes</code></td><td class="num">0</td><td class="num">0</td><td class="num">8</td><td>Solo E2E</td></tr>
+    <tr><td><code>DialogoInventario</code></td><td class="num">0</td><td class="num">0</td><td class="num">5</td><td>Solo E2E</td></tr>
+    <tr><td><code>DialogoLibroVentas</code></td><td class="num">0</td><td class="num">0</td><td class="num">3</td><td>Solo E2E (P0 fiscal)</td></tr>
+    <tr><td><code>DialogoReporteAnulados</code></td><td class="num">0</td><td class="num">0</td><td class="num">2</td><td>Solo E2E (P0 fiscal)</td></tr>
+    <tr><td><code>FrmBootstrapInicial</code></td><td class="num">0</td><td class="num">0</td><td class="num">1</td><td>Solo E2E de arranque</td></tr>
+    <tr><td><code>IconosSistema</code></td><td class="num">0</td><td class="num">0</td><td class="num">1</td><td>Menor</td></tr>
+    <tr><td><code>ResumenVentasSwingWorker</code></td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td>Sin cobertura detectada</td></tr>
+    <tr><td>Resto de auxiliares (<code>Tables</code> 6/25, <code>ToastNotificacion</code> 3/22, workers varios 1–3 archivos)</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td>Parcial, a completar en Fases 3–4</td></tr>
+  </table>
+  <h3>Duplicidades detectadas</h3>
+  <ul>
+    <li><code>FiltrosHistorialTest</code> vs <code>AdversarialFiltrosHistorialTest</code> (misma pantalla, Historial): consolidar en Fase 3.</li>
+    <li>Tests de sesión/classpath que se solapan con la suite Maven por defecto (<code>DialogoCobroPedidoUxTddTest</code>, <code>PlanPagosCobroUxTddTest</code> ya viven en <code>restaurante-swing/src/test</code>): el árbol legado no debe duplicarlos.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Artefactos y comandos de esta fase</h2>
+  <pre><code># Guardia RT-01 (debe abortar sin props y contra restaurante; pasar solo con 3307)
+DB_URL="jdbc:mysql://127.0.0.1:3306/restaurante" DB_NAME=restaurante MYSQL_DATABASE=restaurante \
+  ./mvnw -pl restaurante-swing -am validate -Plegacy-tests      # → FAIL RT-01 (esperado)
+DB_URL="jdbc:mysql://127.0.0.1:3307/restaurante_test?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC" \
+DB_NAME=restaurante_test MYSQL_DATABASE=restaurante_test \
+  ./mvnw -pl restaurante-swing -am validate -Plegacy-tests      # → BUILD SUCCESS
+
+# Baseline (BD efímera cov-ui-test en 3307)
+docker compose -p cov-ui-test -f docker-compose.e2e.yml up -d
+./inicializar_bd_test.sh --datos
+ant test -DDB_URL=... -DDB_NAME=restaurante_test -DMYSQL_DATABASE=restaurante_test \
+  -DDB_USER=restaurante_test_app -DDB_PASSWORD=test_only_app_password \
+  -Dtest-sys-prop.DB_URL=... -Dtest-sys-prop.DB_USER=... -Dtest-sys-prop.DB_PASSWORD=...
+./mvnw -pl restaurante-swing -am test -Plegacy-tests            # (con props 3307 en entorno/-D)
+docker compose -p cov-ui-test -f docker-compose.e2e.yml down --volumes
+
+# JaCoCo
+./mvnw test                                                     # shared/backend/swing generan site/jacoco
+./mvnw -pl restaurante-swing jacoco:report                      # regenera CSV desde jacoco.exec</code></pre>
+  <p>Logs de la sesión: <code>/tmp/opencode/rt01-{sin-props,prod,test}.log</code>,
+     <code>fase0-ant.log</code>, <code>fase0-mvn-legacy.log</code>, <code>fase0-baseline-status.txt</code>,
+     <code>fase0-backend-jacoco2.log</code>, <code>fase0-totales3.log</code>, <code>matriz-fase0.csv</code>.
+     Cambios versionables de esta fase: <code>pom.xml</code> (raíz + shared/backend/swing), <code>AGENTS.md</code>
+     (reglas JaCoCo y watchdogs), este reporte y el snapshot en bitácora. El triage en <code>test/</code> es local
+     (árbol ignorado por git): versionarlo requiere decisión expresa (force-add o mover <code>/test/</code> del ignore).</p>
+</section>
+
+</main>
+<footer>
+  Fase 0 ejecutada el 18/12/2026 sobre <code>main</code> tras el commit <code>cba81a3</code> (plan v2).
+  Fallos listados como preexistentes: reproducidos contra la BD efímera de la propia fase, sin cambios de
+  producción introducidos por ella. Siguiente paso del plan: Fase 1 (harness común y fakes faltantes).
+</footer>
+</body>
+</html>

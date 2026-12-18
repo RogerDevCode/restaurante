@@ -477,3 +477,33 @@ Plan ejecutado: `docs/plan_implantacion_ui_ux_2026-12-18.html` (tablets mesonero
 | `./e2e_virtual.sh Vista.DashboardTabsE2EVirtual` | consola | **PASS** — `DASHBOARD_E2E_OK` |
 | `./e2e_virtual.sh Vista.PwaVariantesAndOrKdsE2EVirtual` | consola | **PASS** — `PWA_VARIANTES_AND_OR_KDS_E2E_OK` (con `#pwaToast` no bloqueante y `slice(0, 250)`) |
 | `./e2e_fase6_remota_virtual.sh` | consola | **PASS** — `FASE6_REMOTA_E2E_OK` (cliente remoto sin MySQL contra backend Javalin) |
+
+---
+
+### Snapshot 18/12/2026 16:01 — Fase 0 del plan de cobertura de pantallas (seguridad BD, baseline y JaCoCo)
+
+Plan: `docs/plan_cobertura_tests_pantallas.html` (v2, commit `cba81a3` pusheado antes de ejecutar). Reporte completo: `docs/reporte_cobertura_fase0.html`. BD efímera `cov-ui-test` en 3307 (ya bajada).
+
+| Comando | Salida | Resultado |
+|---|---|---|
+| `./mvnw -pl restaurante-swing -am validate -Plegacy-tests` (sin props / contra `restaurante` / contra `restaurante_test:3307`) | `/tmp/opencode/rt01-*.log` | **PASS** — guardia RT-01 aborta (exit 1) sin props y contra la BD operativa; pasa solo contra `restaurante_test:3307` |
+| `ant test` (props 3307 + `-Dtest-sys-prop.*`, BD sembrada 109 platos) | `/tmp/opencode/fase0-ant.log` | **FAIL preexistente** — 876 tests, 10 failures, 2 errors, 32 skipped (exit 1); casos rojos catalogados en el reporte de fase |
+| `./mvnw -pl restaurante-swing -am test -Plegacy-tests` | `/tmp/opencode/fase0-mvn-legacy.log` | **FAIL parcial** — fork Surefire colgado 45 min por 3 `atril` huérfanos reteniendo su pipe (vía `Desktop.open` de `DialogoLibroVentas`); watchdog conservador terminó solo esos PID y la corrida cerró con cleanup intacto (`BASELINE_DONE` 15:57) |
+| `./mvnw -pl restaurante-backend -am test` + `./mvnw -pl restaurante-swing jacoco:report` | `*/target/site/jacoco/jacoco.csv` | **PASS** — backend 164 verdes; swing: Vista 51,9% líneas/32,0% ramas y Servicio 58,6%/44,2% (parcial hasta el cuelgue, cota inferior) |
+| `./mvnw -pl restaurante-swing -am test -Plegacy-tests -Dtest=Vista.TotalesPlatosBolivaresTest -De2e.permitir=SI` (+ props 3307) | `/tmp/opencode/fase0-totales3.log` | **PASS** — triage 0.4 verificado: 4/4 tests migrados desde `main()` (sin `System.exit`) en verde; 4 harnesses manuales reclasificados fuera de `*Test` |
+
+Nota: regla de watchdogs inteligentes + patrón Observer anotada en `AGENTS.md` (observar progreso real, nunca matar el padre a mitad; intervenir solo sobre huérfanos confirmados por PID). El árbol `test/` está ignorado por git (`.gitignore:/test/`; solo 24 E2E trackeados): el triage vive local hasta decisión expresa de versionarlo.
+
+---
+
+### Snapshot 18/12/2026 16:09 — Fase 1 del plan de cobertura (harness UI, fakes en memoria y diálogo piloto)
+
+Plan: `docs/plan_cobertura_tests_pantallas.html` pasos 1.1–1.3. Todo el código nuevo vive en `restaurante-swing/src/test/` (corre en `./mvnw test` por defecto, sin BD).
+
+| Comando | Salida | Resultado |
+|---|---|---|
+| `./mvnw -pl restaurante-swing -am test` | `/tmp/opencode/fase1-swing3.log` | **PASS** — shared 94 + swing 86 (77 previos + 9 nuevos), 0 fallos; JaCoCo regenerado en fase `test` |
+| `Vista.DialogoAtajosTecladoUiTest` (dentro de la corrida anterior) | surefire | **PASS** — 2/2 (construcción/título/secciones, layout dual 1024×600 y 1366×711, cierre por botón y por ESC); `DialogoAtajosTeclado` al 100% de líneas en JaCoCo |
+| `Modelo.FakesMemoriaTest` + `FakeAdaptadorOperacionHttpTest` (idem) | surefire | **PASS** — 5/5 fakes (platos, salas, categorías+General/asignaciones, clientes, configuración) y 2/2 inyección HTTP 401/403/500/timeout |
+
+Entregables: fakes `Platos/Salas/Cliente/Categoria/ConfiguracionRepositorioMemoria` (`src/test/java/Modelo/`), factoría `FakeAdaptadorOperacionHttp` (401/403/500 y timeout→`SERVICIO_NO_DISPONIBLE` con causa, espejo de la traducción real), clase base `Vista.UiTestBase` (EDT vía `invokeAndWait`, `dispose` en `@AfterEach`, finders por nombre/texto, esperas por condición con latch —cero `Thread.sleep(`—, layout dual) y convención headless vs `xvfb-run -a` documentada en su javadoc. Checklist del plan: 1.1–1.3 tickeados (8/24). Sin commitear aún.
