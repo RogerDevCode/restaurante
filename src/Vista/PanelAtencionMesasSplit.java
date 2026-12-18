@@ -243,14 +243,14 @@ public class PanelAtencionMesasSplit extends JPanel {
         });
         pnlIzquierdo.add(scrollMesas, BorderLayout.CENTER);
 
-        // Footer izquierdo: leyenda y actualización
-        JPanel pnlSurSalas = new JPanel(new BorderLayout(4, 0));
+        // Footer izquierdo: leyenda en fila propia (evita recorte a 1024x600) + estado y actualización
+        JPanel pnlSurSalas = new JPanel(new BorderLayout(4, 3));
         pnlSurSalas.setOpaque(false);
+        pnlSurSalas.add(crearLeyendaMini(), BorderLayout.NORTH);
         lblEstadoSalas = new JLabel("Seleccione una mesa para atender");
         lblEstadoSalas.setFont(new Font("Segoe UI", Font.PLAIN, 11));
         lblEstadoSalas.setForeground(new Color(100, 100, 100));
-        pnlSurSalas.add(lblEstadoSalas, BorderLayout.WEST);
-        pnlSurSalas.add(crearLeyendaMini(), BorderLayout.CENTER);
+        pnlSurSalas.add(lblEstadoSalas, BorderLayout.CENTER);
 
         progressRefrescoMesas = new JProgressBar();
         progressRefrescoMesas.setIndeterminate(true);

@@ -209,8 +209,36 @@ public abstract class UiTestBase {
             ventana.invalidate();
             ventana.validate();
         });
-        esperarCondicionOfallar(() -> sinRecortes(ventana), Duration.ofSeconds(2),
-                "sin componentes recortados a " + ancho + "x" + alto);
+        if (!esperarCondicion(() -> sinRecortes(ventana), Duration.ofSeconds(2))) {
+            String detalle = ejecutarEnEdt(() -> primerRecorte(ventana));
+            fail("Condición no cumplida: sin componentes recortados a " + ancho + "x" + alto
+                    + (detalle != null ? " -> " + detalle : ""));
+        }
+    }
+
+    private String primerRecorte(Container raiz) {
+        for (Component hijo : raiz.getComponents()) {
+            if (!hijo.isVisible() || hijo instanceof JViewport) {
+                continue;
+            }
+            if (hijo.getX() < 0 || hijo.getY() < 0
+                    || hijo.getX() + hijo.getWidth() > raiz.getWidth() + 1
+                    || hijo.getY() + hijo.getHeight() > raiz.getHeight() + 1) {
+                return hijo.getClass().getSimpleName() + "[name=" + hijo.getName()
+                        + ", bounds=" + hijo.getBounds() + "] fuera de "
+                        + raiz.getClass().getSimpleName() + "[size=" + raiz.getWidth() + "x" + raiz.getHeight() + "]";
+            }
+            if (hijo instanceof JScrollPane) {
+                continue;
+            }
+            if (hijo instanceof Container contenedor) {
+                String recorte = primerRecorte(contenedor);
+                if (recorte != null) {
+                    return recorte;
+                }
+            }
+        }
+        return null;
     }
 
     private boolean sinRecortes(Container raiz) {

@@ -590,3 +590,31 @@ Arreglos en tests (`test/`, árbol local ignorado por `.gitignore`):
 - `ServidorRestTabletsTest.java`: socket crudo para `Origin` en `testCabecerasSeguridadYCorsEnApi` y 12 peticiones concurrentes (`CountDownLatch`) en `testRateLimitLoginRetorna429`.
 
 JaCoCo `restaurante-swing` (sin regresiones): `Vista` 58,2% / 35,2%, `Servicio` 67,2% / 52,2%, `Modelo` 59,6% / 42,0%, `infraestructura` 82,9% / 55,9%, `infraestructura.api` 58,7% / 42,5%. Pendientes fuera de este lote: RT-09 (`Desktop.open`/`atril` en Fase 5) y regenerar `Restaurante_Ejecutable/` cuando se decida desplegar.
+
+---
+
+### Snapshot 18/12/2026 17:19 — Fase 3 completa (pasos 3.1–3.4: P1 operación diaria) + fix de recorte en `PanelAtencionMesasSplit`
+
+| Comando | Salida | Resultado |
+|---|---|---|
+| `xvfb-run -a ./mvnw test` (4 módulos + JaCoCo) | inline | **PASS** — **428/428** (`shared` 94, `backend` 164, `swing` **165** [+27 nuevos], `launcher` 5), 0 fallos/errores/omisiones, 0 `atril` nuevos |
+
+Nuevas suites en `restaurante-swing/src/test/`:
+- **3.1** `Vista.PanelAtencionMesasSplitUiTest` (4 tests): salas/mesas libre vs ocupada, botones táctiles 40px, `Atajos [F11]`, búsqueda reactiva (`KeyEvent.KEY_RELEASED`) + botón limpiar, carrito con variante repetida y flag V26, confirmación `"Limpiar Comanda"` (No/Sí), layout `1024×600` y `1366×711`.
+- **3.2** `Vista.DialogoConfigurarVariantesUiTest` (7 tests): auto-carga UNICA/MULTIPLE y activas/inactivas, crear grupo MULTIPLE con validación de nombre, opciones rápidas separadas por coma (espera `cambios == 2` + campo limpio), edición preservando `activo=false`, borrado cancelado/confirmado, error HTTP, cierre y layout dual. + `Servicio.PlatosServicioCatalogoTest` (5 tests): V23 en `normalizar`, V26 `enviarCocinaEfectivo`, IVA indeterminado/duplicado/RBAC y `CategoriaRepositorioMemoria`.
+- **3.3** `Vista.DialogoInventarioUiTest` (8 tests): 4 tipos de movimiento V23, bordes (=0, <mínimo, >0, negativo), filtro solo alertas, búsqueda por texto, lectura sin permiso, producto requerido, ENTRADA con callback, AJUSTE motivo corto y cantidad inválida, error HTTP 500, layout `920×560` / `1024×600` / `1366×711`.
+- **3.4** `Vista.HistorialPedidosUiTest` (3 tests): filtros combinados texto/mesa + Limpiar, columnas reales `TablePedidos` (8 cols, índice 6 = `"Estado"`), habilitación Reimprimir/Comanda por estado, RBAC `CONSULTAR_HISTORIAL`, contrato `ajustarScrollHistorial()` ≥ `1620px` a `1024×600` y `1366×711`.
+
+Hallazgos reales corregidos en esta fase:
+- **`src/Vista/PanelAtencionMesasSplit.java` (bug UI real detectado por `UiTestBase.primerRecorte`):** a `1024×600`, `crearLeyendaMini()` (`Libre / Ocupada / Cuenta`) quedaba comprimido a `89×26px` y se recortaba en `y=14..28`. Movido a `BorderLayout.NORTH` de `pnlSurSalas` (fila propia con todo el ancho del panel izquierdo).
+- **`restaurante-swing/src/test/java/Vista/UiTestBase.java`:** añadido diagnóstico `primerRecorte(...)` que reporta clase/nombre/bounds exactos al fallar `verificarLayoutSinRecortes`.
+
+Cobertura JaCoCo actualizada (`restaurante-swing/target/site/jacoco/jacoco.csv`, sin regresiones):
+- Paquete `Vista`: **11947/19022 (62,8%)** líneas (+4,6 pp / +871 líneas) | **3147/8480 (37,1%)** ramas (+1,9 pp).
+- `Vista.DialogoConfigurarVariantes`: **461/554 (83,2%)** líneas | **86/170 (50,6%)** ramas.
+- `Vista.DialogoInventario`: **375/633 (59,2%)** líneas | **114/274 (41,6%)** ramas.
+- `Vista.PanelAtencionMesasSplit`: **751/1630 (46,1%)** líneas | **156/878 (17,8%)** ramas.
+- `Vista.Sistema`: **6508/10292 (63,2%)** líneas | **1909/5045 (37,8%)** ramas.
+- `Servicio.PlatosServicio`: **130/143 (90,9%)** líneas | **67/104 (64,4%)** ramas.
+
+Checklist del plan: **16/24** (Fases 0–3 completas). Siguiente: Fase 4 (P2 administración, acceso, 7 roles, login, bootstrap, dashboard, configuración y auxiliares).
