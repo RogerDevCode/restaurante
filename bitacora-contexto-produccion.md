@@ -655,3 +655,25 @@ Correcciones RT-09 y E2E:
 - **`test/Vista/` (árbol local ignorado por git):** `System.exit(0)`/`System.exit(1)` explícito en `CobroModalCombinatorioE2EVirtual`, `CortesiaPostComandaE2EVirtual`, `DashboardTabsE2EVirtual`, `FixErrorMp4CombinatorioE2EVirtual`, `ModosPagoCombinatorioE2EVirtual`, `Platos70IvaMonedaE2EVirtual` y `SeedPlatosCombinatoriaE2EVirtual`; fix de columna `getValueAt(0, 0)` en `DiaCompletoFiscalE2EVirtual.java:1001`.
 
 Checklist del plan: **21/24** (Fases 0–5 completas). Siguiente: Fase 6 (gates finales, `verificar_gates.sh`, verificación `com/mysql/` en cliente, `6 *IT.java` backend y snapshot/conteos finales en `AGENTS.md`).
+
+---
+
+### Snapshot 18/12/2026 17:58 — Fase 6 completa (pasos 6.1–6.3: gates locales, 3× sin flake, ITs backend, reporte final)
+
+| Comando | Salida | Resultado |
+|---|---|---|
+| `xvfb-run -a ./mvnw test` ×3 consecutivas | `/tmp/opencode/fase6-flake-{1,2,3}.log` | **PASS** — **446/446** en las 3 corridas (`shared` 94, `backend` 164, `swing` 183, `launcher` 5; 0 fallos/errores/omisiones) → `FLAKE_CHECK_3X_PASS` |
+| `ant -q compile jar` + `unzip -l dist/RestauranteCliente.jar \| grep com/mysql/` | inline | **PASS** — `PASS_NO_MYSQL_IN_CLIENT` |
+| `./mvnw -q -pl restaurante-swing -am validate -Plegacy-tests` (sin props) | inline | **PASS** — `PASS_RT01_GUARD_BLOCKS_EMPTY` |
+| `6 *IT.java` de `restaurante-backend` (Compose `fase6-backend-it` 3307, ya bajado) | `/tmp/opencode/fase6-backend-it.log` | **21/26 PASS** (3 clases 100% verdes; 5 fallos de privilegio/fixture: 2× `TRIGGER command denied` para `restaurante_test_app`, 1× secreto HMAC no sembrado en `BD-test.sql`, 1× FK `fk_detalle_pedidos_plato`, 1× filas sembradas en `RepositorioInformesJdbcIT`) |
+| `e2e_dia_completo_virtual.sh` + `e2e_fase6_remota_virtual.sh` (Fase 5) | `/tmp/opencode/fase5-*.log` | **PASS** — `E2E_OK` (16/2/0, Bs `8603.40`) + `FASE6_REMOTA_E2E_OK` |
+
+Umbrales JaCoCo finales (reportados con transparencia sin ocultar brechas):
+- `CalculadoraMonetariaPedido`: **161/163 (98,8%)** líneas | **74/84 (88,1%)** ramas → **PASS** (meta ≥90/80 %).
+- `PlanPagosCobro`: **127/140 (90,7%)** líneas | **104/132 (78,8%)** ramas → **GAP** ramas (-1,2 pp vs 80 %).
+- `DialogoAnulacionAsistida`: **268/293 (91,5%)** líneas | **51/86 (59,3%)** ramas → **GAP** ramas (líneas PASS).
+- `DialogoCobroPedido`: **662/771 (85,9%)** líneas | **171/274 (62,4%)** ramas → **GAP** vs 90/80 %.
+- Paquete `Vista`: **12117/19022 (63,7%)** líneas (+11,8 pp vs baseline Fase 0 `51,9%`) | **3179/8472 (37,5%)** ramas (+5,5 pp vs `32,0%`) → **GAP** vs meta 70/60 %.
+- Totales módulo: `shared` 78,6% / 58,5% · `backend` 73,9% / 54,6% (incluye corrida IT) · `swing` 63,0% / 42,0%.
+
+Entregables Fase 6: script ejecutable `./verificar_gates.sh` (`--strict-coverage`, `--with-e2e`), reporte HTML `docs/reporte_cobertura_final_fase6.html`, checklist `docs/plan_cobertura_tests_pantallas.html` **24/24**, conteos actualizados en `AGENTS.md`. Plan de cierre de brechas: priorizar ramas de `DialogoCobroPedido`, `DialogoAnulacionAsistida`, `PanelAtencionMesasSplit` y `PlanPagosCobro` (1,2 pp), más fixture dedicado para los 5 ITs de backend.

@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reporte Final · Plan de Cobertura de Tests de Pantallas (Fases 0–6)</title>
+<style>
+  :root{--bg:#f4f6f9;--card:#fff;--ink:#17202b;--muted:#5b6b7d;--accent:#1f5fa8;--accent-soft:#e8f1fb;
+    --border:#d7dee8;--ok:#1b7a43;--ok-soft:#eaf7ef;--warn:#b25e09;--warn-soft:#fdf3e3;--bad:#b3261e;--bad-soft:#fdecea;--code:#0f1b2d}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;line-height:1.55;font-size:15px}
+  header{background:linear-gradient(135deg,#123c69,#1f5fa8 60%,#2b7cd3);color:#fff;padding:34px 24px 26px}
+  header .wrap{max-width:1080px;margin:0 auto}
+  header h1{margin:0 0 6px;font-size:1.75rem}
+  header p{margin:2px 0;color:#dce9f8}
+  .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .meta span{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:3px 12px;font-size:.82rem}
+  main{max-width:1080px;margin:24px auto 50px;padding:0 18px}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px 24px;margin-bottom:18px;box-shadow:0 1px 3px rgba(16,42,67,.06)}
+  h2{margin:0 0 12px;font-size:1.25rem;color:#123c69;border-bottom:2px solid var(--accent-soft);padding-bottom:6px}
+  table{border-collapse:collapse;width:100%;margin:10px 0 14px;font-size:.92rem}
+  th,td{border:1px solid var(--border);padding:8px 10px;vertical-align:top;text-align:left}
+  th{background:#eef3fa;color:#123c69}
+  tr:nth-child(even) td{background:#f7fafd}
+  .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .badge{display:inline-block;border-radius:999px;padding:2px 10px;font-size:.76rem;font-weight:700}
+  .bok{background:var(--ok-soft);color:var(--ok);border:1px solid var(--ok)}
+  .bwarn{background:var(--warn-soft);color:var(--warn);border:1px solid var(--warn)}
+  .bbad{background:var(--bad-soft);color:var(--bad);border:1px solid var(--bad)}
+  code{background:#eef3fa;border-radius:4px;padding:1px 6px;font-size:.88em;font-family:ui-monospace,Consolas,monospace}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:12px 0}
+  .kpi{background:var(--accent-soft);border:1px solid #c6dcf5;border-radius:10px;padding:14px 16px}
+  .kpi .lbl{font-size:.78rem;color:#335376;text-transform:uppercase;font-weight:700;letter-spacing:.04em}
+  .kpi .val{font-size:1.55rem;font-weight:800;color:#123c69;margin-top:4px}
+  .kpi .sub{font-size:.82rem;color:#4f6885}
+  .bar{height:10px;background:#e4ebf3;border-radius:999px;overflow:hidden;margin-top:6px}
+  .bar > span{display:block;height:100%;background:linear-gradient(90deg,#1f5fa8,#28a060)}
+  footer{max-width:1080px;margin:0 auto 36px;padding:0 18px;color:var(--muted);font-size:.84rem}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Reporte Final · Cobertura de Tests de Pantallas (Fases 0–6)</h1>
+    <p>Cierre del plan <code>docs/plan_cobertura_tests_pantallas.html</code> — checklist maestro <strong>24/24</strong> ejecutado con evidencia empírica.</p>
+    <div class="meta">
+      <span>Fecha: 18/12/2026</span>
+      <span>Rama: main</span>
+      <span>Maven: 446/446 PASS (3× sin flake)</span>
+      <span>Gate cliente: PASS_NO_MYSQL_IN_CLIENT</span>
+    </div>
+  </div>
+</header>
+<main>
+  <section>
+    <h2>Resumen Ejecutivo</h2>
+    <div class="grid">
+      <div class="kpi"><div class="lbl">Tests Maven (4 módulos)</div><div class="val">446 / 446</div><div class="sub">shared 94 · backend 164 · swing 183 · launcher 5</div></div>
+      <div class="kpi"><div class="lbl">Estabilidad 3 corridas</div><div class="val">3 / 3 PASS</div><div class="sub">1.338 ejecuciones, 0 fallos, 0 flakes</div></div>
+      <div class="kpi"><div class="lbl">Paquete Vista (líneas)</div><div class="val">63,7 %</div><div class="sub">+11,8 pp vs baseline Fase 0 (51,9 %)</div></div>
+      <div class="kpi"><div class="lbl">E2E Virtuales</div><div class="val">2 / 2 OK</div><div class="sub">Día completo (Bs 8.603,40) + Fase 6 remota</div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Gates Locales (<code>./verificar_gates.sh</code>)</h2>
+    <table>
+      <tr><th>Gate</th><th>Resultado</th><th>Evidencia exacta</th></tr>
+      <tr><td>Suite Maven por defecto (×3)</td><td><span class="badge bok">PASS</span></td><td><code>FLAKE_CHECK_3X_PASS</code> — 446/446 en <code>/tmp/opencode/fase6-flake-{1,2,3}.log</code></td></tr>
+      <tr><td>Cliente Swing sin driver MySQL</td><td><span class="badge bok">PASS</span></td><td><code>PASS_NO_MYSQL_IN_CLIENT</code> (<code>dist/RestauranteCliente.jar</code>)</td></tr>
+      <tr><td>Guardia RT-01 (<code>-Plegacy-tests</code>)</td><td><span class="badge bok">PASS</span></td><td>5 evasiones/vacío bloqueados; solo <code>127.0.0.1:3307/restaurante_test</code> permitido</td></tr>
+      <tr><td>Opt-out visor externo RT-09</td><td><span class="badge bok">PASS</span></td><td><code>restaurante.no_abrir_visor=true</code> en Surefire; 0 <code>atril</code> nuevos</td></tr>
+      <tr><td>E2E Día Completo</td><td><span class="badge bok">PASS</span></td><td><code>E2E_OK</code> (16 finalizadas, 2 anuladas, 0 pendientes, Bs 8.603,40, Corte X + Cierre Z)</td></tr>
+      <tr><td>E2E Fase 6 Remota</td><td><span class="badge bok">PASS</span></td><td><code>FASE6_REMOTA_E2E_OK</code> (facturas remotas, anulación F8, Cierre Z remoto, PDFs locales)</td></tr>
+      <tr><td>Backend <code>*IT.java</code> (6 clases / 26 tests)</td><td><span class="badge bwarn">21 / 26 PASS</span></td><td>3/6 clases 100% verdes. 5 fallos de privilegio/fixture (ver §Backend IT)</td></tr>
+      <tr><td>Árbol legado Ant (3307)</td><td><span class="badge bok">PASS</span></td><td>879/879 sin fallos/errores tras remediación de 12 casos preexistentes</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>JaCoCo · Comparativa vs Metas Fase 6</h2>
+    <table>
+      <tr><th>Componente</th><th class="num">Líneas</th><th class="num">Meta L</th><th class="num">Ramas</th><th class="num">Meta R</th><th>Estado</th></tr>
+      <tr><td><code>CalculadoraMonetariaPedido</code></td><td class="num">161/163 (98,8%)</td><td class="num">≥90%</td><td class="num">74/84 (88,1%)</td><td class="num">≥80%</td><td><span class="badge bok">PASS</span></td></tr>
+      <tr><td><code>PlanPagosCobro</code></td><td class="num">127/140 (90,7%)</td><td class="num">≥90%</td><td class="num">104/132 (78,8%)</td><td class="num">≥80%</td><td><span class="badge bwarn">GAP -1,2 pp R</span></td></tr>
+      <tr><td><code>DialogoAnulacionAsistida</code></td><td class="num">268/293 (91,5%)</td><td class="num">≥90%</td><td class="num">51/86 (59,3%)</td><td class="num">≥80%</td><td><span class="badge bwarn">GAP R</span></td></tr>
+      <tr><td><code>DialogoCobroPedido</code></td><td class="num">662/771 (85,9%)</td><td class="num">≥90%</td><td class="num">171/274 (62,4%)</td><td class="num">≥80%</td><td><span class="badge bwarn">GAP L/R</span></td></tr>
+      <tr><td>Paquete <code>Vista</code></td><td class="num">12.117/19.022 (63,7%)</td><td class="num">≥70%</td><td class="num">3.179/8.472 (37,5%)</td><td class="num">≥60%</td><td><span class="badge bwarn">GAP L/R</span></td></tr>
+    </table>
+    <p>Progreso total de <code>Vista</code> (líneas): <strong>51,9 % → 63,7 %</strong> (+11,8 pp desde Fase 0).</p>
+    <div class="bar"><span style="width:63.7%"></span></div>
+  </section>
+
+  <section>
+    <h2>Backend <code>*IT.java</code> (6 clases · 26 tests contra MySQL 8.4 efímero :3307)</h2>
+    <ul>
+      <li><strong>Verdes (3/6 clases):</strong> <code>RepositorioOperacionJdbcIT</code> (1/1), <code>RepositorioPedidosJdbcAjusteCombinatorioIT</code> (7/7), <code>RepositorioCatalogoJdbcIT</code> (2/2).</li>
+      <li><strong>5 fallos de entorno/fixture (no se ampliaron privilegios de <code>restaurante_test_app</code>):</strong>
+        <ul>
+          <li><code>RepositorioPedidosJdbcIT</code> ×2: <code>TRIGGER command denied to user 'restaurante_test_app'</code> (inyectan fallo con trigger en <code>ledger_fiscal</code>).</li>
+          <li><code>RepositorioPedidosJdbcIT.validaTokenHmacEmitidoConSecretoCompartidoEnLaBaseDelDespliegue</code>: espera secreto HMAC sembrado en <code>configuracion_sistema</code>.</li>
+          <li><code>RepositorioConfiguracionJdbcIT</code>: violación FK <code>fk_detalle_pedidos_plato</code> sobre <code>BD-test.sql</code>.</li>
+          <li><code>RepositorioInformesJdbcIT.informeVentasCuadraTotalesConLosPagosSembrados</code>: discrepancia contra filas pre-sembradas de <code>BD-test.sql</code>.</li>
+        </ul>
+      </li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Bugs reales de producción detectados y corregidos durante el plan</h2>
+    <ol>
+      <li><code>restaurante-swing/pom.xml</code>: guardia RT-01 evadible por subcadena, sufijo <code>_prod</code> y conflicto <code>env</code> vs <code>-D</code> → blindada con regex anclada y validación de todas las fuentes.</li>
+      <li><code>pom.xml</code> raíz: <code>@{argLine}</code> sin definir hacía fallar <code>restaurante-launcher</code> → añadido <code>&lt;argLine/&gt;</code>.</li>
+      <li><code>src/Vista/DialogoAnulacionAsistida.java</code>: consulta síncrona en EDT + doble disparo por <code>DocumentListener</code>/<code>Timer</code> → movida a <code>SwingWorker</code> con supresión de debounce y parada en <code>dispose()</code>.</li>
+      <li><code>src/infraestructura/api/ServidorRestTablets.java</code>: <code>parsearComandaJson</code> descartaba silenciosamente ítems con <code>id_plato &lt;= 0</code> → ahora se rechazan con HTTP 400.</li>
+      <li><code>src/Vista/PanelAtencionMesasSplit.java</code>: a <code>1024×600</code>, <code>crearLeyendaMini()</code> quedaba comprimido a <code>89×26 px</code> y recortado → movido a fila propia con ancho completo.</li>
+      <li><code>src/Servicio/ServicioImpresionTicket.java</code> y <code>src/Vista/DialogoLibroVentas.java</code>: añadido opt-out <code>restaurante.no_abrir_visor=true</code> para impedir procesos <code>atril</code> huérfanos en tests.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Próximos pasos recomendados (opcionales, para cerrar brechas a 100%)</h2>
+    <ul>
+      <li>Subir ramas de <code>PlanPagosCobro</code> (+1,2 pp), <code>DialogoCobroPedido</code>, <code>DialogoAnulacionAsistida</code> y <code>PanelAtencionMesasSplit</code> hasta alcanzar <code>Vista</code> ≥70/60 % y dinero P0 ≥90/80 %, y entonces activar <code>./verificar_gates.sh --strict-coverage</code>.</li>
+      <li>Separar fixture/privilegio de integración en <code>restaurante-backend</code> (o usar cuenta admin solo en el contenedor efímero para los 2 tests de trigger de <code>ledger_fiscal</code>).</li>
+      <li>Regenerar <code>Restaurante_Ejecutable/</code> + <code>.zip</code> cuando se decida desplegar los fixes de <code>src/</code>.</li>
+    </ul>
+  </section>
+</main>
+<footer>
+  Generado el 18/12/2026 al concluir la Fase 6. Evidencia completa en <code>bitacora-contexto-produccion.md</code>.
+</footer>
+</body>
+</html>

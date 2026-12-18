@@ -7,7 +7,7 @@
 | Comando | Uso |
 |---|---|
 | `ant -q compile jar && cp -f dist/Restaurante.jar Restaurante_Ejecutable/Restaurante.jar` | Compilar/desplegar cliente Swing legado monolítico |
-| `./mvnw test` | Suite Maven 4 módulos (JUnit 5 + Vintage). Última corrida 18/12/2026: **340 tests, 0 fallos** (shared 94, backend 164, swing 77, launcher 5) — re-ejecutar antes de citar. JaCoCo corre en fase `test`: reportes en `*/target/site/jacoco/` |
+| `./mvnw test` | Suite Maven 4 módulos (JUnit 5 + Vintage). Última corrida 18/12/2026: **446 tests, 0 fallos** (shared 94, backend 164, swing 183, launcher 5; 3/3 corridas seguidas sin flake) — re-ejecutar antes de citar. JaCoCo corre en fase `test`: reportes en `*/target/site/jacoco/` |
 | `./mvnw -q -pl restaurante-backend,restaurante-swing -am test` | Verificación enfocada backend + cliente |
 | `./mvnw -pl restaurante-swing -am test -Plegacy-tests` | Árbol legado `test/` (867 `@Test` unitarios; excluye `*IT`/`*E2EVirtual`). **Solo** con `-DDB_URL/-DDB_NAME/-DMYSQL_DATABASE` → `restaurante_test` en 3307: la guardia **RT-01** (`validate`) aborta en cualquier otro caso. Nunca distribuir jars de esta corrida (incluyen MySQL en scope test) |
 | `./generar_restaurante_ejecutable.sh` | Regenera `Restaurante_Ejecutable/` con los **cuatro** jars + librerías + zip reproducible; exige git limpio. También borra/regenera `/home/manager/Sync/java_proyects/RETAURANTE2026/Restaurante.zip` excluyendo `test/` (ver Reglas) |
