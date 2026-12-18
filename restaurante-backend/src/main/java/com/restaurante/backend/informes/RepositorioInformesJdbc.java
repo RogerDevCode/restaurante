@@ -91,6 +91,23 @@ public final class RepositorioInformesJdbc implements RepositorioInformesBackend
             }
             List<String> pie = new ArrayList<>();
             pie.add("Movimientos en el período: " + filas.size());
+            String sqlResumenMovs = """
+                    SELECT m.tipo, COUNT(m.id) AS cant, COALESCE(SUM(ABS(m.cantidad_delta)), 0) AS unidades
+                    FROM inventario_movimientos m
+                    WHERE DATE(m.creado_en) BETWEEN ? AND ?
+                    GROUP BY m.tipo
+                    ORDER BY m.tipo ASC
+                    """;
+            try (PreparedStatement ps = con.prepareStatement(sqlResumenMovs)) {
+                ps.setDate(1, Date.valueOf(solicitud.desde()));
+                ps.setDate(2, Date.valueOf(solicitud.hasta()));
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        pie.add("Subtotal " + texto(rs.getString("tipo")) + ": "
+                                + rs.getInt("cant") + " movs (" + rs.getInt("unidades") + " uds)");
+                    }
+                }
+            }
             String sqlBajoStock = """
                     SELECT nombre, stock_actual, stock_minimo
                     FROM platos
@@ -101,8 +118,11 @@ public final class RepositorioInformesJdbc implements RepositorioInformesBackend
             try (PreparedStatement ps = con.prepareStatement(sqlBajoStock);
                  ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    pie.add("BAJO STOCK: " + texto(rs.getString("nombre"))
-                            + " (actual " + rs.getInt("stock_actual") + ", mínimo " + rs.getInt("stock_minimo") + ")");
+                    int actual = rs.getInt("stock_actual");
+                    int min = rs.getInt("stock_minimo");
+                    int sugerido = Math.max(1, min - actual);
+                    pie.add("BAJO STOCK / REPONER: " + texto(rs.getString("nombre"))
+                            + " (actual " + actual + ", mínimo " + min + ", pedir >= " + sugerido + " uds)");
                 }
             }
             if (truncado) pie.add("Nota: el detalle se truncó a " + MAX_FILAS_DETALLE + " filas; reduzca el período.");
@@ -312,6 +332,9 @@ public final class RepositorioInformesJdbc implements RepositorioInformesBackend
                     LIMIT ?
                     """;
             final BigDecimal totalBase = totalVentasUsd;
+            int totalUnidades = 0;
+            BigDecimal totalBsPlatos = BigDecimal.ZERO;
+            java.util.Map<String, BigDecimal> subtotalesCategoria = new java.util.LinkedHashMap<>();
             try (PreparedStatement ps = con.prepareStatement(sql)) {
                 ps.setDate(1, Date.valueOf(solicitud.desde()));
                 ps.setDate(2, Date.valueOf(solicitud.hasta()));
@@ -322,17 +345,36 @@ public final class RepositorioInformesJdbc implements RepositorioInformesBackend
                             truncado = true;
                             break;
                         }
+                        int cant = rs.getInt("cant");
                         BigDecimal usd = rs.getBigDecimal("total_usd");
+                        BigDecimal bs = rs.getBigDecimal("total_bs");
+                        String cat = texto(rs.getString("categoria"));
+                        totalUnidades += cant;
+                        if (bs != null) totalBsPlatos = totalBsPlatos.add(bs);
+                        subtotalesCategoria.merge(cat.isBlank() ? "Sin categoría" : cat,
+                                usd != null ? usd : BigDecimal.ZERO, BigDecimal::add);
                         String pct = totalBase != null && totalBase.signum() > 0
                                 ? usd.multiply(BigDecimal.valueOf(100)).divide(totalBase, 2, RoundingMode.HALF_UP).toPlainString() + "%"
                                 : "0.00%";
                         filas.add(List.of(
-                                texto(rs.getString("plato")), texto(rs.getString("categoria")),
-                                entero(rs.getInt("cant")), dinero(usd), dinero(rs.getBigDecimal("total_bs")), pct));
+                                texto(rs.getString("plato")), cat,
+                                entero(cant), dinero(usd), dinero(bs), pct));
                     }
                 }
             }
-            List<String> pie = List.of("TOTAL VENTAS DEL PERÍODO: USD " + dinero(totalVentasUsd));
+            List<String> pie = new ArrayList<>();
+            pie.add("TOTAL VENTAS DEL PERÍODO: " + totalUnidades + " uds | USD " + dinero(totalVentasUsd)
+                    + " | Bs " + dinero(totalBsPlatos));
+            subtotalesCategoria.entrySet().stream()
+                    .sorted((a, b) -> b.getValue().compareTo(a.getValue()))
+                    .limit(8)
+                    .forEach(e -> {
+                        String pctCat = totalBase != null && totalBase.signum() > 0
+                                ? e.getValue().multiply(BigDecimal.valueOf(100))
+                                        .divide(totalBase, 2, RoundingMode.HALF_UP).toPlainString() + "%"
+                                : "0.00%";
+                        pie.add("Subtotal categoría " + e.getKey() + ": USD " + dinero(e.getValue()) + " (" + pctCat + ")");
+                    });
             List<String> pieFinal = truncado
                     ? concat(pie, List.of("Nota: el ranking se truncó a " + MAX_FILAS_DETALLE + " platos."))
                     : pie;
@@ -381,12 +423,28 @@ public final class RepositorioInformesJdbc implements RepositorioInformesBackend
                 anuladasPorMesonero.put(filaAnulada.get(0), Integer.parseInt(filaAnulada.get(1)));
             }
             List<List<String>> completas = new ArrayList<>(filas.size());
+            int totalFacturas = 0;
+            int totalAnuladas = 0;
+            BigDecimal totalUsdMes = BigDecimal.ZERO;
+            BigDecimal totalBsMes = BigDecimal.ZERO;
             for (List<String> fila : filas) {
                 List<String> copia = new ArrayList<>(fila);
-                copia.set(2, entero(anuladasPorMesonero.getOrDefault(fila.get(0), 0)));
+                int an = anuladasPorMesonero.getOrDefault(fila.get(0), 0);
+                copia.set(2, entero(an));
+                totalFacturas += Integer.parseInt(copia.get(1));
+                totalAnuladas += an;
+                totalUsdMes = totalUsdMes.add(new BigDecimal(copia.get(3)));
+                totalBsMes = totalBsMes.add(new BigDecimal(copia.get(4)));
                 completas.add(List.copyOf(copia));
             }
-            return new InformeTabla("Ventas por mesonero", encabezados, completas, List.of());
+            BigDecimal ticketMes = totalFacturas > 0
+                    ? totalUsdMes.divide(BigDecimal.valueOf(totalFacturas), 2, RoundingMode.HALF_UP)
+                    : BigDecimal.ZERO.setScale(2);
+            List<String> pieMes = List.of(
+                    "TOTALES: " + totalFacturas + " facturas | " + totalAnuladas + " anuladas | USD "
+                            + dinero(totalUsdMes) + " | Bs " + dinero(totalBsMes)
+                            + " | Ticket promedio USD " + dinero(ticketMes));
+            return new InformeTabla("Ventas por mesonero", encabezados, completas, pieMes);
         } catch (SQLException ex) {
             throw ErroresJdbcBackend.traducirErrorSql("Error generando el informe de mesoneros", ex);
         }
@@ -493,9 +551,27 @@ public final class RepositorioInformesJdbc implements RepositorioInformesBackend
                 valores[3] = fila.get(3);
             }
             List<List<String>> filas = new ArrayList<>();
-            porHora.forEach((hora, valores) -> filas.add(List.of(
-                    String.format("%02d:00", hora), valores[0], valores[1], valores[2], valores[3])));
-            return new InformeTabla("Ocupación y horas pico", encabezados, filas, List.of());
+            int totalAperturas = 0;
+            int totalCierres = 0;
+            BigDecimal totalUsdOcup = BigDecimal.ZERO;
+            BigDecimal totalBsOcup = BigDecimal.ZERO;
+            for (java.util.Map.Entry<Integer, String[]> entry : porHora.entrySet()) {
+                int hora = entry.getKey();
+                String[] valores = entry.getValue();
+                if (!valores[0].isBlank()) totalAperturas += Integer.parseInt(valores[0]);
+                if (!valores[1].isBlank()) totalCierres += Integer.parseInt(valores[1]);
+                if (!valores[2].isBlank()) totalUsdOcup = totalUsdOcup.add(new BigDecimal(valores[2]));
+                if (!valores[3].isBlank()) totalBsOcup = totalBsOcup.add(new BigDecimal(valores[3]));
+                filas.add(List.of(String.format("%02d:00", hora), valores[0], valores[1], valores[2], valores[3]));
+            }
+            BigDecimal ticketOcup = totalCierres > 0
+                    ? totalUsdOcup.divide(BigDecimal.valueOf(totalCierres), 2, RoundingMode.HALF_UP)
+                    : BigDecimal.ZERO.setScale(2);
+            List<String> pieOcup = List.of(
+                    "TOTALES: " + totalAperturas + " aperturas | " + totalCierres + " cierres | USD "
+                            + dinero(totalUsdOcup) + " | Bs " + dinero(totalBsOcup)
+                            + " | Ticket promedio USD " + dinero(ticketOcup));
+            return new InformeTabla("Ocupación y horas pico", encabezados, filas, pieOcup);
         } catch (SQLException ex) {
             throw ErroresJdbcBackend.traducirErrorSql("Error generando el informe de ocupación", ex);
         }
@@ -590,6 +666,8 @@ public final class RepositorioInformesJdbc implements RepositorioInformesBackend
             List<String> pie = new ArrayList<>();
             String sqlTotales = """
                     SELECT COUNT(id) AS pedidos,
+                           COALESCE(SUM(subtotal), 0) AS subtotal_usd,
+                           COALESCE(SUM(iva_monto), 0) AS iva_usd,
                            COALESCE(SUM(total), 0) AS total_usd,
                            COALESCE(SUM(total_bs), 0) AS total_bs
                     FROM pedidos
@@ -602,11 +680,14 @@ public final class RepositorioInformesJdbc implements RepositorioInformesBackend
                 try (ResultSet rs = ps.executeQuery()) {
                     if (rs.next()) {
                         int pedidos = rs.getInt("pedidos");
+                        BigDecimal subtotalUsd = rs.getBigDecimal("subtotal_usd");
+                        BigDecimal ivaUsd = rs.getBigDecimal("iva_usd");
                         BigDecimal totalUsd = rs.getBigDecimal("total_usd");
                         BigDecimal totalBs = rs.getBigDecimal("total_bs");
                         BigDecimal ticket = pedidos > 0
                                 ? totalUsd.divide(BigDecimal.valueOf(pedidos), 2, RoundingMode.HALF_UP)
                                 : BigDecimal.ZERO.setScale(2);
+                        pie.add("SUBTOTAL USD: " + dinero(subtotalUsd) + " | IVA USD: " + dinero(ivaUsd));
                         pie.add("TOTALES: " + pedidos + " facturas | USD " + dinero(totalUsd)
                                 + " | Bs " + dinero(totalBs) + " | Ticket promedio USD " + dinero(ticket));
                     }

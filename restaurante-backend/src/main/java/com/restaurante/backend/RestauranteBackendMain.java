@@ -11,6 +11,7 @@ import com.restaurante.backend.informes.RepositorioInformesJdbc;
 import com.restaurante.backend.informes.ServicioInformesBackend;
 import com.restaurante.backend.operacion.RepositorioOperacionJdbc;
 import com.restaurante.backend.operacion.ServicioOperacionBackend;
+import com.restaurante.backend.operacion.ServicioRespaldoBackend;
 import com.restaurante.backend.pedidos.RepositorioPedidosJdbc;
 import com.restaurante.backend.pedidos.ImpresorComandaBackend;
 import com.restaurante.backend.pedidos.ServicioPedidosBackend;
@@ -113,6 +114,7 @@ public final class RestauranteBackendMain {
         ServicioOperacionBackend servicioOperacion = dataSource != null
                 ? new ServicioOperacionBackend(new RepositorioOperacionJdbc(dataSource.dataSource()),
                         new CodificadorContrasenaPbkdf2(), clock)
+                        .conServicioRespaldo(new ServicioRespaldoBackend(dataSource.dataSource()))
                 : null;
         ServicioInformesBackend servicioInformes = dataSource != null
                 ? new ServicioInformesBackend(new RepositorioInformesJdbc(dataSource.dataSource()))

@@ -2125,7 +2125,7 @@ public final class Sistema extends javax.swing.JFrame {
             campo.setBorder(javax.swing.BorderFactory.createLineBorder(COLOR_PELIGRO, 2));
             campo.setToolTipText(mensaje);
 
-            javax.swing.JLabel aviso = new javax.swing.JLabel("⚠ " + mensaje);
+            javax.swing.JLabel aviso = new javax.swing.JLabel("Aviso: " + mensaje);
             aviso.setOpaque(true);
             aviso.setForeground(new java.awt.Color(120, 35, 30));
             aviso.setBackground(new java.awt.Color(255, 238, 235));
@@ -2143,10 +2143,25 @@ public final class Sistema extends javax.swing.JFrame {
                 javax.swing.Popup popup = javax.swing.PopupFactory.getSharedInstance().getPopup(campo, aviso, x, y);
                 popup.show();
                 campo.putClientProperty("ux.alertaPopup", popup);
+                javax.swing.Timer timerOcultar = new javax.swing.Timer(6000, ev -> {
+                    Object pAct = campo.getClientProperty("ux.alertaPopup");
+                    if (pAct == popup) {
+                        try { popup.hide(); } catch (Throwable ignored) {}
+                        campo.putClientProperty("ux.alertaPopup", null);
+                    }
+                });
+                timerOcultar.setRepeats(false);
+                timerOcultar.start();
             }
             if (!Boolean.TRUE.equals(campo.getClientProperty("ux.alertaObservada"))) {
                 campo.putClientProperty("ux.alertaObservada", Boolean.TRUE);
                 Runnable limpiar = () -> limpiarAlertaCampo(campo);
+                campo.addHierarchyListener(ev -> {
+                    if ((ev.getChangeFlags() & java.awt.event.HierarchyEvent.SHOWING_CHANGED) != 0
+                            && !campo.isShowing()) {
+                        limpiar.run();
+                    }
+                });
                 if (campo instanceof javax.swing.text.JTextComponent texto) {
                     texto.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
                         @Override public void insertUpdate(javax.swing.event.DocumentEvent e) { limpiar.run(); }
@@ -10743,9 +10758,13 @@ public final class Sistema extends javax.swing.JFrame {
                             resultadoGenerado = cierreCajaServicio.previsualizarCierre(fFecha, tipo, usuarioEmisor, fEfBs, fEfUsd);
                         }
                     } finally {
-                        if (tipo == Modelo.CierreCaja.TipoCierre.TOTAL && !pedidosControlador.soportaCobroFiscalRemoto()) {
+                        if (tipo == Modelo.CierreCaja.TipoCierre.TOTAL) {
                             try {
-                                servicioRespaldo.crearRespaldoAutomaticoSiEsNecesario();
+                                if (adaptadorOperacionHttp != null) {
+                                    adaptadorOperacionHttp.crearRespaldo();
+                                } else if (!pedidosControlador.soportaCobroFiscalRemoto()) {
+                                    servicioRespaldo.crearRespaldoAutomaticoSiEsNecesario();
+                                }
                             } catch (Exception ex) {
                                 java.util.logging.Logger.getLogger(Sistema.class.getName())
                                         .log(java.util.logging.Level.WARNING, "Aviso creando respaldo automático al cierre Z: " + ex.getMessage());
@@ -11681,21 +11700,33 @@ public final class Sistema extends javax.swing.JFrame {
     void ejecutarCreacionRespaldo() {
         if (!autorizar(PoliticaAcceso.Accion.EDITAR_CONFIGURACION)) return;
 
-        new javax.swing.SwingWorker<java.nio.file.Path, Void>() {
+        new javax.swing.SwingWorker<String, Void>() {
             @Override
-            protected java.nio.file.Path doInBackground() throws Exception {
-                return servicioRespaldo.crearRespaldo();
+            protected String doInBackground() throws Exception {
+                if (adaptadorOperacionHttp != null) {
+                    com.restaurante.shared.dto.RespaldoCreadoDto res = adaptadorOperacionHttp.crearRespaldo();
+                    return "Respaldo creado en servidor: " + res.nombreArchivo()
+                            + " (" + (res.tamanoBytes() / 1024) + " KB)";
+                }
+                java.nio.file.Path p = servicioRespaldo.crearRespaldo();
+                long tamBytes = java.nio.file.Files.size(p);
+                return "Respaldo creado: " + p.getFileName() + " (" + (tamBytes / 1024) + " KB)";
             }
 
             @Override
             protected void done() {
                 try {
-                    java.nio.file.Path p = get();
-                    long tamBytes = java.nio.file.Files.size(p);
-                    mostrarAvisoEnBanda("Respaldo creado: " + p.getFileName() + " (" + (tamBytes / 1024) + " KB)");
+                    mostrarAvisoEnBanda(get());
                 } catch (Exception ex) {
-                    JOptionPane.showMessageDialog(Sistema.this,
-                            "No se pudo crear el respaldo: " + mensajeError(ex),
+                    String detalle = "No se pudo crear el respaldo:\n" + mensajeError(ex);
+                    javax.swing.JTextArea area = new javax.swing.JTextArea(detalle);
+                    area.setEditable(false);
+                    area.setLineWrap(true);
+                    area.setWrapStyleWord(true);
+                    area.setOpaque(false);
+                    area.setColumns(46);
+                    area.setRows(Math.min(8, Math.max(3, detalle.length() / 46 + 1)));
+                    JOptionPane.showMessageDialog(Sistema.this, area,
                             "Error de Respaldo", JOptionPane.ERROR_MESSAGE);
                 }
             }

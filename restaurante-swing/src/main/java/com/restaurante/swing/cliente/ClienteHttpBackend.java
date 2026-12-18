@@ -48,6 +48,7 @@ import com.restaurante.shared.dto.MatrizPermisosRolDto;
 import com.restaurante.shared.dto.MesoneroDetalleDto;
 import com.restaurante.shared.dto.MesoneroResumenDto;
 import com.restaurante.shared.dto.MovimientoInventarioDto;
+import com.restaurante.shared.dto.RespaldoCreadoDto;
 import com.restaurante.shared.dto.OpcionVarianteDto;
 import com.restaurante.shared.dto.PreferenciaTablaDto;
 import com.restaurante.shared.dto.ResumenVentasDto;
@@ -709,6 +710,11 @@ public final class ClienteHttpBackend implements AutoCloseable {
             String bearerToken, SolicitudMovimientoInventarioDto solicitud) {
         return ejecutarJsonConBearer("POST", "api/v1/inventario/movimientos",
                 solicitud, bearerToken, MovimientoInventarioDto.class);
+    }
+
+    public RespaldoCreadoDto crearRespaldo(String bearerToken) {
+        return ejecutarJsonConBearer("POST", "api/v1/operacion/respaldo",
+                Map.of(), bearerToken, RespaldoCreadoDto.class);
     }
 
     /**

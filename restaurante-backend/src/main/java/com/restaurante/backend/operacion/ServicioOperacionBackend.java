@@ -18,6 +18,7 @@ import com.restaurante.shared.dto.MesoneroResumenDto;
 import com.restaurante.shared.dto.MovimientoInventarioDto;
 import com.restaurante.shared.dto.PreferenciaTablaDto;
 import com.restaurante.shared.dto.RegistroLibroVentaDto;
+import com.restaurante.shared.dto.RespaldoCreadoDto;
 import com.restaurante.shared.dto.ResumenFiscalVentasDto;
 import com.restaurante.shared.dto.ResumenVentasDto;
 import com.restaurante.shared.dto.SolicitudCambiarContrasenaDto;
@@ -62,10 +63,24 @@ public final class ServicioOperacionBackend {
     private final Map<Integer, Integer> kdsConteoItems = new ConcurrentHashMap<>();
     private final AtomicBoolean kdsHidratado = new AtomicBoolean(false);
     private BusEventos busEventos;
+    private ServicioRespaldoBackend servicioRespaldo;
 
     public ServicioOperacionBackend conBusEventos(BusEventos busEventos) {
         this.busEventos = busEventos;
         return this;
+    }
+
+    public ServicioOperacionBackend conServicioRespaldo(ServicioRespaldoBackend servicioRespaldo) {
+        this.servicioRespaldo = servicioRespaldo;
+        return this;
+    }
+
+    public RespaldoCreadoDto crearRespaldo() {
+        if (servicioRespaldo == null) {
+            throw new ExcepcionApi(CodigoErrorApi.ERROR_INTERNO,
+                    "Servicio de respaldo no configurado en el backend.");
+        }
+        return servicioRespaldo.crearRespaldo();
     }
 
     private void publicar(String topico) {

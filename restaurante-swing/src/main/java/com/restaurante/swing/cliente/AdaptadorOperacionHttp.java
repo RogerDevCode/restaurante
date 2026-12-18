@@ -11,6 +11,7 @@ import com.restaurante.shared.dto.MesoneroDetalleDto;
 import com.restaurante.shared.dto.MesoneroResumenDto;
 import com.restaurante.shared.dto.MovimientoInventarioDto;
 import com.restaurante.shared.dto.PreferenciaTablaDto;
+import com.restaurante.shared.dto.RespaldoCreadoDto;
 import com.restaurante.shared.dto.ResumenVentasDto;
 import com.restaurante.shared.dto.SolicitudCambiarContrasenaDto;
 import com.restaurante.shared.dto.SolicitudCrearUsuarioDto;
@@ -165,6 +166,10 @@ public final class AdaptadorOperacionHttp {
 
     public MovimientoInventarioDto registrarMovimientoInventario(SolicitudMovimientoInventarioDto solicitud) {
         return clienteHttp.registrarMovimientoInventario(tokenActivo(), solicitud);
+    }
+
+    public RespaldoCreadoDto crearRespaldo() {
+        return clienteHttp.crearRespaldo(tokenActivo());
     }
 
     private String tokenActivo() {

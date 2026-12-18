@@ -88,9 +88,10 @@ public final class GeneradorPdfReportesOperativos {
                     {"STOCK NEGATIVO", String.valueOf(negativos)}
             });
 
-            PdfPTable tabla = new PdfPTable(new float[]{0.8f, 3.2f, 2.0f, 1.1f, 1.1f, 1.5f});
+            PdfPTable tabla = new PdfPTable(new float[]{0.7f, 3.0f, 1.8f, 1.0f, 1.0f, 1.1f, 1.4f});
             tabla.setWidthPercentage(100);
-            agregarEncabezados(tabla, "ID", "Producto", "Categoría", "Stock Actual", "Stock Mín.", "Estado");
+            agregarEncabezados(tabla, "ID", "Producto", "Categoría", "Stock", "Mín.", "Pedir", "Estado");
+            int totalSugeridoPedir = 0;
             for (int i = 0; i < lista.size(); i++) {
                 ItemInventarioDto it = lista.get(i);
                 BaseColor bg = (i % 2 == 1) ? COLOR_ZEBRA : BaseColor.WHITE;
@@ -98,17 +99,29 @@ public final class GeneradorPdfReportesOperativos {
                 Font fEstado = it.negativo()
                         ? new Font(Font.FontFamily.HELVETICA, 8f, Font.BOLD, COLOR_PELIGRO)
                         : (it.bajoMinimo() ? new Font(Font.FontFamily.HELVETICA, 8f, Font.BOLD, COLOR_ALERTA) : FONT_TD);
+                int sugerido = it.stockActual() < it.stockMinimo() ? (it.stockMinimo() - it.stockActual()) : 0;
+                totalSugeridoPedir += sugerido;
                 tabla.addCell(celda(String.valueOf(it.idPlato()), FONT_TD, Element.ALIGN_CENTER, bg));
                 tabla.addCell(celda(it.nombre(), FONT_TD_BOLD, Element.ALIGN_LEFT, bg));
                 tabla.addCell(celda(it.categoriaNombre(), FONT_TD, Element.ALIGN_LEFT, bg));
                 tabla.addCell(celda(String.valueOf(it.stockActual()), FONT_TD_BOLD, Element.ALIGN_CENTER, bg));
                 tabla.addCell(celda(String.valueOf(it.stockMinimo()), FONT_TD, Element.ALIGN_CENTER, bg));
+                tabla.addCell(celda(sugerido > 0 ? String.valueOf(sugerido) : "-", FONT_TD_BOLD, Element.ALIGN_CENTER, bg));
                 tabla.addCell(celda(estado, fEstado, Element.ALIGN_CENTER, bg));
             }
             if (lista.isEmpty()) {
                 PdfPCell vacio = celda("No hay productos con control de stock habilitado.", FONT_SUB, Element.ALIGN_CENTER, BaseColor.WHITE);
-                vacio.setColspan(6);
+                vacio.setColspan(7);
                 tabla.addCell(vacio);
+            } else {
+                BaseColor bgTotal = new BaseColor(226, 232, 240);
+                PdfPCell lblTotal = celda("TOTALES (" + lista.size() + " productos)", FONT_TD_BOLD, Element.ALIGN_LEFT, bgTotal);
+                lblTotal.setColspan(3);
+                tabla.addCell(lblTotal);
+                tabla.addCell(celda(String.valueOf(unidades), FONT_TD_BOLD, Element.ALIGN_CENTER, bgTotal));
+                tabla.addCell(celda("-", FONT_TD_BOLD, Element.ALIGN_CENTER, bgTotal));
+                tabla.addCell(celda(String.valueOf(totalSugeridoPedir), FONT_TD_BOLD, Element.ALIGN_CENTER, bgTotal));
+                tabla.addCell(celda("Bajo mín: " + bajos, FONT_TD_BOLD, Element.ALIGN_CENTER, bgTotal));
             }
             doc.add(tabla);
             agregarPie(doc);
@@ -179,9 +192,12 @@ public final class GeneradorPdfReportesOperativos {
             doc.open();
             agregarCabecera(doc, "INFORME GERENCIAL DEL DASHBOARD", config, usuarioEmisor);
 
+            BigDecimal ticketPromedioHoy = stats.getPedidosHoy() > 0 && stats.getVentasHoyDolares() != null
+                    ? stats.getVentasHoyDolares().divide(BigDecimal.valueOf(stats.getPedidosHoy()), 2, RoundingMode.HALF_UP)
+                    : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
             agregarKpis(doc, new String[][]{
                     {"VENTAS HOY", "$ " + fmt(stats.getVentasHoyDolares()) + " / Bs. " + fmt(stats.getVentasHoyBs())},
-                    {"PEDIDOS HOY", String.valueOf(stats.getPedidosHoy())},
+                    {"PEDIDOS / TICKET PROM.", stats.getPedidosHoy() + " / $ " + fmt(ticketPromedioHoy)},
                     {"VENTAS HISTÓRICAS", "$ " + fmt(stats.getVentasHistoricasDolares())},
                     {"CLIENTES / MESAS OCUP.", stats.getTotalClientes() + " / " + stats.getMesasOcupadasActuales()}
             });
@@ -210,9 +226,15 @@ public final class GeneradorPdfReportesOperativos {
         tabla.setWidthPercentage(100);
         agregarEncabezados(tabla, colNombre, "Cantidad", "Total USD", "Total Bs.");
         List<ItemEstadistica> lista = items != null ? items : List.of();
+        int totalCant = 0;
+        BigDecimal totalUsd = BigDecimal.ZERO;
+        BigDecimal totalBs = BigDecimal.ZERO;
         for (int i = 0; i < lista.size(); i++) {
             ItemEstadistica it = lista.get(i);
             BaseColor bg = (i % 2 == 1) ? COLOR_ZEBRA : BaseColor.WHITE;
+            totalCant += it.getCantidad();
+            if (it.getTotalDolares() != null) totalUsd = totalUsd.add(it.getTotalDolares());
+            if (it.getTotalBs() != null) totalBs = totalBs.add(it.getTotalBs());
             tabla.addCell(celda(it.getNombre(), FONT_TD_BOLD, Element.ALIGN_LEFT, bg));
             tabla.addCell(celda(String.valueOf(it.getCantidad()), FONT_TD, Element.ALIGN_CENTER, bg));
             tabla.addCell(celda("$ " + fmt(it.getTotalDolares()), FONT_TD, Element.ALIGN_RIGHT, bg));
@@ -222,6 +244,12 @@ public final class GeneradorPdfReportesOperativos {
             PdfPCell vacio = celda("Sin registros disponibles.", FONT_SUB, Element.ALIGN_CENTER, BaseColor.WHITE);
             vacio.setColspan(4);
             tabla.addCell(vacio);
+        } else {
+            BaseColor bgTotal = new BaseColor(226, 232, 240);
+            tabla.addCell(celda("SUB-TOTAL / TOTAL (" + lista.size() + " ítems)", FONT_TD_BOLD, Element.ALIGN_LEFT, bgTotal));
+            tabla.addCell(celda(String.valueOf(totalCant), FONT_TD_BOLD, Element.ALIGN_CENTER, bgTotal));
+            tabla.addCell(celda("$ " + fmt(totalUsd), FONT_TD_BOLD, Element.ALIGN_RIGHT, bgTotal));
+            tabla.addCell(celda("Bs. " + fmt(totalBs), FONT_TD_BOLD, Element.ALIGN_RIGHT, bgTotal));
         }
         doc.add(tabla);
     }

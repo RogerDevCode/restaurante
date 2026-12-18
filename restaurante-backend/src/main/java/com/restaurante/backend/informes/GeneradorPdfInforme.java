@@ -51,20 +51,38 @@ public final class GeneradorPdfInforme {
             for (String encabezado : tabla.encabezados()) {
                 PdfPCell celda = new PdfPCell(new Phrase(encabezado == null ? "" : encabezado, FONT_HEADER));
                 celda.setBackgroundColor(COLOR_HEADER);
+                celda.setPadding(5f);
+                celda.setHorizontalAlignment(Element.ALIGN_CENTER);
                 tablaPdf.addCell(celda);
             }
-            for (List<String> fila : tabla.filas()) {
+            for (int r = 0; r < tabla.filas().size(); r++) {
+                List<String> fila = tabla.filas().get(r);
+                BaseColor bg = (r % 2 == 1) ? new BaseColor(241, 245, 249) : BaseColor.WHITE;
                 for (int i = 0; i < columnas; i++) {
                     String valor = fila != null && i < fila.size() && fila.get(i) != null ? fila.get(i) : "";
-                    tablaPdf.addCell(new Phrase(valor, FONT_CELDA));
+                    PdfPCell c = new PdfPCell(new Phrase(valor, FONT_CELDA));
+                    c.setBackgroundColor(bg);
+                    c.setPadding(4f);
+                    tablaPdf.addCell(c);
                 }
             }
             documento.add(tablaPdf);
 
-            for (String lineaPie : tabla.pie()) {
-                Paragraph pie = new Paragraph(lineaPie == null ? "" : lineaPie, FONT_PIE);
-                pie.setAlignment(Element.ALIGN_LEFT);
-                documento.add(pie);
+            if (!tabla.pie().isEmpty()) {
+                documento.add(new Paragraph(" ", FONT_CELDA));
+                PdfPTable resumen = new PdfPTable(1);
+                resumen.setWidthPercentage(100);
+                PdfPCell hdr = new PdfPCell(new Phrase("SUB-TOTALES, TOTALES Y RESUMEN GERENCIAL", FONT_HEADER));
+                hdr.setBackgroundColor(new BaseColor(30, 41, 59));
+                hdr.setPadding(5f);
+                resumen.addCell(hdr);
+                for (String lineaPie : tabla.pie()) {
+                    PdfPCell c = new PdfPCell(new Phrase(lineaPie == null ? "" : lineaPie, FONT_PIE));
+                    c.setBackgroundColor(new BaseColor(248, 250, 252));
+                    c.setPadding(4f);
+                    resumen.addCell(c);
+                }
+                documento.add(resumen);
             }
             documento.close();
             return salida.toByteArray();

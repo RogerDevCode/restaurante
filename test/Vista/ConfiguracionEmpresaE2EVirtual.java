@@ -199,7 +199,12 @@ public class ConfiguracionEmpresaE2EVirtual {
             exigir(btnCrear != null, "botón de crear respaldo no localizado");
             robot.esperar(btnCrear::isShowing, "tab Respaldos visible");
             if (remoto) {
-                System.out.println("OK   respaldos (remoto): tab y botón visibles (ejecución solo monolito)");
+                robot.clic(btnCrear);
+                robot.esperar(() -> {
+                    String t = sistema.getTitle();
+                    return t != null && t.contains("Respaldo creado en servidor:");
+                }, "respaldo remoto creado en backend por la UI");
+                System.out.println("OK   respaldo remoto creado por UI: " + sistema.getTitle());
             } else {
                 Path dirRespaldos = Path.of("respaldos");
                 long antes = contarSql(dirRespaldos);

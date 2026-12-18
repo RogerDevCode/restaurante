@@ -88,6 +88,7 @@ public final class ControladorOperacionHttp {
         routes.get("/api/v1/telemetria/resumen", this::obtenerTelemetriaResumen, RolRuta.CONSULTAR_HISTORIAL);
         routes.get("/api/v1/cocina/comandas", this::obtenerComandasCocina, RolRuta.PEDIDOS_HIBRIDO);
         routes.post("/api/v1/cocina/despachar", this::despacharCocina, RolRuta.PEDIDOS_HIBRIDO);
+        routes.post("/api/v1/operacion/respaldo", this::crearRespaldo, RolRuta.EDITAR_CONFIGURACION);
 
         // Preferencias de tablas por usuario autenticado
         routes.get("/api/v1/preferencias-tabla/{clave}", this::obtenerPreferenciaTabla, RolRuta.AUTENTICADO);
@@ -338,6 +339,10 @@ public final class ControladorOperacionHttp {
         } catch (NumberFormatException ex) {
             throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "Identificador de " + entidad + " inválido.");
         }
+    }
+
+    private void crearRespaldo(Context ctx) {
+        ctx.json(servicio.crearRespaldo());
     }
 
     private static LocalDate parsearFechaOpcional(String raw) {
