@@ -618,3 +618,22 @@ Cobertura JaCoCo actualizada (`restaurante-swing/target/site/jacoco/jacoco.csv`,
 - `Servicio.PlatosServicio`: **130/143 (90,9%)** líneas | **67/104 (64,4%)** ramas.
 
 Checklist del plan: **16/24** (Fases 0–3 completas). Siguiente: Fase 4 (P2 administración, acceso, 7 roles, login, bootstrap, dashboard, configuración y auxiliares).
+
+---
+
+### Snapshot 18/12/2026 17:27 — Fase 4 completa (pasos 4.1–4.3: P2 administración, acceso, 7 roles y auxiliares)
+
+| Comando | Salida | Resultado |
+|---|---|---|
+| `xvfb-run -a ./mvnw test` (4 módulos + JaCoCo) | inline | **PASS** — **446/446** (`shared` 94, `backend` 164, `swing` **183** [+18 nuevos], `launcher` 5), 0 fallos/errores/omisiones |
+
+Nuevas suites en `restaurante-swing/src/test/`:
+- **4.1** `Servicio.PoliticaAccesoMatriz7RolesTest` (5 tests): matriz completa 7 roles canónicos × 19 `Accion`, bloqueo inmutable de `soloAdministrador` incluso si se inyectan, `ADMINISTRADOR` inactivo → denegado, `denegada()` y rol inválido/null.
+- **4.2** `Vista.FrmLoginYBootstrapUiTest` (7 tests): `FrmLogin` (vacíos, inválidas/bloqueadas, `COCINERO` revocando sesión, `DataAccessException` de backend caído, toggle `btnOjoPassword`, layout dual `1024×600`/`1366×711`) y `FrmBootstrapInicial` (vacíos, usuario inválido, clave corta, confirmación distinta, rechazo cuando ya existen usuarios, éxito `completarBootstrap`).
+- **4.3** `Vista.DashboardWorkersYAuxiliaresUiTest` (6 tests): `DashboardSwingWorker` (éxito/error), `ResumenVentasSwingWorker` (éxito/error), `DialogoGuiaCobro` (3 sub-tabs + layout dual), `DialogoAlertaLicenciaBroma`, `ToastNotificacion` (4 tipos), `BotonMetodoPago` + `IconoMetodoPago` (7 métodos) y `ControlVisibilidadPassword.IconoOjo`.
+
+Cobertura JaCoCo (`restaurante-swing/target/site/jacoco/jacoco.csv`, sin regresiones):
+- Paquete `Vista`: **12110/19022 (63,7%)** líneas (**+11,8 pp** vs baseline Fase 0 `51,9%`) | **3174/8480 (37,4%)** ramas.
+- `Servicio.PoliticaAcceso`: **100,0%** / **86,8%** · `IconoMetodoPago`: **98,4%** / **88,9%** · `ToastNotificacion`: **97,2%** / **77,3%** · `ControlVisibilidadPassword`: **97,1%** / **80,0%** · `DialogoGuiaCobro`: **96,4%** · `FrmLogin`: **93,5%** / **46,7%** · `FrmBootstrapInicial`: **93,0%** / **62,5%** · `BotonMetodoPago`: **88,6%** / **52,8%** · `DialogoAlertaLicenciaBroma`: **85,3%** / **57,7%** · `DashboardSwingWorker`: **77,8%** / **71,4%** · `AutenticacionSwingWorker`: **69,6%** / **50,0%** · `ResumenVentasSwingWorker`: **62,5%** / **50,0%**.
+
+Checklist del plan: **19/24** (Fases 0–4 completas). Siguiente: Fase 5 (combinatoria transversal, higiene E2E RT-09 y runners virtuales) y Fase 6 (gates finales + `verificar_gates.sh`).
