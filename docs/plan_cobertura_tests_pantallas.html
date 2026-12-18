@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan Redteam v2 — Cobertura de tests de pantallas y tabpanels · Restaurante 2026</title>
+<style>
+  :root{
+    --bg:#f4f6f9; --card:#ffffff; --ink:#17202b; --muted:#5b6b7d;
+    --accent:#1f5fa8; --accent-soft:#e8f1fb; --border:#d7dee8;
+    --p0:#b3261e; --p0-soft:#fdecea; --p1:#b25e09; --p1-soft:#fdf3e3;
+    --p2:#1f5fa8; --p2-soft:#e8f1fb; --ok:#1b7a43; --ok-soft:#eaf7ef;
+    --code-bg:#0f1b2d; --code-ink:#dce8f7;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+    line-height:1.55;font-size:15px}
+  header{background:linear-gradient(135deg,#0f2947,#1f5fa8 60%,#2b7cd3);color:#fff;
+    padding:34px 24px 28px;border-bottom:4px solid #38bdf8}
+  header .wrap{max-width:1140px;margin:0 auto}
+  header h1{margin:0 0 8px;font-size:1.85rem;line-height:1.2}
+  header p{margin:3px 0;color:#dbeafe;max-width:900px;font-size:.96rem}
+  .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .meta span{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);
+    border-radius:999px;padding:3px 12px;font-size:.8rem;font-weight:600}
+  main{max-width:1140px;margin:22px auto 64px;padding:0 18px}
+  .progress-bar{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.97);
+    backdrop-filter:blur(6px);border:1px solid var(--border);border-radius:12px;
+    padding:10px 16px;margin-bottom:18px;box-shadow:0 4px 14px rgba(16,42,67,.09);
+    display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+  .prog-left{display:flex;align-items:center;gap:12px;flex:1;min-width:250px}
+  .prog-track{flex:1;height:11px;background:#e2e8f0;border-radius:999px;overflow:hidden;max-width:340px}
+  .prog-fill{height:100%;width:0%;background:linear-gradient(90deg,#1f5fa8,#1b7a43);transition:width .2s ease}
+  .btn{background:#f8fafc;border:1px solid var(--border);color:var(--ink);padding:6px 12px;
+    border-radius:8px;font-size:.82rem;font-weight:700;cursor:pointer}
+  .btn:hover{background:#e2e8f0}
+  .btn.primary{background:var(--accent);border-color:#123c69;color:#fff}
+  .btn.primary:hover{background:#123c69}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;
+    padding:22px 26px;margin-bottom:20px;box-shadow:0 1px 3px rgba(16,42,67,.06)}
+  h2{margin:0 0 12px;font-size:1.3rem;color:#123c69;border-bottom:2px solid var(--accent-soft);
+    padding-bottom:8px}
+  h3{margin:18px 0 6px;font-size:1.03rem;color:#123c69}
+  p{margin:6px 0 10px}
+  ul,ol{margin:6px 0 12px;padding-left:22px}
+  li{margin:3px 0}
+  table{border-collapse:collapse;width:100%;margin:10px 0 16px;font-size:.89rem}
+  th,td{border:1px solid var(--border);padding:7px 9px;vertical-align:top;text-align:left}
+  th{background:#eef3fa;color:#123c69}
+  tr:nth-child(even) td{background:#f8fbff}
+  code{background:#eef3fa;border-radius:4px;padding:1px 5px;font-size:.86em;
+    font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+  pre{background:var(--code-bg);color:var(--code-ink);border-radius:8px;
+    padding:12px 15px;overflow-x:auto;font-size:.84rem;line-height:1.48;margin:8px 0 12px}
+  pre code{background:none;color:inherit;padding:0}
+  .callout{border-left:5px solid var(--p0);background:var(--p0-soft);
+    border-radius:6px;padding:13px 16px;margin:12px 0}
+  .callout.warn{border-color:var(--p1);background:var(--p1-soft)}
+  .callout.info{border-color:var(--accent);background:var(--accent-soft)}
+  .callout.ok{border-color:var(--ok);background:var(--ok-soft)}
+  .badge{display:inline-block;border-radius:999px;padding:1px 9px;font-size:.75rem;
+    font-weight:700;letter-spacing:.02em;white-space:nowrap}
+  .b0{background:var(--p0-soft);color:var(--p0);border:1px solid var(--p0)}
+  .b1{background:var(--p1-soft);color:var(--p1);border:1px solid var(--p1)}
+  .b2{background:var(--p2-soft);color:var(--p2);border:1px solid var(--p2)}
+  .bok{background:var(--ok-soft);color:var(--ok);border:1px solid var(--ok)}
+  .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:14px 0}
+  .kpi{background:#f8fbff;border:1px solid var(--border);border-radius:10px;padding:12px 14px}
+  .kpi b{display:block;font-size:1.55rem;color:#123c69;font-variant-numeric:tabular-nums}
+  .kpi span{font-size:.8rem;color:var(--muted)}
+  .toc{columns:2;column-gap:32px}
+  .toc a{color:var(--accent);text-decoration:none}
+  .toc a:hover{text-decoration:underline}
+  .chk-list{list-style:none;padding-left:0;margin:8px 0}
+  .chk-list li{display:flex;align-items:flex-start;gap:10px;padding:7px 10px;
+    border:1px solid #e2e8f0;border-radius:8px;margin:6px 0;background:#fff}
+  .chk-list li.done{background:#f2fbf6;border-color:#a7e2bf}
+  .chk-list li.done .chk-txt{color:#4b5563;text-decoration:line-through}
+  .chk-list input[type=checkbox]{width:17px;height:17px;margin-top:2px;accent-color:var(--ok);flex-shrink:0;cursor:pointer}
+  footer{max-width:1140px;margin:0 auto 40px;padding:0 18px;color:var(--muted);font-size:.84rem}
+  @media (max-width:720px){.toc{columns:1} header h1{font-size:1.45rem}}
+  @media print{.progress-bar{position:static;box-shadow:none}.btn{display:none}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <h1>Plan de revisión y creación de tests de pantallas y tabpanels (v2 · Redteam)</h1>
+    <p>Proyecto Restaurante 2026 · Auditoría adversarial completada contra el código fuente real en
+       <code>main</code> (commit <code>69ae97f</code>). Corrige riesgos de seguridad de BD en Maven,
+       conteos mezclados, métodos de pago y roles inexistentes/truncados, y añade DoD y checklist
+       ejecutable paso a paso.</p>
+    <div class="meta">
+      <span>Fecha: 18/12/2026</span>
+      <span>Revisión: Redteam v2 (sobre v1 de 18/12/2026)</span>
+      <span>Commit base: 69ae97f (main)</span>
+      <span>Alcance: src/Vista (Swing monolito + HTTP remoto)</span>
+    </div>
+  </div>
+</header>
+
+<main>
+
+<div class="progress-bar">
+  <div class="prog-left">
+    <div>
+      <strong id="lblProg">0 / 24 pasos completados (0%)</strong>
+      <div style="font-size:.76rem;color:var(--muted)">Guardado automático en este navegador</div>
+    </div>
+    <div class="prog-track"><div class="prog-fill" id="barProg"></div></div>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button class="btn primary" onclick="copiarMarkdown()">Copiar checklist Markdown</button>
+    <button class="btn" onclick="limpiarMarcas()">Reiniciar</button>
+  </div>
+</div>
+
+<section id="resumen">
+  <h2>Resumen ejecutivo</h2>
+  <div class="kpis">
+    <div class="kpi"><b>33</b><span>archivos reales en <code>src/Vista</code></span></div>
+    <div class="kpi"><b>340</b><span>tests corridos por <code>./mvnw test</code> (0 fallos)</span></div>
+    <div class="kpi"><b>867</b><span><code>@Test</code> unitarios en <code>test/</code> (sin IT ni E2E)</span></div>
+    <div class="kpi"><b>230</b><span><code>@Test</code> unitarios en <code>test/Vista</code> (44 archivos)</span></div>
+    <div class="kpi"><b>48</b><span>clases <code>*E2EVirtual*.java</code> en <code>test/Vista</code></span></div>
+    <div class="kpi"><b>9</b><span>hallazgos Redteam corregidos en v2 (4 P0, 4 P1, 1 P2)</span></div>
+  </div>
+  <div class="callout">
+    <strong>Bloqueante P0 descubierto por Redteam:</strong> la v1 de este plan recomendaba ejecutar
+    <code>./mvnw -pl restaurante-swing -am test -Plegacy-tests</code> y <code>verify -Plegacy-tests</code>
+    <strong>sin variables de BD desechable y sin guardia de seguridad</strong>. En
+    <code>restaurante-swing/pom.xml:146-214</code> el perfil <code>legacy-tests</code> <strong>no tiene
+    equivalente a <code>-unit-db-safety</code> de <code>build.xml:21-39</code></strong>, añade
+    <code>mysql-connector-j</code> en scope <code>test</code>, y en <code>test/</code> hay
+    <strong>22 archivos <code>*Test.java</code></strong> que referencian
+    <code>ProveedorConexionJdbc</code> / <code>Conexion</code>. Ejecutarlo con un <code>.env</code>
+    operativo <strong>puede tocar la BD real <code>restaurante</code></strong>. Esta v2 bloquea ese uso
+    hasta añadir la guardia en la Fase 0.
+  </div>
+  <ul class="toc">
+    <li><a href="#redteam">1. Hallazgos Redteam (v1 → v2)</a></li>
+    <li><a href="#inventario">2. Inventario verificado de <code>src/Vista</code></a></li>
+    <li><a href="#estado">3. Estado real reconciliado y cobertura E2E existente</a></li>
+    <li><a href="#fase0">4. Fase 0 · Seguridad BD, línea base y medición</a></li>
+    <li><a href="#fase1">5. Fase 1 · Harness común y fakes faltantes</a></li>
+    <li><a href="#fase2">6. Fase 2 · P0 Dinero, caja y fiscal</a></li>
+    <li><a href="#fase3">7. Fase 3 · P1 Operación diaria</a></li>
+    <li><a href="#fase4">8. Fase 4 · P2 Administración, 7 roles y arranque</a></li>
+    <li><a href="#fase5">9. Fase 5 · Combinatoria, dual-mode y E2E</a></li>
+    <li><a href="#fase6">10. Fase 6 · Gates locales, anti-flake y mantenimiento</a></li>
+    <li><a href="#checklist">11. Checklist maestro ejecutable (24 pasos)</a></li>
+  </ul>
+</section>
+
+<section id="redteam">
+  <h2>1. Hallazgos Redteam sobre la v1 (evidencia verificada en código)</h2>
+  <table>
+    <tr><th>ID</th><th>Sev.</th><th>Premisa de la v1</th><th>Realidad verificada en el repositorio</th><th>Corrección en v2</th></tr>
+    <tr>
+      <td><strong>RT-01</strong></td>
+      <td><span class="badge b0">P0</span></td>
+      <td>Correr <code>./mvnw -pl restaurante-swing -am test -Plegacy-tests</code> directo como alternativa segura a <code>ant test</code>.</td>
+      <td><code>restaurante-swing/pom.xml:146-214</code> carece de guardia <code>-unit-db-safety</code> (a diferencia de <code>build.xml:21-39</code>). Además 22 <code>*Test.java</code> en <code>test/</code> referencian <code>ProveedorConexionJdbc</code>/<code>Conexion</code>.</td>
+      <td>Se prohíbe correr <code>-Plegacy-tests</code> sin <code>DB_URL</code>/<code>DB_NAME</code>=<code>restaurante_test</code> (3307) y se exige añadir <em>guardia fail-fast</em> en la Fase 0.</td>
+    </tr>
+    <tr>
+      <td><strong>RT-02</strong></td>
+      <td><span class="badge b0">P0</span></td>
+      <td>Ejecutar <code>./mvnw -pl restaurante-swing -am verify -Plegacy-tests</code> para JaCoCo.</td>
+      <td><code>verify</code> dispara <code>package</code> (con <code>maven-shade-plugin</code> en <code>restaurante-swing/pom.xml:119</code>) mientras <code>legacy-tests</code> añade <code>mysql-connector-j</code> en scope <code>test</code>. También faltan <code>-Dtest-sys-prop.*</code> en el ejemplo de <code>ant test</code> (<code>AGENTS.md</code>).</td>
+      <td>JaCoCo se ejecuta en fase <code>test</code> + <code>jacoco:report</code> (o tras <code>verify</code> se exige gate <code>unzip -l ... | grep com/mysql/</code> vacío); nunca distribuir un jar generado bajo <code>-Plegacy-tests</code>.</td>
+    </tr>
+    <tr>
+      <td><strong>RT-03</strong></td>
+      <td><span class="badge b0">P0</span></td>
+      <td>Matriz P0 incluía <strong>«Zelle»</strong> y <strong>«cobro directo vs a crédito»</strong>.</td>
+      <td><code>PlanPagosCobro.Metodo</code> (<code>src/Servicio/PlanPagosCobro.java:35-43</code>) tiene exactamente <strong>7 métodos</strong>: <code>EFECTIVO_USD</code>, <code>EFECTIVO_BS</code>, <code>TARJETA</code>, <code>PAGO_MOVIL</code>, <code>TRANSFERENCIA</code>, <code>CASHEA</code>, <code>CORTESIA</code>. No existen <code>ZELLE</code> ni crédito.</td>
+      <td>Matriz P0 corregida con los 7 métodos reales, <code>tasaValida=false</code>, camino 0-clics <code>ENTER</code>, billetes fijos/<code>F10</code>, búsqueda C.I./RIF por <code>SwingWorker</code> y bloqueo <code>GestorBloqueoCobro</code>.</td>
+    </tr>
+    <tr>
+      <td><strong>RT-04</strong></td>
+      <td><span class="badge b0">P0</span></td>
+      <td><code>DialogoAnulacionAsistida</code> listado como «3 archivos que lo referencian (escaso)».</td>
+      <td>Los 3 archivos son <strong>todos E2E</strong> (<code>AnulacionFacturasCombinatoriaE2EVirtual</code>, <code>Fase6RemotaE2EVirtual</code>, <code>DiaCompletoFiscalE2EVirtual</code>): tiene <strong>0 tests unitarios rápidos</strong> siendo P0 fiscal.</td>
+      <td>Se marca explícitamente con <code>0 unitarios</code> y prioridad de creación en Fase 2 antes de <code>DialogoGuiaCobro</code> o <code>ToastNotificacion</code>.</td>
+    </tr>
+    <tr>
+      <td><strong>RT-05</strong></td>
+      <td><span class="badge b1">P1</span></td>
+      <td>Conteos: <code>test/</code> «148 archivos, 937 <code>@Test</code>», <code>test/Vista</code> «48 archivos, 231», <code>backend</code> «32 / 164», «5 scripts E2E».</td>
+      <td><code>test/</code> tiene <strong>218 <code>.java</code></strong> (148 <code>*Test.java</code>, 154 con <code>@Test</code>): los 937 mezclan <strong>65</strong> en <code>*IT.java</code>, <strong>1</strong> en <code>RedimensionarColumnasJTableE2EVirtual</code> y <strong>4</strong> en <code>E2ESinSiembraTest</code>/<code>EsquemaE2ETest</code> (quedan <strong>867</strong> unitarios puros). <code>test/Vista</code> tiene <strong>103 <code>.java</code></strong> (44 con <code>@Test</code> = <strong>230</strong> unitarios; <strong>5</strong> <code>*Test.java</code> usan <code>main()</code> sin <code>@Test</code> y Surefire los ignora). <code>backend</code> tiene <strong>38 <code>.java</code></strong> (32 unitarios / 164 corridos + <strong>6 <code>*IT.java</code> / 26 <code>@Test</code></strong>). Existen <strong>6</strong> scripts <code>e2e_*.sh</code> (faltaba <code>e2e_bootstrap_virtual.sh</code>).</td>
+      <td>Tabla de estado totalmente reconciliada; los 5 <code>*Test.java</code> con <code>main()</code> entran a triage en Fase 0 (migrar a <code>@Test</code> o reclasificar).</td>
+    </tr>
+    <tr>
+      <td><strong>RT-06</strong></td>
+      <td><span class="badge b1">P1</span></td>
+      <td>Matriz de roles con 4 roles (<code>admin/cajero/mesonero/cocinero</code>).</td>
+      <td><code>RolesSistema.java</code> / <code>CatalogoRolesPermisos</code> define <strong>7 roles canónicos</strong>: <code>ADMINISTRADOR</code>, <code>ASISTENTE</code>, <code>MESONERO</code>, <code>COCINERO</code>, <code>CAJERO</code>, <code>MAITRE</code>, <code>HOST</code>.</td>
+      <td>Matriz rol × tab × permiso ampliada a los 7 roles canónicos reales.</td>
+    </tr>
+    <tr>
+      <td><strong>RT-07</strong></td>
+      <td><span class="badge b1">P1</span></td>
+      <td>Redimensionado mínimo «1366 px», sin estrategia headless/Xvfb y sin mencionar falta de CI.</td>
+      <td>El mínimo operativo de diseño es <strong><code>1024×600</code></strong> (<code>docs/informe_ui_ux_pantallas_2026-12-15.html</code>; <code>DialogoCobroPedido</code> es <code>960×560</code>). No existe <code>.github/workflows/</code>. En <code>test/</code> solo hay <strong>1 fake</strong> (<code>PedidosRepositorioFalso.java</code>), no «repositorios falsos, etc.».</td>
+      <td>Se añade gate dual <code>1024×600</code> + <code>1366×711</code>, distinción <em>headless</em> vs <code>xvfb-run -a</code>, creación explícita de fakes en Fase 1 y script local <code>verificar_gates.sh</code> en Fase 6.</td>
+    </tr>
+    <tr>
+      <td><strong>RT-08</strong></td>
+      <td><span class="badge b1">P1</span></td>
+      <td>No cubría la ruta dual (Monolito JDBC vs Cliente HTTP separado) en cada pantalla ni la ausencia de tamaños reales en 11 diálogos.</td>
+      <td><code>DialogoInventario</code> tiene <strong>1.422 líneas</strong> (mayor que <code>DialogoCobroPedido</code>, 1.356) y <code>DialogoConfigurarVariantes</code> tiene <strong>1.063</strong>. Faltaba <code>ControlVisibilidadPassword.java</code> en la lista de 33 archivos de <code>src/Vista</code>. Varias vistas ya operan en modo remoto HTTP (<code>AdaptadorOperacionHttp</code>, <code>soportaCobroFiscalRemoto()</code>).</td>
+      <td>Inventario 33/33 con tamaños reales y dimensión obligatoria <code>monolito / HTTP remoto (401/403/500/timeout)</code> en Fases 2–4.</td>
+    </tr>
+    <tr>
+      <td><strong>RT-09</strong></td>
+      <td><span class="badge b2">P2</span></td>
+      <td>Sin delimitación explícita de PWAs/Launcher, sin aviso de E2E colgados tras <code>*_E2E_OK</code>, y sin estado actualizado tras commit <code>69ae97f</code>.</td>
+      <td>En la sesión de 18/12/2026, <code>CobroModalCombinatorioE2EVirtual</code> y <code>DashboardTabsE2EVirtual</code> imprimieron <code>*_E2E_OK</code> pero dejaron hilos Swing vivos sin <code>System.exit(0)</code>. Además el commit <code>69ae97f</code> ya añadió tests TDD para PWAs, KDS, telemetría, <code>PlanPagosCobro</code> y <code>DialogoCobroPedido</code>.</td>
+      <td>Se explicita fuera de alcance (PWAs y <code>restaurante-launcher</code>), se exige cierre limpio/timeout en E2E, se actualizan los avances de <code>69ae97f</code> y se agrega checklist interactivo.</td>
+    </tr>
+  </tbody>
+</table>
+</section>
+
+<section id="inventario">
+  <h2>2. Inventario verificado de <code>src/Vista</code> (33 / 33 archivos)</h2>
+  <p><code>Sistema.java</code> concentra la ventana principal (<strong>16.528 líneas</strong>) con 13 pestañas en <code>jTabbedPane1</code> (tira oculta; navegación por barra lateral + breadcrumb) y <code>tabConfigDerecha</code> (5 sub-tabs). La capa <code>src/Vista</code> NO incluye las PWAs web (<code>pwa.html</code>, <code>cocina.html</code>, <code>gerencia.html</code>) ni la GUI de <code>restaurante-launcher</code>, que se prueban en sus propios módulos.</p>
+
+  <h3>Tab principal <code>jTabbedPane1</code> de <code>Sistema</code> (13 tabs)</h3>
+  <table>
+    <tr><th>Tab</th><th>Contenido / subcomponentes</th><th>Dual JDBC/HTTP</th><th>Riesgo</th></tr>
+    <tr><td>Panel</td><td>Resumen operativo inicial</td><td>Parcial</td><td><span class="badge b1">P1</span></td></tr>
+    <tr><td>Salas</td><td>Administración de salas</td><td>Sí</td><td><span class="badge b1">P1</span></td></tr>
+    <tr><td>Mesas</td><td>Mapa/atención de mesas</td><td>Sí</td><td><span class="badge b1">P1</span></td></tr>
+    <tr><td>Platos</td><td>Carga rápida y edición de platos en atención</td><td>Sí</td><td><span class="badge b1">P1</span></td></tr>
+    <tr><td>Finalizar Pedido</td><td>Cierre de cuentas y cobro (mín. 980×480 con scroll)</td><td>Sí (remoto fiscal)</td><td><span class="badge b0">P0</span></td></tr>
+    <tr><td>Historial Pedidos</td><td>Consulta, filtros, reimpresión (scroll horizontal ≥1340)</td><td>Sí</td><td><span class="badge b1">P1</span></td></tr>
+    <tr><td>Datos de la Empresa</td><td><code>tabConfigDerecha</code> (5 sub-tabs: Impresión y Cocina · Logo e Ícono · Base de Datos y Respaldos · Mesoneros · Roles y accesos)</td><td>Parcial (Roles solo monolito en UI)</td><td><span class="badge b2">P2</span></td></tr>
+    <tr><td>Usuarios</td><td>CRUD de usuarios y roles</td><td>Sí</td><td><span class="badge b2">P2</span></td></tr>
+    <tr><td>Catálogo de Platos</td><td>CRUD de platos, IVA, stock V23, variantes N2</td><td>Sí</td><td><span class="badge b1">P1</span></td></tr>
+    <tr><td>Dashboard</td><td><code>tabDashboardInterno</code> (Ventas y Métricas · Clientes · Rendimiento · Informes) + <code>tabLeftDashboard</code> (Top Platos · Mesoneros). Botones 1-clic añadidos en <code>69ae97f</code>.</td><td>Sí</td><td><span class="badge b2">P2</span></td></tr>
+    <tr><td>Atención Directa (Split)</td><td><code>PanelAtencionMesasSplit</code> (<strong>3.055 líneas</strong>). Botón <code>Atajos [F11]</code> añadido en <code>69ae97f</code>.</td><td>Sí</td><td><span class="badge b1">P1</span></td></tr>
+    <tr><td>Categorías</td><td>CRUD de categorías y destino a cocina (V26)</td><td>Sí</td><td><span class="badge b1">P1</span></td></tr>
+    <tr><td>Acerca de</td><td>Información del sistema y licencia</td><td>Local</td><td><span class="badge b2">P2</span></td></tr>
+  </table>
+
+  <h3>Diálogos y ventanas propias (12 archivos, con tamaños reales)</h3>
+  <table>
+    <tr><th>Componente</th><th class="num">Líneas</th><th>Función</th><th class="num">Refs (Unit / E2E)</th><th>Prioridad</th></tr>
+    <tr><td><code>DialogoCobroPedido</code></td><td class="num">1.356</td><td>Cobro multimoneda (7 métodos reales), IGTF, Cashea, billetes fijos, <code>F10</code>, búsqueda C.I./RIF por <code>SwingWorker</code></td><td class="num">15 total (incl. TDD <code>69ae97f</code>)</td><td><span class="badge b0">P0</span></td></tr>
+    <tr><td><code>DialogoAnulacionAsistida</code></td><td class="num">540</td><td>Las 3 anulaciones: ① comanda, ② fuga sin pago, ③ factura cobrada</td><td class="num"><strong>0 unitarios</strong> / 3 E2E</td><td><span class="badge b0">P0</span></td></tr>
+    <tr><td><code>DialogoLibroVentas</code></td><td class="num">536</td><td>Libro de Ventas SENIAT (auto-recarga + <code>Este Mes</code> desde <code>69ae97f</code>)</td><td class="num">3 total</td><td><span class="badge b0">P0</span></td></tr>
+    <tr><td><code>DialogoReporteAnulados</code></td><td class="num">730</td><td>Informe de tickets anulados (filtros, KPIs, PDF/HTML)</td><td class="num">2 total</td><td><span class="badge b0">P0</span></td></tr>
+    <tr><td><code>DialogoInventario</code></td><td class="num">1.422</td><td>Existencias y movimientos V23 (<code>ENTRADA</code>, <code>AJUSTE</code>, <code>SALIDA_COMANDA</code>, <code>REVERSION_ANULACION</code>)</td><td class="num">5 total</td><td><span class="badge b1">P1</span></td></tr>
+    <tr><td><code>DialogoConfigurarVariantes</code></td><td class="num">1.063</td><td>Grupos de variantes N2 (AND/OR) e indicaciones N1</td><td class="num">8 total</td><td><span class="badge b1">P1</span></td></tr>
+    <tr><td><code>FrmLogin</code></td><td class="num">530</td><td>Acceso, bloqueo por intentos (<code>login_intentos</code>), visibilidad clave</td><td class="num">44 total</td><td><span class="badge b2">P2</span></td></tr>
+    <tr><td><code>FrmBootstrapInicial</code></td><td class="num">255</td><td>Arranque en BD virgen (hoy solo E2E)</td><td class="num">1 total</td><td><span class="badge b2">P2</span></td></tr>
+    <tr><td><code>DialogoGuiaCobro</code></td><td class="num">250</td><td>Ayuda visual del flujo de cobro (3 sub-tabs)</td><td class="num">3 total</td><td><span class="badge b2">P2</span></td></tr>
+    <tr><td><code>DialogoAtajosTeclado</code></td><td class="num">167</td><td>Cheat sheet de atajos (actualizado en <code>69ae97f</code>)</td><td class="num">3 total</td><td><span class="badge b2">P2</span></td></tr>
+    <tr><td><code>ToastNotificacion</code></td><td class="num">256</td><td>Cola de notificaciones no bloqueantes</td><td class="num">3 total</td><td><span class="badge b2">P2</span></td></tr>
+    <tr><td><code>DialogoAlertaLicenciaBroma</code></td><td class="num">305</td><td>Aviso de licencia</td><td class="num">1 total</td><td><span class="badge b2">P2</span></td></tr>
+  </table>
+
+  <h3>Workers (9) y auxiliares/componentes (10) — total 33/33 archivos</h3>
+  <ul>
+    <li><strong>Workers (exigir casos éxito / error / cancelación):</strong> <code>AutenticacionSwingWorker</code>, <code>DashboardSwingWorker</code>, <code>FinalizarPedidoSwingWorker</code>, <code>ListaPedidosSwingWorker</code>, <code>ListaPlatosSwingWorker</code>, <code>ListaSalasSwingWorker</code>, <code>PanelMesasSwingWorker</code>, <code>PedidoEnPantallaSwingWorker</code>, <code>ResumenVentasSwingWorker</code>.</li>
+    <li><strong>Auxiliares y componentes:</strong> <code>Tables</code>, <code>GestorAnchosTabla</code>, <code>RendererPlato</code>, <code>ManejadorErroresSwing</code>, <code>Eventos</code>, <code>RefrescoVistas</code>, <code>IconosSistema</code>, <code>BotonMetodoPago</code> (2 refs), <code>IconoMetodoPago</code> (1 ref), <code>ControlVisibilidadPassword</code> (omitido en v1).</li>
+  </ul>
+</section>
+
+<section id="estado">
+  <h2>3. Estado real reconciliado (commit <code>69ae97f</code>, 18/12/2026)</h2>
+  <table>
+    <tr><th>Árbol / suite</th><th class="num">Archivos <code>.java</code></th><th class="num"><code>*Test.java</code></th><th class="num"><code>@Test</code> reales</th><th>Se ejecuta en</th></tr>
+    <tr><td><code>test/</code> total (Ant, JUnit 4)</td><td class="num">218</td><td class="num">148</td><td class="num">937</td><td>No todo junto (ver desglose)</td></tr>
+    <tr><td>&nbsp;&nbsp;├ unitarios/contratos (sin <code>*IT</code> ni <code>*E2E*</code>)</td><td class="num">—</td><td class="num">—</td><td class="num"><strong>867</strong></td><td><code>ant test</code> (con BD 3307) / <code>-Plegacy-tests</code></td></tr>
+    <tr><td>&nbsp;&nbsp;├ <code>E2ESinSiembraTest</code> + <code>EsquemaE2ETest</code></td><td class="num">2</td><td class="num">2</td><td class="num">4</td><td>Solo si no se excluye <code>*E2E*</code></td></tr>
+    <tr><td>&nbsp;&nbsp;├ <code>test/integracion/*IT.java</code></td><td class="num">10</td><td class="num">0</td><td class="num">65</td><td><code>ant integration-test</code></td></tr>
+    <tr><td>&nbsp;&nbsp;└ <code>test/Vista</code> (subconjunto)</td><td class="num">103</td><td class="num">48</td><td class="num">230 + 1 E2E</td><td>44 con <code>@Test</code>; <strong>5 con <code>main()</code> ignorados</strong></td></tr>
+    <tr><td><code>restaurante-shared/src/test</code></td><td class="num">28</td><td class="num">—</td><td class="num">94 corridos</td><td><code>./mvnw test</code> (0 fail)</td></tr>
+    <tr><td><code>restaurante-backend/src/test</code></td><td class="num">38</td><td class="num">32</td><td class="num">164 corridos + 26 IT</td><td><code>./mvnw test</code> (6 <code>*IT.java</code> aparte)</td></tr>
+    <tr><td><code>restaurante-swing/src/test</code></td><td class="num">17</td><td class="num">17</td><td class="num">77 corridos</td><td><code>./mvnw test</code> (0 fail)</td></tr>
+    <tr><td><code>restaurante-launcher/src/test</code></td><td class="num">1</td><td class="num">1</td><td class="num">5 corridos</td><td><code>./mvnw test</code> (0 fail)</td></tr>
+    <tr><td><strong>Scripts E2E (<code>e2e_*_virtual.sh</code>)</strong></td><td colspan="2"><strong>6 scripts</strong>: <code>virtual</code>, <code>bootstrap</code>, <code>dia_completo</code>, <code>fase6_remota</code>, <code>tablet_mesero</code>, <code>video_variantes</code></td><td class="num">48 <code>*E2EVirtual*.java</code></td><td>Xvfb <code>:99</code>, BD desechable 3307</td></tr>
+    <tr><td>JaCoCo / GitHub Actions CI</td><td colspan="4"><strong>Inexistentes</strong> hoy en <code>pom.xml</code> y <code>.github/workflows/</code></td></tr>
+  </table>
+
+  <div class="callout warn">
+    <strong>Tests silenciosamente ignorados detectados:</strong> estos 5 archivos en <code>test/Vista/</code>
+    terminan en <code>*Test.java</code> pero usan <code>public static void main</code> sin ninguna anotación
+    <code>@Test</code>, por lo que JUnit/Surefire nunca los ejecuta:
+    <code>TotalesPlatosBolivaresTest</code>, <code>TablasIdOcultoComponenteTest</code>,
+    <code>MetodoPagoVisibleTest</code>, <code>FiltroRapidoPlatosTest</code>, <code>PreciosVisiblesComponenteTest</code>.
+  </div>
+
+  <h3>Cobertura E2E ya existente (NO duplicar; reutilizar y complementar con unitarios)</h3>
+  <p>En <code>test/Vista/</code> ya existen 48 clases <code>*E2EVirtual*.java</code>. Las principales a mapear en Fase 0 antes de crear nuevos tests:</p>
+  <ul>
+    <li><strong>Dinero / P0:</strong> <code>CobroModalCombinatorioE2EVirtual</code>, <code>ModosPagoCombinatorioE2EVirtual</code>, <code>CasheaMetodoPagoE2EVirtual</code>, <code>CortesiaPostComandaE2EVirtual</code>, <code>AnulacionFacturasCombinatoriaE2EVirtual</code>, <code>DiaCompletoFiscalE2EVirtual</code>, <code>Fase6RemotaE2EVirtual</code>.</li>
+    <li><strong>Operación / P1:</strong> <code>OpcionCSplitE2EVirtual</code>, <code>AtencionDirectaCompletoE2EVirtual</code>, <code>InventarioE2EVirtual</code>, <code>VariantesCombinatorioE2EVirtual</code>, <code>CrudVariantes10PlatosE2EVirtual</code>, <code>DestinoCocinaE2EVirtual</code>, <code>ComandasIncrementalesE2EVirtual</code>, <code>FavoritosF4E2EVirtual</code>, <code>Platos70IvaMonedaE2EVirtual</code>, <code>PwaVariantesAndOrKdsE2EVirtual</code>.</li>
+    <li><strong>Administración / P2:</strong> <code>BootstrapInicialE2EVirtual</code>, <code>AdversarialLoginE2EVirtual</code>, <code>ConfiguracionEmpresaE2EVirtual</code>, <code>UsuariosMesonerosRolesE2EVirtual</code>, <code>DashboardTabsE2EVirtual</code>, <code>DashboardPantallasE2EVirtual</code>, <code>DialogosPendientesE2EVirtual</code>, <code>AuditoriaUiUxPantallasE2EVirtual</code>, <code>SmokePantallasE2EVirtual</code>, <code>CrudTodasPantallasRemotoE2EVirtual</code>.</li>
+  </ul>
+  <p><em>Nota técnica de 18/12/2026:</em> <code>CobroModalCombinatorioE2EVirtual</code> y <code>DashboardTabsE2EVirtual</code> imprimen <code>*_E2E_OK</code> pero dejaron hilos Swing vivos sin terminar la JVM. La Fase 5 debe asegurar cierre explícito (<code>System.exit(0)</code> o disposición de frames/timers).</p>
+</section>
+
+<section id="fase0">
+  <h2>4. Fase 0 · Seguridad de BD, línea base y medición <span class="badge b0">BLOQUEANTE</span></h2>
+  <ol>
+    <li><strong>[RT-01] Guardia fail-fast de BD en perfil Maven <code>legacy-tests</code>:</strong> añadir validación (p. ej. <code>maven-enforcer-plugin</code> o <code>antrun</code> en <code>validate</code>) que aborte si <code>DB_URL</code>/<code>DB_NAME</code>/<code>MYSQL_DATABASE</code> no apuntan a <code>restaurante_test</code> en <code>127.0.0.1:3307</code> (o si apuntan a <code>/restaurante</code>), replicando la guardia de <code>build.xml:21-39</code>.</li>
+    <li><strong>Correr el árbol legado de forma segura</strong> (con contenedor efímero y proyecto Compose explícito):
+<pre><code>docker compose -p cov-ui-test -f docker-compose.e2e.yml up -d
+for i in $(seq 1 20); do docker exec cov-ui-test-db-1 mysqladmin ping -h 127.0.0.1 --silent &amp;&amp; break; sleep 1; done
+./inicializar_bd_test.sh --datos
+export DB_URL="jdbc:mysql://127.0.0.1:3307/restaurante_test?useSSL=false&amp;allowPublicKeyRetrieval=true&amp;serverTimezone=UTC"
+export DB_NAME=restaurante_test MYSQL_DATABASE=restaurante_test DB_USER=restaurante_test_app DB_PASSWORD=test_only_app_password
+ant test -DDB_URL="$DB_URL" -DDB_NAME=restaurante_test -DMYSQL_DATABASE=restaurante_test \
+  -DDB_USER="$DB_USER" -DDB_PASSWORD="$DB_PASSWORD" \
+  -Dtest-sys-prop.DB_URL="$DB_URL" -Dtest-sys-prop.DB_USER="$DB_USER" -Dtest-sys-prop.DB_PASSWORD="$DB_PASSWORD"
+# Alternativa Maven (tras añadir guardia RT-01; evitar package/shade con -Plegacy-tests):
+./mvnw -pl restaurante-swing -am test -Plegacy-tests
+docker compose -p cov-ui-test -f docker-compose.e2e.yml down --volumes</code></pre>
+    </li>
+    <li><strong>Añadir JaCoCo en fase <code>test</code>:</strong> declarar <code>jacoco-maven-plugin</code> en <code>pluginManagement</code> del pom raíz con <code>prepare-agent</code> y <code>report</code> (enlazado a <code>test</code> o invocado con <code>jacoco:report</code> para no disparar <code>shade</code> bajo <code>-Plegacy-tests</code>). Foco inicial en <code>Vista</code> y <code>Servicio</code>.</li>
+    <li><strong>Triage de los 5 <code>*Test.java</code> con <code>main()</code></strong> (convertirlos a JUnit <code>@Test</code> o moverlos fuera de <code>*Test.java</code>) y <strong>auditoría de los 22 <code>*Test.java</code> que referencian BD</strong> (separar los que necesitan MySQL como <code>*IT.java</code>).</li>
+    <li><strong>Matriz pantalla × test × modo (monolito/HTTP)</strong> diferenciando <em>unitarios reales</em> vs <em>E2E</em>, detectando duplicidades (<code>FiltrosHistorialTest</code> vs <code>AdversarialFiltrosHistorialTest</code>) y fallos legados preexistentes.</li>
+  </ol>
+  <div class="callout ok"><strong>DoD Fase 0:</strong> guardia RT-01 activa y probada (debe fallar al apuntar a <code>restaurante</code>), baseline JaCoCo generado, 5 <code>main()</code> clasificados y matriz publicada con fallos preexistentes separados.</div>
+</section>
+
+<section id="fase1">
+  <h2>5. Fase 1 · Harness común de UI y fakes faltantes</h2>
+  <ul>
+    <li><strong>Repositorios falsos faltantes (RT-07):</strong> hoy solo existe <code>test/Modelo/PedidosRepositorioFalso.java</code>. Crear fakes reutilizables en memoria (sin JDBC ni Mockito frágil cuando convenga) para <code>ClienteRepositorio</code>, catálogo (platos/categorías/variantes), salas/mesas, configuración y <code>AdaptadorOperacionHttp</code> (con inyección de errores 401/403/500/timeout).</li>
+    <li><strong>Clase base de tests de UI</strong> (en <code>restaurante-swing/src/test/java/Vista/</code> para que corra en <code>./mvnw test</code>): construcción en EDT con <code>SwingUtilities.invokeAndWait</code>, <code>dispose()</code> garantizado en <code>@AfterEach</code>, <em>finders</em> por <code>getName()</code>/texto, esperas por condición con timeout (prohibido <code>Thread.sleep</code>).</li>
+    <li><strong>Ejecución headless vs Xvfb:</strong> todo test que no requiera <code>Robot</code> debe correr con <code>-Djava.awt.headless=true</code> si es lógico, o declarar <code>xvfb-run -a</code> explícito en el script de gate cuando instancie <code>JFrame</code>/<code>JDialog</code>.</li>
+    <li><strong>Plantilla única por pantalla:</strong> (1) visibilidad por rol (7 roles), (2) estados vacío / cargado / error HTTP o BD, (3) renderers/editores (<code>Tables</code>, <code>RendererPlato</code>), (4) workers éxito / error / cancelación, (5) atajos de teclado (<code>Esc</code>, <code>Enter</code>, <code>F1–F12</code>), (6) layout dual <strong><code>1024×600</code> y <code>1366×711</code></strong> sin recortes ni solapes (patrón <code>BoundsInspectorTest</code>).</li>
+    <li><strong>Regla anti-Matisse:</strong> no regenerar <code>Sistema.java</code> desde <code>Sistema.form</code>; anclarse a <code>setName(...)</code> estables y auditar hilos con <code>java-concurrency-edt-audit</code>.</li>
+  </ul>
+  <div class="callout ok"><strong>DoD Fase 1:</strong> harness base + fakes operando en <code>./mvnw -pl restaurante-swing test</code> (sin BD) y demostrados con 1 diálogo piloto.</div>
+</section>
+
+<section id="fase2">
+  <h2>6. Fase 2 · P0 — Dinero, caja y fiscal <span class="badge b0">P0</span></h2>
+  <p>TDD rojo-verde obligatorio (skill <code>test-driven-development</code>). Dinero siempre con <code>BigDecimal</code> a 2 decimales (<code>HALF_UP</code>) y <code>Σ desglose == cabecera</code>. <em>Prioridad #1 absoluta:</em> <code>DialogoAnulacionAsistida</code> (0 unitarios hoy).</p>
+  <table>
+    <tr><th>Pantalla</th><th>Matriz combinatoria verificada contra el código real (RT-03)</th><th>Modo dual</th></tr>
+    <tr>
+      <td><code>DialogoCobroPedido</code><br><span class="badge bok">Parcial TDD 69ae97f</span></td>
+      <td><strong>7 métodos reales:</strong> <code>EFECTIVO_USD</code> · <code>EFECTIVO_BS</code> · <code>TARJETA</code> · <code>PAGO_MOVIL</code> · <code>TRANSFERENCIA</code> · <code>CASHEA</code> · <code>CORTESIA</code> (con permiso <code>APLICAR_CORTESIA</code> y motivo obligatorio). × <code>tasaValida</code> (true / false → solo USD) × pago mixto (1–3 tramos + billetes fijos <code>+$5..+$100</code> + <code>F10</code>) × camino 0-clics (<code>ENTER</code>) × monto (exacto / insuficiente / con vuelto / escala &gt;2 rechazada) × IGTF × búsqueda C.I./RIF por <code>SwingWorker</code> / botón <code>Consumidor Final</code> × colisión <code>GestorBloqueoCobro</code>.</td>
+      <td>Monolito + <code>soportaCobroFiscalRemoto()</code> (error impresión local tras cobro confirmado no revierte venta)</td>
+    </tr>
+    <tr>
+      <td><code>DialogoAnulacionAsistida</code><br><span class="badge b0">0 unitarios</span></td>
+      <td>Tipo ① comanda · ② fuga/cuenta sin pago · ③ factura cobrada × rol × (sin pagos / con pagos) × confirmar/cancelar × motivo vacío rechazado × re-anulación bloqueada. Verificar contra-asiento en <code>pedido_saldos_movimientos</code> y cuadre Cierre Z en ③.</td>
+      <td>Monolito + anulación fiscal remota</td>
+    </tr>
+    <tr>
+      <td>Finalizar Pedido + Cierre</td>
+      <td>Cuenta con/sin comandas × plato con/sin variante repetida × cobro único vs mixto × permiso <code>COBRAR_PEDIDOS</code> × mesa liberada tras <code>FINALIZADO</code> × <code>FinalizarPedidoSwingWorker</code> (éxito/error/cancelación).</td>
+      <td>Monolito + remoto</td>
+    </tr>
+    <tr>
+      <td><code>DialogoLibroVentas</code> / <code>DialogoReporteAnulados</code></td>
+      <td>Filtros (período, Q1/Q2/Mes, <code>Este Mes</code>, auto-recarga, tipo anulación, mesa) × vacío/error × permiso <code>CONSULTAR_HISTORIAL</code> × exportación PDF/HTML/CSV × layout <code>1024×600</code> (<code>940×560</code>).</td>
+      <td>Monolito + <code>AdaptadorOperacionHttp</code></td>
+    </tr>
+  </table>
+</section>
+
+<section id="fase3">
+  <h2>7. Fase 3 · P1 — Operación diaria <span class="badge b1">P1</span></h2>
+  <table>
+    <tr><th>Pantalla</th><th>Matriz combinatoria</th><th>Modo dual</th></tr>
+    <tr><td><code>PanelAtencionMesasSplit</code> / Mesas / Salas</td><td>Estado mesa (libre · ocupada · pre-cuenta · con comanda enviada) × rol × acción (abrir, variante repetida, override destino cocina, enviar comanda, pre-cuenta, fuga) × foco automático en buscador + <code>Atajos [F11]</code> × <code>1024×600</code> y <code>1366×711</code>.</td><td>Monolito + remoto (conflicto versión optimista)</td></tr>
+    <tr><td>Platos / Catálogo / Categorías</td><td>CRUD × validaciones (IVA, precio, duplicado, <code>controla_stock</code> preservado en <code>normalizar</code>) × variantes N2 / indicaciones N1 × destino cocina V26 (hereda / forzar sí / forzar no) × favoritos.</td><td>Monolito + remoto</td></tr>
+    <tr><td><code>DialogoInventario</code> (1.422 líneas)</td><td>Tipo (<code>ENTRADA</code> · <code>AJUSTE</code> · <code>SALIDA_COMANDA</code> · <code>REVERSION_ANULACION</code>) × <code>controla_stock</code> 0/1 × stock borde (=0, &lt;mínimo, &gt;0, negativo) × motivo obligatorio en ajuste × filtro solo alertas × layout <code>920×560</code>.</td><td>Monolito + HTTP</td></tr>
+    <tr><td>Historial Pedidos</td><td>Filtros combinados × estados (pendiente/finalizado/anulado) × reimpresión PDF × scroll horizontal a <code>1366×711</code> y <code>1024×600</code> × permiso <code>CONSULTAR_HISTORIAL</code>.</td><td>Monolito + HTTP</td></tr>
+    <tr><td><code>DialogoConfigurarVariantes</code> (1.063 líneas)</td><td>Grupo AND/OR × mín/máx × obligatorio/opcional × guardar sin cambios × cancelar × preservación de opciones activas/inactivas.</td><td>Monolito + HTTP</td></tr>
+  </table>
+</section>
+
+<section id="fase4">
+  <h2>8. Fase 4 · P2 — Administración, acceso y 7 roles <span class="badge b2">P2</span></h2>
+  <ul>
+    <li><strong>Matriz completa 7 roles × tab × acción (RT-06):</strong> probar <code>ADMINISTRADOR</code>, <code>ASISTENTE</code>, <code>MESONERO</code>, <code>COCINERO</code>, <code>CAJERO</code>, <code>MAITRE</code> y <code>HOST</code> sobre <code>PoliticaAcceso</code>; toda acción denegada (y <code>soloAdministrador</code>) debe bloquear sin efectos secundarios ni bypass.</li>
+    <li><strong><code>FrmLogin</code>:</strong> credenciales válidas/inválidas, bloqueo progresivo en <code>login_intentos</code>, <code>ControlVisibilidadPassword</code>, envío con <code>Enter</code>, error de backend caído.</li>
+    <li><strong><code>FrmBootstrapInicial</code>:</strong> primer arranque en BD virgen (hoy 0 unitarios), validaciones de admin inicial y rechazo si ya existen usuarios.</li>
+    <li><strong>Dashboard (Swing):</strong> botones 1-clic (<code>Hoy</code>, <code>Ayer</code>, <code>7 días</code>, <code>Este mes</code>), autocarga sin bloquear EDT (<code>DashboardSwingWorker</code>, <code>ResumenVentasSwingWorker</code>), vacío vs datos, rango inválido, clientes y exportación PDF.</li>
+    <li><strong>Configuración (5 sub-tabs):</strong> Impresión y Cocina (scroll interno sin recorte), Logo e Ícono (archivo inválido/ausente), Respaldos (error E/S / remoto HTTP <code>/api/v1/operacion/respaldo</code>), Mesoneros (PIN duplicado / inactivo), Roles y accesos (tab deshabilitado en remoto por diseño hasta migración).</li>
+    <li><strong>Auxiliares:</strong> <code>DialogoGuiaCobro</code> (3 sub-tabs), <code>DialogoAtajosTeclado</code> (coincidencia 1:1 con bindings reales), <code>ToastNotificacion</code> (cola/expiración), <code>DialogoAlertaLicenciaBroma</code>, <code>BotonMetodoPago</code> e <code>IconoMetodoPago</code>.</li>
+  </ul>
+</section>
+
+<section id="fase5">
+  <h2>9. Fase 5 · Combinatoria transversal y E2E</h2>
+  <ul>
+    <li><strong>Estrategia:</strong> <em>pairwise</em> por pantalla (parejas de dimensiones) y triples únicamente en rutas fiscales P0. Dimensiones transversales: rol (7) × estado de datos (vacío/cargado/error) × selección (ninguna/una/múltiple) × modo (monolito / HTTP separado) × conectividad (backend caído, 401/403/500, idempotencia) × entrada (mouse / teclado / atajo) × resolución (<code>1024×600</code> / <code>1366×711</code>).</li>
+    <li><strong>Reutilizar lo existente:</strong> los 6 scripts <code>e2e_*.sh</code> y el seed <code>E2E_SEED_PLATOS=108</code> (<code>SeedPlatosCombinatoriaE2EVirtual</code>). No reescribir E2E existentes; solo añadir los flujos ausentes.</li>
+    <li><strong>Higiene de cierre E2E (RT-09):</strong> auditar y corregir <code>CobroModalCombinatorioE2EVirtual</code> y <code>DashboardTabsE2EVirtual</code> (y el resto de <code>*E2EVirtual.java</code>) para que dispongan ventanas/timers y terminen con exit code limpio en &lt; 90 s por test sin procesos Java huérfanos.</li>
+    <li><strong>Regla de runner:</strong> en E2E usar siempre <code>lp</code> falso en <code>PATH</code> + <code>ACCION_IMPRESION=IMPRIMIR</code> (nunca <code>VISOR</code>) y BD desechable <code>restaurante_test</code> en 3307.</li>
+  </ul>
+</section>
+
+<section id="fase6">
+  <h2>10. Fase 6 · Gates locales, CI opcional y mantenimiento</h2>
+  <p><em>Nota RT-07:</em> actualmente <strong>no existe <code>.github/workflows/</code></strong>. Los gates se ejecutan localmente (o mediante un script agregador <code>verificar_gates.sh</code> propuesto en esta fase) y se registran con snapshot en <code>bitacora-contexto-produccion.md</code>.</p>
+  <table>
+    <tr><th>Gate</th><th>Umbral / criterio binario</th></tr>
+    <tr><td>JaCoCo paquete <code>Vista</code></td><td>≥ 70 % líneas · ≥ 60 % ramas</td></tr>
+    <tr><td>JaCoCo rutas P0 de dinero (<code>DialogoCobroPedido</code>, <code>DialogoAnulacionAsistida</code>, <code>PlanPagosCobro</code>, <code>CalculoMonetarioPedido</code>)</td><td>≥ 90 % líneas · ≥ 80 % ramas</td></tr>
+    <tr><td>Seguridad BD y cliente sin MySQL</td><td>Guardia RT-01 activa en <code>-Plegacy-tests</code> y <code>unzip -l dist/RestauranteCliente.jar | grep com/mysql/</code> vacío</td></tr>
+    <tr><td>Suite Maven por defecto</td><td><code>./mvnw test</code> verde (0 fail, 0 err) con conteo actualizado en <code>AGENTS.md</code></td></tr>
+    <tr><td>Árbol legado</td><td><code>ant test</code> (3307 + <code>-Dtest-sys-prop.*</code>) o <code>-Plegacy-tests</code> (3307) verde; cero regresiones nuevas</td></tr>
+    <tr><td>Estabilidad / Flakiness</td><td>Cero <code>Thread.sleep</code> de sincronización UI; todo test nuevo pasa 3 corridas seguidas; cero procesos E2E colgados</td></tr>
+    <tr><td>Documentación y evidencia</td><td>Snapshot fechado en <code>bitacora-contexto-produccion.md</code> y matriz actualizada</td></tr>
+  </table>
+  <pre><code># Gate completo seguro (BD efímera 3307, proyecto Compose explícito)
+./mvnw test
+ant -q compile jar &amp;&amp; (unzip -l dist/RestauranteCliente.jar | grep "com/mysql/" &amp;&amp; exit 1 || echo "PASS_NO_MYSQL_IN_CLIENT")
+./e2e_dia_completo_virtual.sh
+./e2e_fase6_remota_virtual.sh
+# Tests de integración backend (6 *IT.java / 26 @Test) contra 3307
+# ./mvnw -pl restaurante-backend -am verify -DskipUnitTests ... (tras configurar Compose/failsafe)</code></pre>
+</section>
+
+<section id="checklist">
+  <h2>11. Checklist maestro ejecutable (24 pasos)</h2>
+  <p style="font-size:.86rem;color:var(--muted)">Cada paso tiene criterio binario PASS/FAIL y se ejecuta estrictamente en orden 0.1 → 6.3.</p>
+  <ul class="chk-list" id="chkMaster">
+    <li data-id="0.1"><input type="checkbox"><span class="chk-txt"><strong>0.1</strong> [RT-01] Añadir guardia fail-fast de BD (<code>restaurante_test</code>/3307) al perfil <code>legacy-tests</code> en <code>restaurante-swing/pom.xml</code> y probar que aborta si apunta a <code>restaurante</code>.</span></li>
+    <li data-id="0.2"><input type="checkbox"><span class="chk-txt"><strong>0.2</strong> [RT-02] Configurar <code>jacoco-maven-plugin</code> en <code>pom.xml</code> raíz vinculado a fase <code>test</code> (sin disparar <code>shade</code> con MySQL test).</span></li>
+    <li data-id="0.3"><input type="checkbox"><span class="chk-txt"><strong>0.3</strong> Levantar MySQL efímero 3307 y correr baseline de <code>ant test</code> (con <code>-Dtest-sys-prop.*</code>) + <code>-Plegacy-tests</code>, registrando fallos preexistentes.</span></li>
+    <li data-id="0.4"><input type="checkbox"><span class="chk-txt"><strong>0.4</strong> [RT-05] Triar los 5 <code>*Test.java</code> con <code>main()</code> en <code>test/Vista</code> (migrar a <code>@Test</code> o renombrar) y etiquetar los 22 <code>*Test.java</code> que requieren BD.</span></li>
+    <li data-id="0.5"><input type="checkbox"><span class="chk-txt"><strong>0.5</strong> Generar matriz pantalla × test × modo (unitarios vs E2E) y reporte JaCoCo inicial de <code>Vista</code> y <code>Servicio</code>.</span></li>
+    <li data-id="1.1"><input type="checkbox"><span class="chk-txt"><strong>1.1</strong> [RT-07] Crear fakes en memoria faltantes: <code>ClienteRepositorio</code>, catálogo, salas/mesas, configuración y <code>AdaptadorOperacionHttp</code> (con inyección de 401/403/500/timeout).</span></li>
+    <li data-id="1.2"><input type="checkbox"><span class="chk-txt"><strong>1.2</strong> Crear clase base de tests UI en <code>restaurante-swing/src/test/java/Vista/</code> (EDT <code>invokeAndWait</code>, <code>dispose()</code>, <em>finders</em>, esperas por condición, cero <code>Thread.sleep</code>).</span></li>
+    <li data-id="1.3"><input type="checkbox"><span class="chk-txt"><strong>1.3</strong> Definir convención headless vs <code>xvfb-run -a</code> y utilidad de verificación de layout dual <code>1024×600</code> + <code>1366×711</code>.</span></li>
+    <li data-id="2.1"><input type="checkbox"><span class="chk-txt"><strong>2.1</strong> [RT-04] Crear suite unitaria TDD completa para <code>DialogoAnulacionAsistida</code> (3 tipos, permisos, motivo obligatorio, re-anulación, modo dual).</span></li>
+    <li data-id="2.2"><input type="checkbox"><span class="chk-txt"><strong>2.2</strong> [RT-03] Ampliar tests de <code>DialogoCobroPedido</code> con los 7 métodos reales, <code>tasaValida=false</code>, billetes fijos, <code>F10</code>, búsqueda C.I./RIF por <code>SwingWorker</code>, colisión de lock y modo fiscal remoto.</span></li>
+    <li data-id="2.3"><input type="checkbox"><span class="chk-txt"><strong>2.3</strong> Cubrir Finalizar Pedido + <code>FinalizarPedidoSwingWorker</code> (éxito/error/cancelación) verificando <code>Σ desglose == cabecera</code> y liberación de mesa.</span></li>
+    <li data-id="2.4"><input type="checkbox"><span class="chk-txt"><strong>2.4</strong> Cubrir unitariamente <code>DialogoLibroVentas</code> y <code>DialogoReporteAnulados</code> (filtros, auto-recarga, permisos, vacío/error, exportaciones y <code>1024×600</code>).</span></li>
+    <li data-id="3.1"><input type="checkbox"><span class="chk-txt"><strong>3.1</strong> Cubrir <code>PanelAtencionMesasSplit</code>, Mesas y Salas (estados, variante repetida, override cocina V26, conflicto versión optimista HTTP, foco y <code>Atajos [F11]</code>).</span></li>
+    <li data-id="3.2"><input type="checkbox"><span class="chk-txt"><strong>3.2</strong> Cubrir Platos / Catálogo / Categorías y <code>DialogoConfigurarVariantes</code> (1.063 líneas: AND/OR, obligatorio/opcional, cancelación).</span></li>
+    <li data-id="3.3"><input type="checkbox"><span class="chk-txt"><strong>3.3</strong> Cubrir <code>DialogoInventario</code> (1.422 líneas: 4 tipos de movimiento V23, bordes 0/&lt;mín/negativo, motivo obligatorio, solo alertas).</span></li>
+    <li data-id="3.4"><input type="checkbox"><span class="chk-txt"><strong>3.4</strong> Cubrir Historial Pedidos (filtros combinados, estados, reimpresión, scroll horizontal <code>1366×711</code> y <code>1024×600</code>).</span></li>
+    <li data-id="4.1"><input type="checkbox"><span class="chk-txt"><strong>4.1</strong> [RT-06] Implementar matriz completa de <strong>7 roles canónicos</strong> (<code>ADMINISTRADOR</code>, <code>ASISTENTE</code>, <code>MESONERO</code>, <code>COCINERO</code>, <code>CAJERO</code>, <code>MAITRE</code>, <code>HOST</code>) × tabs × acciones.</span></li>
+    <li data-id="4.2"><input type="checkbox"><span class="chk-txt"><strong>4.2</strong> Cubrir <code>FrmLogin</code> (bloqueo <code>login_intentos</code>, <code>ControlVisibilidadPassword</code>) y <code>FrmBootstrapInicial</code> (0 unitarios hoy).</span></li>
+    <li data-id="4.3"><input type="checkbox"><span class="chk-txt"><strong>4.3</strong> Cubrir Dashboard Swing (workers + botones 1-clic), los 5 sub-tabs de Configuración y auxiliares (<code>DialogoGuiaCobro</code>, <code>DialogoAtajosTeclado</code>, <code>ToastNotificacion</code>, <code>DialogoAlertaLicenciaBroma</code>, <code>BotonMetodoPago</code>, <code>IconoMetodoPago</code>).</span></li>
+    <li data-id="5.1"><input type="checkbox"><span class="chk-txt"><strong>5.1</strong> [RT-09] Corregir cierre limpio (sin hilos Swing vivos) en <code>CobroModalCombinatorioE2EVirtual</code>, <code>DashboardTabsE2EVirtual</code> y auditar los demás <code>*E2EVirtual.java</code>.</span></li>
+    <li data-id="5.2"><input type="checkbox"><span class="chk-txt"><strong>5.2</strong> Ejecutar matriz pairwise transversal + E2E clave (<code>e2e_virtual</code>, <code>e2e_dia_completo_virtual</code>, <code>e2e_fase6_remota_virtual</code>) con <code>lp</code> falso y <code>ACCION_IMPRESION=IMPRIMIR</code>.</span></li>
+    <li data-id="6.1"><input type="checkbox"><span class="chk-txt"><strong>6.1</strong> Verificar umbrales JaCoCo (<code>Vista</code> ≥70/60 %, dinero P0 ≥90/80 %), 3 corridas seguidas sin flake y gate <code>PASS_NO_MYSQL_IN_CLIENT</code>; crear script local <code>verificar_gates.sh</code> (y CI si aplica).</span></li>
+    <li data-id="6.2"><input type="checkbox"><span class="chk-txt"><strong>6.2</strong> Incluir ejecución o plan explícito de los 6 <code>*IT.java</code> de <code>restaurante-backend</code> (26 <code>@Test</code>) contra 3307.</span></li>
+    <li data-id="6.3"><input type="checkbox"><span class="chk-txt"><strong>6.3</strong> Registrar snapshot fechado en <code>bitacora-contexto-produccion.md</code> y actualizar conteos reales en <code>AGENTS.md</code>.</span></li>
+  </ul>
+</section>
+
+</main>
+
+<footer>
+  Plan revisado y actualizado por auditoría Redteam el 18/12/2026 contra el commit <code>69ae97f</code> de <code>main</code>.
+  Todos los conteos, rutas, métodos de pago, roles y guardias fueron verificados directamente sobre el código fuente.
+</footer>
+
+<script>
+  const KEY = 'restaurante2026_plan_cov_tests_v2';
+  const items = Array.from(document.querySelectorAll('#chkMaster li'));
+
+  function load() {
+    try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; }
+  }
+  function save(st) {
+    try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {}
+  }
+  function render() {
+    const st = load();
+    let done = 0;
+    items.forEach(li => {
+      const id = li.dataset.id;
+      const cb = li.querySelector('input');
+      const ok = Boolean(st[id]);
+      cb.checked = ok;
+      li.classList.toggle('done', ok);
+      if (ok) done++;
+    });
+    const total = items.length;
+    const pct = total ? Math.round((done / total) * 100) : 0;
+    document.getElementById('lblProg').textContent = `${done} / ${total} pasos completados (${pct}%)`;
+    document.getElementById('barProg').style.width = pct + '%';
+  }
+  document.getElementById('chkMaster').addEventListener('change', e => {
+    const li = e.target.closest('li[data-id]');
+    if (!li) return;
+    const st = load();
+    st[li.dataset.id] = e.target.checked;
+    save(st);
+    render();
+  });
+  function limpiarMarcas() {
+    if (!confirm('¿Reiniciar todas las marcas del checklist?')) return;
+    save({});
+    render();
+  }
+  async function copiarMarkdown() {
+    const st = load();
+    const lines = ['# Checklist — Plan Redteam v2 Cobertura de Tests de Pantallas', ''];
+    items.forEach(li => {
+      const mark = st[li.dataset.id] ? 'x' : ' ';
+      lines.push(`- [${mark}] ${li.querySelector('.chk-txt').textContent.trim()}`);
+    });
+    const txt = lines.join('\n');
+    try { await navigator.clipboard.writeText(txt); alert('Checklist Markdown copiado.'); }
+    catch { prompt('Copie el checklist Markdown:', txt); }
+  }
+  render();
+</script>
+</body>
+</html>
