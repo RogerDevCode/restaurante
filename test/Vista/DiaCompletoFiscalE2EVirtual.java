@@ -998,7 +998,7 @@ public final class DiaCompletoFiscalE2EVirtual {
         robot.clic((Component) robot.campo(dlg, "btnGuardarGrupo"));
         JTable tblGrupos = (JTable) robot.campo(dlg, "tblGrupos");
         robot.esperar(() -> tblGrupos.getModel().getRowCount() >= 1
-                && "Tamaño".equals(String.valueOf(tblGrupos.getModel().getValueAt(0, 1))), "grupo Tamaño creado");
+                && "Tamaño".equals(String.valueOf(tblGrupos.getModel().getValueAt(0, 0))), "grupo Tamaño creado");
         robot.clicCelda(tblGrupos, 0, 0);
         robot.reemplazarTexto((JTextField) robot.campo(dlg, "txtOpcionesRapidas"), "Personal, Familiar");
         robot.clic((Component) robot.campo(dlg, "btnAgregarOpcionesRapidas"));

@@ -68,9 +68,10 @@ public final class CobroModalCombinatorioE2EVirtual {
         if (fallo != null) {
             System.err.println("COBRO_MODAL_E2E_FALLO(fase=" + fase + "): " + fallo.getMessage());
             fallo.printStackTrace(System.err);
-            throw new AssertionError("Falló fase E2E " + fase, fallo);
+            System.exit(1);
         }
         System.out.println("COBRO_MODAL_E2E_OK");
+        System.exit(0);
     }
 
     private static void ejecutar(DiaE2ERobot robot) throws Exception {

@@ -53,9 +53,10 @@ public final class FixErrorMp4CombinatorioE2EVirtual {
         if (fallo != null) {
             System.err.println("FIX_ERROR_MP4_E2E_FALLO(fase=" + fase + "): " + fallo.getMessage());
             fallo.printStackTrace(System.err);
-            throw new AssertionError("Falló fase E2E " + fase, fallo);
+            System.exit(1);
         }
         System.out.println("FIX_ERROR_MP4_E2E_OK");
+        System.exit(0);
     }
 
     private static void ejecutar(DiaE2ERobot robot) throws Exception {
