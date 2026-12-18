@@ -103,8 +103,12 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
-                    <argLine>-XX:+EnableDynamicAgentLoading</argLine>
+                    <argLine>@{argLine} -XX:+EnableDynamicAgentLoading</argLine>
                 </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
             </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -206,6 +210,55 @@
                                 <exclude>**/*E2EVirtual*.java</exclude>
                             </excludes>
                         </configuration>
+                    </plugin>
+                    <!-- RT-01: guardia fail-fast de BD (equivalente a -unit-db-safety de build.xml).
+                         Aborta salvo que DB_URL/DB_NAME/MYSQL_DATABASE apunten a la BD desechable
+                         restaurante_test en 127.0.0.1:3307, vía -D, entorno o test-sys-prop. -->
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-antrun-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>rt01-db-guard</id>
+                                <phase>validate</phase>
+                                <goals>
+                                    <goal>run</goal>
+                                </goals>
+                                <configuration>
+                                    <target>
+                                        <condition property="rt01.url.ok">
+                                            <or>
+                                                <contains string="${DB_URL}" substring="127.0.0.1:3307/restaurante_test"/>
+                                                <contains string="${env.DB_URL}" substring="127.0.0.1:3307/restaurante_test"/>
+                                                <contains string="${test-sys-prop.DB_URL}" substring="127.0.0.1:3307/restaurante_test"/>
+                                            </or>
+                                        </condition>
+                                        <condition property="rt01.name.ok">
+                                            <or>
+                                                <equals arg1="${DB_NAME}" arg2="restaurante_test"/>
+                                                <equals arg1="${env.DB_NAME}" arg2="restaurante_test"/>
+                                                <equals arg1="${test-sys-prop.DB_NAME}" arg2="restaurante_test"/>
+                                            </or>
+                                        </condition>
+                                        <condition property="rt01.mysql.ok">
+                                            <or>
+                                                <equals arg1="${MYSQL_DATABASE}" arg2="restaurante_test"/>
+                                                <equals arg1="${env.MYSQL_DATABASE}" arg2="restaurante_test"/>
+                                                <equals arg1="${test-sys-prop.MYSQL_DATABASE}" arg2="restaurante_test"/>
+                                            </or>
+                                        </condition>
+                                        <condition property="rt01.ok">
+                                            <and>
+                                                <isset property="rt01.url.ok"/>
+                                                <isset property="rt01.name.ok"/>
+                                                <isset property="rt01.mysql.ok"/>
+                                            </and>
+                                        </condition>
+                                        <fail unless="rt01.ok" message="[RT-01] Perfil legacy-tests abortado: DB_URL/DB_NAME/MYSQL_DATABASE deben apuntar a la BD desechable restaurante_test en 127.0.0.1:3307 (propiedad -D, entorno o test-sys-prop). Nunca use la BD operativa restaurante."/>
+                                    </target>
+                                </configuration>
+                            </execution>
+                        </executions>
                     </plugin>
                 </plugins>
             </build>
