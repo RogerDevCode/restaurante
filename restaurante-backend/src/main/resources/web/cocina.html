@@ -43,10 +43,13 @@
     .kds-card.normal { border-color: var(--emerald); }
 
     .card-header { padding: 10px 14px; background: rgba(255,255,255,0.03); border-bottom: 1px solid var(--card-border); display: flex; justify-content: space-between; align-items: center; }
+    .kds-card.normal .card-header { background: rgba(16, 185, 129, 0.12); }
+    .kds-card.advertencia .card-header { background: rgba(245, 158, 11, 0.16); }
+    .kds-card.urgente .card-header { background: rgba(244, 63, 94, 0.22); }
     .mesa-badge { font-size: 1.25rem; font-weight: 900; color: #fff; letter-spacing: 0.02em; }
     .meta-info { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
 
-    .timer-badge { font-weight: 800; font-size: 0.9rem; padding: 4px 10px; border-radius: 9999px; display: flex; align-items: center; gap: 4px; }
+    .timer-badge { font-weight: 800; font-size: 0.88rem; padding: 4px 10px; border-radius: 9999px; display: flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .timer-normal { background: rgba(16, 185, 129, 0.15); color: var(--emerald); border: 1px solid var(--emerald); }
     .timer-advertencia { background: rgba(245, 158, 11, 0.15); color: var(--amber); border: 1px solid var(--amber); }
     .timer-urgente { background: rgba(244, 63, 94, 0.15); color: var(--rose); border: 1px solid var(--rose); animation: pulse 1.2s infinite; }
@@ -55,10 +58,11 @@
     .item-row { display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.04); border-radius: 8px; cursor: pointer; transition: all 0.15s; min-height: 44px; }
     .item-row:hover { background: rgba(255,255,255,0.05); }
     .item-row.item-listo { opacity: 0.35; text-decoration: line-through; background: rgba(0,0,0,0.2); }
-    .item-qty { font-weight: 900; font-size: 1.05rem; background: #020617; border: 1px solid var(--card-border); color: #38bdf8; padding: 2px 8px; border-radius: 6px; min-width: 32px; text-align: center; }
+    .item-qty { font-weight: 900; font-size: 1.05rem; background: #020617; border: 1px solid var(--card-border); color: #38bdf8; padding: 2px 8px; border-radius: 6px; min-width: 32px; text-align: center; font-variant-numeric: tabular-nums; }
     .item-content { flex: 1; }
-    .item-title { font-weight: 700; font-size: 0.95rem; color: #f1f5f9; }
-    .item-nota { font-size: 0.8rem; color: #fbbf24; font-style: italic; margin-top: 3px; font-weight: 500; }
+    .item-title { font-weight: 700; font-size: 0.98rem; color: #f8fafc; }
+    .item-variantes { margin-top: 5px; padding: 4px 8px; border-radius: 6px; background: rgba(14, 165, 233, 0.2); border-left: 3px solid #38bdf8; color: #e0f2fe; font-size: 0.88rem; font-weight: 800; }
+    .item-nota { margin-top: 5px; padding: 4px 8px; border-radius: 6px; background: rgba(245, 158, 11, 0.22); border-left: 3px solid #fbbf24; color: #fef3c7; font-size: 0.88rem; font-weight: 800; text-transform: uppercase; }
     .check-icon { font-size: 1.1rem; color: var(--emerald); opacity: 0; }
     .item-row.item-listo .check-icon { opacity: 1; }
 
@@ -320,7 +324,9 @@
       }
 
       grid.innerHTML = filtradas.map(c => {
-        const urgClass = (c.urgencia || 'NORMAL').toLowerCase();
+        const mins = Number(c.minutos ?? 0);
+        const urgClass = mins > 15 ? 'urgente' : (mins >= 8 ? 'advertencia' : (c.urgencia ? c.urgencia.toLowerCase() : 'normal'));
+        const urgLabel = urgClass === 'urgente' ? 'DEMORA' : (urgClass === 'advertencia' ? 'ATENCIÓN' : 'EN TIEMPO');
         const timerClass = 'timer-' + urgClass;
         const mesaText = c.tipo_pedido === 'LLEVAR' ? '🥡 PARA LLEVAR' : 'MESA ' + c.num_mesa;
         const subText = `${escaparHtml(c.sala)} • Garzón: ${escaparHtml(c.mesonero)} • #${c.id_pedido}`;
@@ -330,7 +336,7 @@
             <div class="item-qty">${it.cantidad}x</div>
             <div class="item-content">
               <div class="item-title">${escaparHtml(it.nombre)}</div>
-              ${it.variantes ? `<div class="item-variantes" style="color:#38bdf8;font-size:0.85rem;font-weight:600;margin-top:3px;">🔹 ${escaparHtml(it.variantes)}</div>` : ''}
+              ${it.variantes ? `<div class="item-variantes">🔹 ${escaparHtml(it.variantes)}</div>` : ''}
               ${it.comentario ? `<div class="item-nota">⚠️ ${escaparHtml(it.comentario)}</div>` : ''}
             </div>
             <div class="check-icon">✓</div>
@@ -348,7 +354,7 @@
                 <div class="mesa-badge">${mesaText}</div>
                 <div class="meta-info">${subText}</div>
               </div>
-              <div class="timer-badge ${timerClass}">⏱️ ${c.minutos}m</div>
+              <div class="timer-badge ${timerClass}">⏱️ ${mins}m · ${urgLabel}</div>
             </div>
             <div class="card-body">
               ${itemsHtml}
@@ -387,48 +393,7 @@
         setTimeout(cargarComandas, 200);
       } catch(e) {
         console.error(e);
-        let promesaAuthKds = null;
-    function solicitarCredencialesKds() {
-      if (promesaAuthKds) return promesaAuthKds;
-      promesaAuthKds = new Promise(resolve => {
-        let modal = document.getElementById('modalAuthKds');
-        if (!modal) {
-          modal = document.createElement('div');
-          modal.id = 'modalAuthKds';
-          modal.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.82);z-index:200;display:flex;align-items:center;justify-content:center;padding:16px;';
-          modal.innerHTML = `
-            <form id="formAuthKds" style="background:#1e293b;border:1px solid #334155;border-radius:12px;padding:20px;width:min(360px,100%);color:#f8fafc;font-family:inherit;">
-              <h3 style="margin:0 0 6px;font-size:1.05rem;">Acceso KDS Cocina</h3>
-              <p style="margin:0 0 14px;font-size:0.85rem;color:#94a3b8;">Ingrese credenciales de cocina o administración.</p>
-              <label for="authKdsUsr" style="display:block;font-size:0.82rem;margin-bottom:4px;">Usuario</label>
-              <input id="authKdsUsr" type="text" value="cocina" autocomplete="username" style="width:100%;box-sizing:border-box;padding:9px 10px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#fff;margin-bottom:10px;">
-              <label for="authKdsPwd" style="display:block;font-size:0.82rem;margin-bottom:4px;">Contraseña</label>
-              <input id="authKdsPwd" type="password" autocomplete="current-password" style="width:100%;box-sizing:border-box;padding:9px 10px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#fff;margin-bottom:16px;">
-              <div style="display:flex;gap:8px;justify-content:flex-end;">
-                <button type="button" id="btnAuthKdsCancel" style="padding:8px 14px;border-radius:8px;border:1px solid #475569;background:#334155;color:#fff;cursor:pointer;">Cancelar</button>
-                <button type="submit" id="btnAuthKdsOk" style="padding:8px 14px;border-radius:8px;border:none;background:#047857;color:#fff;font-weight:700;cursor:pointer;">Ingresar</button>
-              </div>
-            </form>`;
-          document.body.appendChild(modal);
-        } else {
-          modal.style.display = 'flex';
-        }
-        const form = document.getElementById('formAuthKds');
-        const btnCancel = document.getElementById('btnAuthKdsCancel');
-        const cerrar = (val) => { modal.style.display = 'none'; promesaAuthKds = null; resolve(val); };
-        form.onsubmit = (e) => {
-          e.preventDefault();
-          const usr = document.getElementById('authKdsUsr').value.trim();
-          const pwd = document.getElementById('authKdsPwd').value;
-          cerrar(usr ? { usr, pwd } : null);
-        };
-        btnCancel.onclick = () => cerrar(null);
-        document.getElementById('authKdsPwd').focus();
-      });
-      return promesaAuthKds;
-    }
-
-    cargarComandas();
+        cargarComandas();
       }
     }
 
@@ -439,48 +404,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ accion: 'REABRIR', idPedido: idPedido, idDetalle: 0 })
         });
-        let promesaAuthKds = null;
-    function solicitarCredencialesKds() {
-      if (promesaAuthKds) return promesaAuthKds;
-      promesaAuthKds = new Promise(resolve => {
-        let modal = document.getElementById('modalAuthKds');
-        if (!modal) {
-          modal = document.createElement('div');
-          modal.id = 'modalAuthKds';
-          modal.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.82);z-index:200;display:flex;align-items:center;justify-content:center;padding:16px;';
-          modal.innerHTML = `
-            <form id="formAuthKds" style="background:#1e293b;border:1px solid #334155;border-radius:12px;padding:20px;width:min(360px,100%);color:#f8fafc;font-family:inherit;">
-              <h3 style="margin:0 0 6px;font-size:1.05rem;">Acceso KDS Cocina</h3>
-              <p style="margin:0 0 14px;font-size:0.85rem;color:#94a3b8;">Ingrese credenciales de cocina o administración.</p>
-              <label for="authKdsUsr" style="display:block;font-size:0.82rem;margin-bottom:4px;">Usuario</label>
-              <input id="authKdsUsr" type="text" value="cocina" autocomplete="username" style="width:100%;box-sizing:border-box;padding:9px 10px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#fff;margin-bottom:10px;">
-              <label for="authKdsPwd" style="display:block;font-size:0.82rem;margin-bottom:4px;">Contraseña</label>
-              <input id="authKdsPwd" type="password" autocomplete="current-password" style="width:100%;box-sizing:border-box;padding:9px 10px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#fff;margin-bottom:16px;">
-              <div style="display:flex;gap:8px;justify-content:flex-end;">
-                <button type="button" id="btnAuthKdsCancel" style="padding:8px 14px;border-radius:8px;border:1px solid #475569;background:#334155;color:#fff;cursor:pointer;">Cancelar</button>
-                <button type="submit" id="btnAuthKdsOk" style="padding:8px 14px;border-radius:8px;border:none;background:#047857;color:#fff;font-weight:700;cursor:pointer;">Ingresar</button>
-              </div>
-            </form>`;
-          document.body.appendChild(modal);
-        } else {
-          modal.style.display = 'flex';
-        }
-        const form = document.getElementById('formAuthKds');
-        const btnCancel = document.getElementById('btnAuthKdsCancel');
-        const cerrar = (val) => { modal.style.display = 'none'; promesaAuthKds = null; resolve(val); };
-        form.onsubmit = (e) => {
-          e.preventDefault();
-          const usr = document.getElementById('authKdsUsr').value.trim();
-          const pwd = document.getElementById('authKdsPwd').value;
-          cerrar(usr ? { usr, pwd } : null);
-        };
-        btnCancel.onclick = () => cerrar(null);
-        document.getElementById('authKdsPwd').focus();
-      });
-      return promesaAuthKds;
-    }
-
-    cargarComandas();
+        cargarComandas();
       } catch(e) { console.error(e); }
     }
 
@@ -560,7 +484,7 @@
     conectarEventosCocina();
     // Respaldo relajado: solo si el canal SSE no está abierto (el token puede llegar tras el login KDS).
     setInterval(() => {
-      if (!eventosConexion || eventosConexion.readyState !== 0) cargarComandas();
+      if (!eventosConexion || eventosConexion.readyState !== 1) cargarComandas();
       conectarEventosCocina();
     }, 15000);
   </script>

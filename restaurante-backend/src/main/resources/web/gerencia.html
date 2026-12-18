@@ -28,9 +28,21 @@
     .grid-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 24px; }
     .card-kpi { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; }
     .kpi-title { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
-    .kpi-val { font-size: 1.35rem; font-weight: 800; }
+    .kpi-val { font-size: 1.35rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 0.75rem; font-weight: 700; margin-top: 4px; color: var(--muted); font-variant-numeric: tabular-nums; }
     .val-emerald { color: var(--emerald); }
     .val-sky { color: var(--sky); }
+    .semaforo-box { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; border-radius: 12px; margin-bottom: 16px; border: 1px solid var(--border); background: var(--card); font-size: 0.84rem; font-weight: 700; }
+    .semaforo-box.ok { border-color: rgba(16, 185, 129, 0.45); background: rgba(16, 185, 129, 0.1); color: #34d399; }
+    .semaforo-box.alerta { border-color: rgba(245, 158, 11, 0.55); background: rgba(245, 158, 11, 0.12); color: #fde68a; }
+    .alerta-pill { padding: 4px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 800; }
+    .alerta-pill.err { background: rgba(244, 63, 94, 0.22); color: #fecdd3; border: 1px solid rgba(244, 63, 94, 0.55); }
+    .alerta-pill.warn { background: rgba(245, 158, 11, 0.22); color: #fef3c7; border: 1px solid rgba(245, 158, 11, 0.55); }
+    .metodo-bar-track { width: 100%; height: 7px; background: rgba(15, 23, 42, 0.8); border-radius: 999px; overflow: hidden; margin-top: 6px; }
+    .metodo-bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #0ea5e9, #10b981); transition: width 0.25s ease; }
+    .periodos-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .periodo-pill { background: var(--bg); border: 1px solid var(--border); color: var(--muted); min-height: 40px; padding: 6px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
+    .periodo-pill.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
 
     .section-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 20px; }
     .section-header { font-size: 0.95rem; font-weight: 700; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; }
@@ -70,11 +82,14 @@
     </div>
   </div>
 
+  <div id="semaforoOperativo" class="semaforo-box ok">Consultando estado operativo...</div>
+
   <!-- KPIs Principales -->
   <div class="grid-kpis">
     <div class="card-kpi">
       <div class="kpi-title">Ventas Hoy (USD)</div>
       <div class="kpi-val val-emerald" id="txtVentasUsd">$0.00</div>
+      <div class="kpi-sub" id="txtDeltaAyer">-- vs. ayer</div>
     </div>
     <div class="card-kpi">
       <div class="kpi-title">Ventas Hoy (VES)</div>
@@ -83,6 +98,7 @@
     <div class="card-kpi">
       <div class="kpi-title">Facturas Hoy</div>
       <div class="kpi-val" id="txtPedidosHoy">0</div>
+      <div class="kpi-sub" id="txtTicketPromedio">Ticket prom.: $0.00</div>
     </div>
     <div class="card-kpi">
       <div class="kpi-title">Mesas Ocupadas</div>
@@ -141,6 +157,13 @@
         <option value="OCUPACION">Ocupación y horas pico</option>
       </select>
     </label>
+    <div class="periodos-bar" id="periodosBar">
+      <button type="button" class="periodo-pill active" data-periodo="HOY" onclick="seleccionarPeriodoInforme('HOY')">Hoy</button>
+      <button type="button" class="periodo-pill" data-periodo="AYER" onclick="seleccionarPeriodoInforme('AYER')">Ayer</button>
+      <button type="button" class="periodo-pill" data-periodo="7D" onclick="seleccionarPeriodoInforme('7D')">Últimos 7 días</button>
+      <button type="button" class="periodo-pill" data-periodo="30D" onclick="seleccionarPeriodoInforme('30D')">Últimos 30 días</button>
+      <button type="button" class="periodo-pill" data-periodo="RANGO" onclick="seleccionarPeriodoInforme('RANGO')">Rango</button>
+    </div>
     <div class="fila-informe">
       <label class="campo-informe">Período
         <select id="selPeriodoInforme" onchange="ajustarPeriodoInforme()">
@@ -219,11 +242,53 @@
         if (!data.ok) return;
 
         // Actualizar UI
+        const ventasHoyUsd = Number(data.ventas.ventas_usd || 0);
+        const ventasAyerUsd = Number(data.ventas.ventas_ayer_usd || 0);
+        const ticketPromUsd = Number(data.ventas.ticket_promedio_usd || 0);
+
         document.getElementById('txtEmpresa').textContent = (data.empresa || 'Restaurante') + ' — ' + (data.rif || '');
-        document.getElementById('txtVentasUsd').textContent = '$' + Number(data.ventas.ventas_usd).toFixed(2);
+        document.getElementById('txtVentasUsd').textContent = '$' + ventasHoyUsd.toFixed(2);
         document.getElementById('txtVentasBs').textContent = 'Bs. ' + Number(data.ventas.ventas_bs).toFixed(2);
         document.getElementById('txtPedidosHoy').textContent = data.ventas.pedidos_hoy + ' órdenes';
         document.getElementById('txtMesasOcupadas').textContent = data.operaciones.mesas_ocupadas + ' activas';
+
+        const elDelta = document.getElementById('txtDeltaAyer');
+        if (elDelta) {
+          if (ventasAyerUsd > 0) {
+            const pct = ((ventasHoyUsd - ventasAyerUsd) / ventasAyerUsd) * 100;
+            const signo = pct >= 0 ? '▲ +' : '▼ ';
+            elDelta.style.color = pct >= 0 ? '#34d399' : '#fbbf24';
+            elDelta.textContent = `${signo}${pct.toFixed(1)}% vs. ayer ($${ventasAyerUsd.toFixed(2)})`;
+          } else {
+            elDelta.style.color = 'var(--muted)';
+            elDelta.textContent = 'Ayer: $0.00';
+          }
+        }
+        const elTicket = document.getElementById('txtTicketPromedio');
+        if (elTicket) {
+          elTicket.textContent = 'Ticket prom.: $' + ticketPromUsd.toFixed(2);
+        }
+
+        const sem = document.getElementById('semaforoOperativo');
+        if (sem) {
+          const alertas = [];
+          const agotados = Number(data.operaciones.platos_agotados || 0);
+          const stockBajo = Number(data.operaciones.platos_stock_bajo || 0);
+          const anulados = Number(data.operaciones.anulados_hoy || 0);
+          if (agotados > 0) alertas.push(`<span class="alerta-pill err">⛔ ${agotados} plato(s) agotado(s)</span>`);
+          if (stockBajo > 0) alertas.push(`<span class="alerta-pill warn">📦 ${stockBajo} con stock bajo</span>`);
+          if (anulados > 0) alertas.push(`<span class="alerta-pill ${anulados >= 3 ? 'err' : 'warn'}">🧾 ${anulados} anulado(s) hoy</span>`);
+          if (data.salud && data.salud.impresora_cocina && data.salud.impresora_cocina !== 'CLOSED') {
+            alertas.push(`<span class="alerta-pill err">🖨 Impresora cocina: ${data.salud.impresora_cocina}</span>`);
+          }
+          if (alertas.length === 0) {
+            sem.className = 'semaforo-box ok';
+            sem.innerHTML = '✓ Operación estable · Sin alertas de stock, anulaciones ni impresión';
+          } else {
+            sem.className = 'semaforo-box alerta';
+            sem.innerHTML = '<span>Alertas:</span> ' + alertas.join(' ');
+          }
+        }
 
         const hora = new Date().toLocaleTimeString();
         document.getElementById('txtActualizado').textContent = 'Act: ' + hora;
@@ -256,18 +321,26 @@
         if (listaMetodos.length === 0) {
           divPagos.innerHTML = '<div style="color:var(--muted); font-size:0.85rem; text-align:center; padding:8px;">Sin cobros registrados aún hoy.</div>';
         } else {
-          divPagos.innerHTML = listaMetodos.map(p => `
-            <div class="row-item">
-              <div>
-                <div style="font-weight:600;">${p.metodo ?? p.etiqueta ?? 'PAGO'}</div>
-                ${p.cantidad !== undefined ? `<div style="font-size:0.75rem; color:var(--muted);">${p.cantidad} transacciones</div>` : ''}
+          const totalPagosUsd = listaMetodos.reduce((s, p) => s + Number(p.total_usd ?? p.valor ?? 0), 0);
+          divPagos.innerHTML = listaMetodos.map(p => {
+            const montoUsd = Number(p.total_usd ?? p.valor ?? 0);
+            const pct = totalPagosUsd > 0 ? (montoUsd / totalPagosUsd) * 100 : 0;
+            return `
+            <div class="row-item" style="display:block;">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <div>
+                  <div style="font-weight:600;">${p.metodo ?? p.etiqueta ?? 'PAGO'} <span style="font-size:0.74rem; color:var(--muted);">(${pct.toFixed(1)}%)</span></div>
+                  ${p.cantidad !== undefined ? `<div style="font-size:0.75rem; color:var(--muted);">${p.cantidad} transacciones</div>` : ''}
+                </div>
+                <div style="text-align:right; font-variant-numeric:tabular-nums;">
+                  <div style="font-weight:700; color:var(--emerald);">$${montoUsd.toFixed(2)}</div>
+                  ${p.total_bs !== undefined ? `<div style="font-size:0.75rem; color:var(--sky);">Bs. ${Number(p.total_bs).toFixed(2)}</div>` : ''}
+                </div>
               </div>
-              <div style="text-align:right;">
-                <div style="font-weight:700; color:var(--emerald);">$${Number(p.total_usd ?? p.valor ?? 0).toFixed(2)}</div>
-                ${p.total_bs !== undefined ? `<div style="font-size:0.75rem; color:var(--sky);">Bs. ${Number(p.total_bs).toFixed(2)}</div>` : ''}
-              </div>
+              <div class="metodo-bar-track"><div class="metodo-bar-fill" style="width:${pct.toFixed(1)}%;"></div></div>
             </div>
-          `).join('');
+          `;
+          }).join('');
         }
 
         // Top Platos
@@ -312,8 +385,18 @@
       return { desde: fechaIso(desde), hasta: fechaIso(hasta) };
     }
 
+    function seleccionarPeriodoInforme(periodo) {
+      const sel = document.getElementById('selPeriodoInforme');
+      if (sel) sel.value = periodo;
+      ajustarPeriodoInforme();
+    }
+
     function ajustarPeriodoInforme() {
-      const esRango = document.getElementById('selPeriodoInforme').value === 'RANGO';
+      const val = document.getElementById('selPeriodoInforme').value;
+      document.querySelectorAll('#periodosBar .periodo-pill').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.periodo === val);
+      });
+      const esRango = val === 'RANGO';
       document.getElementById('filaRangoInforme').style.display = esRango ? 'grid' : 'none';
       if (esRango) {
         const hoyIso = fechaIso(new Date());
@@ -464,7 +547,7 @@
       conectarEventosGerencia();
       // Respaldo relajado: solo si el canal SSE no está abierto (el token puede llegar tras el login gerencial).
       setInterval(() => {
-        if (!eventosConexion || eventosConexion.readyState !== 0) cargarTelemetria();
+        if (!eventosConexion || eventosConexion.readyState !== 1) cargarTelemetria();
         conectarEventosGerencia();
       }, 30000);
     };

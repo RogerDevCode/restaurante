@@ -54,6 +54,8 @@ public class DialogoAtajosTeclado extends JDialog {
                 {"F5", "Actualizar estado en vivo de las mesas de la sala"},
                 {"F12", "Abrir ventana de Cobro y Facturación"},
                 {"Enter", "Agregar plato seleccionado o avanzar campo"},
+                {"+ / -", "Aumentar o disminuir cantidad en comanda"},
+                {"Supr", "Quitar la línea seleccionada de la comanda"},
                 {"ESC", "Limpiar filtro de búsqueda (sin borrar comanda)"},
                 {"Flechas ↑/↓", "Navegar catálogo de platos"},
                 {"Flecha →", "Pasar foco del catálogo a la tabla comanda"}
@@ -65,6 +67,9 @@ public class DialogoAtajosTeclado extends JDialog {
 
         JPanel secCobro = crearTarjetaSeccion("Ventana de Cobro y Facturación", new String[][]{
                 {"Enter", "Confirmar cobro, emitir factura y liberar mesa"},
+                {"F2 .. F9", "Seleccionar método de pago (Efectivo, Punto, Móvil, Cashea)"},
+                {"1 .. 4", "Aplicar billete USD sugerido en 1 toque"},
+                {"F10", "Pre-rellenar saldo pendiente en el campo Monto"},
                 {"ESC", "Cancelar cobro y volver a atención de mesas"},
                 {"F8", "Emitir pre-factura preliminar del pedido"},
                 {"F1", "Guía interactiva de casos frecuentes de cobro"},

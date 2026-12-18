@@ -76,3 +76,6 @@ cocina_preview.png
 
 # Artefactos runtime de logo en pruebas/desarrollo
 config/
+
+# Carpeta local de capturas y videos (nunca versionar ni empaquetar)
+media/

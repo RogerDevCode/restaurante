@@ -290,6 +290,16 @@ public class PanelAtencionMesasSplit extends JPanel {
         lblCabeceraMesa.setForeground(new Color(0, 102, 102));
         pnlCabecera.add(lblCabeceraMesa, BorderLayout.CENTER);
 
+        JButton btnAtajosSplit = new JButton("Atajos [F11]");
+        btnAtajosSplit.setName("btnAtajosSplit");
+        btnAtajosSplit.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        IconosSistema.aplicarAdaptativo(btnAtajosSplit, IconosSistema.Tipo.AYUDA, 15);
+        btnAtajosSplit.setFocusable(false);
+        btnAtajosSplit.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnAtajosSplit.setToolTipText("Ver mapa completo de atajos de teclado (F11 / Shift+F1)");
+        btnAtajosSplit.addActionListener(e -> new DialogoAtajosTeclado(sistema).setVisible(true));
+        pnlCabecera.add(btnAtajosSplit, BorderLayout.EAST);
+
         pnlDerecho.add(pnlCabecera, BorderLayout.NORTH);
 
         // Centro derecho: Dividido en catálogo (arriba) y comanda/carrito (abajo)

@@ -88,3 +88,7 @@ logs/*
 */.DS_Store
 Thumbs.db
 */Thumbs.db
+
+# 8. Carpeta local de capturas y videos
+media/*
+*/media/*

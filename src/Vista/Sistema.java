@@ -8651,11 +8651,32 @@ public final class Sistema extends javax.swing.JFrame {
                 new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 13),
                 new java.awt.Color(40, 40, 40)));
 
-        javax.swing.JPanel pnlControlesResumen = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 8, 4));
+        javax.swing.JPanel pnlControlesResumen = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 6, 4));
         pnlControlesResumen.setOpaque(false);
+        String[] etiquetasRapidas = {"Hoy", "Ayer", "7 días", "Este mes"};
+        for (int i = 0; i < etiquetasRapidas.length; i++) {
+            final int idxRango = i;
+            javax.swing.JButton btnRapido = new javax.swing.JButton(etiquetasRapidas[i]);
+            btnRapido.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 11));
+            btnRapido.setFocusable(false);
+            btnRapido.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+            btnRapido.addActionListener(e -> {
+                if (comboRangoResumen.getSelectedIndex() != idxRango) {
+                    comboRangoResumen.setSelectedIndex(idxRango);
+                } else {
+                    cargarResumenVentas();
+                }
+            });
+            pnlControlesResumen.add(btnRapido);
+        }
         pnlControlesResumen.add(new javax.swing.JLabel("Período:"));
         comboRangoResumen = new javax.swing.JComboBox<>(new String[]{"Hoy", "Ayer", "Últimos 7 días", "Este mes", "Personalizado"});
-        comboRangoResumen.addActionListener(e -> actualizarVisibilidadFechasResumen());
+        comboRangoResumen.addActionListener(e -> {
+            actualizarVisibilidadFechasResumen();
+            if (comboRangoResumen.getSelectedIndex() != 4 && panelDashboard != null && panelDashboard.isShowing()) {
+                cargarResumenVentas();
+            }
+        });
         pnlControlesResumen.add(comboRangoResumen);
         lblDesdeResumen = new javax.swing.JLabel("Desde:");
         pnlControlesResumen.add(lblDesdeResumen);
@@ -14520,7 +14541,7 @@ public final class Sistema extends javax.swing.JFrame {
                                 RefrescoVistas.notificar(RefrescoVistas.DASHBOARD);
                                 mostrarAvisoEnBanda("Pedido #" + idPedido + " finalizado exitosamente.");
                             }
-                        });
+                        }, repositorioClientesActivo());
 
                         // Apertura asíncrona no bloqueante
                         javax.swing.SwingUtilities.invokeLater(() -> {

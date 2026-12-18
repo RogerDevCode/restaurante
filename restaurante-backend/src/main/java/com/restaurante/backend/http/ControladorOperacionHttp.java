@@ -215,15 +215,55 @@ public final class ControladorOperacionHttp {
     private void obtenerTelemetriaResumen(Context ctx) {
         var dash = servicio.obtenerDashboardGerencial();
         var lic = com.restaurante.shared.seguridad.SoporteCifradoLicencia.getInstancia();
+        LocalDate hoy = LocalDate.now();
+        LocalDate ayer = hoy.minusDays(1);
+
+        java.math.BigDecimal ventasAyerUsd = java.math.BigDecimal.ZERO.setScale(2, java.math.RoundingMode.HALF_UP);
+        java.math.BigDecimal ventasAyerBs = java.math.BigDecimal.ZERO.setScale(2, java.math.RoundingMode.HALF_UP);
+        try {
+            var resAyer = servicio.obtenerResumenVentas(ayer, ayer, "telemetria");
+            if (resAyer != null) {
+                if (resAyer.totalUsd() != null) ventasAyerUsd = resAyer.totalUsd();
+                if (resAyer.totalBs() != null) ventasAyerBs = resAyer.totalBs();
+            }
+        } catch (RuntimeException ignored) { }
+
+        java.math.BigDecimal ticketPromUsd = dash.pedidosHoy() > 0
+                ? dash.ventasHoyDolares().divide(java.math.BigDecimal.valueOf(dash.pedidosHoy()), 2, java.math.RoundingMode.HALF_UP)
+                : java.math.BigDecimal.ZERO.setScale(2, java.math.RoundingMode.HALF_UP);
+
+        long agotados = 0;
+        long stockBajo = 0;
+        try {
+            var inv = servicio.listarInventario();
+            if (inv != null) {
+                agotados = inv.stream().filter(i -> i.stockActual() <= 0).count();
+                stockBajo = inv.stream().filter(i -> i.stockActual() > 0
+                        && (i.bajoMinimo() || i.stockActual() <= i.stockMinimo())).count();
+            }
+        } catch (RuntimeException ignored) { }
+
+        int anuladosHoy = 0;
+        try {
+            var anulados = servicio.consultarTicketsAnulados(hoy, hoy, null, null, null, null);
+            anuladosHoy = anulados != null ? anulados.size() : 0;
+        } catch (RuntimeException ignored) { }
+
         Map<String, Object> ventas = new LinkedHashMap<>();
         ventas.put("ventas_usd", dash.ventasHoyDolares());
         ventas.put("ventas_bs", dash.ventasHoyBs());
         ventas.put("pedidos_hoy", dash.pedidosHoy());
+        ventas.put("ventas_ayer_usd", ventasAyerUsd);
+        ventas.put("ventas_ayer_bs", ventasAyerBs);
+        ventas.put("ticket_promedio_usd", ticketPromUsd);
         ventas.put("pagos_metodos", dash.pagosPorMetodoHoy());
 
         Map<String, Object> operaciones = new LinkedHashMap<>();
         operaciones.put("mesas_ocupadas", dash.mesasOcupadasActuales());
         operaciones.put("top_platos", dash.topPlatos().stream().limit(5).toList());
+        operaciones.put("platos_agotados", agotados);
+        operaciones.put("platos_stock_bajo", stockBajo);
+        operaciones.put("anulados_hoy", anuladosHoy);
 
         Map<String, Object> salud = new LinkedHashMap<>();
         salud.put("impresora_cocina", "CLOSED");

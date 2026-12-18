@@ -120,6 +120,23 @@ public final class PlanPagosCobro {
     public BigDecimal vueltoBs() { return sumarVuelto(false); }
 
     /**
+     * Devuelve el monto pendiente sugerido en la moneda nativa del método indicado
+     * (ignorando la línea automática inicial), o {@code 0.00} si ya está cubierto
+     * o si el método requiere tasa y no hay tasa válida.
+     */
+    public BigDecimal montoSugeridoParaMetodo(Metodo metodo) {
+        Objects.requireNonNull(metodo, "metodo");
+        if (!tasaValida && !metodo.enUsd()) {
+            return CERO;
+        }
+        Saldo s = saldoDisponible();
+        if (s.cubierto()) {
+            return CERO;
+        }
+        return metodo.enUsd() ? s.usd() : s.bs();
+    }
+
+    /**
      * Billetes sugeridos para pagar el saldo USD en efectivo: los 4 montos más bajos, mayores que el
      * saldo, que resultan de redondear hacia arriba al dólar y a múltiplos de 5, 10, 20, 50 y 100.
      * (Para $13.50: 14, 15, 20, 50.) El monto exacto lo cubre el botón "Exacto".

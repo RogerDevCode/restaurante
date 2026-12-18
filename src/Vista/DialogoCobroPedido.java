@@ -99,6 +99,7 @@ public class DialogoCobroPedido extends JDialog {
     private final Config configEmpresa;
     private final PoliticaAcceso politicaAcceso;
     private final Consumer<Boolean> callbackFinalizado;
+    private final Modelo.ClienteRepositorio clienteRepositorio;
 
     private final BigDecimal tasaCambio;
     private final boolean tasaValida;
@@ -126,6 +127,7 @@ public class DialogoCobroPedido extends JDialog {
 
     private JLabel lblClienteResumen;
     private JButton btnCambiarCliente;
+    private JButton btnClienteDefecto;
     private JPanel pnlClienteEdicion;
     private JTextField txtClienteNombre;
     private JTextField txtClienteDoc;
@@ -136,7 +138,10 @@ public class DialogoCobroPedido extends JDialog {
     private final JButton[] chipsSugeridos = new JButton[4];
     private final BigDecimal[] montosChip = new BigDecimal[4];
     private JButton btnChipExactoUsd;
+    private JButton btnPrellenarSaldo;
+    private final JButton[] botonesBilleteFijo = new JButton[5];
     private JTextField txtMonto;
+    private JPanel cardVuelto;
 
     private JButton btnPreFactura;
     private JButton btnMas;
@@ -150,6 +155,15 @@ public class DialogoCobroPedido extends JDialog {
                               Pedidos pedido, List<DetallePedido> detalles, GestorBloqueoCobro gestorBloqueo,
                               int idUsuario, String nombreUsuario, Config configEmpresa,
                               PoliticaAcceso politicaAcceso, Consumer<Boolean> callbackFinalizado) {
+        this(owner, controlador, idPedido, pedido, detalles, gestorBloqueo, idUsuario, nombreUsuario,
+                configEmpresa, politicaAcceso, callbackFinalizado, null);
+    }
+
+    public DialogoCobroPedido(Frame owner, PedidosControlador controlador, int idPedido,
+                              Pedidos pedido, List<DetallePedido> detalles, GestorBloqueoCobro gestorBloqueo,
+                              int idUsuario, String nombreUsuario, Config configEmpresa,
+                              PoliticaAcceso politicaAcceso, Consumer<Boolean> callbackFinalizado,
+                              Modelo.ClienteRepositorio clienteRepositorio) {
         super(owner, "Cobro y Facturación · Pedido #" + idPedido, true);
         this.controlador = controlador;
         this.idPedido = idPedido;
@@ -161,6 +175,7 @@ public class DialogoCobroPedido extends JDialog {
         this.configEmpresa = configEmpresa;
         this.politicaAcceso = politicaAcceso;
         this.callbackFinalizado = callbackFinalizado;
+        this.clienteRepositorio = clienteRepositorio;
 
         BigDecimal tasaResuelta = resolverTasa(pedido, configEmpresa);
         this.tasaValida = tasaResuelta != null && tasaResuelta.signum() > 0;
@@ -395,6 +410,39 @@ public class DialogoCobroPedido extends JDialog {
         btnChipExactoUsd.addActionListener(e -> aplicarPago(Metodo.EFECTIVO_USD, null));
         chips.add(btnChipExactoUsd);
         pnl.add(chips);
+        pnl.add(Box.createVerticalStrut(5));
+
+        JPanel filaFijos = new JPanel(new GridLayout(1, 6, 4, 0));
+        filaFijos.setOpaque(false);
+        filaFijos.setMaximumSize(new Dimension(Short.MAX_VALUE, 30));
+        filaFijos.setPreferredSize(new Dimension(400, 30));
+        alinear(filaFijos);
+        int[] billetesFijos = {5, 10, 20, 50, 100};
+        for (int i = 0; i < billetesFijos.length; i++) {
+            final int valor = billetesFijos[i];
+            JButton btnFijo = new JButton("+$" + valor);
+            btnFijo.setName("btnBilleteFijo" + valor);
+            btnFijo.setFont(new Font("Segoe UI", Font.BOLD, 11));
+            btnFijo.setBackground(new Color(235, 245, 251));
+            btnFijo.setForeground(new Color(21, 67, 96));
+            btnFijo.setMargin(new Insets(1, 2, 1, 2));
+            btnFijo.setFocusable(false);
+            btnFijo.setToolTipText("Abonar billete de $" + valor + " en Efectivo USD (útil para pago mixto)");
+            btnFijo.addActionListener(e -> aplicarPago(Metodo.EFECTIVO_USD, BigDecimal.valueOf(valor)));
+            botonesBilleteFijo[i] = btnFijo;
+            filaFijos.add(btnFijo);
+        }
+        btnPrellenarSaldo = new JButton("Saldo (F10)");
+        btnPrellenarSaldo.setName("btnPrellenarSaldo");
+        btnPrellenarSaldo.setFont(new Font("Segoe UI", Font.BOLD, 10));
+        btnPrellenarSaldo.setBackground(new Color(238, 242, 247));
+        btnPrellenarSaldo.setForeground(COLOR_TEXTO);
+        btnPrellenarSaldo.setMargin(new Insets(1, 2, 1, 2));
+        btnPrellenarSaldo.setFocusable(false);
+        btnPrellenarSaldo.setToolTipText("Pre-rellenar el saldo restante del método activo en el campo Monto (Atajo: F10)");
+        btnPrellenarSaldo.addActionListener(e -> prellenarSaldoEnCampo());
+        filaFijos.add(btnPrellenarSaldo);
+        pnl.add(filaFijos);
 
         pnl.add(Box.createVerticalGlue());
         return pnl;
@@ -436,7 +484,20 @@ public class DialogoCobroPedido extends JDialog {
         btnCambiarCliente.setFocusable(false);
         btnCambiarCliente.setToolTipText("Modificar el nombre y documento fiscal (C.I./RIF) del cliente");
         btnCambiarCliente.addActionListener(e -> alternarEdicionCliente());
-        pnlCliente.add(btnCambiarCliente, BorderLayout.EAST);
+
+        btnClienteDefecto = new JButton("Consumidor Final");
+        btnClienteDefecto.setName("btnCobroClienteDefecto");
+        btnClienteDefecto.setFont(new Font("Segoe UI", Font.PLAIN, 10));
+        btnClienteDefecto.setMargin(new Insets(1, 5, 1, 5));
+        btnClienteDefecto.setFocusable(false);
+        btnClienteDefecto.setToolTipText("Restablecer cliente genérico Consumidor Final (V-00000000)");
+        btnClienteDefecto.addActionListener(e -> restablecerClienteDefecto());
+
+        JPanel pnlAccCli = new JPanel(new FlowLayout(FlowLayout.RIGHT, 3, 0));
+        pnlAccCli.setOpaque(false);
+        pnlAccCli.add(btnClienteDefecto);
+        pnlAccCli.add(btnCambiarCliente);
+        pnlCliente.add(pnlAccCli, BorderLayout.EAST);
         pnl.add(pnlCliente);
 
         pnlClienteEdicion = crearPanelClienteEdicion();
@@ -500,14 +561,14 @@ public class DialogoCobroPedido extends JDialog {
         pnl.add(Box.createVerticalStrut(4));
 
         // 5. Vuelto
-        JPanel cardVuelto = new JPanel(new BorderLayout());
+        cardVuelto = new JPanel(new BorderLayout());
         cardVuelto.setBackground(new Color(254, 249, 231));
         cardVuelto.setBorder(BorderFactory.createCompoundBorder(
                 new LineBorder(new Color(249, 231, 159), 1, true), new EmptyBorder(4, 8, 4, 8)));
-        cardVuelto.setMaximumSize(new Dimension(Short.MAX_VALUE, 32));
+        cardVuelto.setMaximumSize(new Dimension(Short.MAX_VALUE, 38));
         alinear(cardVuelto);
 
-        lblVueltoValor = etiqueta("VUELTO: —", 13, Font.BOLD, new Color(125, 102, 8));
+        lblVueltoValor = etiqueta("VUELTO: —", 15, Font.BOLD, new Color(125, 102, 8));
         lblVueltoValor.setName("lblCobroVuelto");
         lblVueltoValor.setToolTipText("Monto a devolver al cliente como cambio en efectivo");
         cardVuelto.add(lblVueltoValor, BorderLayout.CENTER);
@@ -523,19 +584,21 @@ public class DialogoCobroPedido extends JDialog {
         p.setMaximumSize(new Dimension(Short.MAX_VALUE, 44));
         p.setBorder(new EmptyBorder(2, 0, 2, 0));
 
+        p.add(etiqueta("C.I. / RIF (Enter busca):", 10, Font.PLAIN, COLOR_TEXTO));
+        txtClienteDoc = new JTextField(CLIENTE_DOC_DEFECTO);
+        txtClienteDoc.setName("txtCobroClienteDoc");
+        txtClienteDoc.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        txtClienteDoc.setToolTipText("Escriba C.I. o RIF y presione ENTER para buscar cliente");
+        txtClienteDoc.addActionListener(e -> buscarClientePorDocumentoAsync());
+        p.add(txtClienteDoc);
+
         p.add(etiqueta("Nombre:", 10, Font.PLAIN, COLOR_TEXTO));
         txtClienteNombre = new JTextField(CLIENTE_NOMBRE_DEFECTO);
         txtClienteNombre.setName("txtCobroClienteNombre");
         txtClienteNombre.setFont(new Font("Segoe UI", Font.PLAIN, 11));
-        txtClienteNombre.setToolTipText("Nombre o razón social para la factura fiscal");
+        txtClienteNombre.setToolTipText("Nombre o razón social para la factura fiscal (ENTER confirma)");
+        txtClienteNombre.addActionListener(e -> confirmarEdicionClienteDesdeCampo());
         p.add(txtClienteNombre);
-
-        p.add(etiqueta("C.I. / RIF:", 10, Font.PLAIN, COLOR_TEXTO));
-        txtClienteDoc = new JTextField(CLIENTE_DOC_DEFECTO);
-        txtClienteDoc.setName("txtCobroClienteDoc");
-        txtClienteDoc.setFont(new Font("Segoe UI", Font.PLAIN, 11));
-        txtClienteDoc.setToolTipText("Cédula de Identidad o RIF del cliente");
-        p.add(txtClienteDoc);
 
         return p;
     }
@@ -544,13 +607,97 @@ public class DialogoCobroPedido extends JDialog {
         boolean visible = !pnlClienteEdicion.isVisible();
         pnlClienteEdicion.setVisible(visible);
         btnCambiarCliente.setText(visible ? "Listo" : "Editar");
-        if (!visible) {
+        if (visible) {
+            txtClienteDoc.requestFocusInWindow();
+            txtClienteDoc.selectAll();
+        } else {
             String nom = textoOpcional(txtClienteNombre.getText(), CLIENTE_NOMBRE_DEFECTO);
             String doc = textoOpcional(txtClienteDoc.getText(), CLIENTE_DOC_DEFECTO);
             lblClienteResumen.setText("Cliente: " + nom + " (" + doc + ")");
         }
         revalidate();
         repaint();
+    }
+
+    private void restablecerClienteDefecto() {
+        if (enProcesamiento) {
+            return;
+        }
+        txtClienteNombre.setText(CLIENTE_NOMBRE_DEFECTO);
+        txtClienteDoc.setText(CLIENTE_DOC_DEFECTO);
+        lblClienteResumen.setText("Cliente: " + CLIENTE_NOMBRE_DEFECTO);
+        if (pnlClienteEdicion.isVisible()) {
+            pnlClienteEdicion.setVisible(false);
+            btnCambiarCliente.setText("Editar");
+        }
+        estado("Cliente restablecido a " + CLIENTE_NOMBRE_DEFECTO + ".", Nivel.INFO);
+        btnConfirmarCobro.requestFocusInWindow();
+    }
+
+    private void confirmarEdicionClienteDesdeCampo() {
+        if (pnlClienteEdicion.isVisible()) {
+            alternarEdicionCliente();
+        }
+        btnConfirmarCobro.requestFocusInWindow();
+    }
+
+    private void buscarClientePorDocumentoAsync() {
+        String criterio = txtClienteDoc.getText() != null ? txtClienteDoc.getText().trim() : "";
+        if (criterio.isEmpty() || CLIENTE_DOC_DEFECTO.equalsIgnoreCase(criterio)) {
+            txtClienteNombre.requestFocusInWindow();
+            txtClienteNombre.selectAll();
+            return;
+        }
+        if (clienteRepositorio == null) {
+            txtClienteNombre.requestFocusInWindow();
+            txtClienteNombre.selectAll();
+            return;
+        }
+        estado("Buscando cliente '" + criterio + "'...", Nivel.INFO);
+        new SwingWorker<List<Modelo.Cliente>, Void>() {
+            @Override
+            protected List<Modelo.Cliente> doInBackground() {
+                return clienteRepositorio.buscarClientes(criterio);
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    List<Modelo.Cliente> encontrados = get();
+                    String normCriterio = criterio.replaceAll("[^A-Za-z0-9]", "").toUpperCase();
+                    Modelo.Cliente match = null;
+                    if (encontrados != null && !encontrados.isEmpty()) {
+                        for (Modelo.Cliente c : encontrados) {
+                            String d = c.getDocumento() != null ? c.getDocumento().replaceAll("[^A-Za-z0-9]", "").toUpperCase() : "";
+                            if (d.equals(normCriterio)) {
+                                match = c;
+                                break;
+                            }
+                        }
+                        if (match == null && encontrados.size() == 1) {
+                            match = encontrados.get(0);
+                        }
+                    }
+                    if (match != null) {
+                        txtClienteDoc.setText(textoOpcional(match.getDocumento(), criterio));
+                        txtClienteNombre.setText(textoOpcional(match.getNombre(), CLIENTE_NOMBRE_DEFECTO));
+                        if (pnlClienteEdicion.isVisible()) {
+                            alternarEdicionCliente();
+                        }
+                        estado("Cliente cargado: " + txtClienteNombre.getText(), Nivel.OK);
+                        btnConfirmarCobro.requestFocusInWindow();
+                    } else {
+                        estado("Documento no registrado: ingrese nombre y pulse ENTER.", Nivel.INFO);
+                        txtClienteNombre.requestFocusInWindow();
+                        txtClienteNombre.selectAll();
+                    }
+                } catch (Exception ex) {
+                    LOGGER.log(Level.FINE, "No se pudo consultar cliente rápido: " + ex.getMessage());
+                    txtClienteNombre.requestFocusInWindow();
+                    txtClienteNombre.selectAll();
+                }
+            }
+        }.execute();
     }
 
     // ----------------------------------------------------------------- barra inferior
@@ -664,6 +811,7 @@ public class DialogoCobroPedido extends JDialog {
         mapearAccion(root, KeyEvent.VK_ENTER, "cobrarEnter", this::ejecutarCobro);
         mapearAccion(root, KeyEvent.VK_ESCAPE, "cancelarEsc", this::cancelarYCerrar);
         mapearAccion(root, KeyEvent.VK_F8, "prefacturaF8", this::emitirPreFactura);
+        mapearAccion(root, KeyEvent.VK_F10, "saldoMontoF10", this::prellenarSaldoEnCampo);
         mapearAccion(root, KeyEvent.VK_F1, "ayudaCobroF1", this::mostrarGuiaAyudaCobro);
 
         for (Metodo m : Metodo.values()) {
@@ -694,7 +842,10 @@ public class DialogoCobroPedido extends JDialog {
                         ((JButton) focusOwner).doClick();
                         return;
                     }
-                    if (focusOwner instanceof JTextComponent && keyCode != KeyEvent.VK_ENTER && keyCode != KeyEvent.VK_ESCAPE && keyCode != KeyEvent.VK_F8 && keyCode != KeyEvent.VK_F1) {
+                    if (keyCode == KeyEvent.VK_ENTER && (focusOwner == txtClienteDoc || focusOwner == txtClienteNombre)) {
+                        return;
+                    }
+                    if (focusOwner instanceof JTextComponent && keyCode != KeyEvent.VK_ENTER && keyCode != KeyEvent.VK_ESCAPE && keyCode != KeyEvent.VK_F8 && keyCode != KeyEvent.VK_F1 && keyCode != KeyEvent.VK_F10) {
                         return;
                     }
                     accion.run();
@@ -704,6 +855,21 @@ public class DialogoCobroPedido extends JDialog {
     }
 
     // ================================================================= lógica de interacción
+
+    private void prellenarSaldoEnCampo() {
+        if (enProcesamiento) {
+            return;
+        }
+        BigDecimal sugerido = plan.montoSugeridoParaMetodo(metodoActivo);
+        if (sugerido.signum() > 0) {
+            txtMonto.setText(sugerido.toPlainString());
+        } else {
+            txtMonto.setText("");
+        }
+        txtMonto.requestFocusInWindow();
+        txtMonto.selectAll();
+        estado("Monto pre-rellenado para " + metodoActivo.nombreCorto() + ". Ajuste o pulse ENTER.", Nivel.INFO);
+    }
 
     private void aplicarDesdeUi(Metodo m) {
         if (enProcesamiento) {
@@ -1009,9 +1175,14 @@ public class DialogoCobroPedido extends JDialog {
 
         BigDecimal vUsd = plan.vueltoUsd();
         BigDecimal vBs = plan.vueltoBs();
+        boolean hayVuelto = vUsd.signum() > 0 || vBs.signum() > 0;
         StringBuilder v = new StringBuilder("VUELTO: ");
-        if (vUsd.signum() == 0 && vBs.signum() == 0) {
+        if (!hayVuelto) {
             v.append('—');
+            cardVuelto.setBackground(new Color(254, 249, 231));
+            cardVuelto.setBorder(BorderFactory.createCompoundBorder(
+                    new LineBorder(new Color(249, 231, 159), 1, true), new EmptyBorder(4, 8, 4, 8)));
+            lblVueltoValor.setForeground(new Color(125, 102, 8));
         } else {
             if (vUsd.signum() > 0) {
                 v.append("$ ").append(vUsd.toPlainString());
@@ -1022,6 +1193,10 @@ public class DialogoCobroPedido extends JDialog {
             if (vBs.signum() > 0) {
                 v.append(vUsd.signum() > 0 ? "  +  " : "").append("Bs ").append(vBs.toPlainString());
             }
+            cardVuelto.setBackground(new Color(220, 252, 231));
+            cardVuelto.setBorder(BorderFactory.createCompoundBorder(
+                    new LineBorder(new Color(22, 163, 74), 2, true), new EmptyBorder(4, 8, 4, 8)));
+            lblVueltoValor.setForeground(new Color(20, 83, 45));
         }
         lblVueltoValor.setText(v.toString());
 
@@ -1054,6 +1229,18 @@ public class DialogoCobroPedido extends JDialog {
             }
         }
         btnChipExactoUsd.setEnabled(libre && !plan.saldoDisponible().cubierto());
+        boolean puedeAbonarUsd = libre && !plan.saldoDisponible().cubierto();
+        for (JButton bFijo : botonesBilleteFijo) {
+            if (bFijo != null) {
+                bFijo.setEnabled(puedeAbonarUsd);
+            }
+        }
+        if (btnPrellenarSaldo != null) {
+            btnPrellenarSaldo.setEnabled(libre && !plan.saldoDisponible().cubierto());
+        }
+        if (btnClienteDefecto != null) {
+            btnClienteDefecto.setEnabled(libre);
+        }
 
         btnConfirmarCobro.setEnabled(libre && cubierto);
         btnCancelar.setEnabled(libre);

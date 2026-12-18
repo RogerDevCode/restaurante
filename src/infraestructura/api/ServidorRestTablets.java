@@ -1309,6 +1309,50 @@ public final class ServidorRestTablets {
 
                     ValidadorLicencia lic = ValidadorLicencia.getInstancia();
                     CircuitBreakerImpresora cb = SpoolerCocinaTcp.getCircuitBreaker();
+                    java.math.BigDecimal ventasHoyUsd = stats.getVentasHoyDolares() != null ? stats.getVentasHoyDolares() : java.math.BigDecimal.ZERO;
+                    java.math.BigDecimal ticketPromUsd = stats.getPedidosHoy() > 0
+                            ? ventasHoyUsd.divide(java.math.BigDecimal.valueOf(stats.getPedidosHoy()), 2, java.math.RoundingMode.HALF_UP)
+                            : java.math.BigDecimal.ZERO.setScale(2, java.math.RoundingMode.HALF_UP);
+                    java.math.BigDecimal ventasAyerUsd = java.math.BigDecimal.ZERO.setScale(2, java.math.RoundingMode.HALF_UP);
+                    java.math.BigDecimal ventasAyerBs = java.math.BigDecimal.ZERO.setScale(2, java.math.RoundingMode.HALF_UP);
+                    int platosAgotados = 0;
+                    int platosStockBajo = 0;
+                    int anuladosHoy = 0;
+                    try (java.sql.Connection cn = proveedor.getConnection()) {
+                        java.time.LocalDate ayer = java.time.LocalDate.now().minusDays(1);
+                        try (java.sql.PreparedStatement psAyer = cn.prepareStatement(
+                                "SELECT COALESCE(SUM(total), 0) AS usd, COALESCE(SUM(total_bs), 0) AS bs "
+                                + "FROM pedidos WHERE estado = 'FINALIZADO' AND DATE(fecha) = ?")) {
+                            psAyer.setDate(1, java.sql.Date.valueOf(ayer));
+                            try (java.sql.ResultSet rsAyer = psAyer.executeQuery()) {
+                                if (rsAyer.next()) {
+                                    java.math.BigDecimal u = rsAyer.getBigDecimal("usd");
+                                    java.math.BigDecimal b = rsAyer.getBigDecimal("bs");
+                                    if (u != null) ventasAyerUsd = u.setScale(2, java.math.RoundingMode.HALF_UP);
+                                    if (b != null) ventasAyerBs = b.setScale(2, java.math.RoundingMode.HALF_UP);
+                                }
+                            }
+                        } catch (Exception ignored) { }
+                        try (java.sql.PreparedStatement ps = cn.prepareStatement(
+                                "SELECT COALESCE(SUM(CASE WHEN stock_actual <= 0 THEN 1 ELSE 0 END), 0) AS agotados, "
+                                + "COALESCE(SUM(CASE WHEN stock_actual > 0 AND stock_actual <= stock_minimo THEN 1 ELSE 0 END), 0) AS bajos "
+                                + "FROM platos WHERE controla_stock = 1 AND estado = 1");
+                             java.sql.ResultSet rs = ps.executeQuery()) {
+                            if (rs.next()) {
+                                platosAgotados = rs.getInt("agotados");
+                                platosStockBajo = rs.getInt("bajos");
+                            }
+                        } catch (Exception ignored) { }
+                        try (java.sql.PreparedStatement psAnu = cn.prepareStatement(
+                                "SELECT COUNT(*) FROM pedidos WHERE estado = 'ANULADO' AND DATE(fecha) = ?")) {
+                            psAnu.setDate(1, java.sql.Date.valueOf(java.time.LocalDate.now()));
+                            try (java.sql.ResultSet rsAnu = psAnu.executeQuery()) {
+                                if (rsAnu.next()) {
+                                    anuladosHoy = rsAnu.getInt(1);
+                                }
+                            }
+                        } catch (Exception ignored) { }
+                    } catch (Exception ignored) { }
 
                     StringBuilder sb = new StringBuilder("{");
                     sb.append("\"ok\":true,");
@@ -1319,6 +1363,9 @@ public final class ServidorRestTablets {
                     sb.append("\"ventas_usd\":").append(stats.getVentasHoyDolares()).append(",");
                     sb.append("\"ventas_bs\":").append(stats.getVentasHoyBs()).append(",");
                     sb.append("\"pedidos_hoy\":").append(stats.getPedidosHoy()).append(",");
+                    sb.append("\"ventas_ayer_usd\":").append(ventasAyerUsd).append(",");
+                    sb.append("\"ventas_ayer_bs\":").append(ventasAyerBs).append(",");
+                    sb.append("\"ticket_promedio_usd\":").append(ticketPromUsd).append(",");
                     sb.append("\"pagos_metodos\":[");
                     List<EstadisticasDashboard.ItemEstadistica> pagos = stats.getPagosPorMetodoHoy();
                     for (int i = 0; i < pagos.size(); i++) {
@@ -1333,6 +1380,9 @@ public final class ServidorRestTablets {
 
                     sb.append("\"operaciones\":{");
                     sb.append("\"mesas_ocupadas\":").append(stats.getMesasOcupadasActuales()).append(",");
+                    sb.append("\"platos_agotados\":").append(platosAgotados).append(",");
+                    sb.append("\"platos_stock_bajo\":").append(platosStockBajo).append(",");
+                    sb.append("\"anulados_hoy\":").append(anuladosHoy).append(",");
                     sb.append("\"top_platos\":[");
                     List<EstadisticasDashboard.ItemEstadistica> platos = stats.getTopPlatos();
                     for (int i = 0; i < Math.min(5, platos.size()); i++) {
@@ -1410,9 +1460,18 @@ public final class ServidorRestTablets {
                 .grid-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 24px; }
                 .card-kpi { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; }
                 .kpi-title { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
-                .kpi-val { font-size: 1.35rem; font-weight: 800; }
+                .kpi-val { font-size: 1.35rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+                .kpi-sub { font-size: 0.75rem; font-weight: 700; margin-top: 4px; color: var(--muted); font-variant-numeric: tabular-nums; }
                 .val-emerald { color: var(--emerald); }
                 .val-sky { color: var(--sky); }
+                .semaforo-box { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; border-radius: 12px; margin-bottom: 16px; border: 1px solid var(--border); background: var(--card); font-size: 0.84rem; font-weight: 700; }
+                .semaforo-box.ok { border-color: rgba(16, 185, 129, 0.45); background: rgba(16, 185, 129, 0.1); color: #34d399; }
+                .semaforo-box.alerta { border-color: rgba(245, 158, 11, 0.55); background: rgba(245, 158, 11, 0.12); color: #fde68a; }
+                .alerta-pill { padding: 4px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 800; }
+                .alerta-pill.err { background: rgba(244, 63, 94, 0.22); color: #fecdd3; border: 1px solid rgba(244, 63, 94, 0.55); }
+                .alerta-pill.warn { background: rgba(245, 158, 11, 0.22); color: #fef3c7; border: 1px solid rgba(245, 158, 11, 0.55); }
+                .metodo-bar-track { width: 100%; height: 7px; background: rgba(15, 23, 42, 0.8); border-radius: 999px; overflow: hidden; margin-top: 6px; }
+                .metodo-bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #0ea5e9, #10b981); transition: width 0.25s ease; }
                 
                 .section-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 20px; }
                 .section-header { font-size: 0.95rem; font-weight: 700; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; }
@@ -1441,11 +1500,14 @@ public final class ServidorRestTablets {
                 </div>
               </div>
 
+              <div id="semaforoOperativo" class="semaforo-box ok">Consultando estado operativo...</div>
+
               <!-- KPIs Principales -->
               <div class="grid-kpis">
                 <div class="card-kpi">
                   <div class="kpi-title">Ventas Hoy (USD)</div>
                   <div class="kpi-val val-emerald" id="txtVentasUsd">$0.00</div>
+                  <div class="kpi-sub" id="txtDeltaAyer">-- vs. ayer</div>
                 </div>
                 <div class="card-kpi">
                   <div class="kpi-title">Ventas Hoy (VES)</div>
@@ -1454,6 +1516,7 @@ public final class ServidorRestTablets {
                 <div class="card-kpi">
                   <div class="kpi-title">Facturas Hoy</div>
                   <div class="kpi-val" id="txtPedidosHoy">0</div>
+                  <div class="kpi-sub" id="txtTicketPromedio">Ticket prom.: $0.00</div>
                 </div>
                 <div class="card-kpi">
                   <div class="kpi-title">Mesas Ocupadas</div>
@@ -1517,11 +1580,53 @@ public final class ServidorRestTablets {
                     if (!data.ok) return;
 
                     // Actualizar UI
+                    const ventasHoyUsd = Number(data.ventas.ventas_usd || 0);
+                    const ventasAyerUsd = Number(data.ventas.ventas_ayer_usd || 0);
+                    const ticketPromUsd = Number(data.ventas.ticket_promedio_usd || 0);
+
                     document.getElementById('txtEmpresa').textContent = (data.empresa || 'Restaurante') + ' — ' + (data.rif || '');
-                    document.getElementById('txtVentasUsd').textContent = '$' + Number(data.ventas.ventas_usd).toFixed(2);
+                    document.getElementById('txtVentasUsd').textContent = '$' + ventasHoyUsd.toFixed(2);
                     document.getElementById('txtVentasBs').textContent = 'Bs. ' + Number(data.ventas.ventas_bs).toFixed(2);
                     document.getElementById('txtPedidosHoy').textContent = data.ventas.pedidos_hoy + ' órdenes';
                     document.getElementById('txtMesasOcupadas').textContent = data.operaciones.mesas_ocupadas + ' activas';
+
+                    const elDelta = document.getElementById('txtDeltaAyer');
+                    if (elDelta) {
+                      if (ventasAyerUsd > 0) {
+                        const pct = ((ventasHoyUsd - ventasAyerUsd) / ventasAyerUsd) * 100;
+                        const signo = pct >= 0 ? '▲ +' : '▼ ';
+                        elDelta.style.color = pct >= 0 ? '#34d399' : '#fbbf24';
+                        elDelta.textContent = `${signo}${pct.toFixed(1)}% vs. ayer ($${ventasAyerUsd.toFixed(2)})`;
+                      } else {
+                        elDelta.style.color = 'var(--muted)';
+                        elDelta.textContent = 'Ayer: $0.00';
+                      }
+                    }
+                    const elTicket = document.getElementById('txtTicketPromedio');
+                    if (elTicket) {
+                      elTicket.textContent = 'Ticket prom.: $' + ticketPromUsd.toFixed(2);
+                    }
+
+                    const sem = document.getElementById('semaforoOperativo');
+                    if (sem) {
+                      const alertas = [];
+                      const agotados = Number(data.operaciones.platos_agotados || 0);
+                      const stockBajo = Number(data.operaciones.platos_stock_bajo || 0);
+                      const anulados = Number(data.operaciones.anulados_hoy || 0);
+                      if (agotados > 0) alertas.push(`<span class="alerta-pill err">⛔ ${agotados} plato(s) agotado(s)</span>`);
+                      if (stockBajo > 0) alertas.push(`<span class="alerta-pill warn">📦 ${stockBajo} con stock bajo</span>`);
+                      if (anulados > 0) alertas.push(`<span class="alerta-pill ${anulados >= 3 ? 'err' : 'warn'}">🧾 ${anulados} anulado(s) hoy</span>`);
+                      if (data.salud && data.salud.impresora_cocina && data.salud.impresora_cocina !== 'CLOSED') {
+                        alertas.push(`<span class="alerta-pill err">🖨 Impresora cocina: ${data.salud.impresora_cocina}</span>`);
+                      }
+                      if (alertas.length === 0) {
+                        sem.className = 'semaforo-box ok';
+                        sem.innerHTML = '✓ Operación estable · Sin alertas de stock, anulaciones ni impresión';
+                      } else {
+                        sem.className = 'semaforo-box alerta';
+                        sem.innerHTML = '<span>Alertas:</span> ' + alertas.join(' ');
+                      }
+                    }
 
                     const hora = new Date().toLocaleTimeString();
                     document.getElementById('txtActualizado').textContent = 'Act: ' + hora;
@@ -1553,18 +1658,26 @@ public final class ServidorRestTablets {
                     if (data.ventas.pagos_metodos.length === 0) {
                       divPagos.innerHTML = '<div style="color:var(--muted); font-size:0.85rem; text-align:center; padding:8px;">Sin cobros registrados aún hoy.</div>';
                     } else {
-                      divPagos.innerHTML = data.ventas.pagos_metodos.map(p => `
-                        <div class="row-item">
-                          <div>
-                            <div style="font-weight:600;">${p.metodo}</div>
-                            <div style="font-size:0.75rem; color:var(--muted);">${p.cantidad} transacciones</div>
+                      const totalPagosUsd = data.ventas.pagos_metodos.reduce((s, p) => s + Number(p.total_usd || 0), 0);
+                      divPagos.innerHTML = data.ventas.pagos_metodos.map(p => {
+                        const montoUsd = Number(p.total_usd || 0);
+                        const pct = totalPagosUsd > 0 ? (montoUsd / totalPagosUsd) * 100 : 0;
+                        return `
+                        <div class="row-item" style="display:block;">
+                          <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <div>
+                              <div style="font-weight:600;">${p.metodo} <span style="font-size:0.74rem; color:var(--muted);">(${pct.toFixed(1)}%)</span></div>
+                              <div style="font-size:0.75rem; color:var(--muted);">${p.cantidad} transacciones</div>
+                            </div>
+                            <div style="text-align:right; font-variant-numeric:tabular-nums;">
+                              <div style="font-weight:700; color:var(--emerald);">$${montoUsd.toFixed(2)}</div>
+                              <div style="font-size:0.75rem; color:var(--sky);">Bs. ${Number(p.total_bs).toFixed(2)}</div>
+                            </div>
                           </div>
-                          <div style="text-align:right;">
-                            <div style="font-weight:700; color:var(--emerald);">$${Number(p.total_usd).toFixed(2)}</div>
-                            <div style="font-size:0.75rem; color:var(--sky);">Bs. ${Number(p.total_bs).toFixed(2)}</div>
-                          </div>
+                          <div class="metodo-bar-track"><div class="metodo-bar-fill" style="width:${pct.toFixed(1)}%;"></div></div>
                         </div>
-                      `).join('');
+                      `;
+                      }).join('');
                     }
 
                     // Top Platos
@@ -1920,10 +2033,13 @@ public final class ServidorRestTablets {
                 .kds-card.normal { border-color: var(--emerald); }
                 
                 .card-header { padding: 10px 14px; background: rgba(255,255,255,0.03); border-bottom: 1px solid var(--card-border); display: flex; justify-content: space-between; align-items: center; }
+                .kds-card.normal .card-header { background: rgba(16, 185, 129, 0.12); }
+                .kds-card.advertencia .card-header { background: rgba(245, 158, 11, 0.16); }
+                .kds-card.urgente .card-header { background: rgba(244, 63, 94, 0.22); }
                 .mesa-badge { font-size: 1.25rem; font-weight: 900; color: #fff; letter-spacing: 0.02em; }
                 .meta-info { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
                 
-                .timer-badge { font-weight: 800; font-size: 0.9rem; padding: 4px 10px; border-radius: 9999px; display: flex; align-items: center; gap: 4px; }
+                .timer-badge { font-weight: 800; font-size: 0.88rem; padding: 4px 10px; border-radius: 9999px; display: flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; white-space: nowrap; }
                 .timer-normal { background: rgba(16, 185, 129, 0.15); color: var(--emerald); border: 1px solid var(--emerald); }
                 .timer-advertencia { background: rgba(245, 158, 11, 0.15); color: var(--amber); border: 1px solid var(--amber); }
                 .timer-urgente { background: rgba(244, 63, 94, 0.15); color: var(--rose); border: 1px solid var(--rose); animation: pulse 1.2s infinite; }
@@ -1932,10 +2048,11 @@ public final class ServidorRestTablets {
                 .item-row { display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.04); border-radius: 8px; cursor: pointer; transition: all 0.15s; min-height: 44px; }
                 .item-row:hover { background: rgba(255,255,255,0.05); }
                 .item-row.item-listo { opacity: 0.35; text-decoration: line-through; background: rgba(0,0,0,0.2); }
-                .item-qty { font-weight: 900; font-size: 1.05rem; background: #020617; border: 1px solid var(--card-border); color: #38bdf8; padding: 2px 8px; border-radius: 6px; min-width: 32px; text-align: center; }
+                .item-qty { font-weight: 900; font-size: 1.05rem; background: #020617; border: 1px solid var(--card-border); color: #38bdf8; padding: 2px 8px; border-radius: 6px; min-width: 32px; text-align: center; font-variant-numeric: tabular-nums; }
                 .item-content { flex: 1; }
-                .item-title { font-weight: 700; font-size: 0.95rem; color: #f1f5f9; }
-                .item-nota { font-size: 0.8rem; color: #fbbf24; font-style: italic; margin-top: 3px; font-weight: 500; }
+                .item-title { font-weight: 700; font-size: 0.98rem; color: #f8fafc; }
+                .item-variantes { margin-top: 5px; padding: 4px 8px; border-radius: 6px; background: rgba(14, 165, 233, 0.2); border-left: 3px solid #38bdf8; color: #e0f2fe; font-size: 0.88rem; font-weight: 800; }
+                .item-nota { margin-top: 5px; padding: 4px 8px; border-radius: 6px; background: rgba(245, 158, 11, 0.22); border-left: 3px solid #fbbf24; color: #fef3c7; font-size: 0.88rem; font-weight: 800; text-transform: uppercase; }
                 .check-icon { font-size: 1.1rem; color: var(--emerald); opacity: 0; }
                 .item-row.item-listo .check-icon { opacity: 1; }
                 
@@ -2163,7 +2280,9 @@ public final class ServidorRestTablets {
                   }
 
                   grid.innerHTML = filtradas.map(c => {
-                    const urgClass = (c.urgencia || 'NORMAL').toLowerCase();
+                    const mins = Number(c.minutos ?? 0);
+                    const urgClass = mins > 15 ? 'urgente' : (mins >= 8 ? 'advertencia' : (c.urgencia ? c.urgencia.toLowerCase() : 'normal'));
+                    const urgLabel = urgClass === 'urgente' ? 'DEMORA' : (urgClass === 'advertencia' ? 'ATENCIÓN' : 'EN TIEMPO');
                     const timerClass = 'timer-' + urgClass;
                     const mesaText = c.tipo_pedido === 'LLEVAR' ? '🥡 PARA LLEVAR' : 'MESA ' + c.num_mesa;
                     const subText = `${escaparHtml(c.sala)} • Garzón: ${escaparHtml(c.mesonero)} • #${c.id_pedido}`;
@@ -2173,7 +2292,7 @@ public final class ServidorRestTablets {
                         <div class="item-qty">${it.cantidad}x</div>
                         <div class="item-content">
                           <div class="item-title">${escaparHtml(it.nombre)}</div>
-                          ${it.variantes ? `<div class="item-variantes" style="color:#38bdf8;font-size:0.85rem;font-weight:600;margin-top:3px;">🔹 ${escaparHtml(it.variantes)}</div>` : ''}
+                          ${it.variantes ? `<div class="item-variantes">🔹 ${escaparHtml(it.variantes)}</div>` : ''}
                           ${it.comentario ? `<div class="item-nota">⚠️ ${escaparHtml(it.comentario)}</div>` : ''}
                         </div>
                         <div class="check-icon">✓</div>
@@ -2191,7 +2310,7 @@ public final class ServidorRestTablets {
                             <div class="mesa-badge">${mesaText}</div>
                             <div class="meta-info">${subText}</div>
                           </div>
-                          <div class="timer-badge ${timerClass}">⏱️ ${c.minutos}m</div>
+                          <div class="timer-badge ${timerClass}">⏱️ ${mins}m · ${urgLabel}</div>
                         </div>
                         <div class="card-body">
                           ${itemsHtml}
@@ -2406,35 +2525,51 @@ public final class ServidorRestTablets {
                 /* Salas y Mesas */
                 .salas-nav { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; scrollbar-width: none; }
                 .salas-nav::-webkit-scrollbar { display: none; }
-                .tab-btn { background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 8px 14px; border-radius: 8px; font-weight: 600; font-size: 0.85rem; white-space: nowrap; cursor: pointer; }
+                .tab-btn { background: var(--card); border: 1px solid var(--border); color: var(--text); min-height: 44px; padding: 10px 16px; border-radius: 8px; font-weight: 600; font-size: 0.85rem; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
                 .tab-btn.active { background: var(--primary); border-color: var(--primary); color: white; }
                 
                 .mesas-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; margin-bottom: 18px; }
-                .mesa-card { background: var(--card); border: 2px solid var(--border); border-radius: 12px; padding: 10px 8px; text-align: center; cursor: pointer; transition: all 0.15s ease; min-height: 80px; display: flex; flex-direction: column; justify-content: center; }
+                .mesa-card { background: var(--card); border: 2px solid var(--border); border-radius: 12px; padding: 10px 8px; text-align: center; cursor: pointer; transition: all 0.15s ease; min-height: 84px; display: flex; flex-direction: column; justify-content: center; }
                 .mesa-card:active { transform: scale(0.96); }
                 .mesa-card.libre { border-color: rgba(16, 185, 129, 0.4); background: rgba(16, 185, 129, 0.08); color: #34d399; }
                 .mesa-card.ocupada { border-color: rgba(239, 68, 68, 0.4); background: rgba(239, 68, 68, 0.08); color: #f87171; }
                 .mesa-card.precuenta { border-color: rgba(59, 130, 246, 0.7); background: rgba(21, 101, 192, 0.25); color: #60a5fa; }
+                .mesa-card.demora { border-color: #f59e0b; box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.35); }
                 .mesa-card.seleccionada { border-color: #38bdf8; box-shadow: 0 0 0 2px #38bdf8; }
                 .mesa-num { font-size: 1.25rem; font-weight: 800; color: #fff; }
                 .mesa-sub { font-size: 0.72rem; margin-top: 2px; }
+                .mesa-tiempo { font-size: 0.72rem; font-weight: 700; color: #cbd5e1; margin-top: 2px; }
+                .mesa-card.demora .mesa-tiempo { color: #fbbf24; }
                 .mesa-monto { font-size: 0.75rem; font-weight: 700; color: #38bdf8; margin-top: 3px; }
+                .mesa-monto, .plato-precio, .cart-subtotal, .tabular { font-variant-numeric: tabular-nums; }
                 
                 /* Categorias y Platos */
                 .cat-chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; scrollbar-width: none; }
-                .cat-chip { background: #1e293b; border: 1px solid var(--border); color: #94a3b8; font-size: 0.8rem; font-weight: 600; padding: 6px 12px; border-radius: 20px; white-space: nowrap; cursor: pointer; }
+                .cat-chip { background: #1e293b; border: 1px solid var(--border); color: #94a3b8; font-size: 0.86rem; font-weight: 600; min-height: 42px; padding: 9px 16px; border-radius: 20px; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; }
                 .cat-chip.active { background: #0369a1; color: #fff; border-color: #38bdf8; }
                 
-                .search-box { width: 100%; background: var(--card); border: 1px solid var(--border); color: white; padding: 10px 14px; border-radius: 10px; font-size: 0.95rem; margin-bottom: 12px; outline: none; }
+                .frecuentes-wrap { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 8px; scrollbar-width: none; align-items: center; }
+                .frecuentes-wrap::-webkit-scrollbar { display: none; }
+                .frecuente-pill { background: #0f172a; border: 1px solid #0284c7; color: #e0f2fe; min-height: 42px; padding: 7px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 700; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+                .frecuente-pill:active { transform: scale(0.96); background: #0369a1; }
+                
+                .search-wrap { position: relative; margin-bottom: 12px; }
+                .search-box { width: 100%; background: var(--card); border: 1px solid var(--border); color: white; min-height: 44px; padding: 10px 48px 10px 14px; border-radius: 10px; font-size: 0.95rem; outline: none; }
                 .search-box:focus { border-color: var(--primary); }
+                .btn-clear-search { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; background: transparent; border: none; color: #cbd5e1; font-size: 1.1rem; font-weight: 700; cursor: pointer; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; }
+                .btn-clear-search:active { background: rgba(255,255,255,0.08); }
                 
                 .platos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
-                .plato-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px; display: flex; justify-content: space-between; align-items: center; }
-                .plato-info { flex: 1; padding-right: 10px; }
+                .plato-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+                .plato-info { flex: 1; padding-right: 6px; min-width: 0; }
                 .plato-nombre { font-weight: 700; font-size: 0.9rem; line-height: 1.2; color: #f8fafc; }
-                .plato-cat { font-size: 0.72rem; color: #64748b; margin-top: 2px; }
+                .plato-cat { font-size: 0.72rem; color: #94a3b8; margin-top: 2px; }
                 .plato-precio { color: #38bdf8; font-weight: 800; font-size: 0.85rem; margin-top: 4px; }
-                .btn-add { background: var(--primary); color: white; border: none; width: 42px; height: 42px; border-radius: 8px; font-size: 1.4rem; font-weight: 700; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+                .plato-acciones { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+                .badge-en-ronda { min-width: 26px; height: 26px; padding: 0 7px; border-radius: 999px; background: #0f172a; border: 1px solid #38bdf8; color: #38bdf8; font-size: 0.82rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+                .btn-minus-card { background: #334155; color: #fff; border: none; width: 44px; height: 44px; border-radius: 10px; font-size: 1.25rem; font-weight: 700; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+                .btn-minus-card:active { transform: scale(0.92); }
+                .btn-add { background: var(--primary); color: white; border: none; width: 48px; height: 48px; border-radius: 10px; font-size: 1.5rem; font-weight: 700; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
                 .btn-add:active { transform: scale(0.92); }
                 
                 /* Barra Inferior Flotante */
@@ -2449,10 +2584,25 @@ public final class ServidorRestTablets {
                 .modal-header { padding: 14px 16px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 1rem; }
                 .modal-body { padding: 14px 16px; overflow-y: auto; flex: 1; }
                 
-                /* Modificadores Rápidos */
-                .mod-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
-                .mod-chip { font-size: 0.7rem; background: #0f172a; border: 1px solid #334155; color: #94a3b8; padding: 3px 8px; border-radius: 4px; cursor: pointer; }
-                .mod-chip:active { background: #0284c7; color: #fff; }
+                /* Chips de modificadores / variantes */
+                .chips-wrap { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+                .chip { font-size: 0.85rem; font-weight: 600; background: #0f172a; border: 1px solid #334155; color: #cbd5e1; min-height: 42px; padding: 8px 14px; border-radius: 999px; cursor: pointer; user-select: none; display: inline-flex; align-items: center; }
+                .chip:active { background: #0284c7; color: #fff; }
+                .chip.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
+                .chip-group { margin-bottom: 12px; padding: 6px 8px; border-radius: 8px; border: 1px solid transparent; }
+                .chip-group.falta-obligatorio { border-color: #f59e0b; background: rgba(245, 158, 11, 0.1); }
+                .chip-group-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
+                .chip-group-label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700; display: block; }
+                .var-req-badge { font-size: 0.7rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.45); }
+                .var-req-badge.listo { background: rgba(16, 185, 129, 0.2); color: #34d399; border-color: rgba(16, 185, 129, 0.45); }
+                .var-opt-badge { font-size: 0.7rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: rgba(148, 163, 184, 0.15); color: #94a3b8; }
+                .chips-summary { font-size: 0.75rem; color: #38bdf8; margin-top: 6px; min-height: 1em; }
+                .ronda-tag { font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; padding: 6px 14px; background: rgba(14, 165, 233, 0.12); color: #38bdf8; border-bottom: 1px solid var(--border); }
+                .pwa-toast { position: fixed; left: 50%; bottom: 86px; transform: translateX(-50%) translateY(16px); z-index: 350; pointer-events: none; opacity: 0; transition: opacity 0.2s ease, transform 0.2s ease; max-width: min(92vw, 480px); padding: 11px 16px; border-radius: 10px; font-weight: 700; font-size: 0.88rem; box-shadow: 0 10px 25px rgba(0,0,0,0.45); text-align: center; }
+                .pwa-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+                .pwa-toast.ok { background: #065f46; color: #ecfdf5; border: 1px solid #34d399; }
+                .pwa-toast.warn { background: #78350f; color: #fef3c7; border: 1px solid #fbbf24; }
+                .pwa-toast.err { background: #7f1d1d; color: #fef2f2; border: 1px solid #f87171; }
                 
                 /* Keypad PIN */
                 .pin-display { background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-size: 1.5rem; text-align: center; letter-spacing: 0.3em; margin-bottom: 12px; font-weight: 800; color: #38bdf8; }
@@ -2493,7 +2643,11 @@ public final class ServidorRestTablets {
                   <span id="lblConteoPlatos" style="font-size:0.75rem;">0 platos</span>
                 </div>
                 <div id="catChips" class="cat-chips"></div>
-                <input type="text" id="txtBuscar" class="search-box" placeholder="🔍 Buscar plato por nombre o categoría..." oninput="filtrarPlatos()">
+                <div id="frecuentesWrap" class="frecuentes-wrap" style="display:none;"></div>
+                <div class="search-wrap">
+                  <input type="text" id="txtBuscar" class="search-box" placeholder="🔍 Buscar plato por nombre o categoría..." oninput="filtrarPlatos()">
+                  <button type="button" id="btnLimpiarBuscar" class="btn-clear-search" onclick="limpiarBusquedaPlatos()" aria-label="Limpiar búsqueda" style="display:none;">✕</button>
+                </div>
                 <div id="platosGrid" class="platos-grid"></div>
               </div>
 
@@ -2501,7 +2655,10 @@ public final class ServidorRestTablets {
               <div class="cart-bar">
                 <div>
                   <div style="font-size:0.75rem; color:var(--muted);" id="lblMesaSel">Mesa no seleccionada</div>
-                  <div style="font-weight:700; font-size:1.05rem;" id="lblItemsCant">0 ítems agregados</div>
+                  <div style="display:flex; align-items:baseline; gap:8px; flex-wrap:wrap;">
+                    <div style="font-weight:700; font-size:1.05rem;" id="lblItemsCant">0 ítems agregados</div>
+                    <div id="lblSubtotalRonda" class="cart-subtotal" style="font-size:0.85rem; color:#38bdf8; font-weight:800;">$0.00</div>
+                  </div>
                 </div>
                 <div style="display:flex; gap:8px;">
                   <button class="tab-btn" onclick="abrirModalCarrito()">Ver Ronda</button>
@@ -2533,8 +2690,12 @@ public final class ServidorRestTablets {
                     <span id="modalTitulo">Comanda para Mesa</span>
                     <button onclick="cerrarModal('modalCarrito')" style="background:none; border:none; color:white; font-size:1.4rem; cursor:pointer;">✕</button>
                   </div>
-                  <div id="comandasEnviadas" style="padding:8px 14px; font-size:0.8rem; color:var(--muted);"></div>
+                  <div class="ronda-tag">📝 Ronda actual (editable antes de enviar)</div>
                   <div class="modal-body" id="modalCartItems"></div>
+                  <details id="detailsComandasEnviadas" style="border-top:1px solid var(--border); padding:8px 14px; max-height:170px; overflow-y:auto;">
+                    <summary style="cursor:pointer; font-size:0.82rem; font-weight:700; color:var(--muted);">🍳 Ya enviado a cocina (<span id="lblCountMarchas">0</span> marchas)</summary>
+                    <div id="comandasEnviadas" style="margin-top:8px; font-size:0.8rem; color:var(--muted);"></div>
+                  </details>
                   <div style="padding:14px; border-top:1px solid var(--border);">
                     <label style="display:block; margin-bottom:8px; font-size:0.85rem;"><input type="checkbox" id="chkImprimirComanda" checked> Imprimir comanda en cocina</label>
                     <button class="btn-enviar" style="width:100%; justify-content:center;" onclick="enviarComanda()">🚀 Confirmar y Despachar a Cocina</button>
@@ -2569,6 +2730,7 @@ public final class ServidorRestTablets {
                 </div>
               </div>
 
+              <div id="pwaToast" class="pwa-toast" role="status" aria-live="polite"></div>
               <script>
                 let pinActual = '';
                 let state = {
@@ -2758,7 +2920,7 @@ public final class ServidorRestTablets {
                         num_mesa: num,
                         idPedidoPendiente: m.idPedidoPendiente ?? m.id_pedido ?? null,
                         mesonero: m.mesoneroNombre ?? m.mesonero ?? 'Mesa',
-                        minutos_activa: m.minutos_activa ?? 0,
+                        minutos_activa: Number(m.minutos_activa ?? m.minutosActiva ?? 0),
                         total: m.total ?? null,
                         precuenta: Boolean(m.precuenta)
                       });
@@ -2771,14 +2933,16 @@ public final class ServidorRestTablets {
                     const btn = document.createElement('div');
                     const esSel = state.mesaSeleccionada === i;
                     const esPrecuenta = oc && (oc.precuenta === true);
+                    const esDemora = oc && !esPrecuenta && oc.minutos_activa >= 45;
                     const claseEstado = oc ? (esPrecuenta ? 'precuenta' : 'ocupada') : 'libre';
 
-                    btn.className = `mesa-card ${claseEstado} ${esSel ? 'seleccionada' : ''}`;
+                    btn.className = `mesa-card ${claseEstado} ${esDemora ? 'demora' : ''} ${esSel ? 'seleccionada' : ''}`;
                     btn.onclick = () => manejarClickMesa(i, oc);
 
                     btn.innerHTML = `
                       <div class="mesa-num">#${i}</div>
                       <div class="mesa-sub">${oc ? (esPrecuenta ? '🧾 Pre-cuenta' : (oc.mesonero || 'Ocupada')) : 'Libre'}</div>
+                      ${oc && oc.minutos_activa > 0 ? '<div class="mesa-tiempo">⏱ ' + oc.minutos_activa + 'm' + (esDemora ? ' · Atender' : '') + '</div>' : ''}
                       ${oc && oc.total !== null ? '<div class="mesa-monto">$' + Number(oc.total).toFixed(2) + '</div>' : ''}
                     `;
                     grid.appendChild(btn);
@@ -2876,6 +3040,7 @@ public final class ServidorRestTablets {
                     state.platosFiltrados = [...state.platos];
                     document.getElementById('lblConteoPlatos').textContent = state.platos.length + ' platos';
                     construirChipsCategorias();
+                    renderPlatosFrecuentes();
                     renderPlatos();
                   } catch (e) {
                     console.error('Error cargando platos', e);
@@ -2900,8 +3065,63 @@ public final class ServidorRestTablets {
                   filtrarPlatos();
                 }
 
+                function limpiarBusquedaPlatos() {
+                  const inp = document.getElementById('txtBuscar');
+                  if (inp) inp.value = '';
+                  filtrarPlatos();
+                  if (inp) inp.focus();
+                }
+
+                function leerFrecuenciasPlatos() {
+                  try {
+                    return JSON.parse(localStorage.getItem('pwa_frecuencia_platos_v1') || '{}');
+                  } catch (e) {
+                    return {};
+                  }
+                }
+
+                function registrarFrecuenciaCarrito(items) {
+                  try {
+                    const freq = leerFrecuenciasPlatos();
+                    (items || []).forEach(it => {
+                      const k = String(it.id);
+                      freq[k] = (Number(freq[k]) || 0) + Number(it.cantidad || 1);
+                    });
+                    localStorage.setItem('pwa_frecuencia_platos_v1', JSON.stringify(freq));
+                  } catch (e) {}
+                }
+
+                function renderPlatosFrecuentes() {
+                  const wrap = document.getElementById('frecuentesWrap');
+                  if (!wrap) return;
+                  if (!state.platos || state.platos.length === 0) {
+                    wrap.style.display = 'none';
+                    return;
+                  }
+                  const freq = leerFrecuenciasPlatos();
+                  const conPeso = state.platos
+                    .map(p => ({ p, peso: Number(freq[String(p.id)] || 0) }))
+                    .filter(x => x.peso > 0)
+                    .sort((a, b) => b.peso - a.peso)
+                    .slice(0, 6)
+                    .map(x => x.p);
+                  const lista = conPeso.length > 0 ? conPeso : (state.platos.length > 8 ? state.platos.slice(0, 6) : []);
+                  if (lista.length === 0) {
+                    wrap.style.display = 'none';
+                    return;
+                  }
+                  wrap.style.display = 'flex';
+                  wrap.innerHTML = lista.map(p => `
+                    <button type="button" class="frecuente-pill" onclick="agregarAlCarrito(${p.id})">
+                      ⚡ ${escHtml(p.nombre)} <span class="tabular" style="color:#38bdf8;">$${Number(p.precio_usd || 0).toFixed(2)}</span>
+                    </button>
+                  `).join('');
+                }
+
                 function filtrarPlatos() {
                   const txt = document.getElementById('txtBuscar').value.toLowerCase().trim();
+                  const btnClr = document.getElementById('btnLimpiarBuscar');
+                  if (btnClr) btnClr.style.display = txt.length > 0 ? 'inline-flex' : 'none';
                   state.platosFiltrados = state.platos.filter(p => {
                     const coincideTexto = p.nombre.toLowerCase().includes(txt) || (p.categoria && p.categoria.toLowerCase().includes(txt));
                     const coincideCat = state.categoriaActual === 'TODOS' || p.categoria === state.categoriaActual;
@@ -2912,16 +3132,26 @@ public final class ServidorRestTablets {
 
                 function renderPlatos() {
                   const grid = document.getElementById('platosGrid');
-                  grid.innerHTML = state.platosFiltrados.slice(0, 60).map(p => `
+                  const conteoPorPlato = new Map();
+                  state.carrito.forEach(it => {
+                    conteoPorPlato.set(it.id, (conteoPorPlato.get(it.id) || 0) + Number(it.cantidad || 0));
+                  });
+                  grid.innerHTML = state.platosFiltrados.slice(0, 250).map(p => {
+                    const cant = conteoPorPlato.get(p.id) || 0;
+                    return `
                     <div class="plato-card">
                       <div class="plato-info">
-                        <div class="plato-nombre">${p.nombre}</div>
-                        <div class="plato-cat">${p.categoria || 'General'}</div>
-                        <div class="plato-precio">$${p.precio_usd.toFixed(2)} · Bs. ${p.precio_ves.toFixed(2)}</div>
+                        <div class="plato-nombre">${escHtml(p.nombre)}</div>
+                        <div class="plato-cat">${escHtml(p.categoria || 'General')}</div>
+                        <div class="plato-precio">$${Number(p.precio_usd || 0).toFixed(2)} · Bs. ${Number(p.precio_ves || 0).toFixed(2)}</div>
                       </div>
-                      <button class="btn-add" onclick="agregarAlCarrito(${p.id})">+</button>
+                      <div class="plato-acciones">
+                        ${cant > 0 ? `<button type="button" class="btn-minus-card" onclick="restarUnoPlato(${p.id})" aria-label="Restar uno">−</button><span class="badge-en-ronda">${cant}</span>` : ''}
+                        <button class="btn-add" onclick="agregarAlCarrito(${p.id})">+</button>
+                      </div>
                     </div>
-                  `).join('');
+                  `;
+                  }).join('');
                 }
 
                 // ---------------- VARIANTES (N2) ----------------
@@ -2949,11 +3179,16 @@ public final class ServidorRestTablets {
                     const wrap = container.querySelector('.variantes-wrap');
                     if (!wrap) return;
                     wrap.innerHTML = grupos.map(g => `
-                      <div class="chip-group" data-grupo-id="${g.id}" data-seleccion="${g.seleccion || 'UNICA'}">
-                        <span class="chip-group-label">${g.nombre}</span>
+                      <div class="chip-group" data-grupo-id="${g.id}" data-seleccion="${g.seleccion || 'UNICA'}" data-obligatorio="${g.obligatorio ? '1' : '0'}">
+                        <div class="chip-group-head">
+                          <span class="chip-group-label">${escHtml(g.nombre)}</span>
+                          ${g.obligatorio
+                            ? `<span class="var-req-badge">Obligatorio · Elige 1</span>`
+                            : `<span class="var-opt-badge">Opcional${g.seleccion === 'MULTIPLE' ? ' (varias)' : ''}</span>`}
+                        </div>
                         <div class="chips-wrap" data-grupo-id="${g.id}">
                           ${(g.opciones || []).filter(o => o && o.activo !== false).sort((a,b) => (a.orden||0)-(b.orden||0)).map(o => `
-                            <span class="chip" data-opcion-id="${o.id}" data-grupo-id="${g.id}">${o.nombre}</span>
+                            <span class="chip" data-opcion-id="${o.id}" data-grupo-id="${g.id}">${escHtml(o.nombre)}</span>
                           `).join('')}
                         </div>
                       </div>
@@ -2978,6 +3213,20 @@ public final class ServidorRestTablets {
                   grupos.forEach(g => {
                     const opts = (g.opciones || []).filter(o => sel.includes(o.id)).map(o => o.nombre);
                     if (opts.length) textos.push(g.nombre + ': ' + opts.join(', '));
+                    const gEl = container.querySelector('.chip-group[data-grupo-id="' + g.id + '"]');
+                    if (gEl) {
+                      const badge = gEl.querySelector('.var-req-badge');
+                      if (badge) {
+                        if (opts.length > 0) {
+                          badge.textContent = '✓ Listo';
+                          badge.classList.add('listo');
+                          gEl.classList.remove('falta-obligatorio');
+                        } else {
+                          badge.textContent = 'Obligatorio · Elige 1';
+                          badge.classList.remove('listo');
+                        }
+                      }
+                    }
                   });
                   resumen.textContent = textos.length ? textos.join(' · ') : '';
                 }
@@ -3046,16 +3295,50 @@ public final class ServidorRestTablets {
                 }
 
                 // ---------------- CARRITO Y COMANDA ----------------
+                let toastTimerPwa = null;
+                function mostrarToastPwa(mensaje, tipo = 'ok') {
+                  const el = document.getElementById('pwaToast');
+                  if (!el) return;
+                  el.textContent = mensaje;
+                  el.className = 'pwa-toast show ' + tipo;
+                  if (toastTimerPwa) clearTimeout(toastTimerPwa);
+                  toastTimerPwa = setTimeout(() => { el.classList.remove('show'); }, 3200);
+                }
+
+                function restarUnoPlato(idPlato) {
+                  for (let i = state.carrito.length - 1; i >= 0; i--) {
+                    if (state.carrito[i].id === idPlato) {
+                      cambiarCantidad(state.carrito[i].id, -1);
+                      return;
+                    }
+                  }
+                }
+
                 function agregarAlCarrito(idPlato) {
                   const plato = state.platos.find(p => p.id === idPlato);
                   if (!plato) return;
                   const item = state.carrito.find(it => it.id === idPlato);
+                  let lineaObj = item;
                   if (item) {
                     item.cantidad++;
                   } else {
-                    state.carrito.push({ id: plato.id, nombre: plato.nombre, precio: plato.precio_usd, cantidad: 1, notas: '', idsVariantes: [], enviarCocina: plato.enviarCocina != null ? plato.enviarCocina : plato.categoriaVaACocina !== false });
+                    lineaObj = { id: plato.id, nombre: plato.nombre, precio: plato.precio_usd, precioVes: plato.precio_ves || 0, cantidad: 1, notas: '', idsVariantes: [], enviarCocina: plato.enviarCocina != null ? plato.enviarCocina : plato.categoriaVaACocina !== false };
+                    state.carrito.push(lineaObj);
                   }
                   actualizarCarritoUI();
+                  cargarVariantes(idPlato).then(grupos => {
+                    const reqs = (grupos || []).filter(g => g && g.obligatorio === true);
+                    if (!reqs.length || !state.mesaSeleccionada) return;
+                    const sel = lineaObj.idsVariantes || [];
+                    const faltaAlguno = reqs.some(g => !(g.opciones || []).some(o => sel.includes(o.id)));
+                    if (faltaAlguno) {
+                      abrirModalCarrito();
+                      setTimeout(() => {
+                        const el = document.querySelector('#modalCartItems [data-item-id="' + lineaObj.id + '"]');
+                        if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                      }, 80);
+                    }
+                  });
                 }
 
                 function cambiarCantidad(idPlato, delta) {
@@ -3082,7 +3365,14 @@ public final class ServidorRestTablets {
 
                 function actualizarCarritoUI() {
                   const total = state.carrito.reduce((acc, it) => acc + it.cantidad, 0);
+                  const subUsd = state.carrito.reduce((acc, it) => acc + (Number(it.precio || 0) * it.cantidad), 0);
+                  const subVes = state.carrito.reduce((acc, it) => acc + (Number(it.precioVes || 0) * it.cantidad), 0);
                   document.getElementById('lblItemsCant').textContent = total + ' ítems en comanda';
+                  const lblSub = document.getElementById('lblSubtotalRonda');
+                  if (lblSub) {
+                    lblSub.textContent = `$${subUsd.toFixed(2)}` + (subVes > 0 ? ` · Bs. ${subVes.toFixed(2)}` : '');
+                  }
+                  renderPlatos();
                   actualizarBotonEnviar();
                 }
 
@@ -3144,6 +3434,8 @@ public final class ServidorRestTablets {
 
                 function renderComandasEnviadas() {
                   const cont = document.getElementById('comandasEnviadas');
+                  const lblCount = document.getElementById('lblCountMarchas');
+                  if (lblCount) lblCount.textContent = String((state.comandasEnviadas || []).length);
                   if (!cont.dataset.accBound) {
                     cont.dataset.accBound = '1';
                     cont.addEventListener('click', accionComandaEnviada);
@@ -3189,11 +3481,11 @@ public final class ServidorRestTablets {
                     const json = await res.json().catch(() => ({}));
                     if (!res.ok) throw new Error(json.mensaje || json.error || ('HTTP ' + res.status));
                     if (accion === 'reimprimir') {
-                      alert('🖨 Comanda #' + sec + ' reimpresa en cocina.');
+                      mostrarToastPwa('🖨 Comanda #' + sec + ' reimpresa en cocina.', 'ok');
                     } else if (json.repetida) {
-                      alert('↪ La comanda #' + sec + ' ya fue reenviada como #' + (json.secuenciaNueva ?? '') + '; no se duplicó en cocina.');
+                      mostrarToastPwa('↪ La comanda #' + sec + ' ya fue reenviada como #' + (json.secuenciaNueva ?? '') + '; no se duplicó en cocina.', 'warn');
                     } else {
-                      alert('↪ Comanda #' + sec + ' reenviada a cocina como #' + (json.secuenciaNueva ?? '') + '.');
+                      mostrarToastPwa('↪ Comanda #' + sec + ' reenviada a cocina como #' + (json.secuenciaNueva ?? '') + '.', 'ok');
                     }
                     await cargarComandasEnviadas();
                   } catch (err) {
@@ -3213,9 +3505,9 @@ public final class ServidorRestTablets {
                       <div style="display:flex; justify-content:space-between; align-items:center;">
                         <span style="font-weight:700; font-size:0.9rem;">${it.nombre}</span>
                         <div style="display:flex; align-items:center; gap:8px;">
-                          <button class="keypad-btn action" style="padding:4px 10px; font-size:0.9rem;" onclick="cambiarCantidad(${it.id}, -1)">-</button>
-                          <span style="font-weight:800; min-width:20px; text-align:center;">${it.cantidad}</span>
-                          <button class="keypad-btn action" style="padding:4px 10px; font-size:0.9rem;" onclick="cambiarCantidad(${it.id}, 1)">+</button>
+                          <button class="keypad-btn action" style="min-width:44px; min-height:44px; padding:8px 12px; font-size:0.95rem;" onclick="cambiarCantidad(${it.id}, -1)">-</button>
+                          <span style="font-weight:800; min-width:22px; text-align:center;">${it.cantidad}</span>
+                          <button class="keypad-btn action" style="min-width:44px; min-height:44px; padding:8px 12px; font-size:0.95rem;" onclick="cambiarCantidad(${it.id}, 1)">+</button>
                         </div>
                       </div>
                       <div style="margin-top:6px; font-size:0.8rem;">
@@ -3274,6 +3566,28 @@ public final class ServidorRestTablets {
 
                 async function enviarComanda() {
                   if (!state.mesaSeleccionada || state.carrito.length === 0) return;
+
+                  for (const it of state.carrito) {
+                    const grupos = await cargarVariantes(it.id);
+                    const reqs = (grupos || []).filter(g => g && g.obligatorio === true);
+                    for (const g of reqs) {
+                      const sel = it.idsVariantes || [];
+                      const tiene = (g.opciones || []).some(o => sel.includes(o.id));
+                      if (!tiene) {
+                        abrirModalCarrito();
+                        setTimeout(() => {
+                          const gEl = document.querySelector('#modalCartItems [data-item-id="' + it.id + '"] .chip-group[data-grupo-id="' + g.id + '"]');
+                          if (gEl) {
+                            gEl.classList.add('falta-obligatorio');
+                            if (gEl.scrollIntoView) gEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                          }
+                        }, 80);
+                        mostrarToastPwa('Elija "' + g.nombre + '" en ' + it.nombre, 'warn');
+                        return;
+                      }
+                    }
+                  }
+
                   const btn = document.getElementById('btnEnviar');
                   btn.disabled = true;
                   btn.textContent = 'Enviando...';
@@ -3323,12 +3637,16 @@ public final class ServidorRestTablets {
                     const json = await res.json();
                     const idPed = json.pedido ? json.pedido.id : (json.id_pedido || '');
                     if (res.ok && json.ok !== false) {
-                      alert('🚀 ¡Comanda #' + idPed + ' enviada a cocina exitosamente!');
+                      registrarFrecuenciaCarrito(state.carrito);
+                      renderPlatosFrecuentes();
+                      mostrarToastPwa('🚀 ¡Comanda #' + idPed + ' enviada a cocina exitosamente!', 'ok');
                       finalizarEnvioLocal();
                     } else {
-                      alert('Aviso del servidor: ' + (json.mensaje || json.error || 'No se pudo enviar comanda'));
+                      mostrarToastPwa('Aviso del servidor: ' + (json.mensaje || json.error || 'No se pudo enviar comanda'), 'err');
                     }
                   } catch (e) {
+                    registrarFrecuenciaCarrito(state.carrito);
+                    renderPlatosFrecuentes();
                     guardarEnColaOffline(payload, idempKey);
                     finalizarEnvioLocal();
                   } finally {
@@ -3350,7 +3668,7 @@ public final class ServidorRestTablets {
                   const cola = JSON.parse(localStorage.getItem('cola_comandas_offline') || '[]');
                   cola.push({ payload, idempKey, timestamp: Date.now() });
                   localStorage.setItem('cola_comandas_offline', JSON.stringify(cola));
-                  alert('🟡 Sin conexión: La comanda se guardó localmente en la tablet y se transmitirá automáticamente a cocina al recuperar Wi-Fi.');
+                  mostrarToastPwa('🟡 Sin conexión: comanda guardada localmente para sincronizar al volver Wi-Fi.', 'warn');
                   actualizarEstadoRed();
                 }
 

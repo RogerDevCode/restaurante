@@ -461,3 +461,19 @@ Tras auditar las pruebas de §8 y detectar que varias pantallas cubrían solo pr
 | `./e2e_tablet_mesero_virtual.sh test/tablet/cocina_gerencia_pwa_e2e.py` | consola | **PASS** — `COCINA_GERENCIA_PWA_E2E_OK` (2 comandas simultáneas, despacho secuencial 2 → 1 → 0 en KDS `/cocina`, KPIs USD/Bs/órdenes en `/gerencia`) |
 | `./e2e_dia_completo_virtual.sh Vista.DestinoCocinaE2EVirtual` + remoto | consola | **PASS ambos modos** — `DESTINO_COCINA_E2E_OK` (combinatoria 2×3 Categoría×Plato, edición cruzada, override manual en Split tras fix `getColumnClass(7)=Boolean.class` en `PanelAtencionMesasSplit.java`, persistencia en Toma clásica `tableMenu` col 7 vía Historial) |
 | `./mvnw test` | surefire | **PASS** — 305 tests (90 shared + 146 backend + 69 swing, 0 fallos, 0 saltados) |
+
+---
+
+### Snapshot 18/12/2026 11:21 — Implantación UI/UX operativa bajo esquema TDD adversarial
+
+Plan ejecutado: `docs/plan_implantacion_ui_ux_2026-12-18.html` (tablets mesoneros `pwa.html`, KDS `cocina.html`, caja `DialogoCobroPedido`/`PanelAtencionMesasSplit`, gerencia `gerencia.html`/Dashboard/Libro de Ventas y paridad monolito en `ServidorRestTablets.java`, más carpeta `media/` excluida de git y `.zip`).
+
+| Comando | Salida | Resultado |
+|---|---|---|
+| `./mvnw -q test` | surefire | **PASS** — 4 módulos (`shared`, `backend`, `swing`, `launcher`), incluye tests TDD adversariales nuevos (`ControladorWebPwaUxContratoTest`, `ControladorWebKdsSseContratoTest`, `ControladorOperacionTelemetriaUxTddTest`, `PlanPagosCobroUxTddTest`, `DialogoCobroPedidoUxTddTest`), 0 fallos |
+| `ant -q compile jar` + `unzip -l dist/RestauranteCliente.jar \| grep com/mysql/` | consola | **PASS** — `BUILD SUCCESSFUL` + `PASS_NO_MYSQL_IN_CLIENT` |
+| `./e2e_virtual.sh Vista.CobroModalCombinatorioE2EVirtual` | consola | **PASS** — `COBRO_MODAL_E2E_OK` (5 casos combinatorios en BD efímera 3307) |
+| `./e2e_virtual.sh Vista.OpcionCSplitE2EVirtual` | consola | **PASS** — `OPCION_C_SPLIT_E2E_OK` |
+| `./e2e_virtual.sh Vista.DashboardTabsE2EVirtual` | consola | **PASS** — `DASHBOARD_E2E_OK` |
+| `./e2e_virtual.sh Vista.PwaVariantesAndOrKdsE2EVirtual` | consola | **PASS** — `PWA_VARIANTES_AND_OR_KDS_E2E_OK` (con `#pwaToast` no bloqueante y `slice(0, 250)`) |
+| `./e2e_fase6_remota_virtual.sh` | consola | **PASS** — `FASE6_REMOTA_E2E_OK` (cliente remoto sin MySQL contra backend Javalin) |

@@ -1,0 +1,1299 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plan Maestro de Implantación UI/UX Operativa · Restaurante 2026</title>
+<style>
+  :root {
+    --ink: #0f172a;
+    --mut: #475569;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --line: #cbd5e1;
+    --line-soft: #e2e8f0;
+    --primary: #0284c7;
+    --primary-dark: #0369a1;
+    --ok: #15803d;
+    --ok-bg: #ecfdf5;
+    --warn: #b45309;
+    --warn-bg: #fffbeb;
+    --bad: #b91c1c;
+    --bad-bg: #fef2f2;
+    --purple: #6d28d9;
+    --code-bg: #0f172a;
+    --code-ink: #e2e8f0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.55;
+    font-size: 14.5px;
+  }
+  header.hero {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #0c4a6e 100%);
+    color: #f8fafc;
+    padding: 32px 24px 26px;
+    border-bottom: 4px solid #38bdf8;
+  }
+  .hero-inner, main {
+    max-width: 1180px;
+    margin: 0 auto;
+  }
+  .hero h1 {
+    margin: 0 0 8px;
+    font-size: 28px;
+    letter-spacing: -0.01em;
+  }
+  .hero p {
+    margin: 4px 0;
+    color: #cbd5e1;
+    max-width: 95ch;
+    font-size: 14px;
+  }
+  .meta-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    background: rgba(255,255,255,0.12);
+    color: #f8fafc;
+    border: 1px solid rgba(255,255,255,0.2);
+  }
+  main {
+    padding: 24px 20px 72px;
+  }
+  .sticky-progress {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(6px);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px 16px;
+    margin-bottom: 22px;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .prog-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex: 1;
+    min-width: 260px;
+  }
+  .prog-track {
+    flex: 1;
+    height: 12px;
+    background: var(--line-soft);
+    border-radius: 999px;
+    overflow: hidden;
+    max-width: 380px;
+  }
+  .prog-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #0284c7, #16a34a);
+    transition: width 0.25s ease;
+  }
+  .prog-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  button.btn-ui {
+    background: #f8fafc;
+    border: 1px solid var(--line);
+    color: var(--ink);
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  button.btn-ui:hover { background: #e2e8f0; }
+  button.btn-ui.primary {
+    background: var(--primary);
+    border-color: var(--primary-dark);
+    color: #fff;
+  }
+  button.btn-ui.primary:hover { background: var(--primary-dark); }
+
+  h2 {
+    font-size: 20px;
+    margin: 34px 0 12px;
+    padding-bottom: 6px;
+    border-bottom: 2px solid var(--line);
+    color: #0f172a;
+  }
+  h3 {
+    font-size: 16px;
+    margin: 18px 0 8px;
+    color: #1e293b;
+  }
+  .grid-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 12px;
+    margin: 16px 0 22px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .card b.big {
+    display: block;
+    font-size: 24px;
+    color: var(--primary-dark);
+  }
+  .alert {
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin: 14px 0;
+    border: 1px solid;
+  }
+  .alert-bad { background: var(--bad-bg); border-color: #fca5a5; color: #7f1d1d; }
+  .alert-warn { background: var(--warn-bg); border-color: #fcd34d; color: #78350f; }
+  .alert-ok { background: var(--ok-bg); border-color: #86efac; color: #14532d; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--card);
+    margin: 12px 0 20px;
+    font-size: 13.3px;
+  }
+  th, td {
+    border: 1px solid var(--line);
+    padding: 8px 10px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th { background: #f8fafc; font-weight: 700; }
+  tr:nth-child(even) td { background: #fcfdff; }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #fff;
+    white-space: nowrap;
+  }
+  .b-pwa { background: #0284c7; }
+  .b-kds { background: #d97706; }
+  .b-caja { background: #15803d; }
+  .b-ger { background: #6d28d9; }
+  .b-qa { background: #be123c; }
+  .b-ops { background: #334155; }
+
+  .step-box {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-left: 5px solid var(--primary);
+    border-radius: 10px;
+    padding: 14px 18px;
+    margin: 14px 0;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .step-box.done {
+    border-left-color: var(--ok);
+    background: #f8fffb;
+  }
+  .step-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+  .step-check-label {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-weight: 800;
+    font-size: 15.5px;
+    cursor: pointer;
+  }
+  .step-check-label input[type="checkbox"] {
+    width: 19px;
+    height: 19px;
+    margin-top: 2px;
+    accent-color: var(--ok);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .step-meta {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 8px;
+    background: #f8fafc;
+    border: 1px solid var(--line-soft);
+    border-radius: 8px;
+    padding: 8px 12px;
+    margin: 8px 0 10px;
+    font-size: 12.8px;
+  }
+  code {
+    background: #e2e8f0;
+    color: #0f172a;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12.5px;
+  }
+  pre {
+    background: var(--code-bg);
+    color: var(--code-ink);
+    padding: 12px 14px;
+    border-radius: 8px;
+    overflow-x: auto;
+    font-size: 12.5px;
+    line-height: 1.45;
+    margin: 8px 0 10px;
+  }
+  pre code {
+    background: transparent;
+    color: inherit;
+    padding: 0;
+  }
+  ul, ol { margin: 6px 0 10px; padding-left: 22px; }
+  li { margin: 4px 0; }
+  .accept-criteria {
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 13px;
+    margin-top: 8px;
+  }
+  .accept-criteria b { color: #065f46; }
+  .checklist-master li {
+    list-style: none;
+    margin: 6px 0;
+    padding: 6px 10px;
+    background: #fff;
+    border: 1px solid var(--line-soft);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .checklist-master { padding-left: 0; }
+  @media print {
+    .sticky-progress { position: static; box-shadow: none; }
+    button.btn-ui { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner">
+    <h1>Plan Maestro de Implantación UI/UX Operativa · Restaurante 2026</h1>
+    <p>Especificación determinista, libre de ambigüedades y lista para ejecución autónoma por Agente IA / LLM. Cubre rapidez táctil en Tablets (Mesoneros), KDS (Cocina/Barra), Estación de Caja (Swing) y Paneles de Gerencia (Web + Swing), garantizando paridad Monolito ↔ Backend Separado y cero regresiones E2E.</p>
+    <div class="meta-bar">
+      <span class="pill">Fecha base: 18/12/2026</span>
+      <span class="pill">Commit base: b402423 (main)</span>
+      <span class="pill">Esquema BD: V26 (Sin DDL nuevo)</span>
+      <span class="pill">7 Fases · 28 Pasos verificables (0.1 → 6.4)</span>
+      <span class="pill">Skills: impeccable (modo Operate) + ui-ux-pro-max + java-concurrency-edt-audit</span>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <div class="sticky-progress" id="progressPanel">
+    <div class="prog-left">
+      <div>
+        <strong id="lblProgresoTexto">0 / 28 pasos completados (0%)</strong>
+        <div style="font-size:12px; color:var(--mut);">El estado se guarda localmente en este navegador</div>
+      </div>
+      <div class="prog-track"><div class="prog-fill" id="barraProgreso"></div></div>
+    </div>
+    <div class="prog-actions">
+      <button class="btn-ui primary" onclick="copiarChecklistMarkdown()">📋 Copiar Checklist Markdown para LLM</button>
+      <button class="btn-ui" onclick="expandirContraerTodos(true)">Mostrar todo</button>
+      <button class="btn-ui" onclick="reiniciarProgreso()">Reiniciar marcas</button>
+    </div>
+  </div>
+
+  <div class="grid-cards">
+    <div class="card">
+      <b class="big">Fase 0 (3 pasos)</b>
+      <span>Activación de skills <code>impeccable</code> y <code>ui-ux-pro-max</code>, actualización de Graphify y línea base Maven.</span>
+    </div>
+    <div class="card">
+      <b class="big">Fase 1 (7 pasos)</b>
+      <span>Tablet Mesoneros (<code>pwa.html</code>): targets ≥44px, tiempo de mesa, frecuentes, +1 inteligente, subtotal sticky y toast.</span>
+    </div>
+    <div class="card">
+      <b class="big">Fase 2 (3 pasos)</b>
+      <span>Cocina KDS (<code>cocina.html</code>): limpieza JS duplicado, fix SSE <code>readyState</code>, semáforo 8/15m y alto contraste en notas.</span>
+    </div>
+    <div class="card">
+      <b class="big">Fase 3 (5 pasos)</b>
+      <span>Caja Swing (<code>DialogoCobroPedido</code> + <code>Split</code>): billetes fijos, pago mixto 2 clics, búsqueda C.I./RIF con Enter y vuelto resaltado.</span>
+    </div>
+    <div class="card">
+      <b class="big">Fase 4 (4 pasos)</b>
+      <span>Gerencia (<code>gerencia.html</code> + Dashboard Swing + Libro Ventas): Hoy vs. Ayer, semáforo de alertas, barras % de pago y filtros 1-clic.</span>
+    </div>
+    <div class="card">
+      <b class="big">Fases 5–6 (6 pasos)</b>
+      <span>Gates Maven/Ant/E2E Xvfb, guardia anti-MySQL en cliente, capturas <code>1024×600</code> en <code>media/</code>, bitácora y re-empaquetado ZIPs.</span>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <h2>0. Reglas Inquebrantables para el Agente LLM Ejecutor (Leer ANTES de editar)</h2>
+
+  <div class="alert alert-bad">
+    <strong>PROHIBICIONES Y TRAMPAS CONOCIDAS DEL REPOSITORIO (Cero margen de interpretación):</strong>
+    <ol>
+      <li><strong>R1 — Prohibido Matisse en <code>Sistema.java</code>:</strong> <code>src/Vista/Sistema.java</code> tiene edición manual fuera de <code>Sistema.form</code>. Jamás regenerar desde <code>.form</code>; editar únicamente por bloques quirúrgicos verificados.</li>
+      <li><strong>R2 — Prohibido bloquear el EDT (Swing + Java 21):</strong> Ningún listener de UI Swing puede invocar JDBC, red HTTP ni E/S de disco en el Event Dispatch Thread. Usar siempre <code>SwingWorker</code> o <code>Servicio.ConcurrenciaServicio.ejecutarAsync(...)</code> y actualizar componentes Swing solo en <code>done()</code> / <code>SwingUtilities.invokeLater(...)</code>.</li>
+      <li><strong>R3 — Cero MySQL/DAO nuevo en el cliente Swing:</strong> <code>RestauranteCliente.jar</code> NO puede contener clases <code>com/mysql/</code> ni instanciar DAOs JDBC directamente desde vistas nuevas. En <code>DialogoCobroPedido</code> inyectar <code>Modelo.ClienteRepositorio</code> por constructor sobrecargado desde <code>Sistema.repositorioClientesActivo()</code> (que ya enruta a HTTP en modo remoto y a DAO en monolito).</li>
+      <li><strong>R4 — Sincronización Dual Obligatoria de las 3 PWAs (¡CRÍTICO!):</strong> Conviven dos servidores web con protocolos de autenticación distintos:
+        <ul>
+          <li><strong>Backend separado (Javalin):</strong> sirve <code>restaurante-backend/src/main/resources/web/{pwa.html, cocina.html, gerencia.html}</code> usando JWT <code>Authorization: Bearer</code>, <code>/api/v1/pedidos/{id}</code> y JSON camelCase (<code>idPedido</code>, <code>idDetalle</code>).</li>
+          <li><strong>Monolito (<code>Restaurante.jar</code>):</strong> sirve text blocks dentro de <code>src/infraestructura/api/ServidorRestTablets.java</code> (<code>PwaWebHandler</code> lín. 2319, <code>CocinaKdsHandler</code> lín. 1862, <code>DashboardGerencialHandler</code> lín. 1367, <code>TelemetriaHandler</code> lín. 1261) usando <code>X-KDS-Token</code>, <code>X-Admin-Token</code>, <code>/api/v1/mesas/detalle</code>, <code>/api/v1/mesas/precuenta</code> y JSON snake_case (<code>id_pedido</code>, <code>id_detalle</code>).</li>
+          <li><strong>Regla:</strong> NUNCA sobrescribir los handlers de <code>ServidorRestTablets.java</code> copiando y pegando a ciegas los archivos de <code>restaurante-backend/src/main/resources/web/</code>; portar los cambios de CSS/DOM/UX conservando intactas las URLs y cabeceras de autenticación propias de cada servidor.</li>
+        </ul>
+      </li>
+      <li><strong>R5 — Conservación estricta de selectores E2E existentes:</strong>
+        <ul>
+          <li>En <code>DialogoCobroPedido.java</code>: conservar TODOS los <code>setName(...)</code> actuales (<code>btnCobroEfectivoUsd</code>, <code>btnCobroEfectivoBs</code>, <code>btnCobroTarjeta</code>, <code>btnCobroPagoMovil</code>, <code>btnCobroTransferencia</code>, <code>btnCobroCortesia</code>, <code>btnCobroCashea</code>, <code>txtCobroMonto</code>, <code>btnChipSugerido1..4</code>, <code>btnChipExactoUsd</code>, <code>btnCobroPreFactura</code>, <code>btnConfirmarCobro</code>, <code>btnCancelarCobro</code>, <code>lblCobroTotalUsd</code>, <code>lblCobroSaldo</code>, <code>lblCobroVuelto</code>) y conservar el foco inicial en <code>btnConfirmarCobro</code> al abrir (camino de 0 clics con <code>ENTER</code> validado por <code>CobroModalCombinatorioE2EVirtual</code>).</li>
+          <li>En <code>PanelAtencionMesasSplit.java</code>: conservar getters <code>getBtnEnviarCocina()</code>, <code>getBtnCobrar()</code>, <code>getBtnFuga()</code> y asegurar que el panel completo quepa en <code>1024×600</code> sin scroll vertical exterior (validado por <code>OpcionCSplitE2EVirtual</code>).</li>
+          <li>En <code>pwa.html</code>: conservar <code>button.btn-user</code>, <code>#modalPin .keypad-btn</code>, <code>#txtMesonero</code>, <code>.plato-card .btn-add</code>, <code>.chip[data-opcion-id]</code>, <code>.chips-summary</code>, <code>[data-item-id]</code>, <code>[data-linea-id]</code> y <code>#btnEnviar</code>.</li>
+          <li><strong>Trampa E2E en <code>test/Vista/PwaVariantesAndOrKdsE2EVirtual.java:175</code>:</strong> ese test intercepta <code>window.alert</code> buscando el texto <code>"enviada a cocina"</code>. Al migrar a toast no bloqueante (<code>#pwaToast</code>) en el Paso 1.6, actualizar simultáneamente esa aserción en el test E2E para verificar el texto en <code>#pwaToast</code> (o en <code>alerts</code> como respaldo).</li>
+        </ul>
+      </li>
+      <li><strong>R6 — Política monetaria:</strong> 2 decimales exactos con <code>BigDecimal</code> y <code>RoundingMode.HALF_UP</code>; cero cambios de esquema SQL (permanecer en <code>VERSION_ESQUEMA = 26</code>).</li>
+    </ol>
+  </div>
+
+  <!-- ===================================================================== -->
+  <h2>1. Mapa Exacto de Archivos a Modificar</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Archivo (Ruta relativa desde la raíz del repo)</th>
+        <th>Módulo / Árbol</th>
+        <th>Fases que lo tocan</th>
+        <th>Propósito exacto</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>.agents/skills/impeccable</code> y <code>.agents/skills/ui-ux-pro-max</code></td>
+        <td>Config local (ignorado en git)</td>
+        <td>Fase 0</td>
+        <td>Symlinks a <code>/home/manager/skills-pool/</code> para activar guías UI/UX modo <code>Operate</code>.</td>
+      </tr>
+      <tr>
+        <td><code>restaurante-backend/src/main/resources/web/pwa.html</code></td>
+        <td><code>restaurante-backend</code></td>
+        <td>Fase 1, Fase 2.1</td>
+        <td>Comandera táctil para tablets (modo separado Javalin).</td>
+      </tr>
+      <tr>
+        <td><code>restaurante-backend/src/main/resources/web/cocina.html</code></td>
+        <td><code>restaurante-backend</code></td>
+        <td>Fase 2</td>
+        <td>KDS Cocina/Barra (limpieza JS duplicado, fix SSE, semáforo 8/15m y alto contraste).</td>
+      </tr>
+      <tr>
+        <td><code>restaurante-backend/src/main/resources/web/gerencia.html</code></td>
+        <td><code>restaurante-backend</code></td>
+        <td>Fase 2.1, Fase 4</td>
+        <td>Gerencia móvil (semáforo alertas, Hoy vs. Ayer, ticket promedio, barras % pago, pills período).</td>
+      </tr>
+      <tr>
+        <td><code>restaurante-backend/src/main/java/com/restaurante/backend/http/ControladorOperacionHttp.java</code></td>
+        <td><code>restaurante-backend</code></td>
+        <td>Fase 4.1</td>
+        <td>Ampliar payload JSON de <code>GET /api/v1/telemetria/resumen</code> de forma 100% retrocompatible.</td>
+      </tr>
+      <tr>
+        <td><code>src/infraestructura/api/ServidorRestTablets.java</code></td>
+        <td><code>src/</code> (Ant + <code>restaurante-swing</code>)</td>
+        <td>Fase 1.7, 2.3, 4.1, 4.3</td>
+        <td>Paridad visual/UX en <code>PwaWebHandler</code>, <code>CocinaKdsHandler</code>, <code>DashboardGerencialHandler</code> y <code>TelemetriaHandler</code>.</td>
+      </tr>
+      <tr>
+        <td><code>src/Servicio/PlanPagosCobro.java</code> y <code>test/Servicio/PlanPagosCobroTest.java</code></td>
+        <td><code>src/</code> + <code>test/</code></td>
+        <td>Fase 3.1</td>
+        <td>Helper determinista de saldo sugerido por método para pago mixto asistido + tests TDD.</td>
+      </tr>
+      <tr>
+        <td><code>src/Vista/DialogoCobroPedido.java</code></td>
+        <td><code>src/</code> (Ant + <code>restaurante-swing</code>)</td>
+        <td>Fase 3.2, 3.3</td>
+        <td>Billetes fijos rápidos, saldo Bs 1-clic, vuelto resaltado, atajo F10 a monto, búsqueda C.I./RIF con Enter.</td>
+      </tr>
+      <tr>
+        <td><code>src/Vista/PanelAtencionMesasSplit.java</code> y <code>src/Vista/DialogoAtajosTeclado.java</code></td>
+        <td><code>src/</code> (Ant + <code>restaurante-swing</code>)</td>
+        <td>Fase 3.4</td>
+        <td>Badges/tooltips homogéneos de atajos, foco rápido y guía sincronizada sin desbordar <code>1024×600</code>.</td>
+      </tr>
+      <tr>
+        <td><code>src/Vista/Sistema.java</code> y <code>src/Vista/DialogoLibroVentas.java</code></td>
+        <td><code>src/</code> (Ant + <code>restaurante-swing</code>)</td>
+        <td>Fase 3.3, Fase 4.4</td>
+        <td>Inyectar <code>repositorioClientesActivo()</code> en Cobro; botones 1-clic de período en Dashboard y auto-recarga en Libro de Ventas.</td>
+      </tr>
+      <tr>
+        <td><code>test/Vista/PwaVariantesAndOrKdsE2EVirtual.java</code></td>
+        <td><code>test/</code></td>
+        <td>Fase 1.6, Fase 5.3</td>
+        <td>Validar notificación no bloqueante <code>#pwaToast</code> tras despacho de comanda desde tablet.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- ===================================================================== -->
+  <h2>2. Plan Detallado de Ejecución Paso a Paso</h2>
+
+  <!-- FASE 0 -->
+  <h3>FASE 0 — Preparación del Entorno y Activación de Skills UI/UX</h3>
+
+  <div class="step-box" data-step="0.1">
+    <div class="step-head">
+      <label class="step-check-label">
+        <input type="checkbox" data-step-cb="0.1">
+        <span>Paso 0.1 — Sincronizar rama <code>main</code> y grafo estructural Graphify</span>
+      </label>
+      <span class="badge b-ops">Entorno</span>
+    </div>
+    <div class="step-meta">
+      <div><strong>Directorio:</strong> <code>/home/manager/Sync/java_proyects/RETAURANTE2026/Restaurante</code></div>
+      <div><strong>Dependencias previas:</strong> Ninguna</div>
+    </div>
+    <p>Verificar que el árbol esté en la rama <code>main</code>, sincronizado con <code>origin/main</code>, y actualizar el índice AST de Graphify sin consumo de tokens LLM:</p>
+<pre><code>git checkout main &amp;&amp; git pull --ff-only origin main
+git status --short
+GRAPHIFY_BACKEND=none graphify update .</code></pre>
+    <div class="accept-criteria"><b>Criterio de aceptación 0.1:</b> Los tres comandos terminan con código de salida <code>0</code> y la rama activa es <code>main</code>.</div>
+  </div>
+
+  <div class="step-box" data-step="0.2">
+    <div class="step-head">
+      <label class="step-check-label">
+        <input type="checkbox" data-step-cb="0.2">
+        <span>Paso 0.2 — Enlazar skills <code>impeccable</code> y <code>ui-ux-pro-max</code> en <code>.agents/skills/</code></span>
+      </label>
+      <span class="badge b-ops">Skills UI/UX</span>
+    </div>
+    <div class="step-meta">
+      <div><strong>Origen:</strong> <code>/home/manager/skills-pool/{impeccable,ui-ux-pro-max}</code></div>
+      <div><strong>Destino:</strong> <code>.agents/skills/</code> (ignorado por <code>.gitignore:70</code>)</div>
+    </div>
+    <p>Crear los enlaces simbólicos locales y leer <code>.agents/skills/impeccable/SKILL.md</code> aplicando exclusivamente el modo <strong><code>Operate</code></strong> (prioridad absoluta a escaneabilidad, velocidad operativa, contraste WCAG AA ≥ 4.5:1 y preservación de identidad funcional):</p>
+<pre><code>ln -sfn /home/manager/skills-pool/impeccable .agents/skills/impeccable
+ln -sfn /home/manager/skills-pool/ui-ux-pro-max .agents/skills/ui-ux-pro-max
+ls -la .agents/skills/impeccable/SKILL.md .agents/skills/ui-ux-pro-max/SKILL.md
+git status --short</code></pre>
+    <div class="accept-criteria"><b>Criterio de aceptación 0.2:</b> Ambos <code>SKILL.md</code> son legibles y <code>git status --short</code> NO muestra <code>.agents/skills/</code> como archivo sin rastrear.</div>
+  </div>
+
+  <div class="step-box" data-step="0.3">
+    <div class="step-head">
+      <label class="step-check-label">
+        <input type="checkbox" data-step-cb="0.3">
+        <span>Paso 0.3 — Ejecutar línea base limpia de tests unitarios Maven</span>
+      </label>
+      <span class="badge b-qa">Baseline</span>
+    </div>
+    <div class="step-meta">
+      <div><strong>Comando:</strong> <code>./mvnw -q test</code></div>
+      <div><strong>Módulos:</strong> <code>shared</code>, <code>backend</code>, <code>swing</code>, <code>launcher</code></div>
+    </div>
+    <p>Confirmar que la suite base pasa al 100% antes de introducir modificaciones:</p>
+<pre><code>./mvnw test</code></pre>
+    <div class="accept-criteria"><b>Criterio de aceptación 0.3:</b> <code>BUILD SUCCESS</code> con <code>Failures: 0, Errors: 0</code> (≥ 321 tests ejecutados). Si algún test falla antes de editar, detenerse y diagnosticar con <code>systematic-debugging</code>.</div>
+  </div>
+
+  <!-- FASE 1 -->
+  <h3>FASE 1 — Rapidez para el Mesonero en Tablet (<code>pwa.html</code> + Paridad Monolito)</h3>
+
+  <div class="step-box" data-step="1.1">
+    <div class="step-head">
+      <label class="step-check-label">
+        <input type="checkbox" data-step-cb="1.1">
+        <span>Paso 1.1 — Objetivos táctiles ≥ 44×44 px y alineación numérica tabular en <code>pwa.html</code></span>
+      </label>
+      <span class="badge b-pwa">Tablet Mesonero</span>
+    </div>
+    <div class="step-meta">
+      <div><strong>Archivo:</strong> <code>restaurante-backend/src/main/resources/web/pwa.html</code> (bloque <code>&lt;style&gt;</code>, líns. 36–97, y <code>renderModalCarritoItems</code>, líns. 980–986)</div>
+      <div><strong>Invariante:</strong> No eliminar <code>user-scalable</code> (permitir zoom accesible) y mantener clases <code>.chip</code>, <code>.cat-chip</code>, <code>.btn-add</code>.</div>
+    </div>
+    <ol>
+      <li>En el CSS de <code>pwa.html</code>, actualizar las dimensiones táctiles mínimas y activar números tabulares:
+        <ul>
+          <li><code>.tab-btn</code>: <code>min-height: 44px; padding: 10px 16px;</code></li>
+          <li><code>.cat-chip</code>: <code>min-height: 42px; padding: 9px 16px; font-size: 0.86rem; display: inline-flex; align-items: center;</code></li>
+          <li><code>.btn-add</code>: <code>width: 48px; height: 48px; border-radius: 10px; font-size: 1.5rem; flex-shrink: 0;</code></li>
+          <li><code>.chip</code> (variantes/modificadores, lín. 84): cambiar de <code>font-size: 0.7rem; padding: 3px 8px;</code> a <code>min-height: 42px; padding: 8px 14px; font-size: 0.85rem; font-weight: 600; border-radius: 999px; display: inline-flex; align-items: center;</code> y en <code>.chips-wrap</code> subir <code>gap: 8px;</code>.</li>
+          <li>Añadir regla global numérica: <code>.mesa-monto, .plato-precio, .cart-subtotal, .tabular { font-variant-numeric: tabular-nums; }</code>.</li>
+        </ul>
+      </li>
+      <li>En <code>renderModalCarritoItems()</code> (líns. 981–985), ampliar los botones <code>-</code>, <code>+</code> y <code>Otra variante</code> a <code>min-width: 44px; min-height: 44px; padding: 8px 12px;</code> para evitar errores de dedo en tablet de 8".</li>
+    </ol>
+    <div class="accept-criteria"><b>Criterio de aceptación 1.1:</b> Todo botón interactivo de uso frecuente en <code>pwa.html</code> mide al menos <code>42–48 px</code> de alto y los precios/montos usan <code>font-variant-numeric: tabular-nums</code>.</div>
+  </div>
+
+  <div class="step-box" data-step="1.2">
+    <div class="step-head">
+      <label class="step-check-label">
+        <input type="checkbox" data-step-cb="1.2">
+        <span>Paso 1.2 — Mostrar tiempo activo y alerta visual de demora en tarjetas de mesa</span>
+      </label>
+      <span class="badge b-pwa">Tablet Mesonero</span>
+    </div>
+    <div class="step-meta">
+      <div><strong>Archivo:</strong> <code>restaurante-backend/src/main/resources/web/pwa.html</code> (CSS <code>.mesa-card</code> líns. 43–52 y función <code>renderMesas()</code> líns. 460–502)</div>
+      <div><strong>Datos existentes:</strong> <code>oc.minutos_activa</code> ya es leído en lín. 477 (<code>m.minutos_activa ?? m.minutosActiva ?? 0</code>).</div>
+    </div>
+    <ol>
+      <li>En <code>renderMesas()</code> (lín. 477), normalizar <code>minutos_activa: Number(m.minutos_activa ?? m.minutosActiva ?? 0)</code>.</li>
+      <li>Añadir estilo CSS <code>.mesa-card.demora { border-color: #f59e0b; box-shadow: inset 0 0 0 1px rgba(245,158,11,0.35); }</code> y <code>.mesa-tiempo { font-size: 0.72rem; font-weight: 700; color: #cbd5e1; margin-top: 2px; }</code> (en <code>.demora .mesa-tiempo</code> usar color <code>#fbbf24</code>).</li>
+      <li>Dentro del template de <code>btn.innerHTML</code> (líns. 495–499):
+        <ul>
+          <li>Si <code>oc</code> existe y <code>!esPrecuenta</code> y <code>oc.minutos_activa &gt;= 45</code>, añadir la clase <code>demora</code> a <code>btn.className</code>.</li>
+          <li>Si <code>oc &amp;&amp; oc.minutos_activa &gt; 0</code>, renderizar <code>&lt;div class="mesa-tiempo"&gt;⏱ ${oc.minutos_activa}m${oc.minutos_activa &gt;= 45 ? ' · Atender' : ''}&lt;/div&gt;</code> (combinando ícono + texto, sin depender solo del color).</li>
+        </ul>
+      </li>
+    </ol>
+    <div class="accept-criteria"><b>Criterio de aceptación 1.2:</b> Las mesas ocupadas muestran tiempo transcurrido y etiqueta textual + visual cuando alcanzan ≥ 45 min; las mesas libres y en pre-cuenta mantienen su aspecto actual.</div>
+  </div>
+
+  <div class="step-box" data-step="1.3">
+    <div class="step-head">
+      <label class="step-check-label">
+        <input type="checkbox" data-step-cb="1.3">
+        <span>Paso 1.3 — Buscador con botón limpiar <code>✕</code> en 1 toque + fila rápida «⚡ Más pedidos»</span>
+      </label>
+      <span class="badge b-pwa">Tablet Mesonero</span>
+    </div>
+    <div class="step-meta">
+      <div><strong>Archivo:</strong> <code>restaurante-backend/src/main/resources/web/pwa.html</code> (HTML lín. 129–131, JS <code>filtrarPlatos</code>, <code>cargarPlatos</code>, <code>finalizarEnvioLocal</code>)</div>
+      <div><strong>Invariante:</strong> Conservar <code>id="txtBuscar"</code> y <code>oninput="filtrarPlatos()"</code>.</div>
+    </div>
+    <ol>
+      <li>Envolver <code>#txtBuscar</code> en un contenedor relativo <code>.search-wrap</code> con un botón <code>&lt;button type="button" id="btnLimpiarBuscar" class="btn-clear-search" onclick="limpiarBusquedaPlatos()" aria-label="Limpiar búsqueda" style="display:none;"&gt;✕&lt;/button&gt;</code> de <code>44×44 px</code> posicionado a la derecha; en <code>filtrarPlatos()</code> alternar su visibilidad según <code>txt.length &gt; 0</code>.</li>
+      <li>Debajo de <code>#catChips</code> y encima de <code>.search-wrap</code>, añadir <code>&lt;div id="frecuentesWrap" class="frecuentes-wrap" style="display:none;"&gt;&lt;/div&gt;</code>.</li>
+      <li>Implementar registro local de rotación por tablet en <code>localStorage</code> bajo la clave <code>pwa_frecuencia_platos_v1</code> (mapa JSON <code>{ [idPlato]: conteo }</code>):
+        <ul>
+          <li>En <code>enviarComanda()</code> (justo antes de vaciar <code>state.carrito</code> tras éxito u offline), sumar <code>it.cantidad</code> al contador de cada <code>it.id</code> en <code>pwa_frecuencia_platos_v1</code> y llamar <code>renderPlatosFrecuentes()</code>.</li>
+          <li><code>renderPlatosFrecuentes()</code> toma hasta los 6 platos activos de <code>state.platos</code> con mayor conteo (&gt; 0) — o si el mapa aún está vacío, los primeros 6 platos disponibles si <code>state.platos.length &gt; 8</code> — y dibuja pills táctiles <code>⚡ Nombre ($X.XX)</code> que al tocarse llaman <code>agregarAlCarrito(p.id)</code> directo.</li>
+        </ul>
+      </li>
+    </ol>
+    <div class="accept-criteria"><b>Criterio de aceptación 1.3:</b> El mesonero puede borrar el filtro de búsqueda en 1 toque con <code>✕</code> y agregar cualquiera de los 6 platos frecuentes en 1 toque sin cambiar de categoría.</div>
+  </div>
+
+  <div class="step-box" data-step="1.4">
+    <div class="step-head">
+      <label class="step-check-label">
+        <input type="checkbox" data-step-cb="1.4">
+        <span>Paso 1.4 — Botón <code>+1</code> directo con contador en tarjeta + variantes obligatorias asistidas</span>
+      </label>
+      <span class="badge b-pwa">Tablet Mesonero</span>
+    </div>
+    <div class="step-meta">
+      <div><strong>Archivo:</strong> <code>restaurante-backend/src/main/resources/web/pwa.html</code> (<code>renderPlatos</code> lín. 629, <code>construirChipsVariantes</code> lín. 662, <code>agregarAlCarrito</code> lín. 793, <code>enviarComanda</code> lín. 1044)</div>
+      <div><strong>Invariante crítica E2E:</strong> Conservar <code>button.btn-add</code> dentro de <code>.plato-card</code> para que <code>card.locator(".btn-add").click()</code> en <code>PwaVariantesAndOrKdsE2EVirtual.java:145</code> funcione sin cambios.</div>
+    </div>
+    <ol>
+      <li><strong>Contador en vivo en tarjeta de plato:</strong> En <code>renderPlatos()</code>, calcular cuántas unidades de <code>p.id</code> hay actualmente en <code>state.carrito</code> (sumando todas las líneas con <code>it.id === p.id</code>). Si <code>cantEnRonda &gt; 0</code>:
+        <ul>
+          <li>Mostrar junto a <code>.btn-add</code> un botón secundario <code>.btn-minus-card</code> (<code>−</code>, <code>44×44 px</code>) que reste 1 a la última línea de ese plato y un badge <code>&lt;span class="badge-en-ronda"&gt;${cantEnRonda}&lt;/span&gt;</code>; conservar <code>.btn-add</code> con el texto <code>+</code>.</li>
+          <li>Invocar <code>renderPlatos()</code> dentro de <code>actualizarCarritoUI()</code> para mantener el badge sincronizado.</li>
+        </ul>
+      </li>
+      <li><strong>Apertura automática solo si hay variantes obligatorias:</strong> En <code>agregarAlCarrito(idPlato)</code>:
+        <ul>
+          <li>Sumar/crear la línea inmediatamente y llamar <code>actualizarCarritoUI()</code> (feedback instantáneo sin latencia).</li>
+          <li>Consultar <code>cargarVariantes(idPlato).then(grupos =&gt; { ... })</code>: si <code>grupos.some(g =&gt; g.obligatorio === true)</code> y <code>state.mesaSeleccionada</code> está definida y la línea recién tocada aún no cumple los grupos obligatorios, abrir automáticamente <code>abrirModalCarrito()</code> y hacer <code>scrollIntoView({ behavior: 'smooth', block: 'center' })</code> sobre la línea. Si el plato NO tiene variantes obligatorias, NO abrir ningún modal (flujo rápido de 1 toque).</li>
+        </ul>
+      </li>
+      <li><strong>Etiquetas claras y validación de grupos obligatorios:</strong>
+        <ul>
+          <li>En <code>construirChipsVariantes(item, container)</code> (lín. 670), mostrar junto a <code>g.nombre</code> un badge: si <code>g.obligatorio</code> → <code>&lt;span class="var-req-badge"&gt;Obligatorio · Elige 1&lt;/span&gt;</code> (que pasa a verde <code>✓ Listo</code> cuando tiene opción activa); si no es obligatorio → <code>&lt;span class="var-opt-badge"&gt;Opcional${(g.seleccion === 'MULTIPLE') ? ' (varias)' : ''}&lt;/span&gt;</code>.</li>
+          <li>En <code>enviarComanda()</code>, antes de deshabilitar <code>#btnEnviar</code>, verificar para cada ítem del carrito cuyos grupos estén en <code>state.variantesCache</code> (o cargándolos si faltan) que todo grupo con <code>g.obligatorio === true</code> tenga al menos una opción de <code>g.opciones</code> presente en <code>it.idsVariantes</code>. Si falta alguno, abrir <code>modalCarrito</code>, resaltar el grupo faltante y avisar con <code>mostrarToastPwa('Elija "' + g.nombre + '" en ' + it.nombre, 'warn')</code> sin enviar comanda incompleta.</li>
+        </ul>
+      </li>
+    </ol>
+    <div class="accept-criteria"><b>Criterio de aceptación 1.4:</b> Platos sin variantes obligatorias se suman en 1 toque mostrando su contador en la tarjeta; platos con variante obligatoria guían al mesonero e impiden enviar una comanda sin la elección requerida.</div>
+  </div>
+
+  <div class="step-box" data-step="1.5">
+    <div class="step-head">
+      <label class="step-check-label">
+        <input type="checkbox" data-step-cb="1.5">
+        <span>Paso 1.5 — Barra fija inferior («sticky bar») con Subtotal USD y Bs en tiempo real</span>
+      </label>
+      <span class="badge b-pwa">Tablet Mesonero</span>
+    </div>
+    <div class="step-meta">
+      <div><strong>Archivo:</strong> <code>restaurante-backend/src/main/resources/web/pwa.html</code> (HTML <code>.cart-bar</code> líns. 135–144, JS <code>actualizarCarritoUI</code> lín. 846)</div>
+    </div>
+    <ol>
+      <li>En <code>.cart-bar</code>, debajo o al lado de <code>#lblItemsCant</code>, añadir <code>&lt;div id="lblSubtotalRonda" class="cart-subtotal" style="font-size:0.82rem; color:#38bdf8; font-weight:700;"&gt;$0.00&lt;/div&gt;</code>.</li>
+      <li>En <code>agregarAlCarrito</code> y <code>duplicarLinea</code>, guardar también <code>precioVes: plato.precio_ves</code> en cada línea del carrito.</li>
+      <li>En <code>actualizarCarritoUI()</code>, calcular <code>totalUsd = state.carrito.reduce((a, it) =&gt; a + (Number(it.precio || 0) * it.cantidad), 0)</code> y <code>totalVes = state.carrito.reduce((a, it) =&gt; a + (Number(it.precioVes || 0) * it.cantidad), 0)</code>, y actualizar <code>#lblSubtotalRonda</code> con <code>`$${totalUsd.toFixed(2)}` + (totalVes &gt; 0 ? ` · Bs. ${totalVes.toFixed(2)}` : '')</code>.</li>
+    </ol>
+    <div class="accept-criteria"><b>Criterio de aceptación 1.5:</b> La barra fija inferior muestra siempre mesa, cantidad de ítems, subtotal estimado en USD/Bs y botón Enviar sin necesidad de hacer scroll.</div>
+  </div>
+
+  <div class="step-box" data-step="1.6">
+    <div class="step-head">
+      <label class="step-check-label">
+        <input type="checkbox" data-step-cb="1.6">
+        <span>Paso 1.6 — Separar «Borrador editable» vs. «Enviado a cocina» en <code>modalCarrito</code> + Toast no bloqueante <code>#pwaToast</code></span>
+      </label>
+      <span class="badge b-pwa">Tablet Mesonero</span>
+    </div>
+    <div class="step-meta">
+      <div><strong>Archivos:</strong> <code>restaurante-backend/src/main/resources/web/pwa.html</code> (líns. 164–177, 955–965, 1094–1099, 1123) y <code>test/Vista/PwaVariantesAndOrKdsE2EVirtual.java</code> (lín. 175)</div>
+    </div>
+    <ol>
+      <li><strong>Orden ergonómico en <code>#modalCarrito</code>:</strong> Mover <code>#modalCartItems</code> ARRIBA (precedido por encabezado compacto <code>&lt;div class="ronda-tag borrador"&gt;📝 Ronda actual (editable antes de enviar)&lt;/div&gt;</code>) y colocar DEBAJO un bloque plegable <code>&lt;details id="detailsComandasEnviadas" style="border-top:1px solid var(--border); padding:8px 14px;"&gt;&lt;summary style="cursor:pointer; font-size:0.82rem; font-weight:700; color:var(--muted);"&gt;🍳 Ya enviado a cocina (&lt;span id="lblCountMarchas"&gt;0&lt;/span&gt; marchas)&lt;/summary&gt;&lt;div id="comandasEnviadas" style="margin-top:8px; font-size:0.8rem; color:var(--muted);"&gt;&lt;/div&gt;&lt;/details&gt;</code>. Actualizar <code>#lblCountMarchas</code> en <code>renderComandasEnviadas()</code>.</li>
+      <li><strong>Toast no bloqueante <code>#pwaToast</code>:</strong>
+        <ul>
+          <li>Añadir al final de <code>&lt;body&gt;</code>: <code>&lt;div id="pwaToast" class="pwa-toast" role="status" aria-live="polite"&gt;&lt;/div&gt;</code> con CSS fijo superior/inferior (<code>z-index: 350; pointer-events: none; transition: opacity 0.2s, transform 0.2s;</code>) y colores diferenciados para <code>ok</code> (verde), <code>warn</code> (ámbar) y <code>err</code> (rojo).</li>
+          <li>Crear <code>mostrarToastPwa(mensaje, tipo = 'ok')</code> que muestre el texto durante <code>3200 ms</code> sin bloquear la pantalla.</li>
+          <li>Reemplazar los <code>alert(...)</code> de confirmación exitosa en <code>enviarComanda()</code> (lín. 1095: <code>mostrarToastPwa('🚀 ¡Comanda #' + (json.secuenciaMarcha || idPed) + ' enviada a cocina exitosamente!', 'ok')</code>), <code>guardarEnColaOffline()</code> (lín. 1123) y <code>accionComandaEnviada()</code> (líns. 956–961) por <code>mostrarToastPwa(...)</code>.</li>
+        </ul>
+      </li>
+      <li><strong>Actualizar test E2E sincronizado:</strong> En <code>test/Vista/PwaVariantesAndOrKdsE2EVirtual.java</code> (líns. 169–176), tras hacer clic en enviar comanda, esperar a que o bien <code>any("enviada a cocina" in a for a in alerts)</code> sea verdadero O bien <code>page.locator("#pwaToast").inner_text()</code> contenga <code>"enviada a cocina"</code>:
+<pre><code>page.wait_for_function(
+    "() =&gt; { const t = document.getElementById('pwaToast'); return t &amp;&amp; t.textContent.includes('enviada a cocina'); }",
+    timeout=8000
+)</code></pre>
+      </li>
+    </ol>
+    <div class="accept-criteria"><b>Criterio de aceptación 1.6:</b> Enviar una comanda desde tablet ya no exige tocar "Aceptar" en un popup nativo; el borrador editable aparece siempre en primer plano y <code>PwaVariantesAndOrKdsE2EVirtual</code> pasa en verde.</div>
+  </div>
+
+  <div class="step-box" data-step="1.7">
+    <div class="step-head">
+      <label class="step-check-label">
+        <input type="checkbox" data-step-cb="1.7">
+        <span>Paso 1.7 — Replicar mejoras de Comandera en <code>ServidorRestTablets.java</code> (<code>PwaWebHandler</code>)</span>
+      </label>
+      <span class="badge b-pwa">Paridad Monolito</span>
+    </div>
+    <div class="step-meta">
+      <div><strong>Archivo:</strong> <code>src/infraestructura/api/ServidorRestTablets.java</code> (método <code>generarPwaHtml()</code>, desde lín. 2368 hasta el fin del text block)</div>
+      <div><strong>Regla R4:</strong> Conservar intactas las llamadas monolíticas a <code>/api/v1/mesas/detalle</code>, <code>/api/v1/mesas/precuenta</code> y <code>/manifest.json</code>.</div>
+    </div>
+    <p>Portar al text block de <code>generarPwaHtml()</code> en <code>ServidorRestTablets.java</code> exactamente las mejoras de los pasos 1.1 a 1.6 (CSS táctil ≥44px + <code>tabular-nums</code>, tiempo activo/demora en mesa, botón <code>✕</code> en buscador + frecuentes, contador en tarjeta + validación de variantes obligatorias, subtotal en sticky bar, orden borrador/enviadas en modal y <code>#pwaToast</code>).</p>
+    <div class="accept-criteria"><b>Criterio de aceptación 1.7:</b> <code>ant -q compile</code> compila sin errores y <code>ServidorRestTabletsTest</code> sigue pasando al 100%.</div>
+  </div>
+
+  <!-- FASE 2 -->
+  <h3>FASE 2 — Pantalla KDS Cocina / Barra (<code>cocina.html</code> + Paridad Monolito)</h3>
+
+  <div class="step-box" data-step="2.1">
+    <div class="step-head">
+      <label class="step-check-label">
+        <input type="checkbox" data-step-cb="2.1">
+        <span>Paso 2.1 — Eliminar código duplicado en <code>cocina.html</code> y corregir guarda <code>EventSource.OPEN</code> en las 3 PWAs</span>
+      </label>
+      <span class="badge b-kds">Higiene KDS/SSE</span>
+    </div>
+    <div class="step-meta">
+      <div><strong>Archivos:</strong> <code>restaurante-backend/src/main/resources/web/{cocina.html, pwa.html, gerencia.html}</code></div>
+    </div>
+    <ol>
+      <li>En <code>cocina.html</code>:
+        <ul>
+          <li>En <code>despacharComanda(idPedido)</code> (líns. 388–433), limpiar el bloque <code>catch(e)</code> dejando únicamente <code>console.error(e); cargarComandas();</code> (eliminando la definición anidada duplicada de <code>solicitarCredencialesKds()</code>).</li>
+          <li>En <code>reabrirComanda(idPedido)</code> (líns. 442–484), eliminar la segunda definición anidada duplicada de <code>solicitarCredencialesKds()</code> dejando solo <code>cargarComandas();</code> al final del <code>try</code>. Conservar únicamente la definición limpia de nivel superior en lín. 518.</li>
+        </ul>
+      </li>
+      <li>Corregir la condición del <code>setInterval</code> de respaldo SSE (en la API estándar <code>EventSource.OPEN === 1</code>, mientras que <code>0</code> es <code>CONNECTING</code>):
+        <ul>
+          <li><code>cocina.html:563</code>: cambiar <code>eventosConexion.readyState !== 0</code> por <code>eventosConexion.readyState !== 1</code>.</li>
+          <li><code>pwa.html:343</code>: cambiar <code>eventosConexion.readyState !== 0</code> por <code>eventosConexion.readyState !== 1</code>.</li>
+          <li><code>gerencia.html:467</code>: cambiar <code>eventosConexion.readyState !== 0</code> por <code>eventosConexion.readyState !== 1</code>.</li>
+        </ul>
+      </li>
+    </ol>
+    <div class="accept-criteria"><b>Criterio de aceptación 2.1:</b> <code>solicitarCredencialesKds</code> aparece declarada una sola vez en <code>cocina.html</code> y el polling de respaldo no se dispara innecesariamente cuando el canal SSE está abierto (<code>readyState === 1</code>).</div>
+  </div>
+
+  <div class="step-box" data-step="2.2">
+    <div class="step-head">
+      <label class="step-check-label">
+        <input type="checkbox" data-step-cb="2.2">
+        <span>Paso 2.2 — Semáforo estricto por tiempo (<code>&lt;8m</code>, <code>8–15m</code>, <code>&gt;15m</code>) y alto contraste en variantes/notas KDS</span>
+      </label>
+      <span class="badge b-kds">KDS Cocina</span>
+    </div>
+    <div class="step-meta">
+      <div><strong>Archivo:</strong> <code>restaurante-backend/src/main/resources/web/cocina.html</code> (CSS líns. 40–65 y <code>renderizarComandas()</code> líns. 322–361)</div>
+    </div>
+    <ol>
+      <li>En <code>renderizarComandas()</code>, calcular el nivel de espera de forma determinista por minutos transcurridos (con respeto a <code>c.urgencia</code> si el backend ya reporta mayor severidad):
+<pre><code>const mins = Number(c.minutos ?? 0);
+const urgClass = mins &gt; 15 ? 'urgente' : (mins &gt;= 8 ? 'advertencia' : (c.urgencia ? c.urgencia.toLowerCase() : 'normal'));
+const urgLabel = urgClass === 'urgente' ? 'DEMORA' : (urgClass === 'advertencia' ? 'ATENCIÓN' : 'EN TIEMPO');</code></pre>
+      </li>
+      <li>Colorear también la franja superior <code>.card-header</code> según urgencia (verde sutil <code>&lt;8m</code>, ámbar <code>8–15m</code>, rojo intenso <code>&gt;15m</code>) y mostrar en <code>.timer-badge</code>: <code>⏱️ ${mins}m · ${urgLabel}</code> con <code>font-variant-numeric: tabular-nums</code>.</li>
+      <li>Reemplazar el estilo inline de <code>.item-variantes</code> y el estilo tenue de <code>.item-nota</code> por bloques de alto contraste legibles a 2 metros de distancia:
+        <ul>
+          <li><code>.item-variantes</code>: <code>margin-top: 5px; padding: 4px 8px; border-radius: 6px; background: rgba(14, 165, 233, 0.2); border-left: 3px solid #38bdf8; color: #e0f2fe; font-size: 0.88rem; font-weight: 800;</code></li>
+          <li><code>.item-nota</code>: <code>margin-top: 5px; padding: 4px 8px; border-radius: 6px; background: rgba(245, 158, 11, 0.22); border-left: 3px solid #fbbf24; color: #fef3c7; font-size: 0.88rem; font-weight: 800; font-style: normal; text-transform: uppercase;</code></li>
+        </ul>
+      </li>
+    </ol>
+    <div class="accept-criteria"><b>Criterio de aceptación 2.2:</b> Tickets KDS cambian de color y etiqueta a los 8 y 15 minutos, y las variantes/notas destacan con contraste WCAG AA sobre fondo oscuro.</div>
+  </div>
+
+  <div class="step-box" data-step="2.3">
+    <div class="step-head">
+      <label class="step-check-label">
+        <input type="checkbox" data-step-cb="2.3">
+        <span>Paso 2.3 — Sincronizar mejoras visuales KDS en <code>ServidorRestTablets.java</code> (<code>CocinaKdsHandler</code>)</span>
+      </label>
+      <span class="badge b-kds">Paridad Monolito</span>
+    </div>
+    <div class="step-meta">
+      <div><strong>Archivo:</strong> <code>src/infraestructura/api/ServidorRestTablets.java</code> (<code>CocinaKdsHandler</code>, líns. 1862–2258)</div>
+      <div><strong>Regla R4:</strong> Conservar <code>X-KDS-Token</code> y los nombres de campo <code>id_pedido</code> / <code>id_detalle</code> del monolito.</div>
+    </div>
+    <p>Aplicar los mismos estilos CSS de <code>.card-header</code>, <code>.timer-badge</code>, <code>.item-variantes</code> y <code>.item-nota</code> y la regla de umbrales <code>&lt;8m / 8–15m / &gt;15m</code> en <code>CocinaKdsHandler</code>, verificando que el título siga conteniendo <code>KDS COCINA</code>.</p>
+    <div class="accept-criteria"><b>Criterio de aceptación 2.3:</b> Paridad visual completa entre <code>/cocina</code> en monolito y <code>/cocina</code> en backend separado.</div>
+  </div>
+
+  <!-- FASE 3 -->
+  <h3>FASE 3 — Rapidez y Cero Errores para el Operador de Caja (Swing)</h3>
+
+  <div class="step-box" data-step="3.1">
+    <div class="step-head">
+      <label class="step-check-label">
+        <input type="checkbox" data-step-cb="3.1">
+        <span>Paso 3.1 — TDD en <code>PlanPagosCobro</code> para saldo exacto por método en pago mixto</span>
+      </label>
+      <span class="badge b-caja">Caja · TDD</span>
+    </div>
+    <div class="step-meta">
+      <div><strong>Archivos:</strong> <code>src/Servicio/PlanPagosCobro.java</code> y <code>test/Servicio/PlanPagosCobroTest.java</code></div>
+      <div><strong>Skill:</strong> <code>test-driven-development</code> (Red → Green → Refactor)</div>
+    </div>
+    <ol>
+      <li>En <code>PlanPagosCobro.java</code>, añadir un método puro sin efectos secundarios:
+<pre><code>/**
+ * Devuelve el monto pendiente sugerido en la moneda nativa del método indicado
+ * (ignorando la línea automática inicial), o {@code BigDecimal.ZERO.setScale(2)} si ya está cubierto
+ * o si el método requiere tasa y no hay tasa válida.
+ */
+public BigDecimal montoSugeridoParaMetodo(Metodo metodo) {
+    Objects.requireNonNull(metodo, "metodo");
+    if (!tasaValida &amp;&amp; !metodo.enUsd()) {
+        return CERO;
+    }
+    Saldo s = saldoDisponible();
+    if (s.cubierto()) {
+        return CERO;
+    }
+    return metodo.enUsd() ? s.usd() : s.bs();
+}</code></pre>
+      </li>
+      <li>Añadir en <code>test/Servicio/PlanPagosCobroTest.java</code> pruebas unitarias para: (a) cuenta con línea automática devuelve total en USD o total en Bs según método; (b) tras abonar <code>$10.00</code> parcial sobre <code>$25.50</code> a tasa <code>50.00</code>, <code>montoSugeridoParaMetodo(PAGO_MOVIL)</code> devuelve exactamente <code>775.00</code>; (c) cuenta cubierta devuelve <code>0.00</code>.</li>
+    </ol>
+    <div class="accept-criteria"><b>Criterio de aceptación 3.1:</b> El cálculo monetario usa exclusivamente <code>BigDecimal</code> escala 2 y sus tests unitarios pasan sin errores.</div>
+  </div>
+
+  <div class="step-box" data-step="3.2">
+    <div class="step-head">
+      <label class="step-check-label">
+        <input type="checkbox" data-step-cb="3.2">
+        <span>Paso 3.2 — Billetes rápidos fijos, pago mixto asistido, atajo <code>F10</code> a monto y vuelto resaltado en <code>DialogoCobroPedido.java</code></span>
+      </label>
+      <span class="badge b-caja">Caja · Cobro</span>
+    </div>
+    <div class="step-meta">
+      <div><strong>Archivo:</strong> <code>src/Vista/DialogoCobroPedido.java</code> (líns. 211–414, 502–518, 661–726, 996–1065)</div>
+      <div><strong>Restricción geométrica:</strong> Mantener <code>setSize(960, 560)</code> y <code>setMinimumSize(new Dimension(900, 525))</code> (cero desborde en <code>1024×600</code>).</div>
+    </div>
+    <ol>
+      <li><strong>Conservar intactos</strong> <code>chipsSugeridos[0..3]</code> (<code>btnChipSugerido1..4</code>), <code>btnChipExactoUsd</code> (<code>Exacto $</code>) y el foco inicial en <code>btnConfirmarCobro</code> al abrir el diálogo.</li>
+      <li><strong>Añadir fila compacta de denominaciones rápidas fijas USD y saldo Bs</strong> en <code>crearPanelIzquierdo()</code> debajo de <code>chips</code> (altura <code>30 px</code>, cabe en el <code>Box.createVerticalGlue()</code> existente sin aumentar la altura del diálogo):
+        <ul>
+          <li>Botones <code>$5</code>, <code>$10</code>, <code>$20</code>, <code>$50</code>, <code>$100</code> (<code>setName("btnBilleteFijo" + valor)</code>, <code>setFocusable(false)</code>): al pulsarlos llaman <code>aplicarPago(Metodo.EFECTIVO_USD, BigDecimal.valueOf(valor))</code> — ideal para abonar un billete parcial (ej. un billete de $10 sobre una cuenta de $27) en 1 clic y luego pulsar <code>Pago Móvil</code> para cubrir el resto en el 2.º clic.</li>
+          <li>Botón <code>Saldo en txt (F10)</code> (<code>btnPrellenarSaldo</code>, <code>setFocusable(false)</code>): pre-rellena <code>txtMonto</code> con <code>plan.montoSugeridoParaMetodo(metodoActivo).toPlainString()</code>, le da foco y hace <code>selectAll()</code> para que el cajero pueda editar un pago parcial o verificar el saldo exacto; registrar también el atajo de teclado <code>F10</code> en <code>configurarAtajosTeclado()</code> hacia esa misma acción.</li>
+        </ul>
+      </li>
+      <li><strong>Resaltar el Vuelto en grande cuando exista cambio a devolver:</strong> En <code>crearPanelDerecho()</code> (<code>cardVuelto</code>, líns. 503–514) subir <code>lblVueltoValor</code> a fuente <code>15px BOLD</code> (altura máxima tarjeta <code>38 px</code>) y en <code>refrescar()</code> (líns. 1010–1026):
+        <ul>
+          <li>Si <code>vUsd.signum() == 0 &amp;&amp; vBs.signum() == 0</code>: mantener estilo neutro ámbar suave actual.</li>
+          <li>Si hay vuelto (<code>&gt; 0</code>): cambiar <code>cardVuelto</code> a fondo destacado verde claro <code>new Color(220, 252, 231)</code> con borde <code>new Color(22, 163, 74)</code> grosor <code>2</code> y texto <code>new Color(20, 83, 45)</code> (contraste WCAG AAA &gt; 7:1).</li>
+        </ul>
+      </li>
+    </ol>
+    <div class="accept-criteria"><b>Criterio de aceptación 3.2:</b> Un pago mixto «Billete $10 + resto Pago Móvil + Cobrar» se completa en exactamente 2 clics + <code>ENTER</code>; el vuelto resalta visualmente y <code>CobroModalCombinatorioE2EVirtual</code> sigue pasando sin una sola modificación.</div>
+  </div>
+
+  <div class="step-box" data-step="3.3">
+    <div class="step-head">
+      <label class="step-check-label">
+        <input type="checkbox" data-step-cb="3.3">
+        <span>Paso 3.3 — Búsqueda instantánea de cliente por C.I./RIF con <code>Enter</code> + botón «Consumidor Final» en <code>DialogoCobroPedido.java</code></span>
+      </label>
+      <span class="badge b-caja">Caja · Cliente Fiscal</span>
+    </div>
+    <div class="step-meta">
+      <div><strong>Archivos:</strong> <code>src/Vista/DialogoCobroPedido.java</code> (constructores lín. 149 y <code>crearPanelClienteEdicion</code> lín. 520) y <code>src/Vista/Sistema.java</code> (lín. 14509)</div>
+      <div><strong>Reglas R2 y R3:</strong> DI por constructor con <code>Modelo.ClienteRepositorio</code>; consulta asíncrona con <code>SwingWorker</code> (cero JDBC/HTTP en EDT).</div>
+    </div>
+    <ol>
+      <li>En <code>DialogoCobroPedido.java</code>:
+        <ul>
+          <li>Conservar intacto el constructor público actual de 11 argumentos delegando <code>this(..., null)</code> a un nuevo constructor sobrecargado de 12 argumentos que reciba <code>Modelo.ClienteRepositorio clienteRepositorio</code> al final.</li>
+          <li>En <code>Sistema.java:14509</code> (<code>abrirModalCobroPedido</code>), pasar <code>repositorioClientesActivo()</code> como 12.º argumento.</li>
+        </ul>
+      </li>
+      <li>En <code>crearPanelClienteEdicion()</code> (líns. 520–541):
+        <ul>
+          <li>Colocar <code>C.I. / RIF</code> como primer campo (arriba) y <code>Nombre</code> debajo, con un botón compacto <code>Consumidor Final</code> (<code>btnCobroClienteDefecto</code>) en la barra de cliente junto a <code>btnCambiarCliente</code> que restablece <code>V-00000000</code> / <code>Consumidor Final</code> y actualiza <code>lblClienteResumen</code> en 1 clic.</li>
+          <li>Al abrir la edición de cliente (<code>alternarEdicionCliente()</code> cuando pasa a <code>visible == true</code>), dar foco automático a <code>txtClienteDoc.requestFocusInWindow()</code> + <code>selectAll()</code>.</li>
+          <li>En <code>txtClienteDoc</code>, registrar un <code>ActionListener</code> (tecla <code>Enter</code>) que no dispare <code>ejecutarCobro()</code> (ajustar la guarda de <code>mapearAccion</code> en lín. 693 para que si el foco está en <code>txtClienteDoc</code> o <code>txtClienteNombre</code>, <code>ENTER</code> ejecute la acción del campo en vez de cobrar a ciegas):
+            <ul>
+              <li>Si <code>clienteRepositorio != null</code> y el texto ingresado no está vacío, lanzar un <code>SwingWorker&lt;List&lt;Modelo.Cliente&gt;, Void&gt;</code> que ejecute <code>clienteRepositorio.buscarClientes(docNormalizado)</code> en background.</li>
+              <li>En <code>done()</code> (EDT): si hay coincidencia exacta por cédula/RIF (ignorando guiones/mayúsculas) o un único resultado, rellenar <code>txtClienteDoc</code> y <code>txtClienteNombre</code>, actualizar <code>lblClienteResumen</code>, plegar el panel y enfocar <code>btnConfirmarCobro</code> mostrando <code>estado("Cliente cargado: " + c.getNombre(), Nivel.OK)</code>; si no existe, enfocar <code>txtClienteNombre</code> (<code>selectAll()</code>) con <code>estado("Documento no registrado: ingrese nombre y pulse ENTER.", Nivel.INFO)</code>.</li>
+              <li>Al pulsar <code>Enter</code> en <code>txtClienteNombre</code>, confirmar edición, plegar panel y devolver el foco a <code>btnConfirmarCobro</code> listo para cobrar con otro <code>Enter</code>.</li>
+            </ul>
+          </li>
+        </ul>
+      </li>
+    </ol>
+    <div class="accept-criteria"><b>Criterio de aceptación 3.3:</b> El cajero puede buscar un cliente recurrente escribiendo su cédula + <code>Enter</code> sin bloquear el EDT, o volver a «Consumidor Final» en 1 clic.</div>
+  </div>
+
+  <div class="step-box" data-step="3.4">
+    <div class="step-head">
+      <label class="step-check-label">
+        <input type="checkbox" data-step-cb="3.4">
+        <span>Paso 3.4 — Atajos visibles y foco rápido en <code>PanelAtencionMesasSplit.java</code> y <code>DialogoAtajosTeclado.java</code></span>
+      </label>
+      <span class="badge b-caja">Caja · Split</span>
+    </div>
+    <div class="step-meta">
+      <div><strong>Archivos:</strong> <code>src/Vista/PanelAtencionMesasSplit.java</code> (líns. 280–355, 746–804) y <code>src/Vista/DialogoAtajosTeclado.java</code></div>
+      <div><strong>Restricción E2E:</strong> No alterar los getters ni exceder el ancho/alto a <code>1024×600</code>.</div>
+    </div>
+    <ol>
+      <li>En <code>PanelAtencionMesasSplit.java</code>:
+        <ul>
+          <li>Al seleccionar una mesa libre o una mesa ocupada con clic en la grilla izquierda, llevar automáticamente el foco a <code>txtBuscarPlato.requestFocusInWindow()</code> (mediante <code>SwingUtilities.invokeLater</code>) para que el operador pueda teclear de inmediato el nombre/código del plato sin hacer un segundo clic en el buscador.</li>
+          <li>Añadir en la cabecera derecha (<code>pnlCabecera</code>, junto a <code>lblCabeceraMesa</code>, en <code>BorderLayout.EAST</code>) un botón/badge sutil <code>⌨ Atajos [?]</code> (<code>setFocusable(false)</code>) que abra <code>new DialogoAtajosTeclado(sistema).setVisible(true)</code> y verificar que los botones con atajo activo muestren su tecla claramente: <code>Limpiar [Esc]</code> (si <code>Esc</code> limpia selección/filtro o mantener <code>Limpiar</code> con tooltip si <code>Esc</code> tiene otro rol), <code>Enviar a Cocina [F2]</code>, <code>Pre-Factura [F3]</code>, <code>Actualizar [F5]</code>, <code>Cobrar [F12]</code>. (Ajustar ancho de <code>wrapBtnLimpiar</code> a <code>116 px</code> solo si se agrega etiqueta de tecla y verificar que la fila de botones siga haciendo wrap limpio a <code>1024 px</code>).</li>
+        </ul>
+      </li>
+      <li>Actualizar <code>DialogoAtajosTeclado.java</code> para listar explícitamente los atajos vigentes de Split (<code>F1 Buscar</code>, <code>F2 Cocina</code>, <code>F3 Pre-Factura</code>, <code>F5 Actualizar</code>, <code>F12 Cobrar</code>, <code>+/- Cantidad</code>, <code>Supr Quitar</code>) y del Diálogo de Cobro (<code>ENTER Cobrar</code>, <code>F2..F9 Métodos</code>, <code>1..4 Billetes</code>, <code>F8 Pre-Factura</code>, <code>F10 Editar Monto</code>, <code>ESC Cancelar</code>).</li>
+    </ol>
+    <div class="accept-criteria"><b>Criterio de aceptación 3.4:</b> Al hacer clic en una mesa en Split, el cursor queda listo en el buscador de platos; todos los atajos documentados coinciden 1:1 con los bindings reales y <code>OpcionCSplitE2EVirtual</code> pasa en verde.</div>
+  </div>
+
+  <div class="step-box" data-step="3.5">
+    <div class="step-head">
+      <label class="step-check-label">
+        <input type="checkbox" data-step-cb="3.5">
+        <span>Paso 3.5 — Compilación y verificación unitaria intermedia de Caja</span>
+      </label>
+      <span class="badge b-qa">Check Intermedio</span>
+    </div>
+    <p>Compilar ambos árboles y correr los tests enfocados de backend y swing antes de pasar a Gerencia:</p>
+<pre><code>./mvnw -q -pl restaurante-backend,restaurante-swing -am test
+ant -q compile</code></pre>
+    <div class="accept-criteria"><b>Criterio de aceptación 3.5:</b> Ambos comandos terminan con código <code>0</code> y cero advertencias de bloqueo en EDT.</div>
+  </div>
+
+  <!-- FASE 4 -->
+  <h3>FASE 4 — Visibilidad y Decisiones Rápidas para la Gerencia (Web + Swing)</h3>
+
+  <div class="step-box" data-step="4.1">
+    <div class="step-head">
+      <label class="step-check-label">
+        <input type="checkbox" data-step-cb="4.1">
+        <span>Paso 4.1 — Ampliar <code>GET /api/v1/telemetria/resumen</code> con comparativa «Ayer», Ticket Promedio y Alertas Operativas</span>
+      </label>
+      <span class="badge b-ger">Backend + Monolito</span>
+    </div>
+    <div class="step-meta">
+      <div><strong>Archivos:</strong> <code>restaurante-backend/src/main/java/com/restaurante/backend/http/ControladorOperacionHttp.java</code> (líns. 215–244) y <code>src/infraestructura/api/ServidorRestTablets.java</code> (<code>TelemetriaHandler</code>, líns. 1298–1356)</div>
+      <div><strong>Contrato:</strong> 100% aditivo (NO renombrar ni eliminar ninguna clave JSON actual).</div>
+    </div>
+    <ol>
+      <li>En <code>ControladorOperacionHttp.obtenerTelemetriaResumen(Context ctx)</code>:
+        <ul>
+          <li>Consultar <code>LocalDate hoy = LocalDate.now(); LocalDate ayer = hoy.minusDays(1);</code></li>
+          <li>Obtener resumen de ayer con <code>var resAyer = servicio.obtenerResumenVentas(ayer, ayer, "telemetria");</code>.</li>
+          <li>Calcular <code>BigDecimal ticketPromUsd = dash.pedidosHoy() &gt; 0 ? dash.ventasHoyDolares().divide(BigDecimal.valueOf(dash.pedidosHoy()), 2, RoundingMode.HALF_UP) : BigDecimal.ZERO.setScale(2);</code>.</li>
+          <li>Obtener alertas de inventario desde <code>var inv = servicio.listarInventario();</code> contando <code>long agotados = inv.stream().filter(i -&gt; i.controlaStock() &amp;&amp; i.stockActual().signum() &lt;= 0).count();</code> y <code>long stockBajo = inv.stream().filter(i -&gt; i.controlaStock() &amp;&amp; i.stockActual().signum() &gt; 0 &amp;&amp; i.stockActual().compareTo(i.stockMinimo()) &lt;= 0).count();</code>.</li>
+          <li>Obtener conteo de anulados de hoy con <code>int anuladosHoy = servicio.consultarTicketsAnulados(hoy, hoy, null, null, null, null).size();</code>.</li>
+          <li>Añadir al mapa <code>ventas</code>: <code>ventas_ayer_usd</code> (<code>resAyer.totalUsd()</code>), <code>ventas_ayer_bs</code> (<code>resAyer.totalBs()</code>), <code>pedidos_ayer</code> (<code>resAyer.cantidadPagos()</code> o facturas del resumen), <code>ticket_promedio_usd</code> (<code>ticketPromUsd</code>).</li>
+          <li>Añadir al mapa <code>operaciones</code>: <code>platos_agotados</code> (<code>agotados</code>), <code>platos_stock_bajo</code> (<code>stockBajo</code>), <code>anulados_hoy</code> (<code>anuladosHoy</code>).</li>
+        </ul>
+      </li>
+      <li>En <code>ServidorRestTablets$TelemetriaHandler</code> (líns. 1318–1346), añadir exactamente las mismas claves JSON usando <code>new Modelo.CierreCajaDao(proveedor)</code> / <code>Servicio.CierreCajaServicio</code> para ayer, conteo de stock bajo/agotado sobre <code>PlatosDao</code> (<code>controla_stock = 1</code>) y <code>AuditoriaPedidosDao</code> para anulados de hoy, envueltos en <code>try/catch</code> silencioso con fallback a <code>0</code> para que la telemetría jamás falle por una subconsulta auxiliar.</li>
+    </ol>
+    <div class="accept-criteria"><b>Criterio de aceptación 4.1:</b> <code>GET /api/v1/telemetria/resumen</code> conserva todas sus propiedades previas y entrega <code>ventas_ayer_usd</code>, <code>ticket_promedio_usd</code>, <code>platos_agotados</code>, <code>platos_stock_bajo</code> y <code>anulados_hoy</code> en ambos modos.</div>
+  </div>
+
+  <div class="step-box" data-step="4.2">
+    <div class="step-head">
+      <label class="step-check-label">
+        <input type="checkbox" data-step-cb="4.2">
+        <span>Paso 4.2 — Actualizar <code>gerencia.html</code>: Semáforo de alertas, KPIs «Hoy vs. Ayer», barras proporcionales de pago y pills de período 1-clic</span>
+      </label>
+      <span class="badge b-ger">Gerencia Móvil</span>
+    </div>
+    <div class="step-meta">
+      <div><strong>Archivo:</strong> <code>restaurante-backend/src/main/resources/web/gerencia.html</code> (HTML líns. 73–171 y JS líns. 221–326)</div>
+    </div>
+    <ol>
+      <li><strong>Semáforo de Alertas Operativas (arriba de <code>.grid-kpis</code>):</strong> Añadir contenedor <code>&lt;div id="semaforoOperativo" class="semaforo-box"&gt;&lt;/div&gt;</code>. En <code>cargarTelemetria()</code>:
+        <ul>
+          <li>Construir lista de alertas reales: platos agotados (rojo), platos con stock bajo (ámbar), tickets anulados hoy &gt; 0 (ámbar/rojo si ≥ 3), impresora cocina distinta de <code>CLOSED</code> (rojo).</li>
+          <li>Si hay alertas, renderizar chips claros de alerta; si la lista está vacía, mostrar barra compacta verde <code>✓ Operación estable · Sin alertas de stock, caja ni impresión</code>.</li>
+        </ul>
+      </li>
+      <li><strong>KPIs Hoy vs. Ayer + Ticket Promedio:</strong>
+        <ul>
+          <li>Debajo de <code>#txtVentasUsd</code> añadir <code>&lt;div id="txtDeltaAyer" class="kpi-sub"&gt;-- vs. ayer&lt;/div&gt;</code>: si <code>ventas_ayer_usd &gt; 0</code>, calcular <code>pct = ((hoy - ayer) / ayer) * 100</code> y mostrar <code>▲ +X.X% vs. ayer ($Y.YY)</code> en verde o <code>▼ -X.X% vs. ayer ($Y.YY)</code> en ámbar; si <code>ayer == 0</code>, mostrar <code>Ayer: $0.00</code>.</li>
+          <li>Reemplazar o enriquecer la 3.ª tarjeta para mostrar <code>Facturas Hoy</code> + subtítulo <code>#txtTicketPromedio</code> con <code>Ticket prom.: $${ticketProm.toFixed(2)}</code>.</li>
+          <li>Activar <code>font-variant-numeric: tabular-nums</code> en <code>.kpi-val</code> y montos de listas.</li>
+        </ul>
+      </li>
+      <li><strong>Barras proporcionales en «Cobros del Día por Método» (<code>#listaPagos</code>):</strong>
+        <ul>
+          <li>Calcular <code>totalPagosUsd = listaMetodos.reduce((s, p) =&gt; s + Number(p.total_usd ?? p.valor ?? 0), 0)</code>.</li>
+          <li>Para cada método, calcular <code>pct = totalPagosUsd &gt; 0 ? (montoUsd / totalPagosUsd) * 100 : 0</code> y renderizar debajo de la fila una pista <code>.metodo-bar-track</code> con relleno <code>.metodo-bar-fill</code> (<code>width: ${pct.toFixed(1)}%</code>) más etiqueta <code>${pct.toFixed(1)}%</code>.</li>
+        </ul>
+      </li>
+      <li><strong>Filtros rápidos de 1 clic en «Informes Gerenciales»:</strong>
+        <ul>
+          <li>Encima de <code>.fila-informe</code> (lín. 144), añadir una barra de 5 pills táctiles (<code>min-height: 40px</code>): <code>Hoy</code>, <code>Ayer</code>, <code>7 días</code>, <code>30 días</code>, <code>Rango</code> que al tocarse actualicen <code>document.getElementById('selPeriodoInforme').value</code>, marquen el pill activo y llamen <code>ajustarPeriodoInforme()</code> (manteniendo el <code>&lt;select id="selPeriodoInforme"&gt;</code> sincronizado o accesible para cero roturas).</li>
+        </ul>
+      </li>
+    </ol>
+    <div class="accept-criteria"><b>Criterio de aceptación 4.2:</b> El gerente ve en menos de 3 segundos anomalías operativas, variación porcentual contra ayer, ticket promedio y proporción visual de cada medio de pago.</div>
+  </div>
+
+  <div class="step-box" data-step="4.3">
+    <div class="step-head">
+      <label class="step-check-label">
+        <input type="checkbox" data-step-cb="4.3">
+        <span>Paso 4.3 — Sincronizar mejoras de Gerencia Móvil en <code>ServidorRestTablets.java</code> (<code>DashboardGerencialHandler</code>)</span>
+      </label>
+      <span class="badge b-ger">Paridad Monolito</span>
+    </div>
+    <div class="step-meta">
+      <div><strong>Archivo:</strong> <code>src/infraestructura/api/ServidorRestTablets.java</code> (<code>DashboardGerencialHandler</code>, líns. 1367–1633)</div>
+      <div><strong>Regla R4:</strong> Mantener autenticación por <code>X-Admin-Token</code> del monolito.</div>
+    </div>
+    <p>Portar a <code>DashboardGerencialHandler</code> el semáforo operativo, la variación «vs. ayer», el ticket promedio y las barras proporcionales de métodos de pago.</p>
+    <div class="accept-criteria"><b>Criterio de aceptación 4.3:</b> <code>/gerencia</code> muestra la misma jerarquía visual y métricas en modo monolito y en modo backend separado.</div>
+  </div>
+
+  <div class="step-box" data-step="4.4">
+    <div class="step-head">
+      <label class="step-check-label">
+        <input type="checkbox" data-step-cb="4.4">
+        <span>Paso 4.4 — Botones de período en 1 clic en Dashboard Swing (<code>Sistema.java</code>) y recarga directa en <code>DialogoLibroVentas.java</code></span>
+      </label>
+      <span class="badge b-ger">Gerencia Swing</span>
+    </div>
+    <div class="step-meta">
+      <div><strong>Archivos:</strong> <code>src/Vista/Sistema.java</code> (líns. 8654–8688, 8993–9003) y <code>src/Vista/DialogoLibroVentas.java</code> (líns. 120–160)</div>
+      <div><strong>Regla R1 y R2:</strong> Edición quirúrgica en <code>Sistema.java</code>; consultas solo mediante <code>ResumenVentasSwingWorker</code> / <code>cargarDatosAsincronos()</code>.</div>
+    </div>
+    <ol>
+      <li>En <code>Sistema.java</code> (<code>pnlControlesResumen</code>, líns. 8654–8679):
+        <ul>
+          <li>Añadir 4 botones rápidos compactos junto a <code>comboRangoResumen</code>: <code>Hoy</code>, <code>Ayer</code>, <code>7 días</code>, <code>Este mes</code> (<code>setFocusable(false)</code>) que seleccionen el índice <code>0, 1, 2, 3</code> en <code>comboRangoResumen</code> y llamen inmediatamente a <code>cargarResumenVentas()</code>.</li>
+          <li>En el listener de <code>comboRangoResumen</code> (lín. 8658), cuando el ítem seleccionado NO sea <code>"Personalizado"</code> y el panel Dashboard esté visible, disparar <code>cargarResumenVentas()</code> automáticamente para eliminar el clic extra en <code>Ver</code>; además, al abrir la pestaña Dashboard por primera vez, cargar automáticamente el resumen de <code>"Hoy"</code>.</li>
+        </ul>
+      </li>
+      <li>En <code>DialogoLibroVentas.java</code> (líns. 126–159):
+        <ul>
+          <li>Añadir <code>ActionListener</code> a <code>rbMesCompleto</code>, <code>rbQuincena1</code>, <code>rbQuincena2</code>, <code>cbMes</code> y <code>cbAno</code> (protegido con bandera booleana <code>inicializandoControles</code> durante <code>inicializarComponentes()</code>) que invoque <code>cargarDatosAsincronos()</code> al cambiar cualquiera de ellos, más un botón rápido <code>Este Mes</code> que restablezca año/mes actuales + <code>Mes Completo</code> en 1 clic.</li>
+        </ul>
+      </li>
+    </ol>
+    <div class="accept-criteria"><b>Criterio de aceptación 4.4:</b> Cambiar período en Dashboard Swing o en Libro de Ventas actualiza tablas y KPIs en 1 solo clic sin congelar el EDT, y <code>DashboardTabsE2EVirtual</code> / <code>DashboardPantallasE2EVirtual</code> pasan sin regresiones.</div>
+  </div>
+
+  <!-- FASE 5 -->
+  <h3>FASE 5 — Verificación Integral, Gates E2E en Xvfb y Auditoría Redteam</h3>
+
+  <div class="step-box" data-step="5.1">
+    <div class="step-head">
+      <label class="step-check-label">
+        <input type="checkbox" data-step-cb="5.1">
+        <span>Paso 5.1 — Ejecutar suite completa Maven de los 4 módulos</span>
+      </label>
+      <span class="badge b-qa">Gate Maven</span>
+    </div>
+<pre><code>./mvnw test</code></pre>
+    <div class="accept-criteria"><b>Criterio de aceptación 5.1:</b> Código de salida <code>0</code>, <code>Failures: 0, Errors: 0</code> en <code>restaurante-shared</code>, <code>restaurante-backend</code>, <code>restaurante-swing</code> y <code>restaurante-launcher</code>.</div>
+  </div>
+
+  <div class="step-box" data-step="5.2">
+    <div class="step-head">
+      <label class="step-check-label">
+        <input type="checkbox" data-step-cb="5.2">
+        <span>Paso 5.2 — Compilar Ant y verificar ausencia total de MySQL en <code>RestauranteCliente.jar</code></span>
+      </label>
+      <span class="badge b-qa">Gate Separación</span>
+    </div>
+<pre><code>ant -q compile jar
+unzip -l dist/RestauranteCliente.jar | grep "com/mysql/" &amp;&amp; echo "FAIL_MYSQL_LEAK" || echo "PASS_NO_MYSQL_IN_CLIENT"</code></pre>
+    <div class="accept-criteria"><b>Criterio de aceptación 5.2:</b> Imprime exactamente <code>PASS_NO_MYSQL_IN_CLIENT</code>.</div>
+  </div>
+
+  <div class="step-box" data-step="5.3">
+    <div class="step-head">
+      <label class="step-check-label">
+        <input type="checkbox" data-step-cb="5.3">
+        <span>Paso 5.3 — Ejecutar pruebas E2E virtuales por interfaz real en Xvfb (<code>:99</code>)</span>
+      </label>
+      <span class="badge b-qa">Gate E2E UI</span>
+    </div>
+    <div class="step-meta">
+      <div><strong>Regla AGENTS.md:</strong> Usar <code>./e2e_virtual.sh</code> sobre BD efímera <code>restaurante_test</code> (puerto 3307) con <code>ACCION_IMPRESION=IMPRIMIR</code>. Prohibido tocar BD de producción.</div>
+    </div>
+<pre><code>./e2e_virtual.sh Vista.CobroModalCombinatorioE2EVirtual
+./e2e_virtual.sh Vista.OpcionCSplitE2EVirtual
+./e2e_virtual.sh Vista.DashboardTabsE2EVirtual
+./e2e_virtual.sh Vista.PwaVariantesAndOrKdsE2EVirtual</code></pre>
+    <div class="accept-criteria"><b>Criterio de aceptación 5.3:</b> Las 4 corridas E2E finalizan con código <code>0</code> (<code>E2E_OK</code>).</div>
+  </div>
+
+  <div class="step-box" data-step="5.4">
+    <div class="step-head">
+      <label class="step-check-label">
+        <input type="checkbox" data-step-cb="5.4">
+        <span>Paso 5.4 — Ejecutar Gate E2E del modo separado Cliente ↔ Backend HTTP</span>
+      </label>
+      <span class="badge b-qa">Gate Remoto</span>
+    </div>
+<pre><code>./e2e_fase6_remota_virtual.sh</code></pre>
+    <div class="accept-criteria"><b>Criterio de aceptación 5.4:</b> Finaliza con código <code>0</code> confirmando operación remota completa sobre <code>RESTAURANTE_API_URL</code>.</div>
+  </div>
+
+  <div class="step-box" data-step="5.5">
+    <div class="step-head">
+      <label class="step-check-label">
+        <input type="checkbox" data-step-cb="5.5">
+        <span>Paso 5.5 — Auditoría visual a <code>1024×600</code> y tablet <code>800×1280</code> guardando evidencias en <code>media/</code></span>
+      </label>
+      <span class="badge b-qa">Gate Visual</span>
+    </div>
+    <p>Tomar capturas en Xvfb de <code>DialogoCobroPedido</code>, <code>PanelAtencionMesasSplit</code>, <code>DialogoLibroVentas</code>, <code>pwa.html</code>, <code>cocina.html</code> y <code>gerencia.html</code> guardándolas exclusivamente dentro de <code>media/</code> (carpeta ignorada por git y por todos los <code>.zip</code>). Inspeccionar que no haya textos truncados con <code>...</code>, solapes de etiquetas ni desbordes verticales a <code>1024×600</code>.</p>
+    <div class="accept-criteria"><b>Criterio de aceptación 5.5:</b> Cero recortes visuales a <code>1024×600</code> y ninguna captura suelta en la raíz del repositorio.</div>
+  </div>
+
+  <!-- FASE 6 -->
+  <h3>FASE 6 — Evidencia, Commit/Push en <code>main</code>, Graphify y Regeneración de Ejecutables / ZIPs</h3>
+
+  <div class="step-box" data-step="6.1">
+    <div class="step-head">
+      <label class="step-check-label">
+        <input type="checkbox" data-step-cb="6.1">
+        <span>Paso 6.1 — Registrar snapshot de verificación en <code>bitacora-contexto-produccion.md</code></span>
+      </label>
+      <span class="badge b-ops">Evidencia</span>
+    </div>
+    <p>Añadir encabezado <code>snapshot DD/MM/AAAA HH:MM</code> en <code>bitacora-contexto-produccion.md</code> con cada comando ejecutado en la Fase 5, su archivo de salida y su veredicto real (<code>PASS</code>).</p>
+    <div class="accept-criteria"><b>Criterio de aceptación 6.1:</b> Snapshot fechado y trazable con alcance real demostrado.</div>
+  </div>
+
+  <div class="step-box" data-step="6.2">
+    <div class="step-head">
+      <label class="step-check-label">
+        <input type="checkbox" data-step-cb="6.2">
+        <span>Paso 6.2 — Auditoría de secretos, <code>git commit</code> y <code>git push origin main</code></span>
+      </label>
+      <span class="badge b-ops">Git Release</span>
+    </div>
+<pre><code>git status --short
+git ls-files | grep -iE "env|respaldo|log|key|hmac|cred|sql"
+# Verificar que NO haya .env real, dumps respaldo_*, claves privadas ni archivos scratch en staging
+git add -u
+git add docs/plan_implantacion_ui_ux_2026-12-18.html
+git commit -m "feat(ui,pwa,cobro,gerencia): mejoras operativas de rapidez en tablet, KDS, caja y dashboard"
+git push origin main</code></pre>
+    <div class="accept-criteria"><b>Criterio de aceptación 6.2:</b> Árbol git limpio de cambios versionados y commit publicado en <code>origin/main</code>.</div>
+  </div>
+
+  <div class="step-box" data-step="6.3">
+    <div class="step-head">
+      <label class="step-check-label">
+        <input type="checkbox" data-step-cb="6.3">
+        <span>Paso 6.3 — Actualizar grafo de código post-push sin coste LLM</span>
+      </label>
+      <span class="badge b-ops">Graphify</span>
+    </div>
+<pre><code>GRAPHIFY_BACKEND=none graphify update .</code></pre>
+    <div class="accept-criteria"><b>Criterio de aceptación 6.3:</b> <code>graphify-out/graph.json</code> actualizado con código de salida <code>0</code>.</div>
+  </div>
+
+  <div class="step-box" data-step="6.4">
+    <div class="step-head">
+      <label class="step-check-label">
+        <input type="checkbox" data-step-cb="6.4">
+        <span>Paso 6.4 — Regenerar <code>Restaurante_Ejecutable/</code> y los 3 paquetes <code>.zip</code> oficiales</span>
+      </label>
+      <span class="badge b-ops">Empaquetado</span>
+    </div>
+<pre><code>ant clean jar &amp;&amp; ./mvnw -q clean package -DskipTests
+SKIP_COMPILE=SI ./generar_restaurante_ejecutable.sh
+(cd Restaurante_Ejecutable &amp;&amp; sha256sum -c ARTEFACTOS.sha256 --quiet)
+
+# Empaquetado ligero de RETAURANTE2026.zip (regla estricta AGENTS.md, excluyendo media/ y graphify-out/)
+rm -f /home/manager/Sync/java_proyects/RETAURANTE2026.zip
+(cd /home/manager/Sync/java_proyects &amp;&amp; zip -qr RETAURANTE2026.zip RETAURANTE2026 \
+  -x "RETAURANTE2026/*.zip" "RETAURANTE2026/*.zip.sha256" \
+     "RETAURANTE2026/Restaurante/Restaurante_Ejecutable.zip" \
+     "RETAURANTE2026/Restaurante/Restaurante_Ejecutable.zip.sha256" \
+     "RETAURANTE2026/Restaurante/.git/*" "RETAURANTE2026/Restaurante/.git" \
+     "RETAURANTE2026/Restaurante/test/*" "RETAURANTE2026/Restaurante/docs/*" \
+     "RETAURANTE2026/Restaurante/media/*" "RETAURANTE2026/Restaurante/media" \
+     "RETAURANTE2026/Restaurante/graphify-out/*" "RETAURANTE2026/Restaurante/evidencias/*" \
+     "RETAURANTE2026/Restaurante/videos/*" "RETAURANTE2026/Restaurante/respaldos/*" \
+     "RETAURANTE2026/Restaurante/tickets/*" "RETAURANTE2026/Restaurante/*.mp4" \
+     "RETAURANTE2026/Restaurante/*.ogg" "RETAURANTE2026/Restaurante/*.jpeg" \
+     "RETAURANTE2026/Restaurante/*DIAGNOSTICO*.log.txt")
+ls -lh Restaurante_Ejecutable.zip ../Restaurante.zip ../../RETAURANTE2026.zip</code></pre>
+    <div class="accept-criteria"><b>Criterio de aceptación 6.4:</b> Los 4 JARs en <code>Restaurante_Ejecutable/</code> validan contra <code>ARTEFACTOS.sha256</code>, <code>Restaurante_Ejecutable.zip</code> es reproducible, <code>Restaurante.zip</code> excluye <code>test/</code> y <code>media/</code>, y <code>RETAURANTE2026.zip</code> queda ligero (~140–155 MB).</div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <h2>3. Resumen Compacto del Checklist Maestro (28 ítems)</h2>
+  <p style="color:var(--mut); font-size:13.5px;">Sincronizado automáticamente con las casillas de cada paso detallado arriba.</p>
+  <ul class="checklist-master" id="listaResumenChecklist"></ul>
+
+</main>
+
+<script>
+  const STORAGE_KEY = 'restaurante2026_plan_ui_ux_20261218_v1';
+
+  function cargarEstado() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function guardarEstado(estado) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(estado));
+    } catch (e) {}
+  }
+
+  function obtenerPasos() {
+    return Array.from(document.querySelectorAll('.step-box')).map(box => {
+      const id = box.dataset.step;
+      const cb = box.querySelector('input[type="checkbox"]');
+      const titulo = box.querySelector('.step-check-label span').textContent.trim();
+      return { id, box, cb, titulo };
+    });
+  }
+
+  function sincronizarUI() {
+    const estado = cargarEstado();
+    const pasos = obtenerPasos();
+    let completados = 0;
+
+    pasos.forEach(p => {
+      const marcado = Boolean(estado[p.id]);
+      p.cb.checked = marcado;
+      p.box.classList.toggle('done', marcado);
+      if (marcado) completados++;
+    });
+
+    const total = pasos.length;
+    const pct = total > 0 ? Math.round((completados / total) * 100) : 0;
+    document.getElementById('lblProgresoTexto').textContent =
+      `${completados} / ${total} pasos completados (${pct}%)`;
+    document.getElementById('barraProgreso').style.width = pct + '%';
+
+    const ul = document.getElementById('listaResumenChecklist');
+    ul.innerHTML = pasos.map(p => {
+      const marcado = Boolean(estado[p.id]);
+      return `<li>
+        <input type="checkbox" data-mirror="${p.id}" ${marcado ? 'checked' : ''} style="width:17px;height:17px;accent-color:#15803d;cursor:pointer;">
+        <span style="${marcado ? 'text-decoration:line-through;color:#64748b;' : 'font-weight:600;'}">${p.titulo}</span>
+      </li>`;
+    }).join('');
+  }
+
+  document.addEventListener('change', (e) => {
+    const stepId = e.target.dataset.stepCb || e.target.dataset.mirror;
+    if (!stepId) return;
+    const estado = cargarEstado();
+    estado[stepId] = e.target.checked;
+    guardarEstado(estado);
+    sincronizarUI();
+  });
+
+  function reiniciarProgreso() {
+    if (!confirm('¿Reiniciar todas las marcas del checklist?')) return;
+    guardarEstado({});
+    sincronizarUI();
+  }
+
+  function expandirContraerTodos() {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  async function copiarChecklistMarkdown() {
+    const estado = cargarEstado();
+    const lineas = ['# Checklist de Ejecución — Plan UI/UX Restaurante 2026', ''];
+    obtenerPasos().forEach(p => {
+      const marca = estado[p.id] ? 'x' : ' ';
+      lineas.push(`- [${marca}] ${p.titulo}`);
+    });
+    const texto = lineas.join('\n');
+    try {
+      await navigator.clipboard.writeText(texto);
+      alert('Checklist en formato Markdown copiado al portapapeles.');
+    } catch (e) {
+      prompt('Copie el checklist Markdown:', texto);
+    }
+  }
+
+  sincronizarUI();
+</script>
+</body>
+</html>

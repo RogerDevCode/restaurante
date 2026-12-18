@@ -63,6 +63,7 @@ public class DialogoLibroVentas extends JDialog {
 
     private List<RegistroLibroVenta> registrosActuales = new ArrayList<>();
     private ResumenFiscalVentas resumenActual;
+    private boolean inicializandoControles = false;
 
     public DialogoLibroVentas(Frame owner, Config configEmpresa, String usuarioActual) {
         this(owner, configEmpresa, usuarioActual, null);
@@ -105,6 +106,7 @@ public class DialogoLibroVentas extends JDialog {
     }
 
     private void inicializarComponentes() {
+        inicializandoControles = true;
         setSize(940, 560);
         setMinimumSize(new Dimension(840, 500));
         setLocationRelativeTo(getOwner());
@@ -114,7 +116,7 @@ public class DialogoLibroVentas extends JDialog {
         JPanel pnlNorte = new JPanel(new BorderLayout(8, 8));
         pnlNorte.setBorder(BorderFactory.createEmptyBorder(12, 14, 4, 14));
 
-        JPanel pnlFiltros = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 4));
+        JPanel pnlFiltros = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
         pnlFiltros.setBorder(BorderFactory.createTitledBorder("Período Fiscal SENIAT"));
 
         pnlFiltros.add(new JLabel("Año:"));
@@ -124,6 +126,7 @@ public class DialogoLibroVentas extends JDialog {
             cbAno.addItem(a);
         }
         cbAno.setSelectedItem(anoActual);
+        cbAno.addActionListener(e -> { if (!inicializandoControles) cargarDatosAsincronos(); });
         pnlFiltros.add(cbAno);
 
         pnlFiltros.add(new JLabel("Mes:"));
@@ -134,6 +137,7 @@ public class DialogoLibroVentas extends JDialog {
         };
         cbMes = new JComboBox<>(meses);
         cbMes.setSelectedIndex(LocalDate.now().getMonthValue() - 1);
+        cbMes.addActionListener(e -> { if (!inicializandoControles) cargarDatosAsincronos(); });
         pnlFiltros.add(cbMes);
 
         rbMesCompleto = new JRadioButton("Mes Completo", true);
@@ -143,19 +147,41 @@ public class DialogoLibroVentas extends JDialog {
         bg.add(rbMesCompleto);
         bg.add(rbQuincena1);
         bg.add(rbQuincena2);
+        rbMesCompleto.addActionListener(e -> { if (!inicializandoControles) cargarDatosAsincronos(); });
+        rbQuincena1.addActionListener(e -> { if (!inicializandoControles) cargarDatosAsincronos(); });
+        rbQuincena2.addActionListener(e -> { if (!inicializandoControles) cargarDatosAsincronos(); });
 
-        pnlFiltros.add(Box.createHorizontalStrut(8));
+        pnlFiltros.add(Box.createHorizontalStrut(6));
         pnlFiltros.add(rbMesCompleto);
         pnlFiltros.add(rbQuincena1);
         pnlFiltros.add(rbQuincena2);
+
+        JButton btnEsteMes = new JButton("Este Mes");
+        btnEsteMes.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        btnEsteMes.setFocusable(false);
+        btnEsteMes.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnEsteMes.addActionListener(e -> {
+            LocalDate hoy = LocalDate.now();
+            inicializandoControles = true;
+            try {
+                cbAno.setSelectedItem(hoy.getYear());
+                cbMes.setSelectedIndex(hoy.getMonthValue() - 1);
+                rbMesCompleto.setSelected(true);
+            } finally {
+                inicializandoControles = false;
+            }
+            cargarDatosAsincronos();
+        });
+        pnlFiltros.add(btnEsteMes);
 
         btnConsultar = new JButton("Consultar");
         IconosSistema.aplicarAdaptativo(btnConsultar, IconosSistema.Tipo.BUSCAR, 16);
         btnConsultar.setFont(new Font("Segoe UI", Font.BOLD, 12));
         btnConsultar.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnConsultar.addActionListener(e -> cargarDatosAsincronos());
-        pnlFiltros.add(Box.createHorizontalStrut(10));
+        pnlFiltros.add(Box.createHorizontalStrut(6));
         pnlFiltros.add(btnConsultar);
+        inicializandoControles = false;
 
         pnlNorte.add(pnlFiltros, BorderLayout.NORTH);
 
