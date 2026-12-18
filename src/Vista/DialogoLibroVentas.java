@@ -490,8 +490,8 @@ public class DialogoLibroVentas extends JDialog {
                     "Archivo CSV/Excel generado exitosamente en:\n" + ruta.toAbsolutePath() + "\n\n¿Desea abrir el archivo ahora?",
                     "Exportación a Excel / CSV", JOptionPane.YES_NO_OPTION, JOptionPane.INFORMATION_MESSAGE);
 
-            if (opcion == JOptionPane.YES_OPTION && Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.OPEN)) {
-                Desktop.getDesktop().open(ruta.toFile());
+            if (opcion == JOptionPane.YES_OPTION) {
+                Servicio.ServicioImpresionTicket.abrirVisor(ruta);
             }
         } catch (Exception ex) {
             LOGGER.log(Level.SEVERE, "Fallo al exportar CSV del libro de ventas: " + ex.getMessage(), ex);
@@ -513,8 +513,8 @@ public class DialogoLibroVentas extends JDialog {
                     "PDF Oficial del Libro de Ventas generado exitosamente en:\n" + ruta.toAbsolutePath() + "\n\n¿Desea abrir el PDF ahora?",
                     "PDF Legal SENIAT", JOptionPane.YES_NO_OPTION, JOptionPane.INFORMATION_MESSAGE);
 
-            if (opcion == JOptionPane.YES_OPTION && Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.OPEN)) {
-                Desktop.getDesktop().open(ruta.toFile());
+            if (opcion == JOptionPane.YES_OPTION) {
+                Servicio.ServicioImpresionTicket.abrirVisor(ruta);
             }
         } catch (Exception ex) {
             LOGGER.log(Level.SEVERE, "Fallo al exportar PDF del libro de ventas: " + ex.getMessage(), ex);

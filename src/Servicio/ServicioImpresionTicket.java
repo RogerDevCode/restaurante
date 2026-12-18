@@ -619,8 +619,13 @@ public final class ServicioImpresionTicket {
         return false;
     }
 
-    /** Abre el PDF en el visor predeterminado del sistema operativo. */
+    /** Abre el PDF en el visor predeterminado del sistema operativo (omite si {@code restaurante.no_abrir_visor=true}). */
     public static boolean abrirVisor(Path archivoPdf) throws IOException {
+        if ("true".equalsIgnoreCase(System.getProperty("restaurante.no_abrir_visor"))
+                || "true".equalsIgnoreCase(System.getenv("RESTAURANTE_NO_ABRIR_VISOR"))) {
+            LOGGER.info(() -> "Apertura de visor externo omitida por configuración de prueba: " + archivoPdf.toAbsolutePath());
+            return false;
+        }
         if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.OPEN)) {
             Desktop.getDesktop().open(archivoPdf.toFile());
             return true;

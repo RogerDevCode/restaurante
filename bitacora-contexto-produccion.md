@@ -637,3 +637,21 @@ Cobertura JaCoCo (`restaurante-swing/target/site/jacoco/jacoco.csv`, sin regresi
 - `Servicio.PoliticaAcceso`: **100,0%** / **86,8%** · `IconoMetodoPago`: **98,4%** / **88,9%** · `ToastNotificacion`: **97,2%** / **77,3%** · `ControlVisibilidadPassword`: **97,1%** / **80,0%** · `DialogoGuiaCobro`: **96,4%** · `FrmLogin`: **93,5%** / **46,7%** · `FrmBootstrapInicial`: **93,0%** / **62,5%** · `BotonMetodoPago`: **88,6%** / **52,8%** · `DialogoAlertaLicenciaBroma`: **85,3%** / **57,7%** · `DashboardSwingWorker`: **77,8%** / **71,4%** · `AutenticacionSwingWorker`: **69,6%** / **50,0%** · `ResumenVentasSwingWorker`: **62,5%** / **50,0%**.
 
 Checklist del plan: **19/24** (Fases 0–4 completas). Siguiente: Fase 5 (combinatoria transversal, higiene E2E RT-09 y runners virtuales) y Fase 6 (gates finales + `verificar_gates.sh`).
+
+---
+
+### Snapshot 18/12/2026 17:48 — Fase 5 completa (pasos 5.1–5.2: higiene RT-09 + E2E día completo y fase 6 remota)
+
+| Comando | Salida | Resultado |
+|---|---|---|
+| `./e2e_fase6_remota_virtual.sh` (`RESTAURANTE_NO_ABRIR_VISOR=true`) | `/tmp/opencode/fase5-fase6-remota.log` | **PASS** — `FASE6_REMOTA_E2E_OK` (exit `0`, 1m23s, cliente sin `com/mysql/`, facturas #1/#2 remotas, anulación F8 + nota de crédito, Cierre Z remoto y PDFs locales) |
+| `./e2e_dia_completo_virtual.sh` (corrida 1, detecta bug columna) | `/tmp/opencode/fase5-dia-completo.log` | FAIL fase 12 (`getValueAt(0,1)` vs col 0 `"Tamaño"` en `tblGrupos`) |
+| `./e2e_dia_completo_virtual.sh` (corrida 2, post-fix col 0) | `/tmp/opencode/fase5-dia-completo-2.log` | **PASS** — `E2E_OK` (exit `0`, 8m13s: 16 finalizadas, 2 anuladas, 0 pendientes, suma Bs `8603.40 == 8603.40`, Dashboard + Libro de Ventas, Corte X y Cierre Z, 0 `atril` nuevos) |
+
+Correcciones RT-09 y E2E:
+- **`src/Servicio/ServicioImpresionTicket.java`:** `abrirVisor(Path)` omite `Desktop.getDesktop().open(...)` cuando `restaurante.no_abrir_visor=true` o `RESTAURANTE_NO_ABRIR_VISOR=true` (cero cambio en producción).
+- **`src/Vista/DialogoLibroVentas.java`:** las 2 exportaciones (CSV/PDF) delegan en `ServicioImpresionTicket.abrirVisor(ruta)`.
+- **`pom.xml`:** Surefire fija `<restaurante.no_abrir_visor>true</restaurante.no_abrir_visor>` para evitar procesos `atril` huérfanos en toda suite Maven.
+- **`test/Vista/` (árbol local ignorado por git):** `System.exit(0)`/`System.exit(1)` explícito en `CobroModalCombinatorioE2EVirtual`, `CortesiaPostComandaE2EVirtual`, `DashboardTabsE2EVirtual`, `FixErrorMp4CombinatorioE2EVirtual`, `ModosPagoCombinatorioE2EVirtual`, `Platos70IvaMonedaE2EVirtual` y `SeedPlatosCombinatoriaE2EVirtual`; fix de columna `getValueAt(0, 0)` en `DiaCompletoFiscalE2EVirtual.java:1001`.
+
+Checklist del plan: **21/24** (Fases 0–5 completas). Siguiente: Fase 6 (gates finales, `verificar_gates.sh`, verificación `com/mysql/` en cliente, `6 *IT.java` backend y snapshot/conteos finales en `AGENTS.md`).

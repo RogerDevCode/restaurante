@@ -169,6 +169,9 @@
                     <configuration>
                         <argLine>@{argLine}</argLine>
                         <workingDirectory>${maven.multiModuleProjectDirectory}</workingDirectory>
+                        <systemPropertyVariables>
+                            <restaurante.no_abrir_visor>true</restaurante.no_abrir_visor>
+                        </systemPropertyVariables>
                     </configuration>
                 </plugin>
                 <plugin>
