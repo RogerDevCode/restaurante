@@ -226,35 +226,102 @@
                                 </goals>
                                 <configuration>
                                     <target>
-                                        <condition property="rt01.url.ok">
+                                        <property environment="env"/>
+                                        <condition property="rt01.url.present">
                                             <or>
-                                                <contains string="${DB_URL}" substring="127.0.0.1:3307/restaurante_test"/>
-                                                <contains string="${env.DB_URL}" substring="127.0.0.1:3307/restaurante_test"/>
-                                                <contains string="${test-sys-prop.DB_URL}" substring="127.0.0.1:3307/restaurante_test"/>
+                                                <isset property="DB_URL"/>
+                                                <isset property="env.DB_URL"/>
+                                                <isset property="test-sys-prop.DB_URL"/>
                                             </or>
                                         </condition>
-                                        <condition property="rt01.name.ok">
+                                        <condition property="rt01.url.prop.ok">
                                             <or>
+                                                <not><isset property="DB_URL"/></not>
+                                                <matches string="${DB_URL}" pattern="^jdbc:mysql://127\.0\.0\.1:3307/restaurante_test(\?[A-Za-z0-9_=&amp;.%:-]*)?$"/>
+                                            </or>
+                                        </condition>
+                                        <condition property="rt01.url.env.ok">
+                                            <or>
+                                                <not><isset property="env.DB_URL"/></not>
+                                                <matches string="${env.DB_URL}" pattern="^jdbc:mysql://127\.0\.0\.1:3307/restaurante_test(\?[A-Za-z0-9_=&amp;.%:-]*)?$"/>
+                                            </or>
+                                        </condition>
+                                        <condition property="rt01.url.sys.ok">
+                                            <or>
+                                                <not><isset property="test-sys-prop.DB_URL"/></not>
+                                                <matches string="${test-sys-prop.DB_URL}" pattern="^jdbc:mysql://127\.0\.0\.1:3307/restaurante_test(\?[A-Za-z0-9_=&amp;.%:-]*)?$"/>
+                                            </or>
+                                        </condition>
+
+                                        <condition property="rt01.name.present">
+                                            <or>
+                                                <isset property="DB_NAME"/>
+                                                <isset property="env.DB_NAME"/>
+                                                <isset property="test-sys-prop.DB_NAME"/>
+                                            </or>
+                                        </condition>
+                                        <condition property="rt01.name.prop.ok">
+                                            <or>
+                                                <not><isset property="DB_NAME"/></not>
                                                 <equals arg1="${DB_NAME}" arg2="restaurante_test"/>
+                                            </or>
+                                        </condition>
+                                        <condition property="rt01.name.env.ok">
+                                            <or>
+                                                <not><isset property="env.DB_NAME"/></not>
                                                 <equals arg1="${env.DB_NAME}" arg2="restaurante_test"/>
+                                            </or>
+                                        </condition>
+                                        <condition property="rt01.name.sys.ok">
+                                            <or>
+                                                <not><isset property="test-sys-prop.DB_NAME"/></not>
                                                 <equals arg1="${test-sys-prop.DB_NAME}" arg2="restaurante_test"/>
                                             </or>
                                         </condition>
-                                        <condition property="rt01.mysql.ok">
+
+                                        <condition property="rt01.mysql.present">
                                             <or>
+                                                <isset property="MYSQL_DATABASE"/>
+                                                <isset property="env.MYSQL_DATABASE"/>
+                                                <isset property="test-sys-prop.MYSQL_DATABASE"/>
+                                            </or>
+                                        </condition>
+                                        <condition property="rt01.mysql.prop.ok">
+                                            <or>
+                                                <not><isset property="MYSQL_DATABASE"/></not>
                                                 <equals arg1="${MYSQL_DATABASE}" arg2="restaurante_test"/>
+                                            </or>
+                                        </condition>
+                                        <condition property="rt01.mysql.env.ok">
+                                            <or>
+                                                <not><isset property="env.MYSQL_DATABASE"/></not>
                                                 <equals arg1="${env.MYSQL_DATABASE}" arg2="restaurante_test"/>
+                                            </or>
+                                        </condition>
+                                        <condition property="rt01.mysql.sys.ok">
+                                            <or>
+                                                <not><isset property="test-sys-prop.MYSQL_DATABASE"/></not>
                                                 <equals arg1="${test-sys-prop.MYSQL_DATABASE}" arg2="restaurante_test"/>
                                             </or>
                                         </condition>
+
                                         <condition property="rt01.ok">
                                             <and>
-                                                <isset property="rt01.url.ok"/>
-                                                <isset property="rt01.name.ok"/>
-                                                <isset property="rt01.mysql.ok"/>
+                                                <isset property="rt01.url.present"/>
+                                                <isset property="rt01.url.prop.ok"/>
+                                                <isset property="rt01.url.env.ok"/>
+                                                <isset property="rt01.url.sys.ok"/>
+                                                <isset property="rt01.name.present"/>
+                                                <isset property="rt01.name.prop.ok"/>
+                                                <isset property="rt01.name.env.ok"/>
+                                                <isset property="rt01.name.sys.ok"/>
+                                                <isset property="rt01.mysql.present"/>
+                                                <isset property="rt01.mysql.prop.ok"/>
+                                                <isset property="rt01.mysql.env.ok"/>
+                                                <isset property="rt01.mysql.sys.ok"/>
                                             </and>
                                         </condition>
-                                        <fail unless="rt01.ok" message="[RT-01] Perfil legacy-tests abortado: DB_URL/DB_NAME/MYSQL_DATABASE deben apuntar a la BD desechable restaurante_test en 127.0.0.1:3307 (propiedad -D, entorno o test-sys-prop). Nunca use la BD operativa restaurante."/>
+                                        <fail unless="rt01.ok" message="[RT-01] Perfil legacy-tests abortado: DB_URL/DB_NAME/MYSQL_DATABASE deben estar definidos y TODAS las fuentes definidas (-D, entorno y test-sys-prop) deben apuntar exclusivamente a restaurante_test en 127.0.0.1:3307. Nunca use la BD operativa restaurante."/>
                                     </target>
                                 </configuration>
                             </execution>

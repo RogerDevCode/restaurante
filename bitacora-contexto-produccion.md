@@ -507,3 +507,58 @@ Plan: `docs/plan_cobertura_tests_pantallas.html` pasos 1.1–1.3. Todo el códig
 | `Modelo.FakesMemoriaTest` + `FakeAdaptadorOperacionHttpTest` (idem) | surefire | **PASS** — 5/5 fakes (platos, salas, categorías+General/asignaciones, clientes, configuración) y 2/2 inyección HTTP 401/403/500/timeout |
 
 Entregables: fakes `Platos/Salas/Cliente/Categoria/ConfiguracionRepositorioMemoria` (`src/test/java/Modelo/`), factoría `FakeAdaptadorOperacionHttp` (401/403/500 y timeout→`SERVICIO_NO_DISPONIBLE` con causa, espejo de la traducción real), clase base `Vista.UiTestBase` (EDT vía `invokeAndWait`, `dispose` en `@AfterEach`, finders por nombre/texto, esperas por condición con latch —cero `Thread.sleep(`—, layout dual) y convención headless vs `xvfb-run -a` documentada en su javadoc. Checklist del plan: 1.1–1.3 tickeados (8/24). Sin commitear aún.
+
+---
+
+### Snapshot 18/12/2026 16:15 — Fase 2 paso 2.1: suite TDD de DialogoAnulacionAsistida (prioridad P0)
+
+Previo: Fases 0–1 commiteadas y pusheadas (`ad9122b` infra/harness, `a44c353` docs). `graphify update` post-push ejecutado en segundo plano.
+
+| Comando | Salida | Resultado |
+|---|---|---|
+| `./mvnw -pl restaurante-swing -am test -Dtest=Vista.DialogoAnulacionAsistidaUiTest -Dsurefire.failIfNoSpecifiedTests=false` | `/tmp/opencode/fase2-anulacion4.log` | **PASS** — 14/14 (tipos ②/③, permisos por rol con candado, motivo obligatorio sin invocar, Sí/No, retorno false→error, re-anulación bloqueada, búsqueda inválida/no encontrada/error, rama remota con error de worker, layout dual) |
+| `./mvnw -pl restaurante-swing -am test` | `/tmp/opencode/fase2-swing-full.log` | **PASS** — shared 94 + swing 100 (86 previos + 14 nuevos), 0 fallos, sin BD |
+
+Cobertura JaCoCo nueva: `DialogoAnulacionAsistida` 262/287 líneas (**91,3%**) y 50/86 ramas (58,1%); el `SwingWorker` interno queda en 29% (solo ruta de error remoto ejercitada; la de éxito genera PDF/nota de crédito y se cubre por E2E). Checklist del plan: 2.1 tickeado (9/24). Pendientes de la Fase 2: 2.2 cobro (7 métodos/tasa/F10/mixto/lock), 2.3 Finalizar Pedido + worker, 2.4 Libro de Ventas/Reporte de Anulados. Sin commitear aún.
+
+---
+
+### Snapshot 18/12/2026 16:27 — Fase 2 completa (2.2 cobro, 2.3 worker Finalizar, 2.4 informes P0)
+
+| Comando | Salida | Resultado |
+|---|---|---|
+| `./mvnw -pl restaurante-swing -am test -Dtest=Vista.DialogoCobroPedidoMatrizUiTest` | `/tmp/opencode/fase2-cobro8.log` | **PASS** — 16/16 (precarga USD, tasa inválida solo-USD, tarjeta Bs con inválido rechazado, escala redondeada HALF_UP, billetes fijos/`Exacto $`, F10, mixto Σ==cabecera, vuelto, cortesía con/sin permiso, cliente C.I./RIF + Consumidor Final, confirmar monolito éxito/`false`, remoto con error, colisión de centinela) |
+| `./mvnw -pl restaurante-swing -am test -Dtest=Vista.FinalizarPedidoSwingWorkerUiTest` | `/tmp/opencode/fase2-worker1.log` | **PASS** — 7/7 (mixto con lista exacta, sobrecarga Bs/USD, PDF caído con venta confirmada, `false`, excepción→fallo no confirmado, cancelación, validación de constructor) |
+| `./mvnw -pl restaurante-swing -am test -Dtest=Vista.DialogosInformesUiTest` | `/tmp/opencode/fase2-informes5.log` | **PASS** — 7/7 (auto-carga hoy, KPIs, cambio de mes/quincena recargan, mesa filtra con parámetro, vacío y error 500 modal de Libro y de Anulados, layout dual) |
+| `./mvnw -pl restaurante-swing -am test` | `/tmp/opencode/fase2-swing-full2.log` | **PASS** — shared 94 + swing **130**, 0 fallos, sin BD |
+
+JaCoCo de los diálogos P0 en la suite por defecto: `DialogoCobroPedido` **85,9%** líneas, `DialogoAnulacionAsistida` 91,3%, `DialogoLibroVentas` 74,7%, `DialogoReporteAnulados` 86,1%, `FinalizarPedidoSwingWorker` 87,1%. Checklist del plan: **12/24** (Fase 2 cerrada). Hallazgo de método: método de pago TARJETA/PAGO_MOVIL opera en Bs (1460 Bs = $40 a tasa fixture); la cortesía exigió espera por condición tras cerrar el input modal (carrera de frames del bucle modal) — patrón ya aplicado en la suite. Sin commitear aún; siguiente fase: Fase 3 (P1 operación diaria).
+
+---
+
+### Snapshot 18/12/2026 16:45 — Remediación QA certificada de Fases 0, 1 y 2 (P0/P1/P2 cerrados)
+
+| Comando | Salida | Resultado |
+|---|---|---|
+| Matriz negativa/positiva RT-01 (`./mvnw -q -pl restaurante-swing -am validate -Plegacy-tests`) | 5 bypasses/vacío (`empty`, `?fake=`, `_prod`, conflicto `env` vs `-D`, failover multi-host) bloqueados; `-D` con query params y `env` solo permitidos | **PASS** |
+| `xvfb-run -a ./mvnw test` | `shared` 94, `backend` 164, `swing` 138 (0 fallos/errores/omisiones, 0 `atril` huérfanos; `launcher` fallaba por `@{argLine}` sin definir en raíz → corregido) | **PASS** (3/4 antes de fix `pom.xml`) |
+| `./mvnw -pl restaurante-shared,restaurante-launcher test` (post-fix `<argLine/>` en `pom.xml`) | `shared` 94 (JaCoCo activo), `launcher` 5, 0 fallos/errores/omisiones | **PASS** (**401/401 total 4 módulos**) |
+
+Correcciones aplicadas:
+- **P0 · RT-01 (`restaurante-swing/pom.xml`):** `<property environment="env"/>`, regex anclada `^jdbc:mysql://127\.0\.0\.1:3307/restaurante_test(\?[A-Za-z0-9_=&.%:-]*)?$` y validación individual de **todas** las fuentes definidas (`-D`, `env`, `test-sys-prop`) para `DB_URL`, `DB_NAME` y `MYSQL_DATABASE`.
+- **P0 · Surefire/JaCoCo (`pom.xml`):** añadido `<argLine></argLine>` en `<properties>` para que `restaurante-launcher` (sin agente JaCoCo) no reciba `@{argLine}` literal.
+- **P1 · EDT/doble disparo (`src/Vista/DialogoAnulacionAsistida.java`):** suprimido el `DocumentListener` en inicialización (`suprimiendoDebounce`), `controlador.verPedido(id)` movido a `SwingWorker` con contador `secuenciaBusqueda`, y `dispose()` detiene el `Timer` y marca `cerrado = true`.
+- **P1 · Tests Fase 2:** `DialogoAnulacionAsistidaUiTest` (+ éxito local `anularFacturaCobradaConDevolucion`, verificación `times(1)` en `verPedido(5)`, ruta remota éxito + fallo impresión local vía `PDF_FACTURAS_DIR`); `DialogoCobroPedidoMatrizUiTest` (+ `EFECTIVO_BS`/`TRANSFERENCIA`/`CASHEA`, validación rechazo `scale > 2` en `PagoPedido`/`CalculadoraMonetariaPedido`, `1024×600` y `1366×711`, stub remoto real con `ExcepcionApi`, remoto éxito + fallo impresión local vía `PDF_FACTURAS_DIR`); `FinalizarPedidoSwingWorkerUiTest` (`TARJETA` corregida a `VES`); `DialogosInformesUiTest` (`Este Mes`, `rbQuincena2`, `Mes Actual`/`Histórico Completo`/`🔄 Limpiar`, `1366×711` en Anulados).
+- **P2 · Harness Fase 1:** `UiTestBase.verificarLayoutSinRecortes` usa `invalidate()+validate()`, ignora `!isVisible()` y valida bounds propios de `JScrollPane` sin descender al `JViewport`; `FakeAdaptadorOperacionHttp.conCliente(...)` habilita respuestas exitosas con `TOKEN_FAKE` (verificado en `FakeAdaptadorOperacionHttpTest`).
+
+Cobertura JaCoCo actualizada (`restaurante-swing/target/site/jacoco/jacoco.csv`, sin regresiones):
+- Paquete `Vista`: **11076/19022 (58,2%)** líneas (+0,5 pp) | **2986/8480 (35,2%)** ramas (+0,2 pp).
+- `DialogoAnulacionAsistida`: **268/293 (91,5%)** líneas | **51/86 (59,3%)** ramas.
+- `DialogoCobroPedido`: **662/771 (85,9%)** líneas | **171/274 (62,4%)** ramas.
+- `FinalizarPedidoSwingWorker`: **54/62 (87,1%)** líneas | **35/52 (67,3%)** ramas.
+- `DialogoReporteAnulados`: **321/352 (91,2%)** líneas (+5,1 pp) | **22/38 (57,9%)** ramas (+7,9 pp).
+- `DialogoLibroVentas`: **213/273 (78,0%)** líneas (+3,3 pp) | **25/68 (36,8%)** ramas (+5,9 pp).
+- `DialogoAtajosTeclado`: **80/80 (100,0%)** líneas | **2/2 (100,0%)** ramas.
+- `Servicio.PlanPagosCobro`: **127/140 (90,7%)** líneas | **104/132 (78,8%)** ramas.
+
+Nota: no se usó `MockedStatic` en los tests de `SwingWorker` (es *thread-local* y provocó 2 `atril` huérfanos durante la verificación; ambos PIDs fueron limpiados y reemplazados por `PDF_FACTURAS_DIR` en `@TempDir`, garantizando 0 procesos huérfanos). Listo para commitear en `main` y avanzar a Fase 3.

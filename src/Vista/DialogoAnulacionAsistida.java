@@ -62,6 +62,9 @@ public class DialogoAnulacionAsistida extends JDialog {
     private Pedidos pedidoCargado = null;
     private boolean anulacionExitosa = false;
     private final Timer timerBusquedaDebounce;
+    private final java.util.concurrent.atomic.AtomicInteger secuenciaBusqueda = new java.util.concurrent.atomic.AtomicInteger();
+    private boolean suprimiendoDebounce = false;
+    private volatile boolean cerrado = false;
 
     public DialogoAnulacionAsistida(Frame owner, PedidosControlador controlador, PoliticaAcceso politica, String usuarioActual, Integer idInicial) {
         this(owner, controlador, politica, usuarioActual, idInicial, null);
@@ -87,9 +90,22 @@ public class DialogoAnulacionAsistida extends JDialog {
         construirUi();
 
         if (idInicial != null && idInicial > 0) {
-            txtIdDocumento.setText(String.valueOf(idInicial));
+            suprimiendoDebounce = true;
+            try {
+                txtIdDocumento.setText(String.valueOf(idInicial));
+            } finally {
+                suprimiendoDebounce = false;
+            }
             ejecutarBusquedaDocumento();
         }
+    }
+
+    @Override
+    public void dispose() {
+        cerrado = true;
+        timerBusquedaDebounce.stop();
+        secuenciaBusqueda.incrementAndGet();
+        super.dispose();
     }
 
     public boolean isAnulacionExitosa() {
@@ -265,7 +281,9 @@ public class DialogoAnulacionAsistida extends JDialog {
             @Override public void removeUpdate(DocumentEvent e) { dispararBusqueda(); }
             @Override public void changedUpdate(DocumentEvent e) { dispararBusqueda(); }
             private void dispararBusqueda() {
-                timerBusquedaDebounce.restart();
+                if (!suprimiendoDebounce && !cerrado) {
+                    timerBusquedaDebounce.restart();
+                }
             }
         });
 
@@ -303,6 +321,11 @@ public class DialogoAnulacionAsistida extends JDialog {
     }
 
     private void ejecutarBusquedaDocumento() {
+        if (cerrado) {
+            return;
+        }
+        timerBusquedaDebounce.stop();
+        int token = secuenciaBusqueda.incrementAndGet();
         String texto = txtIdDocumento.getText().trim().replace("#", "").trim();
         if (texto.isEmpty()) {
             limpiarDetalle("Ingrese un número");
@@ -320,22 +343,39 @@ public class DialogoAnulacionAsistida extends JDialog {
             return;
         }
 
-        try {
-            Pedidos p = controlador.verPedido(id);
-            if (p == null) {
-                limpiarDetalle("No encontrado");
-                lblEstadoBusqueda.setText("❌ No existe documento #" + id);
-                lblEstadoBusqueda.setForeground(COLOR_PELIGRO);
-                return;
+        limpiarDetalle("Consultando...");
+        lblEstadoBusqueda.setText("Consultando #" + id + "...");
+        lblEstadoBusqueda.setForeground(new Color(100, 116, 139));
+        new SwingWorker<Pedidos, Void>() {
+            @Override
+            protected Pedidos doInBackground() {
+                return controlador.verPedido(id);
             }
 
-            poblarDetalleConPedido(p);
-        } catch (Exception ex) {
-            LOGGER.log(Level.WARNING, "Error al consultar pedido #" + id, ex);
-            limpiarDetalle("Error de consulta");
-            lblEstadoBusqueda.setText("❌ Error al consultar");
-            lblEstadoBusqueda.setForeground(COLOR_PELIGRO);
-        }
+            @Override
+            protected void done() {
+                if (cerrado || token != secuenciaBusqueda.get()) {
+                    return;
+                }
+                try {
+                    Pedidos p = get();
+                    if (p == null) {
+                        limpiarDetalle("No encontrado");
+                        lblEstadoBusqueda.setText("❌ No existe documento #" + id);
+                        lblEstadoBusqueda.setForeground(COLOR_PELIGRO);
+                        return;
+                    }
+                    poblarDetalleConPedido(p);
+                } catch (Exception ex) {
+                    Throwable causa = ex instanceof java.util.concurrent.ExecutionException && ex.getCause() != null
+                            ? ex.getCause() : ex;
+                    LOGGER.log(Level.WARNING, "Error al consultar pedido #" + id, causa);
+                    limpiarDetalle("Error de consulta");
+                    lblEstadoBusqueda.setText("❌ Error al consultar");
+                    lblEstadoBusqueda.setForeground(COLOR_PELIGRO);
+                }
+            }
+        }.execute();
     }
 
     private void poblarDetalleConPedido(Pedidos p) {

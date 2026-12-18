@@ -206,7 +206,8 @@ public abstract class UiTestBase {
     protected void verificarLayoutSinRecortes(Window ventana, int ancho, int alto) throws Exception {
         enEdt(() -> {
             ventana.setSize(ancho, alto);
-            ventana.doLayout();
+            ventana.invalidate();
+            ventana.validate();
         });
         esperarCondicionOfallar(() -> sinRecortes(ventana), Duration.ofSeconds(2),
                 "sin componentes recortados a " + ancho + "x" + alto);
@@ -214,13 +215,19 @@ public abstract class UiTestBase {
 
     private boolean sinRecortes(Container raiz) {
         for (Component hijo : raiz.getComponents()) {
-            if (hijo instanceof JViewport || hijo instanceof JScrollPane) {
+            if (!hijo.isVisible()) {
+                continue;
+            }
+            if (hijo instanceof JViewport) {
                 continue;
             }
             if (hijo.getX() < 0 || hijo.getY() < 0
                     || hijo.getX() + hijo.getWidth() > raiz.getWidth() + 1
                     || hijo.getY() + hijo.getHeight() > raiz.getHeight() + 1) {
                 return false;
+            }
+            if (hijo instanceof JScrollPane) {
+                continue;
             }
             if (hijo instanceof Container contenedor && !sinRecortes(contenedor)) {
                 return false;
