@@ -535,10 +535,14 @@ public class ProveedorConexionJdbc {
         }
     }
 
+    protected String leerVariableEntorno(String name) {
+        return System.getenv(name);
+    }
+
     public String setting(String name, Properties localConfig) {
         String value = System.getProperty(name);
         if (value == null || value.trim().isEmpty()) {
-            value = System.getenv(name);
+            value = leerVariableEntorno(name);
         }
         if ((value == null || value.trim().isEmpty()) && localConfig != null) {
             value = localConfig.getProperty(name);
@@ -554,8 +558,8 @@ public class ProveedorConexionJdbc {
     private String settingConAlias(String alias1, String alias2, Properties localConfig) {
         String val = System.getProperty(alias1);
         if (val == null || val.trim().isEmpty()) val = System.getProperty(alias2);
-        if (val == null || val.trim().isEmpty()) val = System.getenv(alias1);
-        if (val == null || val.trim().isEmpty()) val = System.getenv(alias2);
+        if (val == null || val.trim().isEmpty()) val = leerVariableEntorno(alias1);
+        if (val == null || val.trim().isEmpty()) val = leerVariableEntorno(alias2);
         if (val == null || val.trim().isEmpty()) val = localConfig.getProperty(alias1);
         if (val == null || val.trim().isEmpty()) val = localConfig.getProperty(alias2);
         return val;

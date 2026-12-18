@@ -1010,6 +1010,12 @@ public final class ServidorRestTablets {
                     enviarError(exchange, 400, "Sala, mesa e ítems válidos son obligatorios.");
                     return;
                 }
+                for (ItemComandaDto it : comanda.items) {
+                    if (it.idPlato <= 0) {
+                        enviarError(exchange, 400, "Identificador de plato inválido (" + it.idPlato + ").");
+                        return;
+                    }
+                }
                 String token = exchange.getRequestHeaders().getFirst("Authorization");
                 if (token == null || token.isBlank()) token = "Bearer " + exchange.getRequestHeaders().getFirst("X-Auth-Token");
                 String base = backendUrl.endsWith("/") ? backendUrl : backendUrl + "/";
@@ -3963,7 +3969,6 @@ public final class ServidorRestTablets {
             if (itemsNode.isArray()) {
                 for (com.fasterxml.jackson.databind.JsonNode obj : itemsNode) {
                     int idPlato = obj.has("idPlato") ? obj.path("idPlato").asInt(0) : obj.path("id_plato").asInt(0);
-                    if (idPlato <= 0) continue;
                     ItemComandaDto it = new ItemComandaDto();
                     it.idPlato = idPlato;
                     it.cantidad = obj.path("cantidad").asInt(0);

@@ -562,3 +562,31 @@ Cobertura JaCoCo actualizada (`restaurante-swing/target/site/jacoco/jacoco.csv`,
 - `Servicio.PlanPagosCobro`: **127/140 (90,7%)** líneas | **104/132 (78,8%)** ramas.
 
 Nota: no se usó `MockedStatic` en los tests de `SwingWorker` (es *thread-local* y provocó 2 `atril` huérfanos durante la verificación; ambos PIDs fueron limpiados y reemplazados por `PDF_FACTURAS_DIR` en `@TempDir`, garantizando 0 procesos huérfanos). Listo para commitear en `main` y avanzar a Fase 3.
+
+---
+
+### Snapshot 18/12/2026 16:58 — Remediación de los 12 archivos/casos preexistentes del árbol legado (`ant test` + `-Plegacy-tests`)
+
+BD efímera: `docker compose -p legacy-fix-3307 -f docker-compose.e2e.yml up -d` + `./inicializar_bd_test.sh --datos` (109 platos), ya bajada (`down --volumes`).
+
+| Comando | Salida | Resultado |
+|---|---|---|
+| `xvfb-run -a ant test` (BD 3307, `lp` falso, `ACCION_IMPRESION=IMPRIMIR`) | `/tmp/opencode/ant-fix-run.log` | 877/879 PASS (solo 2 fallos en `settingConAlias` aún leyendo `System.getenv`) |
+| `ant test-single` (`ConexionTest` + `ProveedorConexionJdbcTest`, post-fix `settingConAlias`) | inline | **PASS** — `ConexionTest` 2/2, `ProveedorConexionJdbcTest` 13/13 (879/879 en Ant, 0F/0E) |
+| `./mvnw -pl restaurante-swing -am test -Plegacy-tests` (12 clases juntas en una JVM) | `/tmp/opencode/mvn-legacy-targeted.log` | 107/108 PASS (11/12 clases 100% verdes; solo `testRateLimitLoginRetorna429` secuencial <5 req/s) |
+| `./mvnw -pl restaurante-swing -am test -Plegacy-tests -Dtest=ServidorRestTabletsTest` (post-fix ráfaga concurrente) | inline | **PASS** — 18/18 (`BUILD SUCCESS`) |
+| `xvfb-run -a ./mvnw test` (4 módulos + JaCoCo) | inline | **PASS** — **401/401** (`shared` 94, `backend` 164, `swing` 138, `launcher` 5), `BUILD SUCCESS` |
+
+Arreglos en producción (`src/`, rastreados en git):
+- **`src/infraestructura/api/ServidorRestTablets.java` (bug real):** `parsearComandaJson` dejaba pasar silenciosamente ítems con `id_plato <= 0` (`if (idPlato <= 0) continue;`). Ahora se conservan para rechazo HTTP 400 tanto en modo directo como en `reenviarComandaAlBackend`.
+- **`src/infraestructura/ProveedorConexionJdbc.java`:** hook `protected String leerVariableEntorno(String name)` usado en `setting(...)` y `settingConAlias(...)` (cero cambio en producción; aislamiento hermético frente a `env.DB_*`/`env.MYSQL_*` en tests).
+- **`src/Modelo/Conexion.java`:** constructor DI `Conexion(ProveedorConexionJdbc)`.
+
+Arreglos en tests (`test/`, árbol local ignorado por `.gitignore`):
+- `LoginDaoCicloVidaTest.java`: proxies mock distinguen `INSERT INTO configuracion_sistema` (corte de revocación) de `UPDATE usuarios SET activo = 0`.
+- `UxMejoras6a14Test.java`: altura esperada `34` → `40` px (estándar táctil de `PanelAtencionMesasSplit`).
+- `AdversarialFase3InfraestructuraYStorageTest.java`: guarda/restaura `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD` (elimina fuga `'user_pool'`).
+- `ConexionTest.java` y `ProveedorConexionJdbcTest.java`: aíslan `leerVariableEntorno` en las pruebas locales/SSL.
+- `ServidorRestTabletsTest.java`: socket crudo para `Origin` en `testCabecerasSeguridadYCorsEnApi` y 12 peticiones concurrentes (`CountDownLatch`) en `testRateLimitLoginRetorna429`.
+
+JaCoCo `restaurante-swing` (sin regresiones): `Vista` 58,2% / 35,2%, `Servicio` 67,2% / 52,2%, `Modelo` 59,6% / 42,0%, `infraestructura` 82,9% / 55,9%, `infraestructura.api` 58,7% / 42,5%. Pendientes fuera de este lote: RT-09 (`Desktop.open`/`atril` en Fase 5) y regenerar `Restaurante_Ejecutable/` cuando se decida desplegar.
