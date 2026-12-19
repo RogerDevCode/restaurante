@@ -5,6 +5,7 @@ import com.restaurante.shared.dto.ClienteResumenDto;
 import com.restaurante.shared.dto.DashboardGerencialDto;
 import com.restaurante.shared.dto.FacturaClienteDto;
 import com.restaurante.shared.dto.ItemInventarioDto;
+import com.restaurante.shared.dto.ItemVentaProductoDto;
 import com.restaurante.shared.dto.LibroVentasDto;
 import com.restaurante.shared.dto.MatrizPermisosRolDto;
 import com.restaurante.shared.dto.MesoneroDetalleDto;
@@ -158,6 +159,11 @@ public final class AdaptadorOperacionHttp {
 
     public List<ItemInventarioDto> listarInventario() {
         return clienteHttp.listarInventario(tokenActivo());
+    }
+
+    public List<ItemVentaProductoDto> listarVentasPorProducto(
+            java.time.LocalDate desde, java.time.LocalDate hasta, boolean soloControlStock) {
+        return clienteHttp.listarVentasPorProducto(tokenActivo(), desde, hasta, soloControlStock);
     }
 
     public List<MovimientoInventarioDto> listarMovimientosInventario(Integer idPlato, int limite) {

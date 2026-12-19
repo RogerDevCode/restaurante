@@ -69,6 +69,7 @@ public final class ControladorOperacionHttp {
         // Dashboard y Resumen de Ventas
         routes.get("/api/v1/dashboard/estadisticas", this::obtenerDashboard, RolRuta.CONSULTAR_HISTORIAL);
         routes.get("/api/v1/dashboard/resumen-ventas", this::obtenerResumenVentas, RolRuta.CONSULTAR_HISTORIAL);
+        routes.get("/api/v1/dashboard/ventas-productos", this::listarVentasPorProducto, RolRuta.CONSULTAR_HISTORIAL);
 
         // Libro de Ventas SENIAT
         routes.get("/api/v1/reportes/libro-ventas", this::consultarLibroVentas, RolRuta.CONSULTAR_HISTORIAL);
@@ -178,6 +179,13 @@ public final class ControladorOperacionHttp {
         LocalDate hasta = parsearFechaOpcional(ctx.queryParam("hasta"));
         String usuario = ctx.queryParam("usuario");
         ctx.json(servicio.obtenerResumenVentas(desde, hasta, usuario));
+    }
+
+    private void listarVentasPorProducto(Context ctx) {
+        LocalDate desde = parsearFechaOpcional(ctx.queryParam("desde"));
+        LocalDate hasta = parsearFechaOpcional(ctx.queryParam("hasta"));
+        boolean soloControlStock = "true".equalsIgnoreCase(ctx.queryParam("soloControlStock"));
+        ctx.json(servicio.listarVentasPorProducto(desde, hasta, soloControlStock));
     }
 
     private void consultarLibroVentas(Context ctx) {

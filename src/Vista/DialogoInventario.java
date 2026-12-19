@@ -292,11 +292,21 @@ public class DialogoInventario extends JDialog {
         btnExportarPdf.setToolTipText("Generar y abrir reporte PDF del inventario actual");
         btnExportarPdf.addActionListener(e -> exportarInventarioPdfAsync());
 
+        JButton btnVentasPeriodo = crearBoton("Ventas por Período", new Color(15, 118, 110));
+        IconosSistema.aplicar(btnVentasPeriodo, IconosSistema.Tipo.LISTA, 16, Color.WHITE);
+        btnVentasPeriodo.setToolTipText("Ver ventas consolidadas por producto (Hoy, Esta semana, Este mes, Este año)");
+        btnVentasPeriodo.addActionListener(e -> {
+            java.awt.Frame owner = getOwner() instanceof java.awt.Frame f ? f : null;
+            DialogoVentasPorProducto dlg = new DialogoVentasPorProducto(owner, adaptadorOperacionHttp, usuarioActual);
+            dlg.setVisible(true);
+        });
+
         acciones.add(btnEntrada);
         acciones.add(btnAjuste);
         acciones.add(btnVerMovProducto);
         acciones.add(btnActualizar);
         acciones.add(btnExportarPdf);
+        acciones.add(btnVentasPeriodo);
 
         JPanel barraAlta = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 2));
         barraAlta.setOpaque(false);

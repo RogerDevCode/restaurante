@@ -18,6 +18,7 @@ import com.itextpdf.text.pdf.PdfPTable;
 import com.itextpdf.text.pdf.PdfWriter;
 import com.restaurante.shared.config.LectorArchivoEnv;
 import com.restaurante.shared.dto.ItemInventarioDto;
+import com.restaurante.shared.dto.ItemVentaProductoDto;
 
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -210,6 +211,150 @@ public final class GeneradorPdfReportesOperativos {
         } catch (Exception ex) {
             throw new ErrorAplicacionException("No se pudo generar el PDF del catálogo de platos: " + ex.getMessage(), ex);
         }
+    }
+
+    public Path generarVentasPorProducto(
+            List<ItemVentaProductoDto> items,
+            String etiquetaPeriodo,
+            java.time.LocalDate desde,
+            java.time.LocalDate hasta,
+            boolean soloControlStock,
+            Config config,
+            String usuarioEmisor) {
+        List<ItemVentaProductoDto> lista = items != null ? items : List.of();
+        Path salida = prepararArchivo("reporte_ventas_productos");
+        Document doc = new Document(PageSize.A4, 24f, 24f, 24f, 24f);
+        try (OutputStream os = new FileOutputStream(salida.toFile())) {
+            PdfWriter.getInstance(doc, os).setPdfVersion(PdfWriter.PDF_VERSION_1_7);
+            doc.open();
+            agregarCabecera(doc, "VENTAS CONSOLIDADAS POR PRODUCTO", config, usuarioEmisor);
+
+            String rangoTxt = (desde != null && hasta != null) ? (desde + " al " + hasta) : "-";
+            String filtroTxt = soloControlStock ? "Solo productos con control de stock" : "Todos los productos vendidos";
+            Paragraph pFiltro = new Paragraph(
+                    "Período: " + (etiquetaPeriodo != null && !etiquetaPeriodo.isBlank() ? etiquetaPeriodo : rangoTxt)
+                            + " (" + rangoTxt + ")   |   " + filtroTxt,
+                    FONT_SUB);
+            pFiltro.setSpacingAfter(8f);
+            doc.add(pFiltro);
+
+            int totalUnidades = lista.stream().mapToInt(ItemVentaProductoDto::cantidad).sum();
+            BigDecimal totalUsd = lista.stream()
+                    .map(ItemVentaProductoDto::totalUsd)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal totalBs = lista.stream()
+                    .map(ItemVentaProductoDto::totalBs)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+            agregarKpis(doc, new String[][]{
+                    {"PRODUCTOS VENDIDOS", String.valueOf(lista.size())},
+                    {"UNIDADES TOTALES", String.valueOf(totalUnidades)},
+                    {"TOTAL USD", "$ " + fmt(totalUsd)},
+                    {"TOTAL Bs.", "Bs. " + fmt(totalBs)}
+            });
+
+            PdfPTable tabla = new PdfPTable(new float[]{2.9f, 1.7f, 0.9f, 1.25f, 1.4f, 0.85f});
+            tabla.setWidthPercentage(100);
+            agregarEncabezados(tabla, "Producto", "Categoría", "Cantidad", "Total USD", "Total Bs.", "% USD");
+            for (int i = 0; i < lista.size(); i++) {
+                ItemVentaProductoDto it = lista.get(i);
+                BaseColor bg = (i % 2 == 1) ? COLOR_ZEBRA : BaseColor.WHITE;
+                String pct = totalUsd.signum() > 0
+                        ? it.totalUsd().multiply(BigDecimal.valueOf(100))
+                                .divide(totalUsd, 2, RoundingMode.HALF_UP).toPlainString() + "%"
+                        : "0.00%";
+                tabla.addCell(celda(it.nombre(), FONT_TD_BOLD, Element.ALIGN_LEFT, bg));
+                tabla.addCell(celda(it.categoriaNombre(), FONT_TD, Element.ALIGN_LEFT, bg));
+                tabla.addCell(celda(String.valueOf(it.cantidad()), FONT_TD_BOLD, Element.ALIGN_CENTER, bg));
+                tabla.addCell(celda("$ " + fmt(it.totalUsd()), FONT_TD, Element.ALIGN_RIGHT, bg));
+                tabla.addCell(celda("Bs. " + fmt(it.totalBs()), FONT_TD, Element.ALIGN_RIGHT, bg));
+                tabla.addCell(celda(pct, FONT_TD, Element.ALIGN_RIGHT, bg));
+            }
+            if (lista.isEmpty()) {
+                PdfPCell vacio = celda("No se registraron ventas finalizadas en el período seleccionado.",
+                        FONT_SUB, Element.ALIGN_CENTER, BaseColor.WHITE);
+                vacio.setColspan(6);
+                tabla.addCell(vacio);
+            } else {
+                BaseColor bgTotal = new BaseColor(226, 232, 240);
+                PdfPCell lblTotal = celda("TOTALES (" + lista.size() + " productos)",
+                        FONT_TD_BOLD, Element.ALIGN_LEFT, bgTotal);
+                lblTotal.setColspan(2);
+                tabla.addCell(lblTotal);
+                tabla.addCell(celda(String.valueOf(totalUnidades), FONT_TD_BOLD, Element.ALIGN_CENTER, bgTotal));
+                tabla.addCell(celda("$ " + fmt(totalUsd), FONT_TD_BOLD, Element.ALIGN_RIGHT, bgTotal));
+                tabla.addCell(celda("Bs. " + fmt(totalBs), FONT_TD_BOLD, Element.ALIGN_RIGHT, bgTotal));
+                tabla.addCell(celda(totalUsd.signum() > 0 ? "100.00%" : "0.00%", FONT_TD_BOLD, Element.ALIGN_RIGHT, bgTotal));
+            }
+            doc.add(tabla);
+            agregarPie(doc);
+            doc.close();
+            return salida;
+        } catch (Exception ex) {
+            throw new ErrorAplicacionException("No se pudo generar el PDF de ventas por producto: " + ex.getMessage(), ex);
+        }
+    }
+
+    public Path generarVentasPorProductoCsv(
+            List<ItemVentaProductoDto> items,
+            String etiquetaPeriodo,
+            java.time.LocalDate desde,
+            java.time.LocalDate hasta,
+            boolean soloControlStock) {
+        List<ItemVentaProductoDto> lista = items != null ? items : List.of();
+        try {
+            Files.createDirectories(directorioSalida);
+            String ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
+            Path salida = directorioSalida.resolve("reporte_ventas_productos_" + ts + "_"
+                    + UUID.randomUUID().toString().substring(0, 6) + ".csv");
+            int totalUnidades = lista.stream().mapToInt(ItemVentaProductoDto::cantidad).sum();
+            BigDecimal totalUsd = lista.stream()
+                    .map(ItemVentaProductoDto::totalUsd)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal totalBs = lista.stream()
+                    .map(ItemVentaProductoDto::totalBs)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            StringBuilder sb = new StringBuilder();
+            sb.append('\uFEFF');
+            sb.append("VENTAS CONSOLIDADAS POR PRODUCTO\r\n");
+            sb.append("Período:;").append(csvCelda(etiquetaPeriodo))
+                    .append(";Desde:;").append(desde != null ? desde : "")
+                    .append(";Hasta:;").append(hasta != null ? hasta : "")
+                    .append(";Solo control stock:;").append(soloControlStock ? "SI" : "NO").append("\r\n\r\n");
+            sb.append("Producto;Categoría;Cantidad;Total USD;Total Bs.;% USD;Controla Stock\r\n");
+            for (ItemVentaProductoDto it : lista) {
+                String pct = totalUsd.signum() > 0
+                        ? it.totalUsd().multiply(BigDecimal.valueOf(100))
+                                .divide(totalUsd, 2, RoundingMode.HALF_UP).toPlainString()
+                        : "0.00";
+                sb.append(csvCelda(it.nombre())).append(';')
+                        .append(csvCelda(it.categoriaNombre())).append(';')
+                        .append(it.cantidad()).append(';')
+                        .append(fmt(it.totalUsd())).append(';')
+                        .append(fmt(it.totalBs())).append(';')
+                        .append(pct).append(';')
+                        .append(it.controlaStock() ? "SI" : "NO").append("\r\n");
+            }
+            sb.append("TOTALES (").append(lista.size()).append(" productos);;").append(totalUnidades).append(';')
+                    .append(fmt(totalUsd)).append(';')
+                    .append(fmt(totalBs)).append(';')
+                    .append(totalUsd.signum() > 0 ? "100.00" : "0.00").append(";\r\n");
+            Files.writeString(salida, sb.toString(), java.nio.charset.StandardCharsets.UTF_8);
+            return salida;
+        } catch (IOException ex) {
+            throw new ErrorAplicacionException("No se pudo generar el CSV de ventas por producto: " + ex.getMessage(), ex);
+        }
+    }
+
+    private static String csvCelda(String v) {
+        String s = v == null ? "" : v;
+        if (!s.isEmpty() && "=+-@|\t".indexOf(s.charAt(0)) >= 0) {
+            s = "'" + s;
+        }
+        if (s.indexOf(';') >= 0 || s.indexOf('"') >= 0 || s.indexOf('\n') >= 0 || s.indexOf('\r') >= 0) {
+            return "\"" + s.replace("\"", "\"\"") + "\"";
+        }
+        return s;
     }
 
     public Path generarInformeDashboard(EstadisticasDashboard stats, Config config, String usuarioEmisor) {

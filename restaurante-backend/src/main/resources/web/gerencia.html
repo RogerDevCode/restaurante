@@ -159,6 +159,9 @@
     </label>
     <div class="periodos-bar" id="periodosBar">
       <button type="button" class="periodo-pill active" data-periodo="HOY" onclick="seleccionarPeriodoInforme('HOY')">Hoy</button>
+      <button type="button" class="periodo-pill" data-periodo="SEMANA" onclick="seleccionarPeriodoInforme('SEMANA')">Esta semana</button>
+      <button type="button" class="periodo-pill" data-periodo="MES" onclick="seleccionarPeriodoInforme('MES')">Este mes</button>
+      <button type="button" class="periodo-pill" data-periodo="ANO" onclick="seleccionarPeriodoInforme('ANO')">Este año</button>
       <button type="button" class="periodo-pill" data-periodo="AYER" onclick="seleccionarPeriodoInforme('AYER')">Ayer</button>
       <button type="button" class="periodo-pill" data-periodo="7D" onclick="seleccionarPeriodoInforme('7D')">Últimos 7 días</button>
       <button type="button" class="periodo-pill" data-periodo="30D" onclick="seleccionarPeriodoInforme('30D')">Últimos 30 días</button>
@@ -168,6 +171,9 @@
       <label class="campo-informe">Período
         <select id="selPeriodoInforme" onchange="ajustarPeriodoInforme()">
           <option value="HOY" selected>Hoy</option>
+          <option value="SEMANA">Esta semana</option>
+          <option value="MES">Este mes</option>
+          <option value="ANO">Este año</option>
           <option value="AYER">Ayer</option>
           <option value="7D">Últimos 7 días</option>
           <option value="30D">Últimos 30 días</option>
@@ -379,6 +385,13 @@
       }
       const desde = new Date(hoy);
       if (periodo === 'AYER') { desde.setDate(hoy.getDate() - 1); }
+      if (periodo === 'SEMANA') {
+        const dia = hoy.getDay(); // 0=Dom..6=Sáb
+        const diff = dia === 0 ? 6 : dia - 1; // Lunes
+        desde.setDate(hoy.getDate() - diff);
+      }
+      if (periodo === 'MES') { desde.setDate(1); }
+      if (periodo === 'ANO') { desde.setMonth(0, 1); }
       if (periodo === '7D') { desde.setDate(hoy.getDate() - 6); }
       if (periodo === '30D') { desde.setDate(hoy.getDate() - 29); }
       const hasta = periodo === 'AYER' ? desde : hoy;

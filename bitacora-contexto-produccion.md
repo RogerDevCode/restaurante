@@ -1,5 +1,18 @@
 # Bitácora de continuidad — preparación para producción
 
+snapshot 19/12/2026 10:21
+
+## Ventas Consolidadas por Producto (Shared → Backend → Swing + PDF/CSV + Web Gerencia)
+
+| Comando | Evidencia | Resultado |
+|---|---|---|
+| `xvfb-run -a ./mvnw test` | 455 tests (surefire, 4 módulos: `restaurante-shared` 96, `restaurante-backend` 164, `restaurante-swing` 190, `restaurante-launcher` 5), 0 fallos/errores/omisiones (`/tmp/opencode/vpp-mvnw-pass.log`) | PASS |
+| `RepositorioOperacionJdbcIT` (MySQL 8.4 efímero `3307`, `BD-test.sql`) | Tests run: 1, 0 fallos — `listarVentasPorProducto(hoy, hoy, true)` devuelve `7 uds / $14.00 / controlaStock=true` y día previo vacío; contenedor `vpp-it` destruido | PASS |
+| `ant -q compile jar` | BUILD SUCCESSFUL; `PASS_NO_MYSQL_IN_CLIENT` | PASS |
+| JaCoCo (`*/target/site/jacoco/jacoco.csv`) | `ItemVentaProductoDto` 100.0%/75.0%, `PeriodoConsultaVentas` 88.9%/100.0%, `DialogoVentasPorProducto` 83.2%/55.0%, `GeneradorPdfReportesOperativos` 78.2%/58.7%, `ServicioOperacionBackend` 77.2%/56.1%, `RepositorioOperacionJdbc` 52.3%/29.0% | PASS |
+
+Notas: cero DDL (`detalle_pedidos` + `pedidos` `FINALIZADO` + `platos` + `plato_categoria`/`categorias`). Combo box `Hoy | Esta semana | Este mes | Este año | Personalizado`, cantidades, montos USD/Bs., `% USD`, filtro texto, checkbox `Solo con control de stock`, barra fija `TOTALES`, exportación PDF/CSV y controles siempre responsivos (descarte seguro vía `versionConsulta`). Accesos agregados en `DialogoInventario` y Dashboard de `Sistema.java` (sin tocar `Sistema.form`). En `gerencia.html` se añadieron `SEMANA`, `MES`, `ANO` conservando `7D` y `30D`. Capturas en `efimero/` (`ventas_por_producto_swing.png`, `ventas_por_producto_pdf.png`, `index.html`, fuera de git).
+
 snapshot 19/12/2026 09:57
 
 ## Reportes: bug `;` en Libro de Ventas Excel/CSV + totales faltantes en PDF, HTML e informes backend

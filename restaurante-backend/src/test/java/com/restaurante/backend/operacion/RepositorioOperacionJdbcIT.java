@@ -159,6 +159,15 @@ class RepositorioOperacionJdbcIT {
         assertThat(servicio.listarInventario())
                 .anyMatch(i -> i.idPlato() == idProdInv && i.stockActual() == -3 && i.bajoMinimo() && i.negativo()
                         && i.totalVendido() == 7);
+
+        // Consolidado de ventas por producto en rango de fechas (cantidades y montos USD/Bs.)
+        var fechaHoy = java.time.LocalDate.now();
+        var consolidadoStock = servicio.listarVentasPorProducto(fechaHoy, fechaHoy, true);
+        assertThat(consolidadoStock).anyMatch(v ->
+                v.cantidad() == 7
+                        && v.totalUsd().compareTo(new java.math.BigDecimal("14.00")) == 0
+                        && v.controlaStock());
+        assertThat(servicio.listarVentasPorProducto(fechaHoy.minusDays(1), fechaHoy.minusDays(1), true)).isEmpty();
         assertThat(servicio.listarMovimientosInventario(idProdInv, 10))
                 .extracting(com.restaurante.shared.dto.MovimientoInventarioDto::tipo)
                 .containsExactly("AJUSTE", "ENTRADA");

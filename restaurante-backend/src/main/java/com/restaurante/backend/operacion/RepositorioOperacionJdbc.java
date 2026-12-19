@@ -8,6 +8,7 @@ import com.restaurante.shared.dto.FacturaClienteDto;
 import com.restaurante.shared.dto.ItemCocinaDto;
 import com.restaurante.shared.dto.ItemEstadisticaDto;
 import com.restaurante.shared.dto.ItemInventarioDto;
+import com.restaurante.shared.dto.ItemVentaProductoDto;
 import com.restaurante.shared.dto.MesoneroDetalleDto;
 import com.restaurante.shared.dto.MesoneroResumenDto;
 import com.restaurante.shared.dto.MovimientoInventarioDto;
@@ -1243,6 +1244,55 @@ public final class RepositorioOperacionJdbc implements RepositorioOperacionBacke
             return salida;
         } catch (SQLException ex) {
             throw ErroresJdbcBackend.traducirErrorSql("Error listando inventario de productos.", ex);
+        }
+    }
+
+    @Override
+    public List<ItemVentaProductoDto> listarVentasPorProducto(
+            LocalDate desde, LocalDate hasta, boolean soloControlStock) {
+        String filtroStock = soloControlStock ? "  AND COALESCE(pl.controla_stock, 0) = 1\n" : "";
+        String sql = """
+                SELECT dp.nombre AS nombre,
+                       COALESCE(cat.nombre, 'Sin categoría') AS categoria_nombre,
+                       COALESCE(SUM(dp.cantidad), 0) AS cantidad,
+                       COALESCE(SUM(ROUND(dp.precio * dp.cantidad, 2)), 0) AS total_usd,
+                       COALESCE(SUM(ROUND(dp.precio * dp.cantidad * COALESCE(NULLIF(p.tasa_cambio, 0), 0), 2)), 0) AS total_bs,
+                       COALESCE(MAX(pl.controla_stock), 0) AS controla_stock
+                FROM detalle_pedidos dp
+                INNER JOIN pedidos p ON p.id = dp.id_pedido
+                LEFT JOIN platos pl ON pl.id = dp.id_plato
+                LEFT JOIN (
+                    SELECT pc.nombre_clave, MIN(c.nombre) AS nombre
+                    FROM plato_categoria pc
+                    INNER JOIN categorias c ON c.id = pc.id_categoria
+                    GROUP BY pc.nombre_clave
+                ) cat ON cat.nombre_clave = dp.nombre_clave
+                WHERE p.estado = 'FINALIZADO'
+                  AND DATE(COALESCE(p.cerrada_en, p.fecha)) BETWEEN ? AND ?
+                """ + filtroStock + """
+                GROUP BY dp.nombre, cat.nombre
+                ORDER BY cantidad DESC, total_usd DESC, dp.nombre ASC
+                """;
+        try (Connection con = dataSource.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setDate(1, Date.valueOf(desde));
+            ps.setDate(2, Date.valueOf(hasta));
+            List<ItemVentaProductoDto> salida = new ArrayList<>();
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    salida.add(new ItemVentaProductoDto(
+                            rs.getString("nombre"),
+                            rs.getString("categoria_nombre"),
+                            rs.getInt("cantidad"),
+                            rs.getBigDecimal("total_usd"),
+                            rs.getBigDecimal("total_bs"),
+                            rs.getInt("controla_stock") == 1
+                    ));
+                }
+            }
+            return salida;
+        } catch (SQLException ex) {
+            throw ErroresJdbcBackend.traducirErrorSql("Error consolidando ventas por producto.", ex);
         }
     }
 

@@ -6,6 +6,7 @@ import com.restaurante.shared.dto.DashboardGerencialDto;
 import com.restaurante.shared.dto.FacturaClienteDto;
 import com.restaurante.shared.dto.ItemCocinaDto;
 import com.restaurante.shared.dto.ItemInventarioDto;
+import com.restaurante.shared.dto.ItemVentaProductoDto;
 import com.restaurante.shared.dto.MesoneroDetalleDto;
 import com.restaurante.shared.dto.MesoneroResumenDto;
 import com.restaurante.shared.dto.MovimientoInventarioDto;
@@ -90,6 +91,8 @@ public interface RepositorioOperacionBackend {
     MovimientoInventarioDto registrarMovimientoInventario(SolicitudMovimientoInventarioDto solicitud, String usuario);
 
     List<MovimientoInventarioDto> listarMovimientosInventario(Integer idPlato, int limite);
+
+    List<ItemVentaProductoDto> listarVentasPorProducto(LocalDate desde, LocalDate hasta, boolean soloControlStock);
 
     record ComandaCocinaRow(
             int idPedido,

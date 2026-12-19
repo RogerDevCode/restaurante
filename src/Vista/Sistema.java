@@ -8697,6 +8697,17 @@ public final class Sistema extends javax.swing.JFrame {
         btnPdfResumen.setToolTipText("Genera el PDF informativo (no fiscal) del resumen");
         btnPdfResumen.addActionListener(e -> exportarPdfResumenVentas());
         pnlControlesResumen.add(btnPdfResumen);
+        javax.swing.JButton btnVentasPorProducto = new javax.swing.JButton("Por Producto");
+        btnVentasPorProducto.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 11));
+        btnVentasPorProducto.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnVentasPorProducto.setToolTipText("Ventas consolidadas por producto (Hoy, Esta semana, Este mes, Este año)");
+        btnVentasPorProducto.addActionListener(e -> {
+            String usuarioEmisor = (LabelVendedor != null && LabelVendedor.getText() != null && !LabelVendedor.getText().isBlank())
+                    ? LabelVendedor.getText().trim() : "Administrador";
+            DialogoVentasPorProducto dlg = new DialogoVentasPorProducto(this, adaptadorOperacionHttp, usuarioEmisor);
+            dlg.setVisible(true);
+        });
+        pnlControlesResumen.add(btnVentasPorProducto);
         pnlResumen.add(pnlControlesResumen, java.awt.BorderLayout.NORTH);
 
         javax.swing.JPanel pnlTarjetasResumen = new javax.swing.JPanel(new java.awt.GridLayout(2, 1, 6, 8));

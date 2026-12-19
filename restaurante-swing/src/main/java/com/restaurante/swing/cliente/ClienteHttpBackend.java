@@ -43,6 +43,7 @@ import com.restaurante.shared.dto.DashboardGerencialDto;
 import com.restaurante.shared.dto.FacturaClienteDto;
 import com.restaurante.shared.dto.GrupoVarianteDto;
 import com.restaurante.shared.dto.ItemInventarioDto;
+import com.restaurante.shared.dto.ItemVentaProductoDto;
 import com.restaurante.shared.dto.LibroVentasDto;
 import com.restaurante.shared.dto.MatrizPermisosRolDto;
 import com.restaurante.shared.dto.MesoneroDetalleDto;
@@ -84,6 +85,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -695,6 +697,19 @@ public final class ClienteHttpBackend implements AutoCloseable {
 
     public List<ItemInventarioDto> listarInventario(String bearerToken) {
         return ejecutarListaConBearer("GET", "api/v1/inventario", null, bearerToken, ItemInventarioDto.class);
+    }
+
+    public List<ItemVentaProductoDto> listarVentasPorProducto(
+            String bearerToken, LocalDate desde, LocalDate hasta, boolean soloControlStock) {
+        StringBuilder ruta = new StringBuilder("api/v1/dashboard/ventas-productos?soloControlStock=")
+                .append(soloControlStock);
+        if (desde != null) {
+            ruta.append("&desde=").append(codificar(desde.toString()));
+        }
+        if (hasta != null) {
+            ruta.append("&hasta=").append(codificar(hasta.toString()));
+        }
+        return ejecutarListaConBearer("GET", ruta.toString(), null, bearerToken, ItemVentaProductoDto.class);
     }
 
     public List<MovimientoInventarioDto> listarMovimientosInventario(

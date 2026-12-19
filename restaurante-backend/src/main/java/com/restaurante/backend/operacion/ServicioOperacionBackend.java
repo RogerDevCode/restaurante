@@ -11,6 +11,7 @@ import com.restaurante.shared.dto.EstadoCocinaDto;
 import com.restaurante.shared.dto.FacturaClienteDto;
 import com.restaurante.shared.dto.ItemCocinaDto;
 import com.restaurante.shared.dto.ItemInventarioDto;
+import com.restaurante.shared.dto.ItemVentaProductoDto;
 import com.restaurante.shared.dto.LibroVentasDto;
 import com.restaurante.shared.dto.MatrizPermisosRolDto;
 import com.restaurante.shared.dto.MesoneroDetalleDto;
@@ -530,5 +531,17 @@ public final class ServicioOperacionBackend {
         }
         int maxFilas = limite <= 0 ? 100 : Math.min(limite, 500);
         return repositorio.listarMovimientosInventario(idPlato, maxFilas);
+    }
+
+    public List<ItemVentaProductoDto> listarVentasPorProducto(
+            LocalDate desde, LocalDate hasta, boolean soloControlStock) {
+        LocalDate hoy = LocalDate.now();
+        LocalDate fDesde = desde != null ? desde : hoy;
+        LocalDate fHasta = hasta != null ? hasta : fDesde;
+        if (fHasta.isBefore(fDesde)) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION,
+                    "La fecha 'hasta' no puede ser anterior a 'desde'.");
+        }
+        return repositorio.listarVentasPorProducto(fDesde, fHasta, soloControlStock);
     }
 }
