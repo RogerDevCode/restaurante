@@ -127,15 +127,76 @@ def comandas_de_mesa1(token):
     return []
 
 
-def esperar_alerta(pagina, fragmento, intentos=60):
-    # Ojo: con la API sincrona de Playwright hay que sondear con llamadas a la
-    # pagina (wait_for_timeout bombea el puente); time.sleep dejaria
-    # los eventos de dialogo sin entregar hasta la siguiente llamada.
+def esperar_notificacion(pagina, fragmento, intentos=60):
+    # Soporta tanto alert() heredado como toast no bloqueante (#pwaToast).
     for _ in range(intentos):
         if any(fragmento in a for a in alertas):
             return True
+        try:
+            toast = pagina.locator("#pwaToast").text_content(timeout=500) or ""
+            if fragmento in toast:
+                return True
+        except Exception:
+            pass
         pagina.wait_for_timeout(500)
     return any(fragmento in a for a in alertas)
+
+
+def verificar_sin_clipping(pagina, viewports=((390, 844), (800, 900), (1280, 800))):
+    """Valida geométricamente cero recorte horizontal en salas, categorías y frecuentes."""
+    # Inyectar estrés de categorías/frecuentes para garantizar que wrapping se ejercita en todos los anchos.
+    pagina.evaluate("""() => {
+      const catWrap = document.getElementById('catChips');
+      if (catWrap && catWrap.children.length < 10) {
+        ['Bebidas', 'Carnes', 'Ensaladas', 'Postres', 'Cafetería', 'Cocteles y Mocktails',
+         'Comida Vegana', 'Desayunos', 'Hamburguesas', 'Parrillas', 'Pizzas'].forEach(n => {
+          const b = document.createElement('button');
+          b.className = 'cat-chip';
+          b.textContent = n;
+          catWrap.appendChild(b);
+        });
+      }
+      const frecWrap = document.getElementById('frecuentesWrap');
+      if (frecWrap) {
+        frecWrap.style.display = 'flex';
+        if (frecWrap.children.length < 5) {
+          ['AREPA REINA PEPIADA $12.00', 'PARRILLA MIXTA $55.00', 'POLLO ASADO $45.00',
+           'TORTA DE CHOCOLATE $9.50', 'QUESILLO $6.00'].forEach(n => {
+            const b = document.createElement('button');
+            b.className = 'frecuente-pill';
+            b.textContent = '⚡ ' + n;
+            frecWrap.appendChild(b);
+          });
+        }
+      }
+    }""")
+    for ancho, alto in viewports:
+        pagina.set_viewport_size({"width": ancho, "height": alto})
+        pagina.wait_for_timeout(150)
+        problemas = pagina.evaluate("""() => {
+          const errs = [];
+          if (document.documentElement.scrollWidth > document.documentElement.clientWidth + 1) {
+            errs.push(`document overflow ${document.documentElement.scrollWidth}>${document.documentElement.clientWidth}`);
+          }
+          for (const sel of ['.salas-nav', '.cat-chips', '.frecuentes-wrap']) {
+            const cont = document.querySelector(sel);
+            if (!cont) continue;
+            if (cont.scrollWidth > cont.clientWidth + 1) {
+              errs.push(`${sel} scrollWidth ${cont.scrollWidth}>${cont.clientWidth}`);
+            }
+            const pr = cont.getBoundingClientRect();
+            for (const ch of cont.children) {
+              const r = ch.getBoundingClientRect();
+              if (r.width === 0 || r.height === 0) continue;
+              if (r.left < pr.left - 1.5 || r.right > pr.right + 1.5) {
+                errs.push(`${sel} hijo '${(ch.textContent||'').trim()}' fuera de bounds (${r.left.toFixed(1)}..${r.right.toFixed(1)} vs ${pr.left.toFixed(1)}..${pr.right.toFixed(1)})`);
+              }
+            }
+          }
+          return errs;
+        }""")
+        exigir(not problemas, f"clipping detectado en {ancho}x{alto}: {problemas}")
+    print("TABLET_SIN_CLIPPING_OK: 390x844, 800x900 y 1280x800 sin recorte horizontal", flush=True)
 
 
 def main():
@@ -150,11 +211,38 @@ def main():
             navegador = pw.chromium.launch()
         except Exception:
             navegador = pw.chromium.launch(channel="chrome")
-        pagina = navegador.new_page(viewport={"width": 1280, "height": 800})
+        contexto = navegador.new_context(
+            viewport={"width": 1280, "height": 800},
+            service_workers="block",
+        )
+        pagina = contexto.new_page()
+        # Deshabilitar caché HTTP del navegador vía CDP (pruebas siempre contra red fresca).
+        try:
+            cdp = contexto.new_cdp_session(pagina)
+            cdp.send("Network.enable")
+            cdp.send("Network.setCacheDisabled", {"cacheDisabled": True})
+        except Exception:
+            pass
         pagina.on("dialog", lambda d: (alertas.append(d.message), d.accept()))
         errores_consola = []
         pagina.on("pageerror", lambda e: errores_consola.append(str(e)))
         pagina.on("console", lambda m: errores_consola.append(m.text) if m.type == "error" else None)
+
+        # Inyectar fallo offline 503 en la PRIMERA consulta de variantes del plato con cocina
+        # para verificar que no se envenena variantesCache y aparece el botón Reintentar.
+        fallo_var = {"activo": True, "hits": 0}
+        patron_var = f"**/api/v1/platos/{id_con_cocina}/variantes"
+        def interceptar_variantes(route):
+            if fallo_var["activo"]:
+                fallo_var["hits"] += 1
+                route.fulfill(
+                    status=503,
+                    content_type="application/json",
+                    body='{"ok":false,"error":"Sin conexión Wi-Fi","offline":true}',
+                )
+            else:
+                route.continue_()
+        pagina.route(patron_var, interceptar_variantes)
 
         pagina.goto(BASE + "/", wait_until="domcontentloaded", timeout=30000)
         # Sin sesión de mesonero la PWA abre el PIN pad al cargar; solo se pulsa
@@ -173,6 +261,8 @@ def main():
         pagina.locator(".mesa-card").first.wait_for(timeout=15000)
 
         fase = 3
+        verificar_sin_clipping(pagina)
+        pagina.set_viewport_size({"width": 1280, "height": 800})
         libre = pagina.locator(".mesa-card.libre").first
         if libre.count() > 0:
             libre.click()
@@ -196,13 +286,23 @@ def main():
 
         fase = 5
         item_con = pagina.locator(f'[data-item-id="{id_con_cocina}"]')
-        item_con.locator(f'[data-indicacion="{INDICACION}"]').first.click()
+        # Mientras la red falla con 503 offline, debe aparecer Reintentar y NO cachear []
+        btn_reintentar = item_con.get_by_role("button", name="Reintentar")
+        btn_reintentar.wait_for(timeout=15000)
+        exigir(fallo_var["hits"] >= 1, "no se disparo la simulacion 503 de variantes")
+        fallo_var["activo"] = False
+        btn_reintentar.click()
         chip_variante = item_con.locator(".variantes-wrap .chip[data-opcion-id]").first
         chip_variante.wait_for(timeout=15000)
         chip_variante.click()
         pagina.wait_for_function(
             "document.querySelectorAll('.variantes-wrap .chip.active').length >= 1",
             timeout=15000)
+        pagina.unroute(patron_var)
+        print("TABLET_VARIANTES_RETRY_OK: 503 offline no enveneno cache y Reintentar cargo chips", flush=True)
+        # Ingresar instrucción de cocina (chips N1 globales ya no se muestran por defecto)
+        nota_input = item_con.locator('input[placeholder="Instrucción de cocina..."]').first
+        nota_input.fill(INDICACION)
 
         fase = 6
         item_sin = pagina.locator(f'[data-item-id="{id_sin_cocina}"]')
@@ -212,7 +312,7 @@ def main():
 
         fase = 7
         pagina.get_by_role("button", name="Confirmar y Despachar a Cocina").click()
-        if not esperar_alerta(pagina, "enviada a cocina"):
+        if not esperar_notificacion(pagina, "enviada a cocina"):
             try:
                 diag = pagina.evaluate(
                     "({mesa: state.mesaSeleccionada, items: state.carrito.length,"
@@ -247,6 +347,9 @@ def main():
         pagina.wait_for_function(
             f"document.getElementById('comandasEnviadas').textContent.includes('{NOMBRE_PLATO_CON_COCINA}')",
             timeout=15000)
+        det_comandas = pagina.locator("#detailsComandasEnviadas")
+        if det_comandas.count() > 0 and det_comandas.get_attribute("open") is None:
+            det_comandas.locator("summary").click()
         texto_vista = pagina.locator("#comandasEnviadas").inner_text(timeout=15000)
         exigir(NOMBRE_PLATO_CON_COCINA in texto_vista,
                f"la vista de comandas no muestra el plato enviado: {texto_vista!r}")
@@ -257,7 +360,7 @@ def main():
             '[data-acc-comanda="reimprimir"][data-secuencia="1"]').first
         btn_reimprimir.wait_for(timeout=15000)
         btn_reimprimir.click()
-        exigir(esperar_alerta(pagina, "Comanda #1 reimpresa en cocina"),
+        exigir(esperar_notificacion(pagina, "Comanda #1 reimpresa en cocina"),
                f"la reimpresion de la comanda #1 no confirmo: {alertas}")
         comandas_tras_reimprimir = comandas_de_mesa1(token)
         exigir(len(comandas_tras_reimprimir) == 1,
@@ -269,10 +372,10 @@ def main():
             '[data-acc-comanda="reenviar"][data-secuencia="1"]').first
         btn_reenviar.wait_for(timeout=15000)
         btn_reenviar.click()
-        exigir(esperar_alerta(pagina, "reenviada a cocina como #2"),
+        exigir(esperar_notificacion(pagina, "reenviada a cocina como #2"),
                f"el reenvio no creo la comanda #2: {alertas}")
         btn_reenviar.click()
-        exigir(esperar_alerta(pagina, "ya fue reenviada"),
+        exigir(esperar_notificacion(pagina, "ya fue reenviada"),
                f"el segundo reenvio debio ser repetido sin duplicar: {alertas}")
         print("TABLET_REENVIO_OK: marcha #2 creada una sola vez", flush=True)
 
@@ -281,6 +384,7 @@ def main():
         exigir(len(comandas_final) == 2,
                f"debian existir exactamente 2 comandas (inicial + reenvio): "
                f"{len(comandas_final)}")
+        contexto.close()
         navegador.close()
 
     print("TABLET_MESONERO_E2E_OK")

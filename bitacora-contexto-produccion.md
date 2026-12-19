@@ -1,5 +1,15 @@
 # Bitácora de continuidad — preparación para producción
 
+snapshot 19/12/2026 13:04
+
+## E2E PWA Tablet (`mesero_pwa_e2e.py`): anti-clipping, resiliencia offline 503 de variantes y ejecución sin caché
+
+| Comando | Evidencia | Resultado |
+|---|---|---|
+| `set -o pipefail && ./e2e_tablet_mesero_virtual.sh 2>&1 \| tee /tmp/opencode/e2e-tablet-nocache-pass.log` | `TABLET_SIN_CLIPPING_OK` (`390x844`, `800x900`, `1280x800`), `TABLET_VARIANTES_RETRY_OK` (503 offline + `Reintentar`), `TABLET_REIMPRESION_OK`, `TABLET_REENVIO_OK`, `TABLET_MESONERO_E2E_OK`; exit `0` (`/tmp/opencode/e2e-tablet-nocache-pass.status`) | PASS |
+
+Notas: `test/tablet/mesero_pwa_e2e.py` ahora ejecuta en contexto aislado con `service_workers="block"` y CDP `Network.setCacheDisabled(True)` (siempre sin caché), valida geométricamente cero recorte horizontal en `.salas-nav`, `.cat-chips` y `.frecuentes-wrap` con estrés de categorías/frecuentes en 3 viewports, intercepta `/api/v1/platos/{id}/variantes` con `503 {"ok":false,"offline":true}` para probar que no se envenena `variantesCache` y que `Reintentar` carga los chips, soporta `#pwaToast` además de `alert()`, ingresa instrucción en el campo `Instrucción de cocina...` y expande `<details id="detailsComandasEnviadas">` antes de leer `#comandasEnviadas` y pulsar `Reimprimir` / `Reenviar`. Sin cambios en código de producción desde `5bd64f2` (no requiere reconstruir ejecutables ni zips).
+
 snapshot 19/12/2026 12:56
 
 ## PWA Comandera (`pwa.html` + `service-worker.js`): fix de carga/caché de variantes (`variantes.jpeg`)
