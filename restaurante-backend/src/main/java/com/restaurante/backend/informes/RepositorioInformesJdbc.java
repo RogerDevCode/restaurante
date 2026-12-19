@@ -90,7 +90,15 @@ public final class RepositorioInformesJdbc implements RepositorioInformesBackend
                 }
             }
             List<String> pie = new ArrayList<>();
-            pie.add("Movimientos en el período: " + filas.size());
+            int netoMovs = filas.stream()
+                    .mapToInt(f -> Integer.parseInt(f.get(3)))
+                    .sum();
+            int absMovs = filas.stream()
+                    .mapToInt(f -> Math.abs(Integer.parseInt(f.get(3))))
+                    .sum();
+            pie.add("TOTAL MOVIMIENTOS EN EL PERÍODO: " + filas.size()
+                    + " | Unidades movidas (abs): " + absMovs
+                    + " | Balance neto: " + (netoMovs > 0 ? "+" : "") + netoMovs);
             String sqlResumenMovs = """
                     SELECT m.tipo, COUNT(m.id) AS cant, COALESCE(SUM(ABS(m.cantidad_delta)), 0) AS unidades
                     FROM inventario_movimientos m
@@ -241,7 +249,26 @@ public final class RepositorioInformesJdbc implements RepositorioInformesBackend
             }
             filas.add(List.of("Operación", "Mesas ocupadas ahora", entero(mesasOcupadas), "", ""));
 
-            return new InformeTabla("Dashboard gerencial", encabezados, filas, List.of());
+            List<String> pieDash = new ArrayList<>();
+            for (String grupo : List.of("Pagos por método", "Top platos", "Top salas", "Mesoneros")) {
+                int cantGrp = 0;
+                BigDecimal usdGrp = BigDecimal.ZERO;
+                BigDecimal bsGrp = BigDecimal.ZERO;
+                int itemsGrp = 0;
+                for (List<String> f : filas) {
+                    if (grupo.equals(f.get(0))) {
+                        itemsGrp++;
+                        if (!f.get(2).isBlank()) cantGrp += Integer.parseInt(f.get(2));
+                        if (!f.get(3).isBlank()) usdGrp = usdGrp.add(new BigDecimal(f.get(3)));
+                        if (!f.get(4).isBlank()) bsGrp = bsGrp.add(new BigDecimal(f.get(4)));
+                    }
+                }
+                if (itemsGrp > 0) {
+                    pieDash.add("TOTAL " + grupo + " (" + itemsGrp + " ítems): "
+                            + cantGrp + " | USD " + dinero(usdGrp) + " | Bs " + dinero(bsGrp));
+                }
+            }
+            return new InformeTabla("Dashboard gerencial", encabezados, filas, pieDash);
         } catch (SQLException ex) {
             throw ErroresJdbcBackend.traducirErrorSql("Error generando el dashboard gerencial", ex);
         }
@@ -274,6 +301,32 @@ public final class RepositorioInformesJdbc implements RepositorioInformesBackend
                     dinero(rs.getBigDecimal("dif_bs")), texto(rs.getString("estado")))));
 
             List<String> pie = new ArrayList<>();
+            BigDecimal sumVentasUsd = BigDecimal.ZERO;
+            BigDecimal sumVentasBs = BigDecimal.ZERO;
+            BigDecimal sumEspUsd = BigDecimal.ZERO;
+            BigDecimal sumDeclUsd = BigDecimal.ZERO;
+            BigDecimal sumDifUsd = BigDecimal.ZERO;
+            BigDecimal sumEspBs = BigDecimal.ZERO;
+            BigDecimal sumDeclBs = BigDecimal.ZERO;
+            BigDecimal sumDifBs = BigDecimal.ZERO;
+            for (List<String> f : filas) {
+                sumVentasUsd = sumVentasUsd.add(new BigDecimal(f.get(3)));
+                sumVentasBs = sumVentasBs.add(new BigDecimal(f.get(4)));
+                sumEspUsd = sumEspUsd.add(new BigDecimal(f.get(5)));
+                sumDeclUsd = sumDeclUsd.add(new BigDecimal(f.get(6)));
+                sumDifUsd = sumDifUsd.add(new BigDecimal(f.get(7)));
+                sumEspBs = sumEspBs.add(new BigDecimal(f.get(8)));
+                sumDeclBs = sumDeclBs.add(new BigDecimal(f.get(9)));
+                sumDifBs = sumDifBs.add(new BigDecimal(f.get(10)));
+            }
+            pie.add("TOTALES (" + filas.size() + " cierres): Ventas USD " + dinero(sumVentasUsd)
+                    + " | Ventas Bs " + dinero(sumVentasBs));
+            pie.add("EFECTIVO USD — Esperado: " + dinero(sumEspUsd)
+                    + " | Declarado: " + dinero(sumDeclUsd)
+                    + " | Diferencia: " + dinero(sumDifUsd));
+            pie.add("EFECTIVO Bs — Esperado: " + dinero(sumEspBs)
+                    + " | Declarado: " + dinero(sumDeclBs)
+                    + " | Diferencia: " + dinero(sumDifBs));
             pie.addAll(consultar(con, """
                     SELECT pg.metodo_pago AS metodo, COUNT(pg.id) AS cantidad,
                            COALESCE(SUM(pg.monto_usd), 0) AS total_usd,
@@ -509,10 +562,30 @@ public final class RepositorioInformesJdbc implements RepositorioInformesBackend
                     }
                 }
             }
-            long cantAnuladas = filas.stream().filter(f -> "ANULADA".equals(f.get(1))).count();
-            long cantCortesias = filas.stream().filter(f -> "CORTESÍA".equals(f.get(1))).count();
+            long cantAnuladas = 0;
+            long cantCortesias = 0;
+            BigDecimal totalUsdAnul = BigDecimal.ZERO;
+            BigDecimal totalBsAnul = BigDecimal.ZERO;
+            BigDecimal totalUsdCort = BigDecimal.ZERO;
+            BigDecimal totalBsCort = BigDecimal.ZERO;
+            for (List<String> f : filas) {
+                BigDecimal usd = new BigDecimal(f.get(6));
+                BigDecimal bs = new BigDecimal(f.get(7));
+                if ("ANULADA".equals(f.get(1))) {
+                    cantAnuladas++;
+                    totalUsdAnul = totalUsdAnul.add(usd);
+                    totalBsAnul = totalBsAnul.add(bs);
+                } else if ("CORTESÍA".equals(f.get(1))) {
+                    cantCortesias++;
+                    totalUsdCort = totalUsdCort.add(usd);
+                    totalBsCort = totalBsCort.add(bs);
+                }
+            }
             List<String> pie = new ArrayList<>();
-            pie.add("Anuladas: " + cantAnuladas + " | Cortesías: " + cantCortesias);
+            pie.add("Anuladas: " + cantAnuladas + " | USD " + dinero(totalUsdAnul) + " | Bs " + dinero(totalBsAnul));
+            pie.add("Cortesías: " + cantCortesias + " | USD " + dinero(totalUsdCort) + " | Bs " + dinero(totalBsCort));
+            pie.add("TOTAL GENERAL: " + (cantAnuladas + cantCortesias) + " eventos | USD "
+                    + dinero(totalUsdAnul.add(totalUsdCort)) + " | Bs " + dinero(totalBsAnul.add(totalBsCort)));
             if (truncado) pie.add("Nota: el detalle se truncó a " + MAX_FILAS_DETALLE + " filas; reduzca el período.");
             return new InformeTabla("Anulados y cortesías", encabezados, filas, pie);
         } catch (SQLException ex) {

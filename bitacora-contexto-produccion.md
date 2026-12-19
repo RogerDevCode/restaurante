@@ -1,5 +1,18 @@
 # Bitácora de continuidad — preparación para producción
 
+snapshot 19/12/2026 09:57
+
+## Reportes: bug `;` en Libro de Ventas Excel/CSV + totales faltantes en PDF, HTML e informes backend
+
+| Comando | Evidencia | Resultado |
+|---|---|---|
+| `xvfb-run -a ./mvnw test` | 451 tests (surefire, 4 módulos: `restaurante-shared` 94, `restaurante-backend` 164, `restaurante-swing` 188, `restaurante-launcher` 5), 0 fallos/errores/omisiones (`/tmp/opencode/reportes-totales-mvnw-ok.log`) | PASS |
+| `RepositorioInformesJdbcIT#restoDeInformesCuadranConLaSiembra` (MySQL 8.4 efímero `3307`) | Nuevas aserciones de totales en `INVENTARIO`, `DASHBOARD`, `CAJA` y `ANULADOS` PASS (`informeVentasCuadraTotalesConLosPagosSembrados` mantiene fallo preexistente en índice `pie.get(0)` vs `pie.get(1)`); contenedor `informes-it` destruido | PASS (parcial IT ventas preexistente) |
+| `ant -q compile jar` | BUILD SUCCESSFUL; `PASS_NO_MYSQL_IN_CLIENT` | PASS |
+| JaCoCo (`*/target/site/jacoco/jacoco.csv`) | `RepositorioInformesJdbc` 92.1%/70.0%, `GeneradorPdfReporteAnulados` 91.8%/60.0%, `GeneradorExcelLibroVentas` 90.7%/55.0%, `GeneradorPdfReportesOperativos` 73.1%/59.2%, `GeneradorHtmlReporteAnulados` 93.1%/57.4%, `GeneradorPdfCierre` 80.8%/42.9% | PASS |
+
+Notas: corregido off-by-one (`9` → `10` `;`) en `GeneradorExcelLibroVentas.java:107` (22/22 columnas alineadas, `Total Ventas Incl. IVA` en `col[10]`, `IGTF 3%` en `col[21]`). Añadidos totales en `GeneradorPdfReportesOperativos.generarCatalogoPlatos` (con estado vacío), las 4 sub-tablas de `GeneradorPdfCierre` (alto dinámico ajustado), `GeneradorPdfReporteAnulados`, `GeneradorHtmlReporteAnulados` (`<tfoot>`) y pies de `RepositorioInformesJdbc` (`inventario`, `dashboard`, `caja`, `anulados`). Capturas, PDFs, HTML, CSV y galería `efimero/index.html` generados y revisados visualmente (carpeta `efimero/` temporal, fuera de git).
+
 snapshot 19/12/2026 09:44
 
 ## Inventario: columna `Vendido` en pantalla (`DialogoInventario`) y reporte PDF (`GeneradorPdfReportesOperativos`)

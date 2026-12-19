@@ -103,8 +103,8 @@ public final class GeneradorExcelLibroVentas {
                 ));
             }
 
-            // Totales al pie
-            writer.write("\nTOTALES DEL PERÍODO;;;;;;;;;"
+            // Totales al pie (10 separadores: etiqueta en col 0, cols 1..9 vacías, Total Ventas en col 10)
+            writer.write("\nTOTALES DEL PERÍODO;;;;;;;;;;"
                     + formatear(resumen.totalVentasConIvaBs()) + ";"
                     + formatear(resumen.totalVentasExentasBs()) + ";"
                     + formatear(resumen.totalBaseImponibleGeneralBs()) + ";;"

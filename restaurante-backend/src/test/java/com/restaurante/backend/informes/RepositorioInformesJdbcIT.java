@@ -168,16 +168,22 @@ class RepositorioInformesJdbcIT {
             assertThat(inventario.titulo()).isEqualTo("Informe de Inventario");
             assertThat(inventario.filas()).anySatisfy(f -> assertThat(f)
                     .contains("Plato IT XYZ", "ENTRADA", "5", "3", "8", "Compra IT"));
+            assertThat(inventario.pie()).anySatisfy(l -> assertThat(l)
+                    .contains("TOTAL MOVIMIENTOS EN EL PERÍODO:").contains("Balance neto:"));
 
             InformeTabla dashboard = repo.obtener(new SolicitudInformeDto(TipoInforme.DASHBOARD, fecha, fecha, FormatoInforme.CSV));
             assertThat(dashboard.filas()).anySatisfy(f -> assertThat(f)
                     .contains("Resumen", "Ventas del período", "1", "30.00", "1095.00"));
             assertThat(dashboard.filas()).anySatisfy(f -> assertThat(f).contains("Pagos por método", "EFECTIVO"));
             assertThat(dashboard.filas()).anySatisfy(f -> assertThat(f).contains("Top platos", "Plato IT XYZ"));
+            assertThat(dashboard.pie()).anySatisfy(l -> assertThat(l).contains("TOTAL Pagos por método"));
+            assertThat(dashboard.pie()).anySatisfy(l -> assertThat(l).contains("TOTAL Top platos"));
 
             InformeTabla caja = repo.obtener(new SolicitudInformeDto(TipoInforme.CAJA, fecha, fecha, FormatoInforme.CSV));
             assertThat(caja.filas()).anySatisfy(f -> assertThat(f)
                     .contains("it-informes", "30.00", "1095.00", "CUADRADO / CUADRADO"));
+            assertThat(caja.pie()).anySatisfy(l -> assertThat(l).contains("TOTALES (").contains("Ventas USD"));
+            assertThat(caja.pie()).anySatisfy(l -> assertThat(l).contains("EFECTIVO USD — Esperado:"));
             assertThat(caja.pie()).anySatisfy(l -> assertThat(l).contains("Método EFECTIVO").contains("USD 30.00"));
 
             InformeTabla platos = repo.obtener(new SolicitudInformeDto(TipoInforme.PLATOS_MAS_VENDIDOS, fecha, fecha, FormatoInforme.CSV));
@@ -191,7 +197,9 @@ class RepositorioInformesJdbcIT {
             InformeTabla anulados = repo.obtener(new SolicitudInformeDto(TipoInforme.ANULADOS, fecha, fecha, FormatoInforme.CSV));
             assertThat(anulados.filas()).anySatisfy(f -> assertThat(f).contains("ANULADA", "CTL-IT-2", "5.00"));
             assertThat(anulados.filas()).anySatisfy(f -> assertThat(f).contains("CORTESÍA", "Cliente IT"));
-            assertThat(anulados.pie()).anySatisfy(l -> assertThat(l).contains("Anuladas:").contains("Cortesías:"));
+            assertThat(anulados.pie()).anySatisfy(l -> assertThat(l).contains("Anuladas:").contains("USD 5.00"));
+            assertThat(anulados.pie()).anySatisfy(l -> assertThat(l).contains("Cortesías:").contains("USD 30.00"));
+            assertThat(anulados.pie()).anySatisfy(l -> assertThat(l).contains("TOTAL GENERAL:").contains("USD 35.00"));
 
             InformeTabla ocupacion = repo.obtener(new SolicitudInformeDto(TipoInforme.OCUPACION, fecha, fecha, FormatoInforme.CSV));
             assertThat(ocupacion.filas()).anySatisfy(f -> assertThat(f)

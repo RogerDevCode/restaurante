@@ -176,7 +176,18 @@ public final class GeneradorHtmlReporteAnulados {
             }
         }
 
-        sb.append("    </tbody>\n  </table>\n")
+        sb.append("    </tbody>\n");
+        if (!tickets.isEmpty()) {
+            sb.append("    <tfoot>\n")
+              .append("      <tr style=\"background:#e2e8f0; font-weight:700; border-top:2px solid #0f172a;\">\n")
+              .append("        <td colspan=\"6\" style=\"text-align:right; padding:10px 12px;\">TOTALES (").append(totalTickets).append(" tickets):</td>\n")
+              .append("        <td style=\"text-align:right; padding:10px 12px;\">$ ").append(String.format(java.util.Locale.US, "%.2f", totalUsd)).append("</td>\n")
+              .append("        <td style=\"text-align:right; padding:10px 12px;\">Bs. ").append(String.format(java.util.Locale.US, "%.2f", totalBs)).append("</td>\n")
+              .append("        <td style=\"text-align:center; padding:10px 12px;\">").append(cantFugas).append("F / ").append(cantFacturas).append("Fac</td>\n")
+              .append("      </tr>\n")
+              .append("    </tfoot>\n");
+        }
+        sb.append("  </table>\n")
           .append("  <p style=\"font-size: 11px; color: #94a3b8; text-align: center; margin-top: 24px;\">Documento confidencial emitido exclusivamente para fines de control administrativo y auditoría fiscal interna — Sistema Restaurante 2026</p>\n")
           .append("</div>\n</body>\n</html>");
 

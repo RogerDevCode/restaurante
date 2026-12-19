@@ -158,13 +158,26 @@ public final class GeneradorPdfReportesOperativos {
             PdfPTable tabla = new PdfPTable(new float[]{0.7f, 3.0f, 1.8f, 0.9f, 1.2f, 1.4f, 1.1f, 1.2f});
             tabla.setWidthPercentage(100);
             agregarEncabezados(tabla, "ID", "Nombre", "Categoría", "Moneda", "Precio USD", "Precio Bs.", "IVA", "Inventario");
+            int totalStockControlado = 0;
+            BigDecimal totalPrecioUsd = BigDecimal.ZERO;
+            BigDecimal totalPrecioBs = BigDecimal.ZERO;
             for (int i = 0; i < lista.size(); i++) {
                 Platos p = lista.get(i);
                 BaseColor bg = (i % 2 == 1) ? COLOR_ZEBRA : BaseColor.WHITE;
                 String cat = (p.getCategoriaNombre() != null && !p.getCategoriaNombre().isBlank()) ? p.getCategoriaNombre() : "Sin categoría";
                 String moneda = (p.getMonedaBase() != null && !p.getMonedaBase().isBlank()) ? p.getMonedaBase() : "USD";
-                String usd = p.getPrecioUsd() != null ? "$ " + fmt(p.getPrecioUsd()) : "$ " + fmt(p.getPrecioDecimal());
+                BigDecimal precioUsd = p.getPrecioUsd() != null ? p.getPrecioUsd() : p.getPrecioDecimal();
+                String usd = "$ " + fmt(precioUsd);
                 String bs = p.getPrecioVes() != null ? "Bs. " + fmt(p.getPrecioVes()) : "-";
+                if (precioUsd != null) {
+                    totalPrecioUsd = totalPrecioUsd.add(precioUsd);
+                }
+                if (p.getPrecioVes() != null) {
+                    totalPrecioBs = totalPrecioBs.add(p.getPrecioVes());
+                }
+                if (p.isControlaStock()) {
+                    totalStockControlado += p.getStockActual();
+                }
                 String iva = !p.isAplicaIva() ? "Exento" : (Boolean.TRUE.equals(p.getPrecioIncluyeIva()) ? "Incluido" : "+ IVA");
                 String inv = p.isControlaStock() ? "Stock: " + p.getStockActual() : "No controla";
                 tabla.addCell(celda(String.valueOf(p.getId()), FONT_TD, Element.ALIGN_CENTER, bg));
@@ -175,6 +188,20 @@ public final class GeneradorPdfReportesOperativos {
                 tabla.addCell(celda(bs, FONT_TD, Element.ALIGN_RIGHT, bg));
                 tabla.addCell(celda(iva, FONT_TD, Element.ALIGN_CENTER, bg));
                 tabla.addCell(celda(inv, FONT_TD, Element.ALIGN_CENTER, bg));
+            }
+            if (lista.isEmpty()) {
+                PdfPCell vacio = celda("No hay productos registrados en el catálogo.", FONT_SUB, Element.ALIGN_CENTER, BaseColor.WHITE);
+                vacio.setColspan(8);
+                tabla.addCell(vacio);
+            } else {
+                BaseColor bgTotal = new BaseColor(226, 232, 240);
+                PdfPCell lblTotal = celda("TOTALES (" + lista.size() + " productos)", FONT_TD_BOLD, Element.ALIGN_LEFT, bgTotal);
+                lblTotal.setColspan(4);
+                tabla.addCell(lblTotal);
+                tabla.addCell(celda("$ " + fmt(totalPrecioUsd), FONT_TD_BOLD, Element.ALIGN_RIGHT, bgTotal));
+                tabla.addCell(celda("Bs. " + fmt(totalPrecioBs), FONT_TD_BOLD, Element.ALIGN_RIGHT, bgTotal));
+                tabla.addCell(celda(conIva + " grav. / " + exentos + " ex.", FONT_TD_BOLD, Element.ALIGN_CENTER, bgTotal));
+                tabla.addCell(celda(conStock + " ctrl / " + totalStockControlado + " uds", FONT_TD_BOLD, Element.ALIGN_CENTER, bgTotal));
             }
             doc.add(tabla);
             agregarPie(doc);

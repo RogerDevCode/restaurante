@@ -262,9 +262,17 @@ public final class GeneradorPdfReporteAnulados {
 
         // Filas
         boolean zebra = false;
+        BigDecimal totalUsd = BigDecimal.ZERO;
+        BigDecimal totalBs = BigDecimal.ZERO;
+        int cantFacturas = 0;
+        int cantFugas = 0;
         for (TicketAnuladoReporte t : tickets) {
             BaseColor bg = zebra ? COLOR_ZEBRA : BaseColor.WHITE;
             zebra = !zebra;
+            if (t.getTotalUsd() != null) totalUsd = totalUsd.add(t.getTotalUsd());
+            if (t.getTotalBs() != null) totalBs = totalBs.add(t.getTotalBs());
+            if (t.isEraFacturaCobrada()) cantFacturas++;
+            else cantFugas++;
 
             table.addCell(crearCeldaTabla(String.format(java.util.Locale.US, "#%06d", t.getIdPedido()), FONT_TD_BOLD, Element.ALIGN_CENTER, bg));
             table.addCell(crearCeldaTabla(t.getFechaAnulacionFormateada(), FONT_TD, Element.ALIGN_CENTER, bg));
@@ -281,6 +289,17 @@ public final class GeneradorPdfReporteAnulados {
                     : new Font(Font.FontFamily.HELVETICA, 7f, Font.BOLD, COLOR_PELIGRO);
             table.addCell(crearCeldaTabla(tipoStr, fTipo, Element.ALIGN_CENTER, bg));
         }
+
+        // Fila de Totales
+        BaseColor bgTotal = new BaseColor(226, 232, 240);
+        PdfPCell cTotLbl = crearCeldaTabla(
+                "TOTALES (" + tickets.size() + " tickets)",
+                FONT_TD_BOLD, Element.ALIGN_RIGHT, bgTotal);
+        cTotLbl.setColspan(6);
+        table.addCell(cTotLbl);
+        table.addCell(crearCeldaTabla(String.format(java.util.Locale.US, "$ %.2f", totalUsd), FONT_TD_BOLD, Element.ALIGN_RIGHT, bgTotal));
+        table.addCell(crearCeldaTabla(String.format(java.util.Locale.US, "Bs. %.2f", totalBs), FONT_TD_BOLD, Element.ALIGN_RIGHT, bgTotal));
+        table.addCell(crearCeldaTabla(cantFugas + "F / " + cantFacturas + "Fac", FONT_TD_BOLD, Element.ALIGN_CENTER, bgTotal));
 
         doc.add(table);
     }

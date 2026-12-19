@@ -185,12 +185,22 @@ public final class GeneradorPdfCierre {
                 celda(tblMetodos, "Total ($)", FONT_REGULAR_BOLD, Element.ALIGN_RIGHT);
                 celda(tblMetodos, "Total (Bs.)", FONT_REGULAR_BOLD, Element.ALIGN_RIGHT);
 
+                int totalCantMetodos = 0;
+                BigDecimal totalUsdMetodos = BigDecimal.ZERO;
+                BigDecimal totalBsMetodos = BigDecimal.ZERO;
                 for (CierreCaja.ResumenMetodoPago rm : cierre.getDesgloseMetodos()) {
+                    totalCantMetodos += rm.getCantidadTransacciones();
+                    if (rm.getMontoUsd() != null) totalUsdMetodos = totalUsdMetodos.add(rm.getMontoUsd());
+                    if (rm.getMontoBs() != null) totalBsMetodos = totalBsMetodos.add(rm.getMontoBs());
                     celda(tblMetodos, rm.getMetodo(), FONT_REGULAR, Element.ALIGN_LEFT);
                     celda(tblMetodos, String.valueOf(rm.getCantidadTransacciones()), FONT_REGULAR, Element.ALIGN_CENTER);
                     celda(tblMetodos, "$" + String.format(java.util.Locale.US, "%.2f", rm.getMontoUsd()), FONT_REGULAR, Element.ALIGN_RIGHT);
                     celda(tblMetodos, "Bs. " + String.format(java.util.Locale.US, "%.2f", rm.getMontoBs()), FONT_REGULAR, Element.ALIGN_RIGHT);
                 }
+                celda(tblMetodos, "TOTAL", FONT_REGULAR_BOLD, Element.ALIGN_LEFT);
+                celda(tblMetodos, String.valueOf(totalCantMetodos), FONT_REGULAR_BOLD, Element.ALIGN_CENTER);
+                celda(tblMetodos, "$" + String.format(java.util.Locale.US, "%.2f", totalUsdMetodos), FONT_REGULAR_BOLD, Element.ALIGN_RIGHT);
+                celda(tblMetodos, "Bs. " + String.format(java.util.Locale.US, "%.2f", totalBsMetodos), FONT_REGULAR_BOLD, Element.ALIGN_RIGHT);
                 documento.add(tblMetodos);
             }
 
@@ -238,11 +248,18 @@ public final class GeneradorPdfCierre {
                 celda(tblSalas, "Ped.", FONT_REGULAR_BOLD, Element.ALIGN_CENTER);
                 celda(tblSalas, "Total ($)", FONT_REGULAR_BOLD, Element.ALIGN_RIGHT);
 
+                int totalPedSalas = 0;
+                BigDecimal totalUsdSalas = BigDecimal.ZERO;
                 for (CierreCaja.ResumenSala rs : cierre.getDesgloseSalas()) {
+                    totalPedSalas += rs.getCantidadPedidos();
+                    if (rs.getMontoUsd() != null) totalUsdSalas = totalUsdSalas.add(rs.getMontoUsd());
                     celda(tblSalas, rs.getSala(), FONT_REGULAR, Element.ALIGN_LEFT);
                     celda(tblSalas, String.valueOf(rs.getCantidadPedidos()), FONT_REGULAR, Element.ALIGN_CENTER);
                     celda(tblSalas, "$" + String.format(java.util.Locale.US, "%.2f", rs.getMontoUsd()), FONT_REGULAR, Element.ALIGN_RIGHT);
                 }
+                celda(tblSalas, "TOTAL", FONT_REGULAR_BOLD, Element.ALIGN_LEFT);
+                celda(tblSalas, String.valueOf(totalPedSalas), FONT_REGULAR_BOLD, Element.ALIGN_CENTER);
+                celda(tblSalas, "$" + String.format(java.util.Locale.US, "%.2f", totalUsdSalas), FONT_REGULAR_BOLD, Element.ALIGN_RIGHT);
                 documento.add(tblSalas);
             }
 
@@ -255,11 +272,18 @@ public final class GeneradorPdfCierre {
                 celda(tblUsr, "Ped.", FONT_REGULAR_BOLD, Element.ALIGN_CENTER);
                 celda(tblUsr, "Total ($)", FONT_REGULAR_BOLD, Element.ALIGN_RIGHT);
 
+                int totalPedUsr = 0;
+                BigDecimal totalUsdUsr = BigDecimal.ZERO;
                 for (CierreCaja.ResumenUsuario ru : cierre.getDesgloseUsuarios()) {
+                    totalPedUsr += ru.getCantidadPedidos();
+                    if (ru.getMontoUsd() != null) totalUsdUsr = totalUsdUsr.add(ru.getMontoUsd());
                     celda(tblUsr, ru.getUsuario(), FONT_REGULAR, Element.ALIGN_LEFT);
                     celda(tblUsr, String.valueOf(ru.getCantidadPedidos()), FONT_REGULAR, Element.ALIGN_CENTER);
                     celda(tblUsr, "$" + String.format(java.util.Locale.US, "%.2f", ru.getMontoUsd()), FONT_REGULAR, Element.ALIGN_RIGHT);
                 }
+                celda(tblUsr, "TOTAL", FONT_REGULAR_BOLD, Element.ALIGN_LEFT);
+                celda(tblUsr, String.valueOf(totalPedUsr), FONT_REGULAR_BOLD, Element.ALIGN_CENTER);
+                celda(tblUsr, "$" + String.format(java.util.Locale.US, "%.2f", totalUsdUsr), FONT_REGULAR_BOLD, Element.ALIGN_RIGHT);
                 documento.add(tblUsr);
             }
 
@@ -273,12 +297,22 @@ public final class GeneradorPdfCierre {
                 celda(tblPlatos, "Total ($)", FONT_REGULAR_BOLD, Element.ALIGN_RIGHT);
                 celda(tblPlatos, "Total (Bs.)", FONT_REGULAR_BOLD, Element.ALIGN_RIGHT);
 
+                int totalCantPlatos = 0;
+                BigDecimal totalUsdPlatos = BigDecimal.ZERO;
+                BigDecimal totalBsPlatos = BigDecimal.ZERO;
                 for (CierreCaja.PlatoVendido pv : cierre.getTopPlatos()) {
+                    totalCantPlatos += pv.getCantidad();
+                    if (pv.getTotalUsd() != null) totalUsdPlatos = totalUsdPlatos.add(pv.getTotalUsd());
+                    if (pv.getTotalBs() != null) totalBsPlatos = totalBsPlatos.add(pv.getTotalBs());
                     celda(tblPlatos, pv.getNombre(), FONT_REGULAR, Element.ALIGN_LEFT);
                     celda(tblPlatos, String.valueOf(pv.getCantidad()), FONT_REGULAR, Element.ALIGN_CENTER);
                     celda(tblPlatos, "$" + String.format(java.util.Locale.US, "%.2f", pv.getTotalUsd()), FONT_REGULAR, Element.ALIGN_RIGHT);
                     celda(tblPlatos, "Bs. " + String.format(java.util.Locale.US, "%.2f", pv.getTotalBs()), FONT_REGULAR, Element.ALIGN_RIGHT);
                 }
+                celda(tblPlatos, "TOTAL", FONT_REGULAR_BOLD, Element.ALIGN_LEFT);
+                celda(tblPlatos, String.valueOf(totalCantPlatos), FONT_REGULAR_BOLD, Element.ALIGN_CENTER);
+                celda(tblPlatos, "$" + String.format(java.util.Locale.US, "%.2f", totalUsdPlatos), FONT_REGULAR_BOLD, Element.ALIGN_RIGHT);
+                celda(tblPlatos, "Bs. " + String.format(java.util.Locale.US, "%.2f", totalBsPlatos), FONT_REGULAR_BOLD, Element.ALIGN_RIGHT);
                 documento.add(tblPlatos);
             }
 
@@ -402,15 +436,15 @@ public final class GeneradorPdfCierre {
                 && config.getLogoPath() != null && !config.getLogoPath().trim().isEmpty();
         float alto = conLogo ? 335.0f : 290.0f; // Base: Encabezados, datos, resumen operativo y pie
         if (cierre.getTipo() == CierreCaja.TipoCierre.RESUMEN) {
-            alto += 22.0f + (cierre.getDesgloseMetodos().size() * 12.0f);
+            alto += 36.0f + (cierre.getDesgloseMetodos().size() * 12.0f);
             alto += 60.0f;       // TOTAL GENERAL + tasa + márgenes
             return Math.max(450.0f, alto);
         }
         alto += 85.0f;       // Resumen financiero y fiscal
-        alto += 22.0f + (cierre.getDesgloseMetodos().size() * 12.0f);
-        alto += 22.0f + (cierre.getDesgloseSalas().size() * 12.0f);
-        alto += 22.0f + (cierre.getDesgloseUsuarios().size() * 12.0f);
-        alto += 22.0f + (cierre.getTopPlatos().size() * 12.0f);
+        alto += 36.0f + (cierre.getDesgloseMetodos().size() * 12.0f);
+        alto += 36.0f + (cierre.getDesgloseSalas().size() * 12.0f);
+        alto += 36.0f + (cierre.getDesgloseUsuarios().size() * 12.0f);
+        alto += 36.0f + (cierre.getTopPlatos().size() * 12.0f);
         alto += 80.0f;       // Firma y márgenes
         if (cierre.getPagosMixtosSinDesglose() > 0) alto += 18.0f;
         return Math.max(450.0f, alto);
