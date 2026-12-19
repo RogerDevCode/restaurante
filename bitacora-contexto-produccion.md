@@ -1,5 +1,16 @@
 # Bitácora de continuidad — preparación para producción
 
+snapshot 19/12/2026 12:44
+
+## PWA Comandera (`pwa.html`): fix de recorte horizontal en chips y salas (`mocho.jpeg`)
+
+| Comando | Evidencia | Resultado |
+|---|---|---|
+| `./mvnw -pl restaurante-backend -am test` | `restaurante-shared` 96/96 + `restaurante-backend` 165/165 (incluye nuevo test `ControladorWebPwaUxContratoTest#chipsYSalasHacenWrapSinClippingHorizontal`), 0 fallos (`/tmp/opencode/pwa-clip-mvnw.log`) | PASS |
+| Chrome headless preview (`900×560` y `390×844`) | `efimero/pwa_chips_corregido.png` y `efimero/pwa_chips_movil_corregido.png` sin clipping | PASS |
+
+Notas: en `restaurante-backend/src/main/resources/web/pwa.html`, `.salas-nav`, `.cat-chips` y `.frecuentes-wrap` pasaron de `overflow-x: auto` sin wrap a `flex-wrap: wrap; overflow-x: visible;` (con `flex-shrink: 0` y `max-width: 100%; overflow: hidden; text-overflow: ellipsis;` en chips/pills). `generar_restaurante_ejecutable.sh` actualizado para excluir `efimero/`, `*.jpeg` y `*.ogg` de `Restaurante.zip`.
+
 snapshot 19/12/2026 10:21
 
 ## Ventas Consolidadas por Producto (Shared → Backend → Swing + PDF/CSV + Web Gerencia)

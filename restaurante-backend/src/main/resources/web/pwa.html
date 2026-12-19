@@ -34,9 +34,9 @@
     .section-title { font-size: 0.9rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin: 12px 0 8px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
 
     /* Salas y Mesas */
-    .salas-nav { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; scrollbar-width: none; }
+    .salas-nav { display: flex; flex-wrap: wrap; gap: 8px; overflow-x: visible; padding-bottom: 6px; margin-bottom: 10px; }
     .salas-nav::-webkit-scrollbar { display: none; }
-    .tab-btn { background: var(--card); border: 1px solid var(--border); color: var(--text); min-height: 44px; padding: 10px 16px; border-radius: 8px; font-weight: 600; font-size: 0.85rem; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+    .tab-btn { background: var(--card); border: 1px solid var(--border); color: var(--text); min-height: 44px; padding: 10px 16px; border-radius: 8px; font-weight: 600; font-size: 0.85rem; white-space: nowrap; flex-shrink: 0; max-width: 100%; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
     .tab-btn.active { background: var(--primary); border-color: var(--primary); color: white; }
 
     .mesas-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; margin-bottom: 18px; }
@@ -55,13 +55,14 @@
     .mesa-monto, .plato-precio, .cart-subtotal, .tabular { font-variant-numeric: tabular-nums; }
 
     /* Categorias y Platos */
-    .cat-chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; scrollbar-width: none; }
-    .cat-chip { background: #1e293b; border: 1px solid var(--border); color: #94a3b8; font-size: 0.86rem; font-weight: 600; min-height: 42px; padding: 9px 16px; border-radius: 20px; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; }
+    .cat-chips { display: flex; flex-wrap: wrap; gap: 8px; overflow-x: visible; padding-bottom: 6px; margin-bottom: 10px; }
+    .cat-chips::-webkit-scrollbar { display: none; }
+    .cat-chip { background: #1e293b; border: 1px solid var(--border); color: #94a3b8; font-size: 0.86rem; font-weight: 600; min-height: 42px; padding: 9px 16px; border-radius: 20px; white-space: nowrap; flex-shrink: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; cursor: pointer; display: inline-flex; align-items: center; }
     .cat-chip.active { background: #0369a1; color: #fff; border-color: #38bdf8; }
 
-    .frecuentes-wrap { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 8px; scrollbar-width: none; align-items: center; }
+    .frecuentes-wrap { display: flex; flex-wrap: wrap; gap: 8px; overflow-x: visible; padding-bottom: 8px; margin-bottom: 8px; align-items: center; }
     .frecuentes-wrap::-webkit-scrollbar { display: none; }
-    .frecuente-pill { background: #0f172a; border: 1px solid #0284c7; color: #e0f2fe; min-height: 42px; padding: 7px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 700; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+    .frecuente-pill { background: #0f172a; border: 1px solid #0284c7; color: #e0f2fe; min-height: 42px; padding: 7px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 700; white-space: nowrap; flex-shrink: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
     .frecuente-pill:active { transform: scale(0.96); background: #0369a1; }
 
     .search-wrap { position: relative; margin-bottom: 12px; }

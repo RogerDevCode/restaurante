@@ -139,6 +139,24 @@ class ControladorWebPwaUxContratoTest {
                 .doesNotContain("alert('🚀 ¡Comanda #");
     }
 
+    @Test
+    void chipsYSalasHacenWrapSinClippingHorizontal() {
+        assertThat(pwaHtml)
+                .as(".salas-nav debe usar flex-wrap: wrap y evitar overflow-x: auto")
+                .containsPattern(Pattern.compile("\\.salas-nav\\s*\\{[^}]*flex-wrap:\\s*wrap", Pattern.DOTALL))
+                .doesNotMatch(Pattern.compile(".*\\.salas-nav\\s*\\{[^}]*overflow-x:\\s*auto.*", Pattern.DOTALL));
+
+        assertThat(pwaHtml)
+                .as(".cat-chips debe usar flex-wrap: wrap y evitar overflow-x: auto")
+                .containsPattern(Pattern.compile("\\.cat-chips\\s*\\{[^}]*flex-wrap:\\s*wrap", Pattern.DOTALL))
+                .doesNotMatch(Pattern.compile(".*\\.cat-chips\\s*\\{[^}]*overflow-x:\\s*auto.*", Pattern.DOTALL));
+
+        assertThat(pwaHtml)
+                .as(".frecuentes-wrap debe usar flex-wrap: wrap y evitar overflow-x: auto")
+                .containsPattern(Pattern.compile("\\.frecuentes-wrap\\s*\\{[^}]*flex-wrap:\\s*wrap", Pattern.DOTALL))
+                .doesNotMatch(Pattern.compile(".*\\.frecuentes-wrap\\s*\\{[^}]*overflow-x:\\s*auto.*", Pattern.DOTALL));
+    }
+
     private static String extraerFuncion(String html, String nombreFuncion) {
         Matcher m = Pattern.compile("(async\\s+)?function\\s+" + Pattern.quote(nombreFuncion) + "\\s*\\([^)]*\\)\\s*\\{")
                 .matcher(html);
