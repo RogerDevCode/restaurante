@@ -34,6 +34,7 @@ public final class ControladorWebPwaHttp {
     }
 
     private static void responder(Context ctx, String contentType, String contenido) {
+        ctx.header("Cache-Control", "no-cache, no-store, must-revalidate");
         ctx.contentType(contentType).result(contenido);
     }
 

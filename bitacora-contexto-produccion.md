@@ -1,5 +1,18 @@
 # Bitácora de continuidad — preparación para producción
 
+snapshot 19/12/2026 13:58
+
+## PWA Comandera (monolítica `ServidorRestTablets` + backend `pwa.html`): layout dinámico anti-clipping en 6 viewports y paridad SW v9/variantes
+
+| Comando | Evidencia | Resultado |
+|---|---|---|
+| `DISPLAY=:104 ./mvnw test -pl restaurante-backend,restaurante-swing -am` | `shared` 96/96, `backend` 166/166, `swing` 192/192 (incluye nuevo `ServidorRestTabletsPwaContratoTest` y `ControladorWebPwaUxContratoTest`), 0 fallos (`/tmp/opencode/pwa-dyn-mvnw.log`) | PASS |
+| `node --check` + Playwright sin caché (`320×640`, `390×844`, `768×1024`, `900×600`, `1024×600`, `1280×800`) | `JS_SYNTAX_OK` (`legacy`, `backend`), `SW_SYNTAX_OK`, `NO_CLIP_OK: legacy` y `NO_CLIP_OK: backend` en 6 viewports; previews `efimero/pwa_legacy_900x600.png` y `efimero/pwa_legacy_390x844.png` | PASS |
+| `set -o pipefail && ./e2e_tablet_mesero_virtual.sh 2>&1 \| tee /tmp/opencode/e2e-tablet-6vp.log` | `TABLET_SIN_CLIPPING_OK: 6 viewports (320x640..1280x800)`, `TABLET_VARIANTES_RETRY_OK`, `TABLET_REIMPRESION_OK`, `TABLET_REENVIO_OK`, `TABLET_MESONERO_E2E_OK`; exit `0` | PASS |
+| JaCoCo (`*/target/site/jacoco/jacoco.csv`) | `ControladorWebPwaHttp` 85.7%/50.0%, `ServidorRestTablets` 42.7%/15.8% | PASS |
+
+Notas: causa raíz de que `mocho.jpeg` siguiera recortado: el fix previo solo cubría `restaurante-backend/.../pwa.html`, mientras que la PWA embebida del monolito (`src/infraestructura/api/ServidorRestTablets.java`) aún usaba `overflow-x: auto` sin wrap, `comandera-v6-offline-cache` con HTTP 200 offline y `cargarVariantes()` sin `variantesInFlight`/`Reintentar`. Ambas PWAs ahora hacen `flex-wrap: wrap` dinámico en `header`, `.section-title`, `.salas-nav`, `.cat-chips`, `.frecuentes-wrap`, `.cart-bar` y `white-space: normal; max-width: 100%` en chips/pills; ambas usan SW `comandera-v9-offline-cache` (`503` offline + network-first HTML) y `Cache-Control: no-cache, no-store, must-revalidate`.
+
 snapshot 19/12/2026 13:47
 
 ## Inventario: columna `Entradas` en pantalla (`DialogoInventario`) y reporte PDF (`GeneradorPdfReportesOperativos`)

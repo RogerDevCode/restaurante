@@ -141,20 +141,18 @@ class ControladorWebPwaUxContratoTest {
 
     @Test
     void chipsYSalasHacenWrapSinClippingHorizontal() {
-        assertThat(pwaHtml)
-                .as(".salas-nav debe usar flex-wrap: wrap y evitar overflow-x: auto")
-                .containsPattern(Pattern.compile("\\.salas-nav\\s*\\{[^}]*flex-wrap:\\s*wrap", Pattern.DOTALL))
-                .doesNotMatch(Pattern.compile(".*\\.salas-nav\\s*\\{[^}]*overflow-x:\\s*auto.*", Pattern.DOTALL));
-
-        assertThat(pwaHtml)
-                .as(".cat-chips debe usar flex-wrap: wrap y evitar overflow-x: auto")
-                .containsPattern(Pattern.compile("\\.cat-chips\\s*\\{[^}]*flex-wrap:\\s*wrap", Pattern.DOTALL))
-                .doesNotMatch(Pattern.compile(".*\\.cat-chips\\s*\\{[^}]*overflow-x:\\s*auto.*", Pattern.DOTALL));
-
-        assertThat(pwaHtml)
-                .as(".frecuentes-wrap debe usar flex-wrap: wrap y evitar overflow-x: auto")
-                .containsPattern(Pattern.compile("\\.frecuentes-wrap\\s*\\{[^}]*flex-wrap:\\s*wrap", Pattern.DOTALL))
-                .doesNotMatch(Pattern.compile(".*\\.frecuentes-wrap\\s*\\{[^}]*overflow-x:\\s*auto.*", Pattern.DOTALL));
+        for (String selector : new String[]{"header", ".section-title", ".salas-nav", ".cat-chips", ".frecuentes-wrap", ".cart-bar"}) {
+            assertThat(pwaHtml)
+                    .as(selector + " debe usar flex-wrap: wrap y evitar overflow-x: auto")
+                    .containsPattern(Pattern.compile(Pattern.quote(selector) + "\\s*\\{[^}]*flex-wrap:\\s*wrap", Pattern.DOTALL))
+                    .doesNotMatch(Pattern.compile(".*" + Pattern.quote(selector) + "\\s*\\{[^}]*overflow-x:\\s*auto.*", Pattern.DOTALL));
+        }
+        for (String chipSel : new String[]{".tab-btn", ".cat-chip", ".frecuente-pill", ".chip"}) {
+            assertThat(pwaHtml)
+                    .as(chipSel + " debe permitir ajuste dinámico con max-width: 100% y white-space: normal")
+                    .containsPattern(Pattern.compile(Pattern.quote(chipSel) + "\\s*\\{[^}]*max-width:\\s*100%", Pattern.DOTALL))
+                    .containsPattern(Pattern.compile(Pattern.quote(chipSel) + "\\s*\\{[^}]*white-space:\\s*normal", Pattern.DOTALL));
+        }
     }
 
     @Test

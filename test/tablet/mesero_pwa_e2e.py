@@ -142,61 +142,72 @@ def esperar_notificacion(pagina, fragmento, intentos=60):
     return any(fragmento in a for a in alertas)
 
 
-def verificar_sin_clipping(pagina, viewports=((390, 844), (800, 900), (1280, 800))):
-    """Valida geométricamente cero recorte horizontal en salas, categorías y frecuentes."""
-    # Inyectar estrés de categorías/frecuentes para garantizar que wrapping se ejercita en todos los anchos.
+def verificar_sin_clipping(pagina, viewports=((320, 640), (390, 844), (768, 1024), (900, 600), (1024, 600), (1280, 800))):
+    """Valida geométricamente cero recorte horizontal dinámico en 6 viewports con estrés de nombres."""
     pagina.evaluate("""() => {
       const catWrap = document.getElementById('catChips');
-      if (catWrap && catWrap.children.length < 10) {
-        ['Bebidas', 'Carnes', 'Ensaladas', 'Postres', 'Cafetería', 'Cocteles y Mocktails',
-         'Comida Vegana', 'Desayunos', 'Hamburguesas', 'Parrillas', 'Pizzas'].forEach(n => {
+      if (catWrap) {
+        ['Bebidas', 'Entradas', 'Parrilla', 'Postres', 'Cafetería', 'Cocteles y Mocktails',
+         'Comida Vegana', 'Desayunos Especiales de la Casa', 'Hamburguesas', 'Parrillas', 'Pizzas'].forEach(n => {
           const b = document.createElement('button');
           b.className = 'cat-chip';
+          b.dataset.e2eStress = '1';
           b.textContent = n;
           catWrap.appendChild(b);
         });
       }
       const frecWrap = document.getElementById('frecuentesWrap');
       if (frecWrap) {
+        frecWrap.dataset.e2ePrevDisplay = frecWrap.style.display;
         frecWrap.style.display = 'flex';
-        if (frecWrap.children.length < 5) {
-          ['AREPA REINA PEPIADA $12.00', 'PARRILLA MIXTA $55.00', 'POLLO ASADO $45.00',
-           'TORTA DE CHOCOLATE $9.50', 'QUESILLO $6.00'].forEach(n => {
-            const b = document.createElement('button');
-            b.className = 'frecuente-pill';
-            b.textContent = '⚡ ' + n;
-            frecWrap.appendChild(b);
-          });
-        }
+        ['CAFE CON LECHE $5.00', 'AREPA REINA PEPIADA $12.00', 'PARRILLA MIXTA FAMILIAR $55.00',
+         'POLLO ASADO CON PAPAS FRITAS $45.00', 'TORTA DE CHOCOLATE $9.50', 'QUESILLO $6.00'].forEach(n => {
+          const b = document.createElement('button');
+          b.className = 'frecuente-pill';
+          b.dataset.e2eStress = '1';
+          b.textContent = '⚡ ' + n;
+          frecWrap.appendChild(b);
+        });
       }
     }""")
-    for ancho, alto in viewports:
-        pagina.set_viewport_size({"width": ancho, "height": alto})
-        pagina.wait_for_timeout(150)
-        problemas = pagina.evaluate("""() => {
-          const errs = [];
-          if (document.documentElement.scrollWidth > document.documentElement.clientWidth + 1) {
-            errs.push(`document overflow ${document.documentElement.scrollWidth}>${document.documentElement.clientWidth}`);
-          }
-          for (const sel of ['.salas-nav', '.cat-chips', '.frecuentes-wrap']) {
-            const cont = document.querySelector(sel);
-            if (!cont) continue;
-            if (cont.scrollWidth > cont.clientWidth + 1) {
-              errs.push(`${sel} scrollWidth ${cont.scrollWidth}>${cont.clientWidth}`);
-            }
-            const pr = cont.getBoundingClientRect();
-            for (const ch of cont.children) {
-              const r = ch.getBoundingClientRect();
-              if (r.width === 0 || r.height === 0) continue;
-              if (r.left < pr.left - 1.5 || r.right > pr.right + 1.5) {
-                errs.push(`${sel} hijo '${(ch.textContent||'').trim()}' fuera de bounds (${r.left.toFixed(1)}..${r.right.toFixed(1)} vs ${pr.left.toFixed(1)}..${pr.right.toFixed(1)})`);
+    try:
+        for ancho, alto in viewports:
+            pagina.set_viewport_size({"width": ancho, "height": alto})
+            pagina.wait_for_timeout(120)
+            problemas = pagina.evaluate("""() => {
+              const errs = [];
+              if (document.documentElement.scrollWidth > document.documentElement.clientWidth + 1) {
+                errs.push(`document overflow ${document.documentElement.scrollWidth}>${document.documentElement.clientWidth}`);
               }
-            }
+              for (const sel of ['header', '.section-title', '.salas-nav', '.cat-chips', '.frecuentes-wrap', '.cart-bar']) {
+                const cont = document.querySelector(sel);
+                if (!cont) continue;
+                if (cont.scrollWidth > cont.clientWidth + 1) {
+                  errs.push(`${sel} scrollWidth ${cont.scrollWidth}>${cont.clientWidth}`);
+                }
+                const pr = cont.getBoundingClientRect();
+                if (pr.width === 0 || pr.height === 0) continue;
+                for (const ch of cont.children) {
+                  const r = ch.getBoundingClientRect();
+                  if (r.width === 0 || r.height === 0) continue;
+                  if (r.left < pr.left - 1.5 || r.right > pr.right + 1.5) {
+                    errs.push(`${sel} hijo '${(ch.textContent||'').trim()}' fuera de bounds (${r.left.toFixed(1)}..${r.right.toFixed(1)} vs ${pr.left.toFixed(1)}..${pr.right.toFixed(1)})`);
+                  }
+                }
+              }
+              return errs;
+            }""")
+            exigir(not problemas, f"clipping detectado en {ancho}x{alto}: {problemas}")
+    finally:
+        pagina.evaluate("""() => {
+          document.querySelectorAll('[data-e2e-stress="1"]').forEach(el => el.remove());
+          const frecWrap = document.getElementById('frecuentesWrap');
+          if (frecWrap && 'e2ePrevDisplay' in frecWrap.dataset) {
+            frecWrap.style.display = frecWrap.dataset.e2ePrevDisplay;
+            delete frecWrap.dataset.e2ePrevDisplay;
           }
-          return errs;
         }""")
-        exigir(not problemas, f"clipping detectado en {ancho}x{alto}: {problemas}")
-    print("TABLET_SIN_CLIPPING_OK: 390x844, 800x900 y 1280x800 sin recorte horizontal", flush=True)
+    print("TABLET_SIN_CLIPPING_OK: 6 viewports (320x640..1280x800) sin recorte horizontal", flush=True)
 
 
 def main():
