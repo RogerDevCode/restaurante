@@ -72,7 +72,7 @@ class AdaptadorOperacionHttpTest {
     void delegaInventarioYMovimientosConTokenActivo() {
         when(authHttp.tokenActual()).thenReturn("bearer-inv");
         when(clienteHttp.listarInventario("bearer-inv")).thenReturn(List.of(
-                new ItemInventarioDto(8, "Malta", "Bebidas", 12, 5, false, false, 14)));
+                new ItemInventarioDto(8, "Malta", "Bebidas", 12, 5, false, false, 14, 26)));
         var sol = new SolicitudMovimientoInventarioDto(8, "ENTRADA", 6, "Caja");
         var mov = new MovimientoInventarioDto(9L, 8, "Malta", "ENTRADA", 6, 12, 18, null, "Caja", "admin", "2026-12-09 12:00:00");
         when(clienteHttp.registrarMovimientoInventario("bearer-inv", sol)).thenReturn(mov);
@@ -82,6 +82,7 @@ class AdaptadorOperacionHttpTest {
         var items = adaptador.listarInventario();
         assertThat(items).hasSize(1);
         assertThat(items.get(0).totalVendido()).isEqualTo(14);
+        assertThat(items.get(0).totalEntradas()).isEqualTo(26);
         assertThat(adaptador.registrarMovimientoInventario(sol).stockNuevo()).isEqualTo(18);
         assertThat(adaptador.listarMovimientosInventario(8, 50)).hasSize(1);
     }

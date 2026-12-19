@@ -108,7 +108,7 @@ class RepositorioOperacionJdbcIT {
         }
         assertThat(servicio.listarInventario())
                 .anyMatch(i -> i.idPlato() == idProdInv && i.stockActual() == 5 && !i.bajoMinimo() && !i.negativo()
-                        && i.totalVendido() == 0);
+                        && i.totalVendido() == 0 && i.totalEntradas() == 5);
 
         // Total vendido: solo suma detalle_pedidos de pedidos FINALIZADO (excluye PENDIENTE y ANULADO)
         try (var con = ds.getConnection()) {
@@ -158,7 +158,35 @@ class RepositorioOperacionJdbcIT {
 
         assertThat(servicio.listarInventario())
                 .anyMatch(i -> i.idPlato() == idProdInv && i.stockActual() == -3 && i.bajoMinimo() && i.negativo()
-                        && i.totalVendido() == 7);
+                        && i.totalVendido() == 7 && i.totalEntradas() == 15);
+
+        // Escenario cuenta.jpeg: postre con stock inicial 13 (sin movimiento), 9 salidas por comanda => actual 4, entradas 13
+        int idPostre;
+        try (var con = ds.getConnection()) {
+            try (var ps = con.prepareStatement("""
+                    INSERT INTO platos (nombre, precio, fecha, aplica_iva, moneda_base, precio_usd, precio_ves,
+                                        precio_clasificado, precio_incluye_iva, activo, controla_stock, stock_actual, stock_minimo)
+                    VALUES (?, 5.00, CURRENT_DATE(), 1, 'USD', 5.00, 225.00, 1, 0, 1, 1, 4, 5)
+                    """, java.sql.Statement.RETURN_GENERATED_KEYS)) {
+                ps.setString(1, "Postre IT " + UUID.randomUUID().toString().substring(0, 6));
+                ps.executeUpdate();
+                try (var keys = ps.getGeneratedKeys()) {
+                    keys.next();
+                    idPostre = keys.getInt(1);
+                }
+            }
+            try (var psMov = con.prepareStatement("""
+                    INSERT INTO inventario_movimientos
+                        (id_plato, tipo, cantidad_delta, stock_anterior, stock_nuevo, referencia_pedido_id, motivo, usuario)
+                    VALUES (?, 'SALIDA_COMANDA', -9, 13, 4, NULL, 'Comanda IT', 'admin-it')
+                    """)) {
+                psMov.setInt(1, idPostre);
+                psMov.executeUpdate();
+            }
+        }
+        assertThat(servicio.listarInventario())
+                .anyMatch(i -> i.idPlato() == idPostre && i.stockActual() == 4 && i.stockMinimo() == 5
+                        && i.bajoMinimo() && !i.negativo() && i.totalEntradas() == 13);
 
         // Consolidado de ventas por producto en rango de fechas (cantidades y montos USD/Bs.)
         var fechaHoy = java.time.LocalDate.now();

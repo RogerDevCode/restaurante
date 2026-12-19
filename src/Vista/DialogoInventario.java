@@ -346,7 +346,7 @@ public class DialogoInventario extends JDialog {
         panel.add(cabeceraExistencias, BorderLayout.NORTH);
 
         modeloExistencias = new DefaultTableModel(
-                new Object[]{"ID", "Producto", "Categoría", "Stock Actual", "Vendido", "Stock Mínimo", "Estado", "FlagAlerta"}, 0) {
+                new Object[]{"ID", "Producto", "Categoría", "Entradas", "Vendido", "Stock Actual", "Stock Mínimo", "Estado", "FlagAlerta"}, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
@@ -355,8 +355,8 @@ public class DialogoInventario extends JDialog {
             @Override
             public Class<?> getColumnClass(int columnIndex) {
                 return switch (columnIndex) {
-                    case 0, 3, 4, 5 -> Integer.class;
-                    case 7 -> Boolean.class;
+                    case 0, 3, 4, 5, 6 -> Integer.class;
+                    case 8 -> Boolean.class;
                     default -> String.class;
                 };
             }
@@ -370,7 +370,7 @@ public class DialogoInventario extends JDialog {
         tablaExistencias.getTableHeader().setReorderingAllowed(false);
 
         // Ocultar columnas técnicas (ID y FlagAlerta)
-        ocultarColumna(tablaExistencias, 7);
+        ocultarColumna(tablaExistencias, 8);
         ocultarColumna(tablaExistencias, 0);
 
         sorterExistencias = new TableRowSorter<>(modeloExistencias);
@@ -380,12 +380,15 @@ public class DialogoInventario extends JDialog {
         for (int i = 0; i < tablaExistencias.getColumnModel().getColumnCount(); i++) {
             tablaExistencias.getColumnModel().getColumn(i).setCellRenderer(rendererEstado);
         }
-        tablaExistencias.getColumnModel().getColumn(1).setPreferredWidth(240);
-        tablaExistencias.getColumnModel().getColumn(2).setPreferredWidth(140);
-        tablaExistencias.getColumnModel().getColumn(3).setPreferredWidth(92);
-        tablaExistencias.getColumnModel().getColumn(4).setPreferredWidth(80);
-        tablaExistencias.getColumnModel().getColumn(5).setPreferredWidth(96);
-        tablaExistencias.getColumnModel().getColumn(6).setPreferredWidth(150);
+        tablaExistencias.getColumnModel().getColumn(1).setPreferredWidth(230);
+        tablaExistencias.getColumnModel().getColumn(2).setPreferredWidth(135);
+        tablaExistencias.getColumnModel().getColumn(3).setPreferredWidth(80);
+        tablaExistencias.getColumnModel().getColumn(4).setPreferredWidth(75);
+        tablaExistencias.getColumnModel().getColumn(5).setPreferredWidth(92);
+        tablaExistencias.getColumnModel().getColumn(6).setPreferredWidth(96);
+        tablaExistencias.getColumnModel().getColumn(7).setPreferredWidth(145);
+        tablaExistencias.getTableHeader().setToolTipText(
+                "Entradas = stock inicial + movimientos ENTRADA (diferencias frente a Stock Actual corresponden a mermas/ajustes o comandas pendientes).");
 
         tablaExistencias.addMouseListener(new MouseAdapter() {
             @Override
@@ -607,8 +610,10 @@ public class DialogoInventario extends JDialog {
         modeloExistencias.setRowCount(0);
         int alertas = 0;
         int negativos = 0;
+        int totalEntradas = 0;
         int totalVendidos = 0;
         for (ItemInventarioDto item : inventarioActual) {
+            totalEntradas += item.totalEntradas();
             totalVendidos += item.totalVendido();
             String estado;
             if (item.negativo()) {
@@ -628,15 +633,16 @@ public class DialogoInventario extends JDialog {
                     item.idPlato(),
                     item.nombre(),
                     item.categoriaNombre(),
-                    item.stockActual(),
+                    item.totalEntradas(),
                     item.totalVendido(),
+                    item.stockActual(),
                     item.stockMinimo(),
                     estado,
                     item.bajoMinimo() || item.negativo()
             });
         }
-        lblResumen.setText(String.format("Productos: %d  |  Vendidos: %d  |  Alertas: %d  |  Negativos: %d",
-                inventarioActual.size(), totalVendidos, alertas, negativos));
+        lblResumen.setText(String.format("Productos: %d  |  Entradas: %d  |  Vendidos: %d  |  Alertas: %d  |  Negativos: %d",
+                inventarioActual.size(), totalEntradas, totalVendidos, alertas, negativos));
         actualizarComboFiltroMovimientos();
         if (idPrevio != null) {
             for (int r = 0; r < modeloExistencias.getRowCount(); r++) {
@@ -727,7 +733,7 @@ public class DialogoInventario extends JDialog {
             filtros.add(new RowFilter<>() {
                 @Override
                 public boolean include(Entry<? extends DefaultTableModel, ? extends Object> entry) {
-                    Object flag = entry.getValue(7);
+                    Object flag = entry.getValue(8);
                     return Boolean.TRUE.equals(flag);
                 }
             });
@@ -784,7 +790,9 @@ public class DialogoInventario extends JDialog {
         String sql = """
                 SELECT p.id, p.nombre, COALESCE(c.nombre, 'Sin categoría') AS categoria_nombre,
                        p.stock_actual, p.stock_minimo,
-                       COALESCE(v.total_vendido, 0) AS total_vendido
+                       COALESCE(v.total_vendido, 0) AS total_vendido,
+                       COALESCE(m.entradas_mov, 0) AS entradas_mov,
+                       COALESCE(m.delta_total, 0) AS delta_total
                 FROM platos p
                 LEFT JOIN plato_categoria pc ON pc.nombre_clave = p.nombre_clave
                 LEFT JOIN categorias c ON c.id = pc.id_categoria
@@ -795,6 +803,13 @@ public class DialogoInventario extends JDialog {
                     WHERE ped.estado = 'FINALIZADO' AND dp.id_plato IS NOT NULL
                     GROUP BY dp.id_plato
                 ) v ON v.id_plato = p.id
+                LEFT JOIN (
+                    SELECT id_plato,
+                           COALESCE(SUM(CASE WHEN tipo = 'ENTRADA' THEN cantidad_delta ELSE 0 END), 0) AS entradas_mov,
+                           COALESCE(SUM(cantidad_delta), 0) AS delta_total
+                    FROM inventario_movimientos
+                    GROUP BY id_plato
+                ) m ON m.id_plato = p.id
                 WHERE p.activo = 1 AND p.controla_stock = 1
                 ORDER BY (p.stock_actual <= p.stock_minimo) DESC, p.stock_actual ASC, p.nombre ASC
                 """;
@@ -805,6 +820,10 @@ public class DialogoInventario extends JDialog {
             while (rs.next()) {
                 int stockActual = rs.getInt("stock_actual");
                 int stockMinimo = rs.getInt("stock_minimo");
+                int entradasMov = rs.getInt("entradas_mov");
+                int deltaTotal = rs.getInt("delta_total");
+                int stockInicial = stockActual - deltaTotal;
+                int totalEntradas = Math.max(0, stockInicial) + entradasMov;
                 salida.add(new ItemInventarioDto(
                         rs.getInt("id"),
                         rs.getString("nombre"),
@@ -813,7 +832,8 @@ public class DialogoInventario extends JDialog {
                         stockMinimo,
                         stockActual <= stockMinimo,
                         stockActual < 0,
-                        rs.getInt("total_vendido")
+                        rs.getInt("total_vendido"),
+                        totalEntradas
                 ));
             }
         }
@@ -967,18 +987,19 @@ public class DialogoInventario extends JDialog {
                 JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
             Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
             int modelRow = table.convertRowIndexToModel(row);
-            int stockActual = ((Number) modeloExistencias.getValueAt(modelRow, 3)).intValue();
-            int stockMinimo = ((Number) modeloExistencias.getValueAt(modelRow, 5)).intValue();
-            setHorizontalAlignment((column == 3 || column == 4 || column == 5 || column == 6) ? SwingConstants.CENTER : SwingConstants.LEFT);
+            int modelCol = table.convertColumnIndexToModel(column);
+            int stockActual = ((Number) modeloExistencias.getValueAt(modelRow, 5)).intValue();
+            int stockMinimo = ((Number) modeloExistencias.getValueAt(modelRow, 6)).intValue();
+            setHorizontalAlignment((modelCol == 3 || modelCol == 4 || modelCol == 5 || modelCol == 6 || modelCol == 7) ? SwingConstants.CENTER : SwingConstants.LEFT);
             if (!isSelected) {
                 if (stockActual < 0) {
                     c.setBackground(FONDO_ROJO);
                     c.setForeground(COLOR_ROJO);
-                    setFont(getFont().deriveFont(column == 3 || column == 6 ? Font.BOLD : Font.PLAIN));
+                    setFont(getFont().deriveFont(modelCol == 5 || modelCol == 7 ? Font.BOLD : Font.PLAIN));
                 } else if (stockActual <= stockMinimo) {
                     c.setBackground(FONDO_AMBAR);
                     c.setForeground(COLOR_AMBAR);
-                    setFont(getFont().deriveFont(column == 3 || column == 6 ? Font.BOLD : Font.PLAIN));
+                    setFont(getFont().deriveFont(modelCol == 5 || modelCol == 7 ? Font.BOLD : Font.PLAIN));
                 } else {
                     c.setBackground(FONDO_VERDE);
                     c.setForeground(COLOR_PRIMARIO);

@@ -81,19 +81,21 @@ public final class GeneradorPdfReportesOperativos {
 
             long bajos = lista.stream().filter(ItemInventarioDto::bajoMinimo).count();
             long negativos = lista.stream().filter(ItemInventarioDto::negativo).count();
+            int totalEntradas = lista.stream().mapToInt(ItemInventarioDto::totalEntradas).sum();
             int unidades = lista.stream().mapToInt(ItemInventarioDto::stockActual).sum();
             int totalVendidos = lista.stream().mapToInt(ItemInventarioDto::totalVendido).sum();
             agregarKpis(doc, new String[][]{
-                    {"PRODUCTOS CONTROLADOS", String.valueOf(lista.size())},
-                    {"UNIDADES TOTALES", String.valueOf(unidades)},
-                    {"UNIDADES VENDIDAS", String.valueOf(totalVendidos)},
-                    {"BAJO MÍNIMO / AGOTADOS", String.valueOf(bajos)},
-                    {"STOCK NEGATIVO", String.valueOf(negativos)}
+                    {"PRODUCTOS", String.valueOf(lista.size())},
+                    {"ENTRADAS", String.valueOf(totalEntradas)},
+                    {"VENDIDAS", String.valueOf(totalVendidos)},
+                    {"STOCK ACTUAL", String.valueOf(unidades)},
+                    {"BAJO MÍNIMO", String.valueOf(bajos)},
+                    {"NEGATIVOS", String.valueOf(negativos)}
             });
 
-            PdfPTable tabla = new PdfPTable(new float[]{0.55f, 2.55f, 1.5f, 1.15f, 0.85f, 0.95f, 0.8f, 1.4f});
+            PdfPTable tabla = new PdfPTable(new float[]{0.5f, 2.35f, 1.35f, 0.85f, 0.8f, 1.1f, 0.95f, 0.7f, 1.3f});
             tabla.setWidthPercentage(100);
-            agregarEncabezados(tabla, "ID", "Producto", "Categoría", "Stock Actual", "Vendido", "Stock Mín.", "Pedir", "Estado");
+            agregarEncabezados(tabla, "ID", "Producto", "Categoría", "Entradas", "Vendido", "Stock Actual", "Stock Mín.", "Pedir", "Estado");
             int totalSugeridoPedir = 0;
             for (int i = 0; i < lista.size(); i++) {
                 ItemInventarioDto it = lista.get(i);
@@ -107,28 +109,36 @@ public final class GeneradorPdfReportesOperativos {
                 tabla.addCell(celda(String.valueOf(it.idPlato()), FONT_TD, Element.ALIGN_CENTER, bg));
                 tabla.addCell(celda(it.nombre(), FONT_TD_BOLD, Element.ALIGN_LEFT, bg));
                 tabla.addCell(celda(it.categoriaNombre(), FONT_TD, Element.ALIGN_LEFT, bg));
-                tabla.addCell(celda(String.valueOf(it.stockActual()), FONT_TD_BOLD, Element.ALIGN_CENTER, bg));
+                tabla.addCell(celda(String.valueOf(it.totalEntradas()), FONT_TD_BOLD, Element.ALIGN_CENTER, bg));
                 tabla.addCell(celda(String.valueOf(it.totalVendido()), FONT_TD_BOLD, Element.ALIGN_CENTER, bg));
+                tabla.addCell(celda(String.valueOf(it.stockActual()), FONT_TD_BOLD, Element.ALIGN_CENTER, bg));
                 tabla.addCell(celda(String.valueOf(it.stockMinimo()), FONT_TD, Element.ALIGN_CENTER, bg));
                 tabla.addCell(celda(sugerido > 0 ? String.valueOf(sugerido) : "-", FONT_TD_BOLD, Element.ALIGN_CENTER, bg));
                 tabla.addCell(celda(estado, fEstado, Element.ALIGN_CENTER, bg));
             }
             if (lista.isEmpty()) {
                 PdfPCell vacio = celda("No hay productos con control de stock habilitado.", FONT_SUB, Element.ALIGN_CENTER, BaseColor.WHITE);
-                vacio.setColspan(8);
+                vacio.setColspan(9);
                 tabla.addCell(vacio);
             } else {
                 BaseColor bgTotal = new BaseColor(226, 232, 240);
                 PdfPCell lblTotal = celda("TOTALES (" + lista.size() + " productos)", FONT_TD_BOLD, Element.ALIGN_LEFT, bgTotal);
                 lblTotal.setColspan(3);
                 tabla.addCell(lblTotal);
-                tabla.addCell(celda(String.valueOf(unidades), FONT_TD_BOLD, Element.ALIGN_CENTER, bgTotal));
+                tabla.addCell(celda(String.valueOf(totalEntradas), FONT_TD_BOLD, Element.ALIGN_CENTER, bgTotal));
                 tabla.addCell(celda(String.valueOf(totalVendidos), FONT_TD_BOLD, Element.ALIGN_CENTER, bgTotal));
+                tabla.addCell(celda(String.valueOf(unidades), FONT_TD_BOLD, Element.ALIGN_CENTER, bgTotal));
                 tabla.addCell(celda("-", FONT_TD_BOLD, Element.ALIGN_CENTER, bgTotal));
                 tabla.addCell(celda(String.valueOf(totalSugeridoPedir), FONT_TD_BOLD, Element.ALIGN_CENTER, bgTotal));
                 tabla.addCell(celda("Bajo mín: " + bajos, FONT_TD_BOLD, Element.ALIGN_CENTER, bgTotal));
             }
             doc.add(tabla);
+            Paragraph nota = new Paragraph(
+                    "* Entradas = stock inicial + movimientos ENTRADA. "
+                            + "Las diferencias entre (Entradas - Vendido) y Stock Actual corresponden a mermas/ajustes o comandas pendientes de facturar.",
+                    FONT_PIE);
+            nota.setSpacingBefore(6f);
+            doc.add(nota);
             agregarPie(doc);
             doc.close();
             return salida;

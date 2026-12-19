@@ -1,5 +1,18 @@
 # Bitácora de continuidad — preparación para producción
 
+snapshot 19/12/2026 13:47
+
+## Inventario: columna `Entradas` en pantalla (`DialogoInventario`) y reporte PDF (`GeneradorPdfReportesOperativos`)
+
+| Comando | Evidencia | Resultado |
+|---|---|---|
+| `xvfb-run -a ./mvnw test` | 457 tests (surefire, 4 módulos: `restaurante-shared` 96, `restaurante-backend` 166, `restaurante-swing` 190, `restaurante-launcher` 5), 0 fallos/errores/omisiones (`/tmp/opencode/inv-entradas-mvnw.log`) | PASS |
+| `RepositorioOperacionJdbcIT` (MySQL 8.4 efímero `3307`, `BD-test.sql`) | Tests run: 1, 0 fallos — `totalEntradas` cuadra con stock inicial (`5`), `ENTRADA` (`+10` → `15`), `AJUSTE` (`-18` → sigue `15`), y escenario `cuenta.jpeg` (inicial `13`, `SALIDA_COMANDA -9`, actual `4`, mín. `5` → `totalEntradas=13`, `BAJO MÍNIMO`); contenedor destruido | PASS |
+| `ant -q compile jar` | BUILD SUCCESSFUL; `PASS_NO_MYSQL_IN_CLIENT` | PASS |
+| JaCoCo (`*/target/site/jacoco/jacoco.csv`) | `ItemInventarioDto` 100.0%/100.0%, `GeneradorPdfReportesOperativos` 78.6%/58.7%, `DialogoInventario` 59.3%/41.3%, `RepositorioOperacionJdbc` (IT) 52.6%/29.0% | PASS |
+
+Notas: cero DDL. `ItemInventarioDto` añade 9º campo `totalEntradas` (constructores compatibles de 7 y 8 args). SQL en `RepositorioOperacionJdbc` y fallback `DialogoInventario`: `max(0, stock_actual - SUM(cantidad_delta)) + SUM(ENTRADA)` para reflejar stock inicial sin movimiento. Pantalla `DialogoInventario`: orden `Entradas | Vendido | Stock Actual | Stock Mínimo | Estado`, resumen `Entradas: <total>`, alineación/negrita corregida usando `convertColumnIndexToModel(column)` y tooltip explicativo en cabecera. PDF: KPIs en fila de 6 (`ENTRADAS`), orden `Entradas | Vendido | Stock Actual | Stock Mín. | Pedir | Estado`, `TOTALES` y nota al pie. Previews verificados en `efimero/inventario_entradas_swing.png` y `efimero/inventario_entradas_pdf.png` (fuera de git y de zips).
+
 snapshot 19/12/2026 13:04
 
 ## E2E PWA Tablet (`mesero_pwa_e2e.py`): anti-clipping, resiliencia offline 503 de variantes y ejecución sin caché

@@ -9,7 +9,8 @@ public record ItemInventarioDto(
         int stockMinimo,
         boolean bajoMinimo,
         boolean negativo,
-        int totalVendido
+        int totalVendido,
+        int totalEntradas
 ) {
     public ItemInventarioDto(
             int idPlato,
@@ -19,6 +20,18 @@ public record ItemInventarioDto(
             int stockMinimo,
             boolean bajoMinimo,
             boolean negativo) {
-        this(idPlato, nombre, categoriaNombre, stockActual, stockMinimo, bajoMinimo, negativo, 0);
+        this(idPlato, nombre, categoriaNombre, stockActual, stockMinimo, bajoMinimo, negativo, 0, 0);
+    }
+
+    public ItemInventarioDto(
+            int idPlato,
+            String nombre,
+            String categoriaNombre,
+            int stockActual,
+            int stockMinimo,
+            boolean bajoMinimo,
+            boolean negativo,
+            int totalVendido) {
+        this(idPlato, nombre, categoriaNombre, stockActual, stockMinimo, bajoMinimo, negativo, totalVendido, 0);
     }
 }

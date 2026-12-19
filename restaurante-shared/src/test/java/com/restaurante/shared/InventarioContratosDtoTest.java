@@ -61,8 +61,13 @@ class InventarioContratosDtoTest {
         var item = new ItemInventarioDto(1, "Cerveza", "Bebidas", -2, 6, true, true);
         assertThat(item.negativo()).isTrue();
         assertThat(item.totalVendido()).isZero();
+        assertThat(item.totalEntradas()).isZero();
         var itemConVentas = new ItemInventarioDto(2, "Malta", "Bebidas", 10, 4, false, false, 17);
         assertThat(itemConVentas.totalVendido()).isEqualTo(17);
+        assertThat(itemConVentas.totalEntradas()).isZero();
+        var itemConEntradas = new ItemInventarioDto(3, "Quesillo", "Postres", 4, 5, true, false, 9, 13);
+        assertThat(itemConEntradas.totalVendido()).isEqualTo(9);
+        assertThat(itemConEntradas.totalEntradas()).isEqualTo(13);
         var mov = new MovimientoInventarioDto(10L, 1, "Cerveza", "SALIDA_COMANDA", -2, 0, -2, 44, "Comanda #44", "admin", "2026-12-09 10:00:00");
         assertThat(mov.referenciaPedidoId()).isEqualTo(44);
     }

@@ -56,18 +56,25 @@ class DialogoInventarioUiTest extends UiTestBase {
                 Duration.ofSeconds(5), "carga de 4 productos inventariables");
         assertThat(filas(dialogo, "tablaMovimientos")).isEqualTo(4);
         String resumen = ejecutarEnEdt(() -> campo(dialogo, "lblResumen", JLabel.class).getText());
-        assertThat(resumen).contains("Productos: 4").contains("Vendidos: 30");
+        assertThat(resumen).contains("Productos: 4").contains("Entradas: 52").contains("Vendidos: 30");
         JTable tabla = campo(dialogo, "tablaExistencias", JTable.class);
         String[] encabezados = ejecutarEnEdt(() -> new String[]{
                 tabla.getColumnName(3),
                 tabla.getColumnName(4),
                 tabla.getColumnName(5),
-                tabla.getColumnName(6)
+                tabla.getColumnName(6),
+                tabla.getColumnName(7)
         });
-        assertThat(encabezados).containsExactly("Stock Actual", "Vendido", "Stock Mínimo", "Estado");
+        assertThat(encabezados).containsExactly("Entradas", "Vendido", "Stock Actual", "Stock Mínimo", "Estado");
+        assertThat(ejecutarEnEdt(() -> tabla.getModel().getValueAt(0, 3))).isEqualTo(35);
         assertThat(ejecutarEnEdt(() -> tabla.getModel().getValueAt(0, 4))).isEqualTo(15);
+        assertThat(ejecutarEnEdt(() -> tabla.getModel().getValueAt(0, 5))).isEqualTo(20);
+        assertThat(ejecutarEnEdt(() -> tabla.getModel().getValueAt(1, 3))).isEqualTo(12);
         assertThat(ejecutarEnEdt(() -> tabla.getModel().getValueAt(1, 4))).isEqualTo(9);
+        assertThat(ejecutarEnEdt(() -> tabla.getModel().getValueAt(1, 5))).isEqualTo(3);
+        assertThat(ejecutarEnEdt(() -> tabla.getModel().getValueAt(2, 3))).isEqualTo(4);
         assertThat(ejecutarEnEdt(() -> tabla.getModel().getValueAt(2, 4))).isEqualTo(4);
+        assertThat(ejecutarEnEdt(() -> tabla.getModel().getValueAt(3, 3))).isEqualTo(1);
         assertThat(ejecutarEnEdt(() -> tabla.getModel().getValueAt(3, 4))).isEqualTo(2);
         verificarLayoutSinRecortes(dialogo, 920, 560);
         verificarLayoutSinRecortes(dialogo, 1024, 600);
@@ -82,20 +89,24 @@ class DialogoInventarioUiTest extends UiTestBase {
                 .generarInventario(inventarioBase(), cfg, "admin");
         try (PDDocument doc = PDDocument.load(pdf.toFile())) {
             String texto = new PDFTextStripper().getText(doc);
-            assertThat(texto).contains("UNIDADES VENDIDAS");
-            assertThat(texto).contains("Stock Actual");
+            assertThat(texto).contains("ENTRADAS");
+            assertThat(texto).contains("VENDIDAS");
+            assertThat(texto).contains("STOCK ACTUAL");
+            assertThat(texto).contains("Entradas");
             assertThat(texto).contains("Vendido");
+            assertThat(texto).contains("Stock Actual");
             assertThat(texto).contains("Stock Mín.");
             assertThat(texto).contains("Pedir");
             assertThat(texto).contains("Estado");
             assertThat(texto).contains("Coca-Cola 355ml");
+            assertThat(texto).contains("52");
             assertThat(texto).contains("30");
             assertThat(texto).contains("TOTALES (4 productos)");
-            assertThat(texto).containsPattern("20\\s+15\\s+6");
-            assertThat(texto).containsPattern("3\\s+9\\s+6");
-            assertThat(texto).containsPattern("0\\s+4\\s+5");
-            assertThat(texto).containsPattern("-1\\s+2\\s+2");
-            assertThat(texto).containsPattern("22\\s+30\\s+-");
+            assertThat(texto).containsPattern("35\\s+15\\s+20\\s+6");
+            assertThat(texto).containsPattern("12\\s+9\\s+3\\s+6");
+            assertThat(texto).containsPattern("4\\s+4\\s+0\\s+5");
+            assertThat(texto).containsPattern("1\\s+2\\s+-1\\s+2");
+            assertThat(texto).containsPattern("52\\s+30\\s+22\\s+-");
         }
     }
 
@@ -229,10 +240,10 @@ class DialogoInventarioUiTest extends UiTestBase {
 
     private static List<ItemInventarioDto> inventarioBase() {
         return List.of(
-                new ItemInventarioDto(10, "Coca-Cola 355ml", "Bebidas", 20, 6, false, false, 15),
-                new ItemInventarioDto(11, "Cerveza Polar", "Bebidas", 3, 6, true, false, 9),
-                new ItemInventarioDto(12, "Agua Mineral", "Bebidas", 0, 5, true, false, 4),
-                new ItemInventarioDto(13, "Hielo Bolsa", "Insumos", -1, 2, true, true, 2));
+                new ItemInventarioDto(10, "Coca-Cola 355ml", "Bebidas", 20, 6, false, false, 15, 35),
+                new ItemInventarioDto(11, "Cerveza Polar", "Bebidas", 3, 6, true, false, 9, 12),
+                new ItemInventarioDto(12, "Agua Mineral", "Bebidas", 0, 5, true, false, 4, 4),
+                new ItemInventarioDto(13, "Hielo Bolsa", "Insumos", -1, 2, true, true, 2, 1));
     }
 
     private static List<MovimientoInventarioDto> movimientosBase() {
