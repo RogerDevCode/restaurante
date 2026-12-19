@@ -74,8 +74,8 @@
     .platos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
     .plato-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .plato-info { flex: 1; padding-right: 6px; min-width: 0; }
-    .plato-nombre { font-weight: 700; font-size: 0.9rem; line-height: 1.2; color: #f8fafc; }
-    .plato-cat { font-size: 0.72rem; color: #94a3b8; margin-top: 2px; }
+    .plato-nombre { font-weight: 700; font-size: 0.9rem; line-height: 1.2; color: #f8fafc; overflow-wrap: anywhere; }
+    .plato-cat { font-size: 0.72rem; color: #94a3b8; margin-top: 2px; overflow-wrap: anywhere; }
     .plato-precio { color: #38bdf8; font-weight: 800; font-size: 0.85rem; margin-top: 4px; }
     .plato-acciones { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
     .badge-en-ronda { min-width: 26px; height: 26px; padding: 0 7px; border-radius: 999px; background: #0f172a; border: 1px solid #38bdf8; color: #38bdf8; font-size: 0.82rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
@@ -93,7 +93,7 @@
     .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 200; align-items: center; justify-content: center; padding: 16px; }
     .modal-overlay.open { display: flex; }
     .modal-content { background: var(--card); border: 1px solid var(--border); border-radius: 16px; width: 100%; max-width: 520px; max-height: 85vh; display: flex; flex-direction: column; overflow: hidden; }
-    .modal-header { padding: 14px 16px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 1rem; }
+    .modal-header { padding: 14px 16px; border-bottom: 1px solid var(--border); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 10px; font-weight: 700; font-size: 1rem; }
     .modal-body { padding: 14px 16px; overflow-y: auto; flex: 1; }
 
     /* Chips de modificadores / variantes */

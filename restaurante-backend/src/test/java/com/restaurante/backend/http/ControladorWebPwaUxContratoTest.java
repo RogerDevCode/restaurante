@@ -156,6 +156,51 @@ class ControladorWebPwaUxContratoTest {
     }
 
     @Test
+    void cocinaYGerenciaHacenWrapSinClippingHorizontal() throws IOException {
+        String cocinaHtml = cargarRecurso("web/cocina.html");
+        String gerenciaHtml = cargarRecurso("web/gerencia.html");
+
+        for (String selector : new String[]{".topbar", ".tabs-nav", ".actions-nav", ".card-header"}) {
+            assertThat(cocinaHtml)
+                    .as("cocina " + selector + " debe usar flex-wrap: wrap (topbar desbordaba a 320px)")
+                    .containsPattern(Pattern.compile(Pattern.quote(selector) + "\\s*\\{[^}]*flex-wrap:\\s*wrap", Pattern.DOTALL));
+        }
+        for (String chipSel : new String[]{".tab-btn", ".btn-tool"}) {
+            assertThat(cocinaHtml)
+                    .as("cocina " + chipSel + " debe permitir ajuste con max-width: 100% y white-space: normal")
+                    .containsPattern(Pattern.compile(Pattern.quote(chipSel) + "\\s*\\{[^}]*max-width:\\s*100%", Pattern.DOTALL))
+                    .containsPattern(Pattern.compile(Pattern.quote(chipSel) + "\\s*\\{[^}]*white-space:\\s*normal", Pattern.DOTALL));
+        }
+        assertThat(cocinaHtml)
+                .as("cocina .item-nota debe envolver palabras largas sin recortar")
+                .containsPattern(Pattern.compile("\\.item-nota\\s*\\{[^}]*overflow-wrap:\\s*anywhere", Pattern.DOTALL))
+                .as("cocina .kds-grid no debe fijar columnas de 280px en pantallas menores")
+                .containsPattern(Pattern.compile("\\.kds-grid\\s*\\{[^}]*minmax\\(min\\(280px,\\s*100%\\),\\s*1fr\\)", Pattern.DOTALL));
+
+        for (String selector : new String[]{".header", ".section-header", ".row-item"}) {
+            assertThat(gerenciaHtml)
+                    .as("gerencia " + selector + " debe usar flex-wrap: wrap")
+                    .containsPattern(Pattern.compile(Pattern.quote(selector) + "\\s*\\{[^}]*flex-wrap:\\s*wrap", Pattern.DOTALL));
+        }
+        assertThat(gerenciaHtml)
+                .as("gerencia .fila-informe debe usar columnas minmax(0, 1fr) (sin minimo intrinseco)")
+                .containsPattern(Pattern.compile("\\.fila-informe\\s*\\{[^}]*repeat\\(2,\\s*minmax\\(0,\\s*1fr\\)\\)", Pattern.DOTALL))
+                .as("gerencia .grid-kpis no debe fijar columnas de 150px en pantallas menores")
+                .containsPattern(Pattern.compile("\\.grid-kpis\\s*\\{[^}]*minmax\\(min\\(150px,\\s*100%\\),\\s*1fr\\)", Pattern.DOTALL));
+
+        assertThat(pwaHtml)
+                .as("comandera .plato-nombre debe envolver palabras largas sin recortar")
+                .containsPattern(Pattern.compile("\\.plato-nombre\\s*\\{[^}]*overflow-wrap:\\s*anywhere", Pattern.DOTALL));
+    }
+
+    private static String cargarRecurso(String recurso) throws IOException {
+        try (InputStream is = ControladorWebPwaHttp.class.getClassLoader().getResourceAsStream(recurso)) {
+            assertThat(is).as(recurso + " debe existir en el classpath").isNotNull();
+            return new String(is.readAllBytes(), StandardCharsets.UTF_8);
+        }
+    }
+
+    @Test
     void variantesNoEnvenenanCacheYServiceWorkerUsaNetworkFirstY503() throws IOException {
         assertThat(pwaHtml)
                 .as("Debe deduplicar peticiones de variantes en vuelo")
