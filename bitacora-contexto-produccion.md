@@ -1,5 +1,17 @@
 # Bitácora de continuidad — preparación para producción
 
+snapshot 19/12/2026 12:56
+
+## PWA Comandera (`pwa.html` + `service-worker.js`): fix de carga/caché de variantes (`variantes.jpeg`)
+
+| Comando | Evidencia | Resultado |
+|---|---|---|
+| `node --check /tmp/opencode/pwa_check2.js` | `JS_SYNTAX_OK` | PASS |
+| Preview Chrome headless (`gen_variantes_shot.py`) | `VARIANTES_HTTP_HITS: [10, 11]` (sin duplicados; antes 5 hits); `efimero/pwa_variantes_ok.png` muestra chips de `PARRILLA MIXTA` y `LOMO SALTADO` | PASS |
+| `./mvnw -pl restaurante-backend -am test` | `ControladorWebPwaUxContratoTest#variantesNoEnvenenanCacheYServiceWorkerUsaNetworkFirstY503` + suite backend | PASS |
+
+Notas: `service-worker.js` devolvía **HTTP 200** con `{ ok: false, offline: true }` ante fallos de red en `/api/`, haciendo que `pwa.html` cacheara `[]` permanentemente en `variantesCache`; además servía `/` cache-first (`comandera-v8-offline-cache`). Fix: `status: 503` en offline catch, `comandera-v9-offline-cache`, HTML network-first, deduplicación `variantesInFlight`, normalización `Number(idPlato)`, no cachear `[]` y aviso inline con botón `Reintentar`.
+
 snapshot 19/12/2026 12:44
 
 ## PWA Comandera (`pwa.html`): fix de recorte horizontal en chips y salas (`mocho.jpeg`)

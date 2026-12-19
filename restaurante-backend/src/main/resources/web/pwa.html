@@ -259,6 +259,7 @@
       mesaOcupadaDetalle: null,
       indicaciones: [],
       variantesCache: new Map(),
+      variantesInFlight: new Map(),
       comandasEnviadas: []
     };
 
@@ -749,30 +750,69 @@
     }
 
     // ---------------- VARIANTES (N2) ----------------
-    async function cargarVariantes(idPlato) {
-      if (state.variantesCache.has(idPlato)) {
-        return state.variantesCache.get(idPlato);
+    async function cargarVariantes(idPlato, forzarRefresco = false) {
+      const pid = Number(idPlato);
+      if (!(pid > 0)) return [];
+      if (!forzarRefresco && state.variantesCache.has(pid)) {
+        return state.variantesCache.get(pid);
       }
-      try {
-        const res = await authFetch(`/api/v1/platos/${idPlato}/variantes`);
-        if (res.ok) {
+      if (!forzarRefresco && state.variantesInFlight.has(pid)) {
+        return state.variantesInFlight.get(pid);
+      }
+      const promesa = (async () => {
+        try {
+          const res = await authFetch(`/api/v1/platos/${pid}/variantes`);
+          if (!res.ok) {
+            console.warn('Error HTTP cargando variantes para plato', pid, res.status);
+            return null;
+          }
           const data = await res.json();
-          const grupos = Array.isArray(data) ? data : (data.grupos || []);
-          state.variantesCache.set(idPlato, grupos);
+          if (data && data.ok === false) {
+            console.warn('Respuesta offline/error cargando variantes para plato', pid, data);
+            return null;
+          }
+          const grupos = Array.isArray(data)
+            ? data
+            : (data && Array.isArray(data.grupos) ? data.grupos : null);
+          if (grupos === null) {
+            console.warn('Formato inesperado de variantes para plato', pid, data);
+            return null;
+          }
+          // Solo cachear listas no vacías para que altas hechas en escritorio se vean al instante al abrir Ver Ronda
+          if (grupos.length > 0) {
+            state.variantesCache.set(pid, grupos);
+          } else {
+            state.variantesCache.delete(pid);
+          }
           return grupos;
+        } catch (e) {
+          console.warn('No se pudieron cargar variantes para plato', pid, e);
+          return null;
+        } finally {
+          state.variantesInFlight.delete(pid);
         }
-      } catch (e) {
-        console.warn('No se pudieron cargar variantes para plato', idPlato, e);
-      }
-      return [];
+      })();
+      state.variantesInFlight.set(pid, promesa);
+      return promesa;
     }
 
-    function construirChipsVariantes(item, container) {
-      // Se llama cuando se abre/renderiza el item en el carrito
-      cargarVariantes(item.id).then(grupos => {
-        if (!grupos.length) return;
+    function construirChipsVariantes(item, container, forzarRefresco = false) {
+      const pid = Number(item.id);
+      cargarVariantes(pid, forzarRefresco).then(grupos => {
         const wrap = container.querySelector('.variantes-wrap');
-        if (!wrap) return;
+        if (!wrap || !container.isConnected) return;
+        if (grupos === null) {
+          wrap.innerHTML = `<div style="font-size:0.78rem; color:#fbbf24; display:flex; align-items:center; gap:8px;">`
+            + `<span>⚠️ No se pudieron cargar variantes.</span>`
+            + `<button type="button" style="background:#0f172a; border:1px solid #f59e0b; color:#fde68a; border-radius:6px; padding:3px 8px; font-size:0.75rem; cursor:pointer;" onclick="reintentarVariantes(${item.lineaId})">Reintentar</button>`
+            + `</div>`;
+          return;
+        }
+        if (!grupos.length) {
+          wrap.innerHTML = '';
+          actualizarResumenVariantes(item, container);
+          return;
+        }
         wrap.innerHTML = grupos.map(g => `
           <div class="chip-group" data-grupo-id="${g.id}" data-seleccion="${g.seleccion || 'UNICA'}" data-obligatorio="${g.obligatorio ? '1' : '0'}">
             <div class="chip-group-head">
@@ -799,10 +839,17 @@
       });
     }
 
+    function reintentarVariantes(lineaId) {
+      const item = buscarLinea(lineaId);
+      if (!item) return;
+      const el = document.querySelector('#modalCartItems [data-linea-id="' + lineaId + '"]');
+      if (el) construirChipsVariantes(item, el, true);
+    }
+
     function actualizarResumenVariantes(item, container) {
       const resumen = container.querySelector('.chips-summary');
       if (!resumen) return;
-      const grupos = state.variantesCache.get(item.id) || [];
+      const grupos = state.variantesCache.get(Number(item.id)) || [];
       if (!grupos.length) { resumen.textContent = ''; return; }
       const sel = item.idsVariantes || [];
       const textos = [];
@@ -849,11 +896,11 @@
             const chipsGrupo = grupoEl.querySelectorAll('.chip[data-grupo-id="' + grupoId + '"]');
             chipsGrupo.forEach(c => c.classList.remove('active'));
             const idx = item.idsVariantes.findIndex(id => {
-              const opt = (state.variantesCache.get(item.id) || []).flatMap(g => g.opciones).find(o => o.id === id);
-              return opt && (state.variantesCache.get(item.id) || []).some(g => g.id == grupoId && g.opciones.some(o => o.id === id));
+              const opt = (state.variantesCache.get(Number(item.id)) || []).flatMap(g => g.opciones).find(o => o.id === id);
+              return opt && (state.variantesCache.get(Number(item.id)) || []).some(g => g.id == grupoId && g.opciones.some(o => o.id === id));
             });
             // Simpler: remove any from this group
-            const idsDelGrupo = (state.variantesCache.get(item.id) || [])
+            const idsDelGrupo = (state.variantesCache.get(Number(item.id)) || [])
               .filter(g => g.id == grupoId)
               .flatMap(g => g.opciones.map(o => o.id));
             item.idsVariantes = item.idsVariantes.filter(id => !idsDelGrupo.includes(id));

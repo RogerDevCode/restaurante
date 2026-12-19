@@ -157,6 +157,32 @@ class ControladorWebPwaUxContratoTest {
                 .doesNotMatch(Pattern.compile(".*\\.frecuentes-wrap\\s*\\{[^}]*overflow-x:\\s*auto.*", Pattern.DOTALL));
     }
 
+    @Test
+    void variantesNoEnvenenanCacheYServiceWorkerUsaNetworkFirstY503() throws IOException {
+        assertThat(pwaHtml)
+                .as("Debe deduplicar peticiones de variantes en vuelo")
+                .contains("variantesInFlight")
+                .as("Debe rechazar respuestas offline { ok: false } antes de cachear")
+                .contains("data.ok === false")
+                .as("Debe no cachear listas vacías para reflejar altas hechas en escritorio")
+                .contains("if (grupos.length > 0)")
+                .as("Debe ofrecer botón Reintentar si falla la carga de variantes")
+                .contains("reintentarVariantes(");
+
+        String swJs;
+        try (InputStream is = ControladorWebPwaHttp.class.getClassLoader().getResourceAsStream("web/service-worker.js")) {
+            assertThat(is).isNotNull();
+            swJs = new String(is.readAllBytes(), StandardCharsets.UTF_8);
+        }
+        assertThat(swJs)
+                .as("Service worker debe incrementar caché para invalidar HTML viejo")
+                .contains("comandera-v9-offline-cache")
+                .as("Service worker debe devolver 503 (no 200) ante fallo de API offline")
+                .contains("status: 503")
+                .as("Service worker debe usar network-first para navegación HTML")
+                .contains("e.request.mode === 'navigate'");
+    }
+
     private static String extraerFuncion(String html, String nombreFuncion) {
         Matcher m = Pattern.compile("(async\\s+)?function\\s+" + Pattern.quote(nombreFuncion) + "\\s*\\([^)]*\\)\\s*\\{")
                 .matcher(html);
