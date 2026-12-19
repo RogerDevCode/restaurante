@@ -107,7 +107,43 @@ class RepositorioOperacionJdbcIT {
             }
         }
         assertThat(servicio.listarInventario())
-                .anyMatch(i -> i.idPlato() == idProdInv && i.stockActual() == 5 && !i.bajoMinimo() && !i.negativo());
+                .anyMatch(i -> i.idPlato() == idProdInv && i.stockActual() == 5 && !i.bajoMinimo() && !i.negativo()
+                        && i.totalVendido() == 0);
+
+        // Total vendido: solo suma detalle_pedidos de pedidos FINALIZADO (excluye PENDIENTE y ANULADO)
+        try (var con = ds.getConnection()) {
+            Object[][] escenarios = {
+                    {"FINALIZADO", 4},
+                    {"FINALIZADO", 3},
+                    {"PENDIENTE", 10},
+                    {"ANULADO", 5}
+            };
+            for (Object[] esc : escenarios) {
+                int idPed;
+                try (var psPed = con.prepareStatement("""
+                        INSERT INTO pedidos (total, estado, usuario)
+                        VALUES (10.00, ?, 'admin-it')
+                        """, java.sql.Statement.RETURN_GENERATED_KEYS)) {
+                    psPed.setString(1, (String) esc[0]);
+                    psPed.executeUpdate();
+                    try (var keys = psPed.getGeneratedKeys()) {
+                        keys.next();
+                        idPed = keys.getInt(1);
+                    }
+                }
+                try (var psDet = con.prepareStatement("""
+                        INSERT INTO detalle_pedidos (nombre, precio, id_plato, cantidad, id_pedido, aplica_iva)
+                        VALUES ('Bebida IT', 2.00, ?, ?, ?, 1)
+                        """)) {
+                    psDet.setInt(1, idProdInv);
+                    psDet.setInt(2, (Integer) esc[1]);
+                    psDet.setInt(3, idPed);
+                    psDet.executeUpdate();
+                }
+            }
+        }
+        assertThat(servicio.listarInventario())
+                .anyMatch(i -> i.idPlato() == idProdInv && i.totalVendido() == 7);
 
         var movEntrada = servicio.registrarMovimientoInventario(
                 new com.restaurante.shared.dto.SolicitudMovimientoInventarioDto(idProdInv, "ENTRADA", 10, "Reposición IT"),
@@ -121,7 +157,8 @@ class RepositorioOperacionJdbcIT {
         assertThat(movAjuste.stockNuevo()).isEqualTo(-3);
 
         assertThat(servicio.listarInventario())
-                .anyMatch(i -> i.idPlato() == idProdInv && i.stockActual() == -3 && i.bajoMinimo() && i.negativo());
+                .anyMatch(i -> i.idPlato() == idProdInv && i.stockActual() == -3 && i.bajoMinimo() && i.negativo()
+                        && i.totalVendido() == 7);
         assertThat(servicio.listarMovimientosInventario(idProdInv, 10))
                 .extracting(com.restaurante.shared.dto.MovimientoInventarioDto::tipo)
                 .containsExactly("AJUSTE", "ENTRADA");

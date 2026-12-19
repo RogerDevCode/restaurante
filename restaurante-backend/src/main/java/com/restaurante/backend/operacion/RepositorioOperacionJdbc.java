@@ -1207,10 +1207,18 @@ public final class RepositorioOperacionJdbc implements RepositorioOperacionBacke
     public List<ItemInventarioDto> listarInventario() {
         String sql = """
                 SELECT p.id, p.nombre, COALESCE(c.nombre, 'Sin categoría') AS categoria_nombre,
-                       p.stock_actual, p.stock_minimo
+                       p.stock_actual, p.stock_minimo,
+                       COALESCE(v.total_vendido, 0) AS total_vendido
                 FROM platos p
                 LEFT JOIN plato_categoria pc ON pc.nombre_clave = p.nombre_clave
                 LEFT JOIN categorias c ON c.id = pc.id_categoria
+                LEFT JOIN (
+                    SELECT dp.id_plato, SUM(dp.cantidad) AS total_vendido
+                    FROM detalle_pedidos dp
+                    INNER JOIN pedidos ped ON ped.id = dp.id_pedido
+                    WHERE ped.estado = 'FINALIZADO' AND dp.id_plato IS NOT NULL
+                    GROUP BY dp.id_plato
+                ) v ON v.id_plato = p.id
                 WHERE p.activo = 1 AND p.controla_stock = 1
                 ORDER BY (p.stock_actual <= p.stock_minimo) DESC, p.stock_actual ASC, p.nombre ASC
                 """;
@@ -1228,7 +1236,8 @@ public final class RepositorioOperacionJdbc implements RepositorioOperacionBacke
                         stockActual,
                         stockMinimo,
                         stockActual <= stockMinimo,
-                        stockActual < 0
+                        stockActual < 0,
+                        rs.getInt("total_vendido")
                 ));
             }
             return salida;

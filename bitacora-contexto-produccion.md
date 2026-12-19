@@ -1,5 +1,18 @@
 # Bitácora de continuidad — preparación para producción
 
+snapshot 19/12/2026 09:44
+
+## Inventario: columna `Vendido` en pantalla (`DialogoInventario`) y reporte PDF (`GeneradorPdfReportesOperativos`)
+
+| Comando | Evidencia | Resultado |
+|---|---|---|
+| `xvfb-run -a ./mvnw test` | 447 tests (surefire, 4 módulos: `restaurante-shared` 94, `restaurante-backend` 164, `restaurante-swing` 184, `restaurante-launcher` 5), 0 fallos/errores/omisiones (`/tmp/opencode/inv-vendido-mvnw-final.log`) | PASS |
+| `RepositorioOperacionJdbcIT` (MySQL 8.4 efímero `3307`, `BD-test.sql`) | Tests run: 1, 0 fallos — `total_vendido` arranca en `0`, suma solo pedidos `FINALIZADO` (4+3=7), excluye `PENDIENTE` (10) y `ANULADO` (5), y se mantiene tras `ENTRADA`/`AJUSTE`; contenedor `inv-vendido-it` destruido | PASS |
+| `ant -q compile jar` | BUILD SUCCESSFUL; `dist/Restaurante.jar` 11M; sin `com/mysql/` en `RestauranteCliente.jar` | PASS |
+| JaCoCo (`*/target/site/jacoco/jacoco.csv`) | `ItemInventarioDto` 100.0% (3/3), `RepositorioOperacionJdbc` 51.4%/28.1%, `DialogoInventario` 59.4%/41.6%, `GeneradorPdfReportesOperativos` 53.9%/35.6% | PASS |
+
+Notas: cero DDL (`detalle_pedidos` + `pedidos` con `estado = 'FINALIZADO'` y `dp.id_plato IS NOT NULL`). Constructor compatible de 7 argumentos en `ItemInventarioDto` delegando `totalVendido = 0`. En `DialogoInventario`: orden `Stock Actual | Vendido | Stock Mínimo | Estado` y resumen `Vendidos: <total>`. En PDF: KPI `UNIDADES VENDIDAS`, columna `Vendido` antes de `Stock Mín.`, ancho `Stock Actual` ajustado a `1.15f` para mantenerse en una línea y suma en fila `TOTALES`. Auditoría de totales en otros reportes documentada (bug de `;` en `GeneradorExcelLibroVentas.java:107` y totales faltantes en Catálogo PDF, Cierre X/Z PDF, Anulados PDF/HTML e informes backend Caja/Anulados/Dashboard, pendientes de confirmación del usuario).
+
 snapshot 17/12/2026 08:00
 
 ## Sincronización documental y verificación Maven multi-módulo (4 módulos)
