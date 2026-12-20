@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Capturas Plan 10 Observaciones — 20/12/2026</title>
+<style>
+  :root { color-scheme: light; --ink:#132235; --muted:#52657d; --line:#d6e0ec; --navy:#0f253f; --red:#b42318; --amber:#8a5a00; --green:#146c43; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#f1f5f9; color:var(--ink); font-family:Inter,"Segoe UI",system-ui,sans-serif; line-height:1.5; }
+  header { background:linear-gradient(125deg,#0b1c30,#163d66 58%,#0e636d); color:#fff; padding:34px max(20px,calc((100vw - 1180px)/2)); }
+  header h1 { margin:0 0 8px; font-size:clamp(1.4rem,3vw,2rem); }
+  header p { margin:0; color:#dcedfa; max-width:900px; }
+  main { width:min(1180px,calc(100% - 28px)); margin:22px auto 56px; display:grid; gap:18px; }
+  figure { margin:0; background:#fff; border:1px solid var(--line); border-radius:16px; padding:18px; box-shadow:0 10px 28px rgba(15,37,63,.06); }
+  figcaption { margin-top:12px; }
+  figcaption strong { color:var(--navy); display:block; margin-bottom:4px; }
+  figcaption p { margin:4px 0; color:var(--muted); font-size:.94rem; }
+  img { width:100%; height:auto; display:block; border:1px solid var(--line); border-radius:10px; cursor:zoom-in; background:#e8eef4; }
+  img.full { cursor:zoom-out; }
+  .badge { display:inline-block; padding:2px 10px; border-radius:999px; font-size:.78rem; font-weight:700; border:1px solid transparent; }
+  .b-ok { background:#e7f6ee; color:var(--green); border-color:#b7dfc8; }
+  .b-warn { background:#fff6db; color:var(--amber); border-color:#eed188; }
+  .b-bad { background:#fef0ee; color:var(--red); border-color:#f3c6c0; }
+  code { font-family:ui-monospace,Consolas,monospace; font-size:.85em; background:#eef2f6; padding:1px 5px; border-radius:5px; }
+  footer { color:var(--muted); font-size:.88rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Capturas Plan 10 Observaciones — con datos reales</h1>
+  <p>E2E por interfaz real (Xvfb 1366×711, BD efímera). Capturador: <code>test/Vista/CapturadorPlan10E2EVirtual.java</code> · Marcador: <code>CAPTURADOR_PLAN10_OK</code> · Commit de evidencia: <code>b3312cd</code>. Pulse una imagen para ampliarla.</p>
+</header>
+<main>
+
+  <figure>
+    <img src="plan10-01-dialogo-cobro-mixto.png" alt="Diálogo de cobro mixto con totales grandes">
+    <figcaption>
+      <strong>01 · Diálogo de cobro mixto (Pago Móvil aplicado)</strong>
+      <span class="badge b-ok">Observación 6: totales legibles</span>
+      <span class="badge b-bad">Observación 7: desglose no visible</span>
+      <p>TOTAL $26.28 y equivalente Bs 1051.20 en letra grande. Estado SALDO CUBIERTO. <b>Queda abierto:</b> el área «DESGLOSE DE PAGOS» se ve vacía; las 2 líneas aplicadas no aparecen en el viewport.</p>
+    </figcaption>
+  </figure>
+
+  <figure>
+    <img src="plan10-02-historial-con-cortesia.png" alt="Historial con dos pedidos finalizados">
+    <figcaption>
+      <strong>02 · Historial: mixto + cortesía del día</strong>
+      <span class="badge b-warn">Etiqueta de método fuera de vista</span>
+      <p>Dos filas FINALIZADO: Bs 1051.20 ($26.28, cobro mixto) y Bs 200.00 ($5.00, cortesía). La columna de método queda cortada a la derecha; la cortesía no se distingue en esta vista.</p>
+    </figcaption>
+  </figure>
+
+  <figure>
+    <img src="plan10-03-dashboard-ventas.png" alt="Dashboard con ventas, cortesías e ingreso separados">
+    <figcaption>
+      <strong>03 · Dashboard: consumo, cortesía e ingreso separados</strong>
+      <span class="badge b-ok">Observación 9: separada en KPI</span>
+      <p>Ventas hoy $31.28 (2 pedidos). Cortesías: $5.00 · Ingreso por ventas: $26.28. Por método: Pago Móvil $21.28, Efectivo $5.00, Cortesía $5.00. Detalle menor: «Consumo facturadoCortesías» sin separador; el ticket promedio ($15.64) incluye la cortesía.</p>
+    </figcaption>
+  </figure>
+
+  <figure>
+    <img src="plan10-04-variantes-antes-eliminar.png" alt="Variantes antes de eliminar con opción activa">
+    <figcaption>
+      <strong>04 · Variantes antes de eliminar</strong>
+      <span class="badge b-ok">Grupo y opción activos</span>
+      <p>Grupo CAPTURA-GRUPO y opción CAPTURA-OPCION creados por la interfaz, ambos con Activo marcado.</p>
+    </figcaption>
+  </figure>
+
+  <figure>
+    <img src="plan10-05-variantes-tras-eliminar.png" alt="Variantes tras eliminar con lista activa vacía">
+    <figcaption>
+      <strong>05 · Variantes tras eliminar</strong>
+      <span class="badge b-ok">Observación 10: ya no aparece en la lista activa</span>
+      <p>La opción eliminada desaparece de «Opciones del grupo seleccionado» sin marcar «Ver eliminadas».</p>
+    </figcaption>
+  </figure>
+
+  <figure>
+    <img src="plan10-06-variantes-ver-eliminadas.png" alt="Variantes con Ver eliminadas marcado">
+    <figcaption>
+      <strong>06 · Variantes con «Ver eliminadas» marcado</strong>
+      <span class="badge b-ok">Baja lógica: visible e inactiva</span>
+      <p>Con «Ver eliminadas» activado, CAPTURA-OPCION reaparece con Activo desmarcado. No hay DELETE físico: es baja lógica (<code>activo = 0</code>).</p>
+    </figcaption>
+  </figure>
+
+  <footer>
+    <p>Actualizadas también: <code>../swing/finalizar-1366x711.png</code> (= 01) y <code>../swing/historial-1366x711.png</code> (= 02).
+    Sin captura nueva en esta tanda: PWA comandera (categoría seleccionada y ronda con contornos) — el set <code>../pwa/</code> es de las 10:36, anterior a los fixes; su evidencia vigente es el log <code>TABLET_MESONERO_E2E_OK</code> y los tests de contrato.</p>
+  </footer>
+</main>
+<script>
+  document.querySelectorAll('figure img').forEach(function (img) {
+    img.addEventListener('click', function () { img.classList.toggle('full'); });
+  });
+</script>
+</body>
+</html>
