@@ -133,9 +133,15 @@ public final class GeneradorEscPosComanda {
             String etiquetaAccion = (m.accion() == MovimientoComanda.Accion.PREPARAR ? "PREPARAR" : "RETIRAR")
                     + " [" + m.cantidad() + "]";
 
+            String descripcion = m.nombre();
+            String variantes = m.variantes() != null ? m.variantes().trim() : "";
+            if (!variantes.isBlank()) {
+                descripcion = descripcion + " (" + variantes + ")";
+            }
+
             out.write(CMD_BOLD_ON);
             out.write(CMD_DOUBLE_HEIGHT);
-            escribirLinea(out, String.format("%-14s %s", etiquetaAccion, limpiarTexto(m.nombre())));
+            escribirLinea(out, String.format("%-14s %s", etiquetaAccion, limpiarTexto(descripcion)));
             out.write(CMD_NORMAL_SIZE);
             out.write(CMD_BOLD_OFF);
 

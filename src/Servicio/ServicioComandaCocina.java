@@ -161,7 +161,13 @@ public final class ServicioComandaCocina {
                 cCant.setPaddingTop(3f);
                 tablaItems.addCell(cCant);
 
-                PdfPCell cDesc = new PdfPCell(new Phrase(det.nombre(), fItemDesc));
+                String descripcion = det.nombre();
+                String variantes = det.variantes() != null ? det.variantes().trim() : "";
+                if (!variantes.isBlank()) {
+                    descripcion = descripcion + " (" + variantes + ")";
+                }
+
+                PdfPCell cDesc = new PdfPCell(new Phrase(descripcion, fItemDesc));
                 cDesc.setBorder(Rectangle.NO_BORDER);
                 cDesc.setPaddingTop(3f);
                 tablaItems.addCell(cDesc);
