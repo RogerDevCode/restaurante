@@ -665,7 +665,7 @@ public final class Sistema extends javax.swing.JFrame {
             if (!txtId.isEmpty()) {
                 try {
                     int id = Integer.parseInt(txtId);
-                    abrirModalCobroPedido(id, this::ListarPedidos);
+                    abrirModalCobroPedido(id, DestinoTrasCobro.PERMANECER, this::ListarPedidos);
                 } catch (NumberFormatException ignored) {}
             }
         });
@@ -6602,7 +6602,8 @@ public final class Sistema extends javax.swing.JFrame {
             int idPedido = Integer.parseInt(txtIdPedido.getText().trim());
             // Único camino de cobro: el modal fiscal (el alta inline por JDBC
             // legado no funciona en modo remoto y descartaba los pagos).
-            abrirModalCobroPedido(idPedido, this::volverAInicioSeleccionSala);
+            // La vuelta a Inicio la hace el modal al cobrar con exito (regla unica).
+            abrirModalCobroPedido(idPedido, () -> { });
         } catch (NumberFormatException ignored) {
             mostrarAvisoEnBanda("Selecciona un pedido antes de finalizarlo");
         }
@@ -14630,7 +14631,35 @@ public final class Sistema extends javax.swing.JFrame {
         return gestorBloqueoCobro;
     }
 
+    /** Destino de navegacion al cerrarse con exito el dialogo de cobro. */
+    public enum DestinoTrasCobro { INICIO, PERMANECER }
+
+    /**
+     * Regla unica: solo un cobro exitoso navega, y solo si el origen no pidio permanecer
+     * (p. ej. el Historial se queda en el Historial). Cancelar nunca navega.
+     */
+    static boolean debeVolverAInicio(boolean cobroExitoso, DestinoTrasCobro destino) {
+        return cobroExitoso && destino == DestinoTrasCobro.INICIO;
+    }
+
+    /**
+     * Vuelve a Inicio (pestaña Panel) tras un cobro exitoso: limpia la ficha de facturacion
+     * y refresca las salas, porque los observadores de PEDIDOS no actualizan sus tarjetas.
+     */
+    void volverAInicioTrasCobro() {
+        if (txtClienteNombreFac != null) txtClienteNombreFac.setText("");
+        if (txtClienteDocFac != null) txtClienteDocFac.setText("");
+        LimpiarTableMenu();
+        int idx = jTabbedPane1.indexOfTab("Panel");
+        if (idx != -1) jTabbedPane1.setSelectedIndex(idx);
+        panelSalas();
+    }
+
     public void abrirModalCobroPedido(int idPedido, Runnable alFinalizarExitoso) {
+        abrirModalCobroPedido(idPedido, DestinoTrasCobro.INICIO, alFinalizarExitoso);
+    }
+
+    public void abrirModalCobroPedido(int idPedido, DestinoTrasCobro destino, Runnable alFinalizarExitoso) {
         LOGGER.info("abrirModalCobroPedido: Solicitando cobro para pedido #" + idPedido);
         if (!autorizar(PoliticaAcceso.Accion.COBRAR_PEDIDOS)) {
             LOGGER.warning("abrirModalCobroPedido: No autorizado para cobrar pedidos");
@@ -14685,6 +14714,9 @@ public final class Sistema extends javax.swing.JFrame {
                             RefrescoVistas.notificar(RefrescoVistas.PEDIDOS);
                             RefrescoVistas.notificar(RefrescoVistas.HISTORIAL);
                             RefrescoVistas.notificar(RefrescoVistas.DASHBOARD);
+                            if (debeVolverAInicio(Boolean.TRUE.equals(finalizado), destino)) {
+                                volverAInicioTrasCobro();
+                            }
                         }, repositorioClientesActivo(),
                                 () -> configServicio.getDecimal(Modelo.ConfigClaves.FISCAL_ALICUOTA_IGTF,
                                         java.math.BigDecimal.ZERO));

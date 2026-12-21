@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan: volver a Inicio tras cobrar una mesa</title>
+<style>
+  :root{color-scheme:light;--ink:#132235;--muted:#52657d;--line:#d6e0ec;--navy:#0f253f;--green:#146c43;--amber:#8a5a00;--red:#b42318}
+  *{box-sizing:border-box}
+  body{margin:0;background:#f1f5f9;color:var(--ink);font-family:system-ui,"Segoe UI",Roboto,sans-serif;line-height:1.5}
+  header{background:linear-gradient(125deg,#0b1c30,#163d66 58%,#0e636d);color:#fff;padding:32px 18px 28px}
+  .wrap{max-width:1000px;margin:0 auto}
+  header h1{margin:0 0 8px;font-size:1.55rem}
+  header p{margin:4px 0;color:#dcedfa}
+  .chips{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap}
+  .chip{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:4px 12px;font-size:.84rem;font-weight:700}
+  main{max-width:1000px;margin:18px auto 40px;padding:0 14px;display:grid;gap:18px}
+  section{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 8px 24px rgba(15,37,63,.06)}
+  h2{margin:0 0 10px;font-size:1.15rem;color:var(--navy)}
+  h3{margin:16px 0 6px;font-size:1rem;color:var(--navy)}
+  table{width:100%;border-collapse:collapse;font-size:.93rem}
+  th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+  th{background:#eef3f9;color:var(--navy)}
+  code{font-family:ui-monospace,Consolas,monospace;font-size:.86em;background:#eef2f6;padding:1px 5px;border-radius:5px}
+  .ok{background:#e7f6ee;color:var(--green);border:1px solid #b7dfc8;border-radius:999px;padding:2px 10px;font-size:.78rem;font-weight:800;white-space:nowrap}
+  .warn{background:#fff6db;color:var(--amber);border:1px solid #eed188;border-radius:999px;padding:2px 10px;font-size:.78rem;font-weight:800;white-space:nowrap}
+  .bad{background:#fef0ee;color:var(--red);border:1px solid #f3c6c0;border-radius:999px;padding:2px 10px;font-size:.78rem;font-weight:800;white-space:nowrap}
+  ol.pasos{padding-left:22px}
+  ol.pasos li{margin:6px 0}
+  .nota{background:#eef3f9;border-left:4px solid var(--navy);padding:10px 14px;border-radius:0 10px 10px 0;margin:12px 0 0;font-size:.94rem}
+  .flujo{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0;font-size:.92rem}
+  .caja{border:1px solid var(--line);border-radius:8px;padding:4px 10px;background:#f8fafc}
+  .flecha{color:var(--muted);font-weight:700}
+  .destino{border-color:#b7dfc8;background:#e7f6ee;color:var(--green);font-weight:700}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Plan: volver a Inicio al terminar el cobro de una mesa</h1>
+  <p>Tras un cobro exitoso, la app navega sola a Inicio (Panel de selección de sala). Si el cobro se lanzó desde el Historial, se permanece en el Historial.</p>
+  <p class="chips"><span class="chip">Aprobado: Opción B (centralizada)</span><span class="chip">Solo en cobro exitoso</span><span class="chip">Historial sin cambio</span></p>
+</div></header>
+<main>
+
+<section>
+  <h2>1. Objetivo</h2>
+  <p>Cuando el usuario cobra una mesa (o finaliza un pedido pendiente desde cualquier pantalla), al cerrarse el diálogo de facturación la aplicación debe mostrar directamente <b>Inicio</b> (pestaña «Panel», índice 0), con el estado limpio y las salas actualizadas. Excepción explícita: si el cobro parte del <b>Historial</b>, el usuario permanece en el Historial como hoy.</p>
+  <p>Si el usuario cancela (Cancelar / ESC / cierra el diálogo sin pagar), no hay navegación: se queda donde estaba.</p>
+</section>
+
+<section>
+  <h2>2. Estado actual (verificado en código)</h2>
+  <table>
+    <tr><th>Entrada a facturación</th><th>Ubicación</th><th>Callback actual tras cobro exitoso</th></tr>
+    <tr><td>Historial → «Cobrar»</td><td><code>Sistema.java:668</code></td><td><code>ListarPedidos</code> (se queda en Historial)</td></tr>
+    <tr><td>Pestaña «Finalizar Pedido» → «Finalizar»</td><td><code>Sistema.java:6605</code></td><td><code>volverAInicioSeleccionSala</code> → Atención directa (pestaña «Mesas» según modo)</td></tr>
+    <tr><td>Vista de mesa (Split), con ítems</td><td><code>PanelAtencionMesasSplit.java:2463</code></td><td><code>limpiarTrasCobroSplit</code> + <code>volverAInicioSeleccionSalaPublica</code></td></tr>
+    <tr><td>Vista de mesa (Split), sin ítems</td><td><code>PanelAtencionMesasSplit.java:2475</code></td><td><code>limpiarTrasCobroSplit</code> + <code>volverAInicioSeleccionSalaPublica</code></td></tr>
+  </table>
+  <p>Hoy <b>ninguna</b> entrada vuelve a Inicio; las de mesa aterrizan en «Mesas» y la del Historial se queda en el Historial.</p>
+</section>
+
+<section>
+  <h2>3. Decisión de diseño (aprobada)</h2>
+  <p><b>Opción B:</b> la regla vive una sola vez en el camino de éxito de <code>abrirModalCobroPedido</code>, no en cada pantalla. Así cualquier entrada presente o futura hereda el comportamiento. El Historial se excluye con un parámetro explícito.</p>
+  <div class="flujo">
+    <span class="caja">Cobro exitoso</span><span class="flecha">→</span>
+    <span class="caja">limpiar prefactura (ya existe)</span><span class="flecha">→</span>
+    <span class="caja">callback de limpieza</span><span class="flecha">→</span>
+    <span class="caja">¿destino = INICIO?</span><span class="flecha">→ sí:</span>
+    <span class="caja destino">Panel (Inicio) + salas refrescadas</span>
+    <span class="flecha">no (Historial):</span><span class="caja">se queda en Historial</span>
+  </div>
+</section>
+
+<section>
+  <h2>4. Cambios propuestos</h2>
+  <h3>4.1 <code>src/Vista/Sistema.java</code></h3>
+  <ol class="pasos">
+    <li>Nuevo enum <code>DestinoTrasCobro { INICIO, PERMANECER }</code> (anidado en <code>Sistema</code> o propio).</li>
+    <li>Sobrecarga <code>abrirModalCobroPedido(int idPedido, DestinoTrasCobro destino, Runnable alFinalizarExitoso)</code>. La firma actual de 2 argumentos delega con <code>INICIO</code>, de modo que ninguna entrada existente necesita cambiar salvo la del Historial.</li>
+    <li>En el callback de éxito (<code>finalizado == true</code>), después de los refrescos existentes: si <code>destino == INICIO</code>, llamar a <code>volverAInicioTrasCobro()</code>.</li>
+    <li>Nuevo helper <code>volverAInicioTrasCobro()</code>:
+      <ul>
+        <li>Limpiar campos de cliente de facturación (<code>txtClienteNombreFac</code>, <code>txtClienteDocFac</code>) y carrito (<code>LimpiarTableMenu()</code>) — hoy lo hace <code>volverAInicioSeleccionSala</code>.</li>
+        <li>Seleccionar la pestaña «Panel» con <code>indexOfTab("Panel")</code> (robusto si cambia el orden), no índice 0 fijo.</li>
+        <li>Llamar a <code>panelSalas()</code>: <code>RefrescoVistas.PEDIDOS</code> solo refresca mesas y listas; las tarjetas de salas no se actualizan tras un cobro, y la mesa liberada debe verse.
+      </ul>
+    </li>
+    <li>Historial (<code>Sistema.java:668</code>): usar la sobrecarga con <code>PERMANECER</code>. Comportamiento idéntico al de hoy.</li>
+    <li>Finalizar Pedido (<code>6605</code>): el callback pasa a solo limpieza (o se retira <code>volverAInicioSeleccionSala</code>, cuya parte de navegación queda cubierta por el helper central).</li>
+  </ol>
+  <h3>4.2 <code>src/Vista/PanelAtencionMesasSplit.java</code></h3>
+  <ol class="pasos">
+    <li>En ambos callbacks de cobro: conservar <code>limpiarTrasCobroSplit()</code> y retirar <code>sistema.volverAInicioSeleccionSalaPublica()</code> (la navegación ahora es central; mantenerla provocaría doble navegación y pisaría el destino).</li>
+  </ol>
+  <h3>4.3 Sin cambios</h3>
+  <p>La PWA de mesonero/cocina y el cobro remoto del backend tienen su propia navegación de navegador; este plan es solo para las pantallas Swing.</p>
+</section>
+
+<section>
+  <h2>5. Pruebas (TDD: rojo primero)</h2>
+  <table>
+    <tr><th>Prueba</th><th>Tipo</th><th>Qué verifica</th></tr>
+    <tr><td><code>Vista.VolverInicioTrasCobroUiTest</code> (módulo <code>restaurante-swing</code>, JaCoCo)</td><td>UI unitaria</td><td>Partiendo de «Mesas»/«Finalizar Pedido», <code>volverAInicioTrasCobro()</code> selecciona «Panel» y limpia los campos de cliente y carrito. Una prueba aparte verifica que la sobrecarga de 2 argumentos usa <code>INICIO</code> y la del Historial <code>PERMANECER</code> (seam del constructor del diálogo).</td></tr>
+    <tr><td><code>test/Vista/VolverInicioTrasCobroE2EVirtual.java</code> (árbol legado, Xvfb, BD desechable)</td><td>E2E UI real</td><td>Caso 1: crear mesa/plato por UI, agregar ítem, cobrar por el modal (efectivo exacto), confirmar que la pestaña seleccionada es «Panel» y capturar pantalla. Caso 2: desde el Historial, cobrar otro pedido pendiente y confirmar que la pestaña sigue siendo «Historial Pedidos». Caso 3: abrir cobro y cancelar → no cambia de pestaña.</td></tr>
+  </table>
+  <p>Marcador E2E de éxito: <code>VOLVER_INICIO_TRAS_COBRO_OK</code>. Se apoya en el arnés existente (<code>DiaE2ERobot</code>, <code>SembradorPlatosUI</code>) igual que <code>Vista.CobrosTodosModosABCE2EVirtual</code>.</p>
+</section>
+
+<section>
+  <h2>6. Criterios de aceptación</h2>
+  <table>
+    <tr><th>Criterio</th><th>Estado esperado</th></tr>
+    <tr><td>Cobro exitoso desde la vista de mesa (Split)</td><td><span class="ok">Pestaña «Panel» (Inicio) visible, salas refrescadas</span></td></tr>
+    <tr><td>Cobro exitoso desde «Finalizar Pedido»</td><td><span class="ok">Pestaña «Panel» (Inicio) visible</span></td></tr>
+    <tr><td>Cobro exitoso desde Historial</td><td><span class="ok">Se queda en «Historial Pedidos» (como hoy)</span></td></tr>
+    <tr><td>Cancelar / ESC en el diálogo de cobro</td><td><span class="ok">Sin navegación</span></td></tr>
+    <tr><td>PWA / cobro remoto</td><td><span class="ok">Sin cambios de comportamiento</span></td></tr>
+    <tr><td>Suite Maven + JaCoCo de los módulos tocados</td><td><span class="ok">Verde, sin baja de cobertura</span></td></tr>
+    <tr><td>E2E de cobros A/B/C existente</td><td><span class="ok">Sigue en verde (sin regresión)</span></td></tr>
+  </table>
+</section>
+
+<section>
+  <h2>7. Riesgos y mitigaciones</h2>
+  <table>
+    <tr><th>Riesgo</th><th>Mitigación</th></tr>
+    <tr><td>Doble navegación (callback + helper central)</td><td>Retirar la navegación de los callbacks de Split y Finalizar; dejarlos solo para limpieza. La prueba E2E lo detecta si reaparece.</td></tr>
+    <tr><td>El Panel muestra conteos de mesas viejos</td><td><code>volverAInicioTrasCobro()</code> llama a <code>panelSalas()</code> (los observadores actuales no lo cubren tras cobro).</td></tr>
+    <tr><td>Cambios ajenos en curso en el árbol</td><td>Antes de implementar: <code>git pull --ff-only</code> y verificar árbol limpio; si otra sesión tiene cambios, commits parciales solo de los hunks propios.</td></tr>
+    <tr><td>Índice de pestaña fijo</td><td>Usar <code>indexOfTab("Panel")</code> en vez de 0.</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2>8. Secuencia de ejecución</h2>
+  <ol class="pasos">
+    <li><code>git checkout main &amp;&amp; git pull --ff-only</code>; comprobar árbol limpio.</li>
+    <li>Escribir la prueba UI con el helper aún inexistente → rojo observado.</li>
+    <li>Implementar enum + sobrecarga + <code>volverAInicioTrasCobro()</code>; ajustar Historial, Finalizar y Split.</li>
+    <li>Prueba UI en verde; suite focal del módulo Swing.</li>
+    <li>E2E nuevo con capturas (Inicio tras cobro de mesa, Historial sin cambio, cancelar sin cambio).</li>
+    <li>Re-ejecutar E2E de cobros A/B/C existente.</li>
+    <li><code>./mvnw -Djacoco.append=false test</code> completo + JaCoCo; comparar cobertura de <code>Vista</code> contra la línea base.</li>
+    <li>Commit + push (solo hunks de este plan) y <code>graphify update</code>.</li>
+  </ol>
+  <div class="nota">Nada de esto se implementa hasta que apruebes este plan. Alcance estimado: cambio pequeño-medio (1 helper central, 2 archivos de producción, 1 prueba UI y 1 E2E).</div>
+</section>
+
+</main>
+</body>
+</html>

@@ -2463,7 +2463,6 @@ public class PanelAtencionMesasSplit extends JPanel {
                     sistema.abrirModalCobroPedido(idACobrar, () -> {
                         ServicioMesa.limpiarPreFactura(idACobrar);
                         limpiarTrasCobroSplit();
-                        sistema.volverAInicioSeleccionSalaPublica();
                     });
                 } else {
                     java.util.logging.Logger.getLogger(PanelAtencionMesasSplit.class.getName())
@@ -2475,7 +2474,6 @@ public class PanelAtencionMesasSplit extends JPanel {
             sistema.abrirModalCobroPedido(idACobrar, () -> {
                 ServicioMesa.limpiarPreFactura(idACobrar);
                 limpiarTrasCobroSplit();
-                sistema.volverAInicioSeleccionSalaPublica();
             });
         } else {
             sistema.mostrarAvisoEnBanda("No hay pedido para cobrar en esta mesa");
