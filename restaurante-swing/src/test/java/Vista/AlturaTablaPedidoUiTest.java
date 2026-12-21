@@ -62,6 +62,22 @@ class AlturaTablaPedidoUiTest extends UiTestBase {
 
         Object[] m = ejecutarEnEdt(() -> {
             JPanel j23 = campo(sistema, "jPanel23", JPanel.class);
+            javax.swing.JPanel botones = campo(sistema, "pnlBotonesCantidad", javax.swing.JPanel.class);
+            System.out.println("DIAG layout botones=" + botones.getLayout() + " size=" + botones.getSize()
+                    + " pref=" + botones.getPreferredSize());
+            for (java.awt.Component c : botones.getComponents()) {
+                System.out.println("  hijo " + c.getClass().getSimpleName() + " size=" + c.getSize()
+                        + " pref=" + c.getPreferredSize());
+                if (c instanceof java.awt.Container cont) {
+                    for (java.awt.Component n : cont.getComponents()) {
+                        if (n instanceof javax.swing.JButton b) {
+                            System.out.println("    boton '" + b.getText() + "' size=" + b.getSize()
+                                    + " pref=" + b.getPreferredSize() + " margin=" + b.getMargin()
+                                    + " font=" + b.getFont().getSize());
+                        }
+                    }
+                }
+            }
             JSplitPane division = null;
             for (java.awt.Component c : j23.getComponents()) {
                 if (c instanceof JSplitPane split) {
@@ -114,6 +130,44 @@ class AlturaTablaPedidoUiTest extends UiTestBase {
                 .as("filas del pedido visibles sin desplazar")
                 .isGreaterThanOrEqualTo(6 * altoFila);
         assertThat(m[11]).as("sin columna M en la tabla del pedido").isEqualTo(true);
+
+        // Ningún botón del teclado de captura puede pintarse como "...": su ancho
+        // preferido debe cubrir el texto con sus márgenes. El campo de cantidad
+        // conserva ancho para escribir entre - y +.
+        java.util.List<JButton> teclado = new java.util.ArrayList<>();
+        ejecutarEnEdt(() -> {
+            recolectarBotones(campo(sistema, "pnlBotonesCantidad", JPanel.class), teclado);
+            javax.swing.JTextField cantidad = campo(sistema, "txtCantidadManual", javax.swing.JTextField.class);
+            java.awt.FontMetrics fmCantidad = cantidad.getFontMetrics(cantidad.getFont());
+            int anchoDosDigitos = fmCantidad.stringWidth("10") + cantidad.getInsets().left
+                    + cantidad.getInsets().right + 4;
+            assertThat(cantidad.getWidth())
+                    .as("campo de cantidad: espacio para 2 digitos")
+                    .isGreaterThanOrEqualTo(Math.max(34, anchoDosDigitos));
+            for (JButton b : teclado) {
+                if (b.getText() == null || b.getText().trim().length() <= 1) {
+                    continue; // glifos -/+: conservan tamano compacto a proposito
+                }
+                java.awt.FontMetrics fm = b.getFontMetrics(b.getFont());
+                int necesario = fm.stringWidth(b.getText()) + b.getMargin().left + b.getMargin().right;
+                assertThat(b.getPreferredSize().width)
+                        .as("ancho del botón '" + b.getText() + "' cubre su texto")
+                        .isGreaterThanOrEqualTo(necesario);
+            }
+            return null;
+        });
+        assertThat(teclado).as("el teclado tiene botones").isNotEmpty();
+    }
+
+    private static void recolectarBotones(java.awt.Container contenedor, java.util.List<JButton> salida) {
+        for (java.awt.Component c : contenedor.getComponents()) {
+            if (c instanceof JButton b) {
+                salida.add(b);
+            }
+            if (c instanceof java.awt.Container sub) {
+                recolectarBotones(sub, salida);
+            }
+        }
     }
 
     private <T> T campo(Object contenedor, String nombreCampo, Class<T> tipo) {

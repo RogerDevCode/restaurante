@@ -187,6 +187,7 @@ public final class Sistema extends javax.swing.JFrame {
     /** Paneles de la toma de pedido reutilizados por la redistribución responsiva. */
     private javax.swing.JPanel pnlMesoneroPedido;
     private javax.swing.JPanel pnlBotonesCantidad;
+    private javax.swing.JPanel pnlControlCantidad;
     private String ultimoTextoIngresado = "";
     private boolean isUpdatingUI = false;
     private Servicio.CierreCajaServicio cierreCajaServicio;
@@ -1448,10 +1449,10 @@ public final class Sistema extends javax.swing.JFrame {
 
         javax.swing.JPanel catalogoSur = new javax.swing.JPanel(new java.awt.BorderLayout(8, 0));
         catalogoSur.setOpaque(false);
-        javax.swing.JPanel filaCantidades = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 4, 0));
-        filaCantidades.setOpaque(false);
-        filaCantidades.add(pnlBotonesCantidad);
-        catalogoSur.add(filaCantidades, java.awt.BorderLayout.WEST);
+        // Una sola fila: [- 1 +] y teclado 1-10 juntos a la izquierda, Agregar a la
+        // derecha; libera el alto que antes ocupaba el apilado vertical.
+        pnlBotonesCantidad.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 6, 0));
+        catalogoSur.add(pnlBotonesCantidad, java.awt.BorderLayout.CENTER);
         javax.swing.JPanel filaAgregar = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 4, 0));
         filaAgregar.setOpaque(false);
         filaAgregar.add(btnAddPlato);
@@ -1488,7 +1489,47 @@ public final class Sistema extends javax.swing.JFrame {
 
         jPanel23.revalidate();
         jPanel23.repaint();
+        ajustarBotonesTeclado(pnlBotonesCantidad);
+        // Campo de cantidad protegido: los botones -/+ no lo desplazan (2 digitos).
+        if (pnlControlCantidad != null) {
+            pnlControlCantidad.setPreferredSize(new java.awt.Dimension(180, 40));
+        }
+        if (btnMenosCantidad != null) {
+            btnMenosCantidad.setPreferredSize(new java.awt.Dimension(69, 36));
+        }
+        if (btnMasCantidad != null) {
+            btnMasCantidad.setPreferredSize(new java.awt.Dimension(69, 36));
+        }
+        if (txtCantidadManual != null) {
+            txtCantidadManual.setMinimumSize(new java.awt.Dimension(34, 28));
+        }
         javax.swing.SwingUtilities.invokeLater(() -> division.setDividerLocation(0.45));
+    }
+
+    /**
+     * Dimensiona cada botón del teclado de captura según las métricas reales de
+     * su texto: con un tamaño fijo, una fuente grande (LAF/DPI del equipo) deja
+     * el texto fuera y el botón se pinta como "...".
+     */
+    private void ajustarBotonesTeclado(java.awt.Container contenedor) {
+        for (java.awt.Component c : contenedor.getComponents()) {
+            if (c instanceof javax.swing.JButton b && b.getText() != null && b.getText().trim().length() > 1) {
+                // Solo botones con texto real (1-10): los glifos (-, +) conservan su
+                // tamano para no comerse el campo de cantidad.
+                java.awt.FontMetrics fm = b.getFontMetrics(b.getFont());
+                java.awt.Insets m = b.getMargin();
+                java.awt.Insets i = b.getInsets();
+                int anchoTexto = Math.min(64,
+                        fm.stringWidth(b.getText()) + m.left + m.right + i.left + i.right + 8);
+                int altoTexto = Math.min(40, fm.getHeight() + m.top + m.bottom + i.top + i.bottom + 6);
+                java.awt.Dimension actual = b.getPreferredSize();
+                b.setPreferredSize(new java.awt.Dimension(
+                        Math.max(actual.width, anchoTexto), Math.max(actual.height, altoTexto)));
+            }
+            if (c instanceof java.awt.Container sub) {
+                ajustarBotonesTeclado(sub);
+            }
+        }
     }
 
     /**
@@ -4298,13 +4339,13 @@ public final class Sistema extends javax.swing.JFrame {
         pnlBotonesCantidad = new javax.swing.JPanel(new java.awt.BorderLayout(0, 4));
         pnlBotonesCantidad.setOpaque(false);
 
-        javax.swing.JPanel pnlControl = new javax.swing.JPanel(new java.awt.BorderLayout(4, 0));
-        pnlControl.setOpaque(false);
-        pnlControl.setPreferredSize(new java.awt.Dimension(180, 45));
-        pnlControl.add(btnMenosCantidad, java.awt.BorderLayout.WEST);
-        pnlControl.add(txtCantidadManual, java.awt.BorderLayout.CENTER);
-        pnlControl.add(btnMasCantidad, java.awt.BorderLayout.EAST);
-        pnlBotonesCantidad.add(pnlControl, java.awt.BorderLayout.NORTH);
+        pnlControlCantidad = new javax.swing.JPanel(new java.awt.BorderLayout(4, 0));
+        pnlControlCantidad.setOpaque(false);
+        pnlControlCantidad.setPreferredSize(new java.awt.Dimension(180, 45));
+        pnlControlCantidad.add(btnMenosCantidad, java.awt.BorderLayout.WEST);
+        pnlControlCantidad.add(txtCantidadManual, java.awt.BorderLayout.CENTER);
+        pnlControlCantidad.add(btnMasCantidad, java.awt.BorderLayout.EAST);
+        pnlBotonesCantidad.add(pnlControlCantidad, java.awt.BorderLayout.NORTH);
 
         javax.swing.JPanel pnlGrilla = new javax.swing.JPanel(new java.awt.GridLayout(2, 5, 2, 2));
         pnlGrilla.setOpaque(false);
