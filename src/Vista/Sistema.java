@@ -123,6 +123,7 @@ public final class Sistema extends javax.swing.JFrame {
     private long versionMenuPlatos;
     private long versionCatalogoPlatos;
     private long versionHistorialPedidos;
+    private boolean historialAnchosEscalados;
     private long versionPanelMesas;
     private long versionPedidoPantalla;
     private long versionDashboard;
@@ -1767,6 +1768,34 @@ public final class Sistema extends javax.swing.JFrame {
         int h = jPanel6.getHeight();
         if (w <= 0 || h <= 0) {
             return;
+        }
+        // Una sola vez, al verse con ancho útil real: escalar los preferidos para
+        // llenar el área visible (tope 1.5x). Después manda el arrastre del usuario.
+        if (!historialAnchosEscalados && jPanel6.isShowing() && TablePedidos != null
+                && TablePedidos.getColumnModel() != null) {
+            int visible = jPanel6.getVisibleRect().width;
+            if (visible <= 0) {
+                javax.swing.JScrollPane externo = (javax.swing.JScrollPane) javax.swing.SwingUtilities.getAncestorOfClass(
+                        javax.swing.JScrollPane.class, jPanel6);
+                visible = externo != null ? externo.getViewport().getWidth()
+                        : jPanel6.getParent() != null ? jPanel6.getParent().getWidth() : 0;
+            }
+            int suma = 0;
+            for (int i = 0; i < TablePedidos.getColumnModel().getColumnCount(); i++) {
+                suma += TablePedidos.getColumnModel().getColumn(i).getPreferredWidth();
+            }
+            if (visible > 0 && suma > 0) {
+                double factor = Math.min(1.5, Math.max(1.0, (visible - 80) / (double) suma));
+                if (factor > 1.0) {
+                    for (int i = 0; i < TablePedidos.getColumnModel().getColumnCount(); i++) {
+                        javax.swing.table.TableColumn columna = TablePedidos.getColumnModel().getColumn(i);
+                        columna.setPreferredWidth(Math.max(columna.getMinWidth(),
+                                (int) Math.round(columna.getPreferredWidth() * factor)));
+                    }
+                    // Solo se marca cuando realmente escaló: un primer resize angosto no debe quemar el intento.
+                    historialAnchosEscalados = true;
+                }
+            }
         }
         // El scroll se dimensiona a la tabla (suma de anchos visibles + bordes/barra):
         // sin espacio fantasma a la derecha ni columnas estiradas por AUTO_RESIZE.
@@ -10236,6 +10265,9 @@ public final class Sistema extends javax.swing.JFrame {
         colorHeader(TablePedidos);
         TablePedidos.setDefaultRenderer(Object.class, color);
         TablePedidos.setAutoCreateRowSorter(true);
+        // Al cargar el historial el panel ya está visible y con layout: aquí sí
+        // puede aplicarse la escala única de anchos al área visible.
+        ajustarScrollHistorial();
         aplicarFiltroHistorial();
     }
 
