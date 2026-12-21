@@ -604,8 +604,34 @@ public final class DiaE2ERobot {
             esperar(() -> vista.getSelectedIndex() == tabCuenta && numero.equals(mesaCuenta.getText().trim()),
                     "la mesa ocupada " + numeroMesa + " abre su cuenta");
         } else {
-            esperar(() -> vista.getSelectedIndex() == tabPedido && numero.equals(mesaSeleccionada.getText().trim()),
-                    "la mesa libre " + numeroMesa + " abre la toma nueva");
+            try {
+                esperar(() -> vista.getSelectedIndex() == tabPedido && numero.equals(mesaSeleccionada.getText().trim()),
+                        "la mesa libre " + numeroMesa + " abre la toma nueva");
+            } catch (AssertionError fallo) {
+                String diagnostico = edt(() -> {
+                    StringBuilder estado = new StringBuilder("tab=").append(vista.getSelectedIndex())
+                            .append('/').append(vista.getTitleAt(vista.getSelectedIndex()))
+                            .append(", mesaSeleccionada=").append(mesaSeleccionada.getText())
+                            .append(", mesaCuenta=").append(mesaCuenta.getText())
+                            .append(", idPedido=").append(((JTextField) campo(sistema, "txtIdPedido")).getText());
+                    for (Window ventana : Window.getWindows()) {
+                        if (ventana.isShowing() && ventana != sistema) {
+                            estado.append(", ventana=").append(ventana.getClass().getSimpleName());
+                            if (ventana instanceof JDialog dialogo) estado.append('(').append(dialogo.getTitle()).append(')');
+                        }
+                    }
+                    return estado.toString();
+                });
+                String ruta = System.getenv("E2E_DIAG_SCREENSHOT");
+                if (ruta != null && !ruta.isBlank()) {
+                    Path captura = Path.of(ruta).resolveSibling(Path.of(ruta).getFileName() + ".mesa.png");
+                    if (captura.getParent() != null) Files.createDirectories(captura.getParent());
+                    ImageIO.write(robot.createScreenCapture(new Rectangle(
+                            java.awt.Toolkit.getDefaultToolkit().getScreenSize())), "png", captura.toFile());
+                    diagnostico += ", captura=" + captura;
+                }
+                throw new AssertionError(fallo.getMessage() + "; " + diagnostico, fallo);
+            }
         }
     }
 

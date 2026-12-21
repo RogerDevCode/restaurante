@@ -68,7 +68,9 @@ public final class GeneradorPdfDocumentoFiscal {
             for (var pago : factura.pagos()) {
                 agregarCampo(documento, pago.metodo() + " (" + pago.moneda() + ")",
                         pago.montoAplicado().toPlainString() + " aplicado; recibido "
-                                + pago.montoRecibido().toPlainString() + "; cambio " + pago.cambioDevuelto().toPlainString());
+                                + pago.montoRecibido().toPlainString() + "; cambio " + pago.cambioDevuelto().toPlainString()
+                                + (pago.referencia() == null ? "" : "; ref. " + pago.referencia())
+                                + ("CASHEA".equals(pago.metodo()) ? "; " + pago.cuotas() + " cuotas" : ""));
             }
             documento.add(new Paragraph("\n" + texto(empresa.getMensaje(), "Gracias por su preferencia"), PEQUENA));
             documento.close();

@@ -1,0 +1,32 @@
+== MySQL efímero (restaurante-tablet-e2e-59286-1797773547) ==
+ Network restaurante-tablet-e2e-59286-1797773547_default  Creating
+ Network restaurante-tablet-e2e-59286-1797773547_default  Created
+ Volume restaurante-tablet-e2e-59286-1797773547_tablet_mysql_data  Creating
+ Volume restaurante-tablet-e2e-59286-1797773547_tablet_mysql_data  Created
+ Container restaurante-tablet-e2e-59286-1797773547-db-1  Creating
+ Container restaurante-tablet-e2e-59286-1797773547-db-1  Created
+ Container restaurante-tablet-e2e-59286-1797773547-db-1  Starting
+ Container restaurante-tablet-e2e-59286-1797773547-db-1  Started
+ Container restaurante-tablet-e2e-59286-1797773547-db-1  Waiting
+ Container restaurante-tablet-e2e-59286-1797773547-db-1  Healthy
+Inicializando BD de pruebas (DATOS) en contenedor: restaurante-tablet-e2e-59286-1797773547-db-1
+mysql: [Warning] Using a password on the command line interface can be insecure.
+mysql: [Warning] Using a password on the command line interface can be insecure.
+mysql: [Warning] Using a password on the command line interface can be insecure.
+mysql: [Warning] Using a password on the command line interface can be insecure.
+mysql: [Warning] Using a password on the command line interface can be insecure.
+mysql: [Warning] Using a password on the command line interface can be insecure.
+BD_INICIALIZADA_OK: esquema + BD-test.sql cargado (platos=109, mapeos=109).
+Sugerencia inmediata: ./verificar_bd_test.sh
+== Empaquetando backend (shared + backend) ==
+== Backend en 127.0.0.1:56197 ==
+BACKEND_OK: {"estado":"OK","servicio":"restaurante-backend","version":"dev","baseDatosDisponible":true,"timestamp":"2026-12-20T13:32:57.410149379Z"}
+== E2E PWA: /tmp/opencode/qa-clipping-pwa-20261220/clipping_all_documented.py ==
+OK   fase1: mesonero PIN + comanda cocina (nota palabra larga) por API
+CLIPPING_OK comandera-pin (modal PIN): 7 viewports sin recorte (320x640..1280x800)
+CLIPPING_OK comandera : 7 viewports sin recorte (320x640..1280x800)
+CLIPPING_OK cocina-auth (formulario de acceso): 7 viewports sin recorte (320x640..1280x800)
+CLIPPING_OK cocina : 7 viewports sin recorte (320x640..1280x800)
+CLIPPING_OK gerencia-auth (modal de acceso): 7 viewports sin recorte (320x640..1280x800)
+CLIPPING_OK gerencia : 7 viewports sin recorte (320x640..1280x800)
+CLIPPING_TODAS_PANTALLAS_E2E_OK evidencia=/tmp/opencode/qa-clipping-pwa-20261220/screens-all-7

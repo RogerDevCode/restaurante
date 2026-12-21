@@ -1142,11 +1142,14 @@ public class PedidosDao implements PedidosRepositorio {
         List<PagoPedido> pagos = new ArrayList<>();
         try (Connection conexion = conexiones.getConnection();
              PreparedStatement ps = conexion.prepareStatement(
-                     "SELECT metodo_pago, moneda, monto FROM pedido_pagos WHERE id_pedido = ? ORDER BY id")) {
+                     "SELECT metodo_pago, moneda, monto, monto_recibido, monto_aplicado, cambio_devuelto, referencia, cuotas "
+                             + "FROM pedido_pagos WHERE id_pedido = ? ORDER BY id")) {
             ps.setInt(1, idPedido);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    pagos.add(new PagoPedido(rs.getString("metodo_pago"), rs.getString("moneda"), rs.getBigDecimal("monto")));
+                    pagos.add(new PagoPedido(rs.getString("metodo_pago"), rs.getString("moneda"), rs.getBigDecimal("monto"),
+                            rs.getBigDecimal("monto_recibido"), rs.getBigDecimal("monto_aplicado"), rs.getBigDecimal("cambio_devuelto"),
+                            rs.getString("referencia"), rs.getInt("cuotas")));
                 }
             }
         } catch (SQLException ex) {
@@ -1328,8 +1331,9 @@ public class PedidosDao implements PedidosRepositorio {
                 String sqlPago = """
                     INSERT INTO pedido_pagos
                         (id_pedido, metodo_pago, moneda, monto, tasa_cambio, monto_bs, monto_usd,
-                         monto_recibido, monto_aplicado, cambio_devuelto, es_legado, id_liquidacion, idempotency_key)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
+                         monto_recibido, monto_aplicado, cambio_devuelto, es_legado, id_liquidacion, idempotency_key,
+                         referencia, cuotas)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)
                     ON DUPLICATE KEY UPDATE id = id
                     """;
                 try (PreparedStatement ps = conexion.prepareStatement(sqlPago)) {
@@ -1337,7 +1341,8 @@ public class PedidosDao implements PedidosRepositorio {
                         BigDecimal montoRec = pago.montoRecibido() != null ? pago.montoRecibido() : pago.monto();
                         BigDecimal montoApl = pago.montoAplicado() != null ? pago.montoAplicado() : pago.monto();
                         BigDecimal cambio = pago.cambioDevuelto() != null ? pago.cambioDevuelto() : BigDecimal.ZERO;
-                        String clavePago = pago.metodo() + "-" + pago.moneda() + "-" + montoApl.stripTrailingZeros().toPlainString();
+                        String clavePago = pago.metodo() + "-" + pago.moneda() + "-" + montoApl.stripTrailingZeros().toPlainString()
+                                + "-" + (pago.referencia() == null ? "" : pago.referencia()) + "-Q" + pago.cuotas();
                         int ocurrencia = contadorOcurrencias.merge(clavePago, 1, Integer::sum);
                         String idempPago = "PAGO-" + id_pedido + "-V" + versionPrecio + "-" + clavePago + "#" + ocurrencia;
 
@@ -1357,6 +1362,8 @@ public class PedidosDao implements PedidosRepositorio {
                             ps.setNull(11, Types.BIGINT);
                         }
                         ps.setString(12, idempPago);
+                        ps.setString(13, pago.referencia());
+                        ps.setInt(14, pago.cuotas());
                         ps.addBatch();
                     }
                     int[] resultadosBatch = ps.executeBatch();
@@ -1963,6 +1970,22 @@ public class PedidosDao implements PedidosRepositorio {
                             if (rsConf.next()) {
                                 tasaActual = rsConf.getBigDecimal("tasa_dolar");
                                 ivaPorcentaje = rsConf.getBigDecimal("iva_porcentaje");
+                            }
+                        }
+                    }
+                    // SSOT: tras bloquear config (orden canónico), el KV manda si es positivo.
+                    try (PreparedStatement psKv = con.prepareStatement(
+                            "SELECT valor FROM configuracion_sistema WHERE clave = 'tasa_dolar' FOR UPDATE")) {
+                        try (ResultSet rsKv = psKv.executeQuery()) {
+                            if (rsKv.next()) {
+                                BigDecimal tasaSsot = com.restaurante.shared.config.CatalogoConfiguracionOperativa
+                                        .resolverTasaDolar(
+                                                com.restaurante.shared.config.CatalogoConfiguracionOperativa
+                                                        .parsearTasaDolar(rsKv.getString("valor")),
+                                                tasaActual);
+                                if (tasaSsot != null) {
+                                    tasaActual = tasaSsot;
+                                }
                             }
                         }
                     }

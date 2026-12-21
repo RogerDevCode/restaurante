@@ -7,6 +7,7 @@ import Modelo.ErrorAplicacionException;
 import Modelo.ModoSalidaTicket;
 import Modelo.ResultadoActualizacionPrecios;
 import com.restaurante.shared.dto.ConfiguracionOperativaDto;
+import com.restaurante.shared.dto.SolicitudMutarBloqueoCobroDto;
 import com.restaurante.shared.dto.EmpresaConfigDto;
 import com.restaurante.shared.dto.EstadoTasaCambioDto;
 import com.restaurante.shared.dto.RespuestaLogoDto;
@@ -162,6 +163,59 @@ public final class AdaptadorConfiguracionHttp implements ConfiguracionRepositori
         } catch (RuntimeException ex) {
             LOGGER.log(Level.WARNING, "Aviso consultando clave remota '" + limpia + "': " + ex.getMessage());
             return valorPorDefecto;
+        }
+    }
+
+    @Override
+    public String obtenerEstrictamente(String clave, String valorPorDefecto) {
+        Integer idPedido = idPedidoDeBloqueo(clave);
+        if (idPedido == null) {
+            return ConfiguracionRepositorio.super.obtenerEstrictamente(clave, valorPorDefecto);
+        }
+        try {
+            String valor = cliente.consultarBloqueoCobro(requerirToken(), idPedido).valor();
+            return valor != null ? valor : valorPorDefecto;
+        } catch (ExcepcionApi ex) {
+            throw traducirExcepcion(ex);
+        }
+    }
+
+    @Override
+    public boolean compararYActualizar(String clave, String valorEsperado, String valorNuevo) {
+        Integer idPedido = idPedidoDeBloqueo(clave);
+        if (idPedido == null) {
+            return ConfiguracionRepositorio.super.compararYActualizar(clave, valorEsperado, valorNuevo);
+        }
+        try {
+            return cliente.mutarBloqueoCobro(requerirToken(), idPedido,
+                    new SolicitudMutarBloqueoCobroDto(valorEsperado, valorNuevo)).aplicado();
+        } catch (ExcepcionApi ex) {
+            throw traducirExcepcion(ex);
+        }
+    }
+
+    @Override
+    public boolean compararYEliminar(String clave, String valorEsperado) {
+        Integer idPedido = idPedidoDeBloqueo(clave);
+        if (idPedido == null) {
+            return ConfiguracionRepositorio.super.compararYEliminar(clave, valorEsperado);
+        }
+        try {
+            return cliente.mutarBloqueoCobro(requerirToken(), idPedido,
+                    new SolicitudMutarBloqueoCobroDto(valorEsperado, null)).aplicado();
+        } catch (ExcepcionApi ex) {
+            throw traducirExcepcion(ex);
+        }
+    }
+
+    private static Integer idPedidoDeBloqueo(String clave) {
+        if (clave == null || !clave.startsWith(Servicio.GestorBloqueoCobro.PREFIJO_CLAVE)) return null;
+        String sufijo = clave.substring(Servicio.GestorBloqueoCobro.PREFIJO_CLAVE.length()).trim();
+        try {
+            int id = Integer.parseInt(sufijo);
+            return id > 0 ? id : null;
+        } catch (NumberFormatException ex) {
+            throw ErrorAplicacionException.validacion("La clave del lease de cobro no contiene un pedido válido.");
         }
     }
 

@@ -186,6 +186,7 @@ public final class PlatosServicio {
         normalizado.setCategoriaNombre(plato.getCategoriaNombre());
         normalizado.setCategoriaColor(plato.getCategoriaColor());
         normalizado.setFavorito(plato.isFavorito());
+        normalizado.setOculto(plato.isOculto());
         normalizado.setRankingTotal(plato.getRankingTotal());
         normalizado.setMonedaBase(moneda);
         normalizado.setControlaStock(plato.isControlaStock());

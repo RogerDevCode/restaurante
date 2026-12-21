@@ -476,12 +476,37 @@ BEGIN
         tasa_cambio DECIMAL(12,4) NOT NULL,
         monto_bs DECIMAL(14,2) NOT NULL,
         monto_usd DECIMAL(14,2) NOT NULL,
+        referencia VARCHAR(100) NULL DEFAULT NULL,
+        cuotas TINYINT UNSIGNED NOT NULL DEFAULT 1,
         creado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
         INDEX idx_pedido_pagos_pedido (id_pedido),
         INDEX idx_pedido_pagos_metodo_fecha (metodo_pago, creado_en),
         CONSTRAINT fk_pedido_pagos_pedido FOREIGN KEY (id_pedido)
             REFERENCES pedidos(id) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_spanish_ci;
+
+    -- V27. Referencia y cuotas por pago, sin alterar montos históricos.
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = DATABASE() AND table_name = 'pedido_pagos' AND column_name = 'referencia'
+    ) THEN
+        ALTER TABLE pedido_pagos ADD COLUMN referencia VARCHAR(100) NULL DEFAULT NULL;
+    END IF;
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = DATABASE() AND table_name = 'pedido_pagos' AND column_name = 'cuotas'
+    ) THEN
+        ALTER TABLE pedido_pagos ADD COLUMN cuotas TINYINT UNSIGNED NOT NULL DEFAULT 1;
+    END IF;
+
+    -- V27. Plato oculto: permanece en el catálogo administrativo pero no se
+    -- muestra en el pedido ni en el popup de favoritos.
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = DATABASE() AND table_name = 'platos' AND column_name = 'oculto'
+    ) THEN
+        ALTER TABLE platos ADD COLUMN oculto TINYINT(1) NOT NULL DEFAULT 0;
+    END IF;
 
     -- 27. Pedidos rápidos sin asociar una mesa física.
     IF NOT EXISTS (

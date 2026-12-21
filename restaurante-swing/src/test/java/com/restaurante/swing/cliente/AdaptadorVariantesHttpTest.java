@@ -72,6 +72,11 @@ class AdaptadorVariantesHttpTest {
                         )
                 );
                 responder(ex, 200, List.of(grupo));
+            } else if ("GET".equals(ex.getRequestMethod()) && path.endsWith("/1/variantes/administrar")) {
+                GrupoVarianteDto inactivo = new GrupoVarianteDto(
+                        9, 1, "Extra antiguo", GrupoVarianteDto.Seleccion.UNICA, 9, false,
+                        List.of(new OpcionVarianteDto(91, 9, "Contorno borrado", 1, false)));
+                responder(ex, 200, List.of(inactivo));
             }
         });
 
@@ -127,6 +132,13 @@ class AdaptadorVariantesHttpTest {
             assertThat(grupos.get(0).nombre()).isEqualTo("Punto de cocción");
             assertThat(grupos.get(0).seleccion()).isEqualTo(GrupoVarianteDto.Seleccion.UNICA);
             assertThat(grupos.get(0).opciones()).hasSize(3);
+            assertThat(ultimoAuth.get()).isEqualTo("Bearer tok.var.1");
+
+            List<GrupoVarianteDto> todos = adaptador.listarTodas(1);
+            assertThat(todos).singleElement().satisfies(g -> {
+                assertThat(g.activo()).isFalse();
+                assertThat(g.opciones()).singleElement().satisfies(o -> assertThat(o.activo()).isFalse());
+            });
             assertThat(ultimoAuth.get()).isEqualTo("Bearer tok.var.1");
 
             // guardarGrupo

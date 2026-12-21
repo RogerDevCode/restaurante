@@ -51,6 +51,62 @@ public class ConfiguracionSistemaDao implements ConfiguracionRepositorio {
     }
 
     @Override
+    public String obtenerEstrictamente(String clave, String valorPorDefecto) {
+        validarClave(clave);
+        String sql = "SELECT valor FROM configuracion_sistema WHERE clave = ?";
+        try (Connection con = conexiones.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, clave.trim());
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getString("valor") : valorPorDefecto;
+            }
+        } catch (SQLException ex) {
+            throw new DataAccessException("No se pudo verificar la configuración para la clave '" + clave + "'.", ex);
+        }
+    }
+
+    @Override
+    public boolean compararYActualizar(String clave, String valorEsperado, String valorNuevo) {
+        validarClave(clave);
+        if (valorEsperado == null) {
+            String insertar = "INSERT IGNORE INTO configuracion_sistema (clave, valor) VALUES (?, ?)";
+            try (Connection con = conexiones.getConnection();
+                 PreparedStatement ps = con.prepareStatement(insertar)) {
+                ps.setString(1, clave.trim());
+                ps.setString(2, valorNuevo != null ? valorNuevo : "");
+                return ps.executeUpdate() == 1;
+            } catch (SQLException ex) {
+                throw new DataAccessException("No se pudo adquirir la configuración para la clave '" + clave + "'.", ex);
+            }
+        }
+        String actualizar = "UPDATE configuracion_sistema SET valor = ?, actualizado_en = CURRENT_TIMESTAMP WHERE clave = ? AND valor = ?";
+        try (Connection con = conexiones.getConnection();
+             PreparedStatement ps = con.prepareStatement(actualizar)) {
+            ps.setString(1, valorNuevo != null ? valorNuevo : "");
+            ps.setString(2, clave.trim());
+            ps.setString(3, valorEsperado);
+            return ps.executeUpdate() == 1;
+        } catch (SQLException ex) {
+            throw new DataAccessException("No se pudo reemplazar la configuración para la clave '" + clave + "'.", ex);
+        }
+    }
+
+    @Override
+    public boolean compararYEliminar(String clave, String valorEsperado) {
+        validarClave(clave);
+        if (valorEsperado == null) return false;
+        String sql = "DELETE FROM configuracion_sistema WHERE clave = ? AND valor = ?";
+        try (Connection con = conexiones.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, clave.trim());
+            ps.setString(2, valorEsperado);
+            return ps.executeUpdate() == 1;
+        } catch (SQLException ex) {
+            throw new DataAccessException("No se pudo liberar la configuración para la clave '" + clave + "'.", ex);
+        }
+    }
+
+    @Override
     public java.sql.Timestamp obtenerFechaActualizacion(String clave) {
         validarClave(clave);
         String sql = "SELECT actualizado_en FROM configuracion_sistema WHERE clave = ?";

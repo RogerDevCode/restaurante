@@ -1,0 +1,25 @@
+== Compilando tests ==
+Trying to override old definition of task http://www.netbeans.org/ns/j2se-project/3:test-impl
+
+BUILD SUCCESSFUL
+Total time: 24 seconds
+== Xvfb :99 (1366x711x24) ==
+1366 711
+== E2E: Vista.DashboardPantallasE2EVirtual (DISPLAY=:99) ==
+== Modo estricto cliente remoto: SIN mysql-connector-j ni DB_URL ==
+== [Dashboard] Paso 1: Login ==
+Dec 20, 2026 8:43:48 PM com.restaurante.shared.seguridad.SoporteCifradoLicencia cargarDesdeSistema
+INFO: No se encontró archivo 'licencia.lic'. Operando en modo predeterminado.
+Dec 20, 2026 8:43:49 PM java.util.prefs.FileSystemPreferences$1 run
+INFO: Created user preferences directory.
+Modo detectado: REMOTO
+== [Dashboard] Paso 2: Ventas y Métricas (KPIs con valores) ==
+OK   Ventas y Métricas: resumen USD/Bs con valores <html><div style='text-align:center;'><b style='font-size:15px;color:#007700;'>$ 0.00</b><br><span style='color:#444444;font-size:11px;'>0 pedidos · $0.00 prom.</span></div></html> / <html><div style='text-align:center;'><b style='font-size:15px;color:#003366;'>Bs. 0.00</b><br><span style='color:#555555;font-size:11px;'>Tasa ref: 0.00 Bs/USD</span></div></html>
+== [Dashboard] Paso 3: Directorio de Clientes (tabla + búsqueda) ==
+OK   Directorio de Clientes: 1 filas + filtro txtBuscarCliente verificado
+== [Dashboard] Paso 4: Rendimiento (tabs izquierdos) ==
+OK   Top Platos: KPI <html><div style='text-align:center;'><b style='font-size:14px;color:#007700;'>$ 0.00</b><br><span style='color:#003366;font-size:11px;'>Bs. 0.00</span></div></html>
+OK   Mesoneros (dashboard): KPI <html><div style='text-align:center;'><b style='font-size:14px;color:#007700;'>$ 0.00</b><br><span style='color:#003366;font-size:11px;'>Bs. 0.00</span></div></html>
+== [Dashboard] Paso 5: Informes segun modo ==
+OK   Informes presente y combinatoria de período/formato verificada (remoto)
+DASHBOARD_PANTALLAS_E2E_OK

@@ -67,6 +67,8 @@ public final class ControladorCatalogoHttp {
         routes.put("/api/v1/favoritos", this::marcarFavorito, RolRuta.GESTIONAR_PLATOS);
 
         // N2: Variantes de plato (grupos y opciones)
+        routes.get("/api/v1/platos/{id}/variantes/administrar", this::listarVariantesDePlatoParaAdministrar,
+                RolRuta.GESTIONAR_PLATOS);
         routes.get("/api/v1/platos/{id}/variantes", this::listarVariantesDePlato,
                 RolRuta.PEDIDOS_HIBRIDO, RolRuta.CONSULTAR_PLATOS);
         routes.post("/api/v1/grupos-variantes", this::registrarGrupoVariante, RolRuta.GESTIONAR_PLATOS);
@@ -256,6 +258,11 @@ public final class ControladorCatalogoHttp {
     private void listarVariantesDePlato(Context ctx) {
         int idPlato = leerIdPath(ctx);
         ctx.status(200).json(requerirServicio().listarGruposVariantesDePlato(idPlato, true));
+    }
+
+    private void listarVariantesDePlatoParaAdministrar(Context ctx) {
+        int idPlato = leerIdPath(ctx);
+        ctx.status(200).json(requerirServicio().listarGruposVariantesDePlato(idPlato, false));
     }
 
     private void registrarGrupoVariante(Context ctx) {

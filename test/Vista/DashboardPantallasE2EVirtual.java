@@ -67,6 +67,12 @@ public class DashboardPantallasE2EVirtual {
             robot.esperar(() -> textoContiene(robot, lblResumenBs, "Bs"),
                     "KPI resumen Bs con valor");
             exigir(robot.edt(lblVentasHoy::isShowing), "KPI ventas de hoy no visible");
+            robot.esperar(() -> textoContiene(robot, lblVentasHoy, "Cortesías: $")
+                    && textoContiene(robot, lblVentasHoy, "Ingreso por ventas: $"),
+                    "KPI de ventas con consumo facturado, cortesías e ingreso neto");
+            verificarKpiVentasSinRecorte(robot, sistema, lblVentasHoy, 1366, 711);
+            verificarKpiVentasSinRecorte(robot, sistema, lblVentasHoy, 1024, 600);
+            verificarKpiVentasSinRecorte(robot, sistema, lblVentasHoy, 1366, 711);
             exigir(robot.edt(tblMetodos::isShowing), "tabla de métodos de pago no visible");
             System.out.println("OK   Ventas y Métricas: resumen USD/Bs con valores "
                     + textoDe(robot, lblResumenUsd) + " / " + textoDe(robot, lblResumenBs));
@@ -178,6 +184,28 @@ public class DashboardPantallasE2EVirtual {
 
     private static String textoDe(DiaE2ERobot robot, JLabel etiqueta) throws Exception {
         return robot.edt(etiqueta::getText);
+    }
+
+    private static void verificarKpiVentasSinRecorte(DiaE2ERobot robot, Sistema sistema,
+                                                       JLabel etiqueta, int ancho, int alto) throws Exception {
+        robot.edt(() -> {
+            sistema.setExtendedState(JFrame.NORMAL);
+            sistema.setSize(ancho, alto);
+            sistema.validate();
+            return null;
+        });
+        robot.esperar(() -> {
+            try {
+                var medidas = robot.edt(() -> new java.awt.Dimension[]{
+                        etiqueta.getSize(), etiqueta.getPreferredSize()});
+                return medidas[0].height > 0 && medidas[0].height >= medidas[1].height;
+            } catch (Exception ex) {
+                return false;
+            }
+        }, "KPI de ventas sin recorte a " + ancho + "x" + alto);
+        var medidas = robot.edt(() -> new java.awt.Dimension[]{etiqueta.getSize(), etiqueta.getPreferredSize()});
+        exigir(medidas[0].height >= medidas[1].height,
+                "KPI de ventas recortado a " + ancho + "x" + alto + ": " + medidas[0] + " < " + medidas[1]);
     }
 
     private static void exigir(boolean condicion, String mensaje) {

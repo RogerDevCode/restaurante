@@ -3,6 +3,7 @@ package com.restaurante.shared.config;
 import com.restaurante.shared.error.CodigoErrorApi;
 import com.restaurante.shared.error.ExcepcionApi;
 
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -268,6 +269,34 @@ public final class CatalogoConfiguracionOperativa {
             throw validacion("El campo '" + campo + "' excede el máximo de " + maxLen + " caracteres.");
         }
         return limpio;
+    }
+
+    /**
+     * SSOT de la tasa de cambio: manda {@code configuracion_sistema[tasa_dolar]} (KV);
+     * {@code config.tasa_dolar} es espejo legado y solo resuelve si el KV falta o es inválido.
+     * Devuelve {@code null} si ninguna fuente es positiva.
+     */
+    public static BigDecimal resolverTasaDolar(BigDecimal tasaKv, BigDecimal tasaConfig) {
+        if (tasaKv != null && tasaKv.signum() > 0) {
+            return tasaKv;
+        }
+        if (tasaConfig != null && tasaConfig.signum() > 0) {
+            return tasaConfig;
+        }
+        return null;
+    }
+
+    /** Parsea el valor KV de la tasa; devuelve {@code null} si falta, no es número o no es positiva. */
+    public static BigDecimal parsearTasaDolar(String valorKv) {
+        if (valorKv == null || valorKv.isBlank()) {
+            return null;
+        }
+        try {
+            BigDecimal valor = new BigDecimal(valorKv.trim());
+            return valor.signum() > 0 ? valor : null;
+        } catch (NumberFormatException ex) {
+            return null;
+        }
     }
 
     public static String claveBaseIdempotenciaTasa(String idempotencyKey) {

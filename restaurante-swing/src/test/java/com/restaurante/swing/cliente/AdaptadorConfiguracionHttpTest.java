@@ -5,10 +5,12 @@ import Modelo.ConfigClaves;
 import Modelo.ErrorAplicacionException;
 import Modelo.ModoSalidaTicket;
 import Modelo.ResultadoActualizacionPrecios;
+import Servicio.GestorBloqueoCobro;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.restaurante.shared.dto.ConfiguracionOperativaDto;
+import com.restaurante.shared.dto.BloqueoCobroDto;
 import com.restaurante.shared.dto.EmpresaConfigDto;
 import com.restaurante.shared.dto.ErrorApiDto;
 import com.restaurante.shared.dto.EstadoTasaCambioDto;
@@ -17,6 +19,8 @@ import com.restaurante.shared.dto.ResultadoTasaCambioDto;
 import com.restaurante.shared.dto.SolicitudActualizarConfiguracionDto;
 import com.restaurante.shared.dto.SolicitudActualizarEmpresaDto;
 import com.restaurante.shared.dto.SolicitudActualizarTasaDto;
+import com.restaurante.shared.dto.SolicitudMutarBloqueoCobroDto;
+import com.restaurante.shared.dto.ResultadoMutacionBloqueoCobroDto;
 import com.restaurante.shared.dto.UsuarioSesionDto;
 import com.restaurante.shared.error.CodigoErrorApi;
 import com.restaurante.shared.error.ExcepcionApi;
@@ -236,6 +240,32 @@ class AdaptadorConfiguracionHttpTest {
             assertThatThrownBy(() -> conToken.obtenerFechaActualizacion(ConfigClaves.MODO_ATENCION))
                     .isInstanceOf(ErrorAplicacionException.class)
                     .hasMessageContaining("Base temporalmente caída");
+        }
+    }
+
+    @Test
+    void leaseRemotoUsaLecturaEstrictaYComparacionAtomicaPorBackend() throws Exception {
+        AtomicReference<String> lease = new AtomicReference<>();
+        servidor.createContext("/api/v1/pedidos/7/bloqueo-cobro", exchange -> {
+            if (exchange.getRequestMethod().equals("GET")) {
+                responderJson(exchange, 200, new BloqueoCobroDto(lease.get()));
+                return;
+            }
+            SolicitudMutarBloqueoCobroDto solicitud = mapper.readValue(exchange.getRequestBody(),
+                    SolicitudMutarBloqueoCobroDto.class);
+            boolean aplicado = java.util.Objects.equals(lease.get(), solicitud.valorEsperado());
+            if (aplicado) lease.set(solicitud.valorNuevo());
+            responderJson(exchange, 200, new ResultadoMutacionBloqueoCobroDto(aplicado));
+        });
+
+        try (ClienteHttpBackend cliente = new ClienteHttpBackend(baseUri, Duration.ofSeconds(2))) {
+            AdaptadorConfiguracionHttp adaptador = new AdaptadorConfiguracionHttp(cliente, () -> "tok.caja");
+            String clave = GestorBloqueoCobro.PREFIJO_CLAVE + 7;
+            assertThat(adaptador.obtenerEstrictamente(clave, null)).isNull();
+            assertThat(adaptador.compararYActualizar(clave, null, "lease-1")).isTrue();
+            assertThat(adaptador.obtenerEstrictamente(clave, null)).isEqualTo("lease-1");
+            assertThat(adaptador.compararYActualizar(clave, "otro-lease", "lease-2")).isFalse();
+            assertThat(adaptador.compararYEliminar(clave, "lease-1")).isTrue();
         }
     }
 

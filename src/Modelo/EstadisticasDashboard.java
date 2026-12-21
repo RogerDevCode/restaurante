@@ -39,10 +39,14 @@ public class EstadisticasDashboard {
 
     private BigDecimal ventasHoyDolares = BigDecimal.ZERO;
     private BigDecimal ventasHoyBs = BigDecimal.ZERO;
+    private BigDecimal cortesiasHoyUsd = BigDecimal.ZERO;
+    private BigDecimal cortesiasHoyBs = BigDecimal.ZERO;
     private int pedidosHoy = 0;
 
     private BigDecimal ventasHistoricasDolares = BigDecimal.ZERO;
     private BigDecimal ventasHistoricasBs = BigDecimal.ZERO;
+    private BigDecimal cortesiasHistoricasUsd = BigDecimal.ZERO;
+    private BigDecimal cortesiasHistoricasBs = BigDecimal.ZERO;
     private int pedidosHistoricos = 0;
 
     private int totalClientes = 0;
@@ -72,6 +76,11 @@ public class EstadisticasDashboard {
         this.ventasHoyBs = ventasHoyBs != null ? ventasHoyBs : BigDecimal.ZERO;
     }
 
+    public BigDecimal getCortesiasHoyUsd() { return cortesiasHoyUsd; }
+    public void setCortesiasHoyUsd(BigDecimal value) { cortesiasHoyUsd = value != null ? value : BigDecimal.ZERO; }
+    public BigDecimal getCortesiasHoyBs() { return cortesiasHoyBs; }
+    public void setCortesiasHoyBs(BigDecimal value) { cortesiasHoyBs = value != null ? value : BigDecimal.ZERO; }
+
     public int getPedidosHoy() {
         return pedidosHoy;
     }
@@ -95,6 +104,11 @@ public class EstadisticasDashboard {
     public void setVentasHistoricasBs(BigDecimal ventasHistoricasBs) {
         this.ventasHistoricasBs = ventasHistoricasBs != null ? ventasHistoricasBs : BigDecimal.ZERO;
     }
+
+    public BigDecimal getCortesiasHistoricasUsd() { return cortesiasHistoricasUsd; }
+    public void setCortesiasHistoricasUsd(BigDecimal value) { cortesiasHistoricasUsd = value != null ? value : BigDecimal.ZERO; }
+    public BigDecimal getCortesiasHistoricasBs() { return cortesiasHistoricasBs; }
+    public void setCortesiasHistoricasBs(BigDecimal value) { cortesiasHistoricasBs = value != null ? value : BigDecimal.ZERO; }
 
     public int getPedidosHistoricos() {
         return pedidosHistoricos;

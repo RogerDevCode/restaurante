@@ -14,7 +14,9 @@ public record PagoCobroDto(
         String moneda,
         BigDecimal montoRecibido,
         BigDecimal montoAplicado,
-        BigDecimal cambioDevuelto
+        BigDecimal cambioDevuelto,
+        String referencia,
+        int cuotas
 ) {
     private static final Set<String> METODOS = Set.of("EFECTIVO_BS", "EFECTIVO_USD", "TRANSFERENCIA",
             "TARJETA", "PAGO_MOVIL", "CASHEA", "CORTESIA");
@@ -31,6 +33,11 @@ public record PagoCobroDto(
         montoRecibido = monto(montoRecibido, "El monto recibido");
         montoAplicado = monto(montoAplicado, "El monto aplicado");
         cambioDevuelto = montoNoNegativo(cambioDevuelto, "El cambio devuelto");
+        referencia = referencia == null || referencia.isBlank() ? null : referencia.trim();
+        if (referencia != null && referencia.length() > 100) throw validar("La referencia no puede superar 100 caracteres.");
+        if (cuotas == 0) cuotas = 1; // compatibilidad con solicitudes creadas antes de este campo
+        if (cuotas < 1 || cuotas > 36) throw validar("Las cuotas deben estar entre 1 y 36.");
+        if (!metodo.equals("CASHEA") && cuotas != 1) throw validar("Las cuotas solo se permiten en Cashea.");
         int comparacionMinimo=montoRecibido.compareTo(montoAplicado.add(cambioDevuelto));
         if (metodo.equals("EFECTIVO_USD") ? comparacionMinimo < 0 : comparacionMinimo != 0) {
             throw validar("El monto recibido no concilia con el monto aplicado, el cambio y los cargos fiscales permitidos.");
@@ -38,6 +45,11 @@ public record PagoCobroDto(
         if (cambioDevuelto.signum() > 0 && !metodo.equals("EFECTIVO_BS") && !metodo.equals("EFECTIVO_USD")) {
             throw validar("El cambio devuelto solo se permite en efectivo.");
         }
+    }
+
+    public PagoCobroDto(String metodo, String moneda, BigDecimal montoRecibido,
+            BigDecimal montoAplicado, BigDecimal cambioDevuelto) {
+        this(metodo, moneda, montoRecibido, montoAplicado, cambioDevuelto, null, 1);
     }
 
     private static String normalizar(String valor, String mensaje) {

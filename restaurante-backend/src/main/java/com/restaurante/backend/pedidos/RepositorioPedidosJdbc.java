@@ -1,6 +1,8 @@
 package com.restaurante.backend.pedidos;
 
+import com.restaurante.backend.configuracion.TasaDolarVigente;
 import com.restaurante.backend.persistencia.ErroresJdbcBackend;
+import com.restaurante.shared.config.CatalogoConfiguracionOperativa;
 import com.restaurante.shared.dto.ComandaDto;
 import com.restaurante.shared.dto.ComandaEnviadaDto;
 import com.restaurante.shared.dto.DetallePedidoDto;
@@ -91,6 +93,65 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
     }
 
     @Override
+    public String obtenerBloqueoCobro(int idPedido) {
+        validarPedidoBloqueo(idPedido);
+        String sql = "SELECT valor FROM configuracion_sistema WHERE clave=?";
+        try (Connection con = dataSource.getConnection(); PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, claveBloqueoCobro(idPedido));
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getString(1) : null;
+            }
+        } catch (SQLException ex) {
+            throw ErroresJdbcBackend.traducirErrorSql("No se pudo leer el lease de cobro", ex);
+        }
+    }
+
+    @Override
+    public boolean compararYMutarBloqueoCobro(int idPedido, String esperado, String nuevo) {
+        validarPedidoBloqueo(idPedido);
+        String clave = claveBloqueoCobro(idPedido);
+        try (Connection con = dataSource.getConnection()) {
+            if (nuevo == null) {
+                if (esperado == null) return false;
+                try (PreparedStatement ps = con.prepareStatement(
+                        "DELETE FROM configuracion_sistema WHERE clave=? AND valor=?")) {
+                    ps.setString(1, clave);
+                    ps.setString(2, esperado);
+                    return ps.executeUpdate() == 1;
+                }
+            }
+            if (esperado == null) {
+                try (PreparedStatement ps = con.prepareStatement(
+                        "INSERT IGNORE INTO configuracion_sistema(clave,valor,descripcion) VALUES(?,?,?)")) {
+                    ps.setString(1, clave);
+                    ps.setString(2, nuevo);
+                    ps.setString(3, "Lease temporal de cobro administrado por backend");
+                    return ps.executeUpdate() == 1;
+                }
+            }
+            try (PreparedStatement ps = con.prepareStatement(
+                    "UPDATE configuracion_sistema SET valor=?,actualizado_en=CURRENT_TIMESTAMP WHERE clave=? AND valor=?")) {
+                ps.setString(1, nuevo);
+                ps.setString(2, clave);
+                ps.setString(3, esperado);
+                return ps.executeUpdate() == 1;
+            }
+        } catch (SQLException ex) {
+            throw ErroresJdbcBackend.traducirErrorSql("No se pudo mutar el lease de cobro", ex);
+        }
+    }
+
+    private static String claveBloqueoCobro(int idPedido) {
+        return "lock.cobro.pedido." + idPedido;
+    }
+
+    private static void validarPedidoBloqueo(int idPedido) {
+        if (idPedido <= 0) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "El identificador del pedido debe ser positivo.");
+        }
+    }
+
+    @Override
     public ResultadoCobroDto cobrar(int idPedido, SolicitudCobroDto solicitud, String claveIdempotencia, String actor) {
         String hashSolicitud = hashCobro(idPedido, solicitud);
         try (Connection con = dataSource.getConnection()) {
@@ -167,8 +228,9 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
                 try (PreparedStatement ps = con.prepareStatement("""
                         INSERT INTO pedido_pagos
                           (id_pedido,metodo_pago,moneda,monto,tasa_cambio,monto_bs,monto_usd,monto_recibido,
-                           monto_aplicado,cambio_devuelto,es_legado,id_liquidacion,idempotency_key,igtf_porcentaje,igtf_monto_usd,igtf_monto_bs)
-                        VALUES(?,?,?,?,?,?,?,?,?,?,0,?,?,?,?,?)
+                           monto_aplicado,cambio_devuelto,es_legado,id_liquidacion,idempotency_key,igtf_porcentaje,igtf_monto_usd,igtf_monto_bs,
+                           referencia,cuotas)
+                        VALUES(?,?,?,?,?,?,?,?,?,?,0,?,?,?,?,?,?,?)
                         """)) {
                     int n=0;
                     for (PagoCobroDto pago : solicitud.pagos()) {
@@ -185,7 +247,8 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
                         ps.setBigDecimal(4,aplicado); ps.setBigDecimal(5,tasa); ps.setBigDecimal(6,equivalenciaBs); ps.setBigDecimal(7,equivalenciaUsd);
                         ps.setBigDecimal(8,pago.montoRecibido()); ps.setBigDecimal(9,aplicado); ps.setBigDecimal(10,pago.cambioDevuelto());
                         ps.setLong(11,idLiquidacion); ps.setString(12,claveIdempotencia+"-"+(++n)); ps.setBigDecimal(13,pagoIgtfUsd.signum()>0?alicuota:BigDecimal.ZERO);
-                        ps.setBigDecimal(14,pagoIgtfUsd); ps.setBigDecimal(15,pagoIgtfBs); ps.addBatch();
+                        ps.setBigDecimal(14,pagoIgtfUsd); ps.setBigDecimal(15,pagoIgtfBs);
+                        ps.setString(16,pago.referencia()); ps.setInt(17,pago.cuotas()); ps.addBatch();
                     }
                     ps.executeBatch();
                 }
@@ -931,6 +994,14 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
     }
 
     private BigDecimal leerConfiguracion(Connection con, String claveSistema, String columnaConfig) throws SQLException {
+        if (CatalogoConfiguracionOperativa.TASA_DOLAR.equals(claveSistema)) {
+            BigDecimal tasaSsot = TasaDolarVigente.leer(con, true).tasa();
+            if (tasaSsot == null) {
+                throw new ExcepcionApi(CodigoErrorApi.SERVICIO_NO_DISPONIBLE,
+                        "La configuración de " + claveSistema + " no está disponible.");
+            }
+            return tasaSsot;
+        }
         BigDecimal valor = null;
         try (PreparedStatement ps = con.prepareStatement("SELECT " + columnaConfig + " FROM config ORDER BY id LIMIT 1 FOR UPDATE");
              ResultSet rs = ps.executeQuery()) {

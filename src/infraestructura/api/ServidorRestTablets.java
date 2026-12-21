@@ -881,7 +881,11 @@ public final class ServidorRestTablets {
 
                     // Cargar parámetros de configuración del sistema (Tasa e IVA)
                     ConfiguracionServicio configServicio = new ConfiguracionServicio();
-                    BigDecimal tasa = configServicio.getDecimal(ConfigClaves.TASA_DOLAR, BigDecimal.ONE);
+                    BigDecimal tasa = configServicio.tasaDolarVigente();
+                    if (tasa == null || tasa.signum() <= 0) {
+                        enviarError(exchange, 503, "Sin tasa de cambio oficial configurada.");
+                        return;
+                    }
                     BigDecimal ivaPorcentaje = configServicio.getDecimal(ConfigClaves.IVA_PORCENTAJE, BigDecimal.valueOf(16.00));
                     boolean imprimirComanda = configServicio.getBoolean(ConfigClaves.IMPRIMIR_COMANDA_COCINA, true)
                             && comanda.imprimirComanda;
@@ -2398,7 +2402,7 @@ public final class ServidorRestTablets {
 
     static String generarServiceWorkerJs() {
         return """
-            const CACHE_NAME = 'comandera-v9-offline-cache';
+            const CACHE_NAME = 'comandera-v10-offline-cache';
             const ASSETS = [
               '/',
               '/manifest.json'
@@ -3090,6 +3094,7 @@ public final class ServidorRestTablets {
                   state.categoriaActual = c;
                   construirChipsCategorias();
                   filtrarPlatos();
+                  renderPlatosFrecuentes();
                 }
 
                 function limpiarBusquedaPlatos() {
@@ -3122,18 +3127,24 @@ public final class ServidorRestTablets {
                   const wrap = document.getElementById('frecuentesWrap');
                   if (!wrap) return;
                   if (!state.platos || state.platos.length === 0) {
+                    wrap.innerHTML = '';
                     wrap.style.display = 'none';
                     return;
                   }
+                  const base = state.categoriaActual === 'TODOS'
+                    ? state.platos
+                    : state.platos.filter(p => p.categoria === state.categoriaActual);
                   const freq = leerFrecuenciasPlatos();
-                  const conPeso = state.platos
+                  const conPeso = base
                     .map(p => ({ p, peso: Number(freq[String(p.id)] || 0) }))
                     .filter(x => x.peso > 0)
                     .sort((a, b) => b.peso - a.peso)
                     .slice(0, 6)
                     .map(x => x.p);
-                  const lista = conPeso.length > 0 ? conPeso : (state.platos.length > 8 ? state.platos.slice(0, 6) : []);
+                  const lista = conPeso.length > 0 ? conPeso
+                    : (state.categoriaActual === 'TODOS' && base.length > 8 ? base.slice(0, 6) : []);
                   if (lista.length === 0) {
+                    wrap.innerHTML = '';
                     wrap.style.display = 'none';
                     return;
                   }

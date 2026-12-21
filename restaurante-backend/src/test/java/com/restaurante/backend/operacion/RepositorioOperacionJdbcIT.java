@@ -32,6 +32,57 @@ class RepositorioOperacionJdbcIT {
     }
 
     @Test
+    void dashboardIncluyeCortesiaSeparadaDelConsumoFacturado() throws Exception {
+        MysqlDataSource ds = dataSourceIntegracion();
+        RepositorioOperacionJdbc repo = new RepositorioOperacionJdbc(ds);
+        var antes = repo.obtenerDashboardGerencial();
+        int idPedido;
+        try (var con = ds.getConnection();
+             var ps = con.prepareStatement("""
+                     INSERT INTO pedidos (usuario, estado, fecha, total, total_bs, tasa_cambio, metodo_pago,
+                                          cerrada_en, cliente_nombre, cliente_documento)
+                     VALUES ('it-dashboard-cortesia', 'FINALIZADO', CURRENT_TIMESTAMP, 30.00, 1095.00, 36.5000,
+                             'CORTESIA', CURRENT_TIMESTAMP, 'Cliente Cortesia Dashboard', 'V-33333333')
+                     """, java.sql.Statement.RETURN_GENERATED_KEYS)) {
+            ps.executeUpdate();
+            try (var keys = ps.getGeneratedKeys()) {
+                assertThat(keys.next()).isTrue();
+                idPedido = keys.getInt(1);
+            }
+        }
+        try {
+            try (var con = ds.getConnection();
+                 var ps = con.prepareStatement("""
+                         INSERT INTO pedido_pagos (id_pedido, metodo_pago, moneda, monto, tasa_cambio, monto_bs, monto_usd)
+                         VALUES (?, 'CORTESIA', 'USD', 30.00, 36.5000, 1095.00, 30.00)
+                         """)) {
+                ps.setInt(1, idPedido);
+                ps.executeUpdate();
+            }
+
+            var despues = repo.obtenerDashboardGerencial();
+
+            assertThat(despues.ventasHoyDolares().subtract(antes.ventasHoyDolares())).isEqualByComparingTo("30.00");
+            assertThat(despues.cortesiasHoyUsd().subtract(antes.cortesiasHoyUsd())).isEqualByComparingTo("30.00");
+            assertThat(despues.cortesiasHoyBs().subtract(antes.cortesiasHoyBs())).isEqualByComparingTo("1095.00");
+            assertThat(despues.ventasHistoricasDolares().subtract(antes.ventasHistoricasDolares())).isEqualByComparingTo("30.00");
+            assertThat(despues.cortesiasHistoricasUsd().subtract(antes.cortesiasHistoricasUsd())).isEqualByComparingTo("30.00");
+            assertThat(despues.cortesiasHistoricasBs().subtract(antes.cortesiasHistoricasBs())).isEqualByComparingTo("1095.00");
+        } finally {
+            try (var con = ds.getConnection();
+                 var ps = con.prepareStatement("DELETE FROM pedido_pagos WHERE id_pedido=?")) {
+                ps.setInt(1, idPedido);
+                ps.executeUpdate();
+            }
+            try (var con = ds.getConnection();
+                 var ps = con.prepareStatement("DELETE FROM pedidos WHERE id=?")) {
+                ps.setInt(1, idPedido);
+                ps.executeUpdate();
+            }
+        }
+    }
+
+    @Test
     void gestionaUsuariosPermisosDashboardLibroVentasYAuditoriaEnMysqlReal() throws Exception {
         MysqlDataSource ds = dataSourceIntegracion();
         RepositorioOperacionJdbc repo = new RepositorioOperacionJdbc(ds);
@@ -93,13 +144,14 @@ class RepositorioOperacionJdbcIT {
 
         // Inventario básico: entrada, ajuste y alertas de mínimo/negativo
         int idProdInv;
+        String nombreProductoIt = "Bebida IT " + UUID.randomUUID().toString().substring(0, 8);
         try (var con = ds.getConnection();
              var ps = con.prepareStatement("""
                      INSERT INTO platos (nombre, precio, fecha, aplica_iva, moneda_base, precio_usd, precio_ves,
                                          precio_clasificado, precio_incluye_iva, activo, controla_stock, stock_actual, stock_minimo)
                      VALUES (?, 2.00, CURRENT_DATE(), 1, 'USD', 2.00, 90.00, 1, 0, 1, 1, 5, 3)
                      """, java.sql.Statement.RETURN_GENERATED_KEYS)) {
-            ps.setString(1, "Bebida IT " + UUID.randomUUID().toString().substring(0, 6));
+            ps.setString(1, nombreProductoIt);
             ps.executeUpdate();
             try (var keys = ps.getGeneratedKeys()) {
                 keys.next();
@@ -133,11 +185,12 @@ class RepositorioOperacionJdbcIT {
                 }
                 try (var psDet = con.prepareStatement("""
                         INSERT INTO detalle_pedidos (nombre, precio, id_plato, cantidad, id_pedido, aplica_iva)
-                        VALUES ('Bebida IT', 2.00, ?, ?, ?, 1)
+                        VALUES (?, 2.00, ?, ?, ?, 1)
                         """)) {
-                    psDet.setInt(1, idProdInv);
-                    psDet.setInt(2, (Integer) esc[1]);
-                    psDet.setInt(3, idPed);
+                    psDet.setString(1, nombreProductoIt);
+                    psDet.setInt(2, idProdInv);
+                    psDet.setInt(3, (Integer) esc[1]);
+                    psDet.setInt(4, idPed);
                     psDet.executeUpdate();
                 }
             }

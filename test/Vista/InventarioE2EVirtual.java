@@ -2,6 +2,8 @@ package Vista;
 
 import java.awt.Component;
 import java.awt.Container;
+import java.awt.Dimension;
+import java.awt.Toolkit;
 import java.awt.Window;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -55,8 +57,11 @@ public class InventarioE2EVirtual {
 
             Sistema sistema = robot.esperarVentana(Sistema.class);
             robot.edt(() -> {
-                sistema.setExtendedState(JFrame.MAXIMIZED_BOTH);
+                Dimension viewport = Toolkit.getDefaultToolkit().getScreenSize();
+                sistema.setExtendedState(JFrame.NORMAL);
+                sistema.setBounds(0, 0, viewport.width, viewport.height);
                 sistema.setVisible(true);
+                sistema.revalidate();
                 return null;
             });
             robot.esperar(() -> sistema.isShowing() && sistema.getBtnAtencionDirecta().isShowing(),

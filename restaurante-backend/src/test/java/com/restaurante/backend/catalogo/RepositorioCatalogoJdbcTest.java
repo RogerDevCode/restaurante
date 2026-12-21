@@ -433,13 +433,29 @@ class RepositorioCatalogoJdbcTest {
         PreparedStatement ps = mock(PreparedStatement.class);
 
         when(ds.getConnection()).thenReturn(con);
-        when(con.prepareStatement(contains("DELETE FROM plato_grupo_variantes"))).thenReturn(ps);
+        when(con.prepareStatement(contains("UPDATE plato_grupo_variantes SET activo = 0"))).thenReturn(ps);
         when(ps.executeUpdate()).thenReturn(0);
 
         RepositorioCatalogoJdbc repo = new RepositorioCatalogoJdbc(ds);
         assertThatThrownBy(() -> repo.eliminarGrupoVariante(99))
                 .isInstanceOf(ExcepcionApi.class)
                 .satisfies(ex -> assertThat(((ExcepcionApi) ex).getCodigo()).isEqualTo(CodigoErrorApi.NO_ENCONTRADO));
+    }
+
+    @Test
+    void eliminarGrupoVarianteMarcaInactivoSinBorrarRegistro() throws Exception {
+        DataSource ds = mock(DataSource.class);
+        Connection con = mock(Connection.class);
+        PreparedStatement ps = mock(PreparedStatement.class);
+        when(ds.getConnection()).thenReturn(con);
+        when(con.prepareStatement(anyString())).thenReturn(ps);
+        when(ps.executeUpdate()).thenReturn(1);
+
+        new RepositorioCatalogoJdbc(ds).eliminarGrupoVariante(23);
+
+        verify(con).prepareStatement(contains("UPDATE plato_grupo_variantes SET activo = 0 WHERE id = ?"));
+        verify(con, never()).prepareStatement(contains("DELETE FROM plato_grupo_variantes"));
+        verify(ps).setInt(1, 23);
     }
 
     @Test
@@ -524,12 +540,28 @@ class RepositorioCatalogoJdbcTest {
         PreparedStatement ps = mock(PreparedStatement.class);
 
         when(ds.getConnection()).thenReturn(con);
-        when(con.prepareStatement(contains("DELETE FROM plato_variante_opcion"))).thenReturn(ps);
+        when(con.prepareStatement(contains("UPDATE plato_variante_opcion SET activo = 0"))).thenReturn(ps);
         when(ps.executeUpdate()).thenReturn(0);
 
         RepositorioCatalogoJdbc repo = new RepositorioCatalogoJdbc(ds);
         assertThatThrownBy(() -> repo.eliminarOpcionVariante(999))
                 .isInstanceOf(ExcepcionApi.class)
                 .satisfies(ex -> assertThat(((ExcepcionApi) ex).getCodigo()).isEqualTo(CodigoErrorApi.NO_ENCONTRADO));
+    }
+
+    @Test
+    void eliminarOpcionVarianteMarcaInactivaSinBorrarRegistro() throws Exception {
+        DataSource ds = mock(DataSource.class);
+        Connection con = mock(Connection.class);
+        PreparedStatement ps = mock(PreparedStatement.class);
+        when(ds.getConnection()).thenReturn(con);
+        when(con.prepareStatement(anyString())).thenReturn(ps);
+        when(ps.executeUpdate()).thenReturn(1);
+
+        new RepositorioCatalogoJdbc(ds).eliminarOpcionVariante(42);
+
+        verify(con).prepareStatement(contains("UPDATE plato_variante_opcion SET activo = 0 WHERE id = ?"));
+        verify(con, never()).prepareStatement(contains("DELETE FROM plato_variante_opcion"));
+        verify(ps).setInt(1, 42);
     }
 }

@@ -12,6 +12,34 @@ public interface ConfiguracionRepositorio {
      */
     String obtener(String clave, String valorPorDefecto);
 
+    /** Lectura estricta para decisiones exclusivas: los fallos de almacenamiento deben propagarse. */
+    default String obtenerEstrictamente(String clave, String valorPorDefecto) {
+        return obtener(clave, valorPorDefecto);
+    }
+
+    /**
+     * Sustituye el valor únicamente si aún coincide con el observado por el llamador.
+     * El default serializa repositorios en memoria; JDBC debe implementarlo con una operación atómica.
+     */
+    default boolean compararYActualizar(String clave, String valorEsperado, String valorNuevo) {
+        synchronized (this) {
+            String actual = obtenerEstrictamente(clave, null);
+            if (!java.util.Objects.equals(actual, valorEsperado)) return false;
+            guardar(clave, valorNuevo);
+            return true;
+        }
+    }
+
+    /** Elimina el valor solo si aún pertenece a la operación que lo leyó. */
+    default boolean compararYEliminar(String clave, String valorEsperado) {
+        synchronized (this) {
+            String actual = obtenerEstrictamente(clave, null);
+            if (!java.util.Objects.equals(actual, valorEsperado) || actual == null) return false;
+            eliminar(clave);
+            return true;
+        }
+    }
+
     /**
      * Guarda o actualiza un par clave-valor.
      */

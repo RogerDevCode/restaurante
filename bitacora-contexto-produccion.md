@@ -1,5 +1,50 @@
 # Bitácora de continuidad — preparación para producción
 
+snapshot 20/12/2026 18:31
+
+## Revalidación tras #9 (cortesía neta en dashboard/informes) y #10 (baja lógica de variantes)
+
+- `./mvnw -Dtest=KpiVentasDashboardUiTest` → surefire → PASS 2/2 (bruto/cortesía/ingreso cabe en tarjeta 320×44; neto negativo histórico se muestra con aviso, sin alterar facturas ni Cierre Z).
+- `./mvnw -Djacoco.append=false test` → `evidencias/produccion/2026-12-20/mvn_full_v3.log` → PASS 521/521 (shared 101, backend 173, swing 242, launcher 5), sin mismatch JaCoCo.
+- JaCoCo: `Vista` 50,15% líneas / 20,93% ramas (base 50,01/20,75); `DialogoCobroPedido` 89,86% / 66,76% (base 84,64/59,40). Sin regresión, **bajo metas Fase 6** (70/60; P0 90/80).
+- `RepositorioOperacionJdbcIT` + `RepositorioInformesJdbcIT` (MySQL efímero `-p qa-it-20261220`, bajado con volúmenes) → `it_focal_dashboard_informes_v3.log` → PASS 5/5.
+- `ant integration-test` (con DB_* exportadas por entorno: Ant no reenvía `-D` al Maven de RT-01) → `ant_integration_v3.log` → PASS 66/66.
+- `./e2e_dia_completo_virtual.sh Vista.CobrosTodosModosABCE2EVirtual` → `e2e_mono_cobros_abc_v3.log` → PASS 30/30. (`./e2e_virtual.sh` solo no sirve: exige credenciales `E2E_LOGIN_*`.)
+- `./e2e_fase6_remota_virtual.sh Vista.CobrosTodosModosABCE2EVirtual` → `e2e_remoto_cobros_abc_v3.log` → PASS 30/30.
+- `./e2e_tablet_mesero_virtual.sh` → `e2e_pwa_mesero_v3.log` → PASS (`TABLET_MESONERO_E2E_OK`, reimpresión sin marcha nueva, 2.ª ronda única).
+- `rg "DELETE FROM plato_(grupo_variantes|variante_opcion)"` en producción → sin coincidencias (baja lógica `activo=0`).
+- Pendiente: revisión visual del KPI en ambos modos; elevar cobertura a metas Fase 6; sin commit/push.
+
+snapshot 20/12/2026 16:04
+
+## QA cobros: V27, IGTF, lease remoto y E2E A/B/C
+
+| Comando | Evidencia | Resultado |
+|---|---|---|
+| `ant -q integration-test` | Suite de integración sobre MySQL efímero (64 pruebas); incluye referencia `CASHEA-IT-450`/6 cuotas monolítico y `CASHEA-IT-247`/6 cuotas backend JDBC en `pedido_pagos`. | PASS; Compose limpiado |
+| `./e2e_dia_completo_virtual.sh Vista.CobrosTodosModosABCE2EVirtual` | `evidencias/produccion/2026-12-20/e2e_mono_cobros_abc.log`; seed de cobros crea seis productos por UI. | `COBROS_TODOS_MODOS_ABC_OK`, 30/30 |
+| `./e2e_fase6_remota_virtual.sh Vista.CobrosTodosModosABCE2EVirtual` | `evidencias/produccion/2026-12-20/e2e_remoto_Vista.CobrosTodosModosABCE2EVirtual.log`; modo estricto sin driver MySQL en cliente. | `COBROS_TODOS_MODOS_ABC_OK`, 30/30 |
+| `./mvnw -Djacoco.append=false test` | `/tmp/opencode/qa_cobros_final.log`; reportes `*/target/site/jacoco/`. | BUILD SUCCESS, 509 pruebas, 0 fallos/errores |
+| `./mvnw -q -DskipTests package`; inspección JAR y `cmp` SQL | `restaurante-swing/target/restaurante-swing-2.0.0-SNAPSHOT.jar`; `actualizar_bd.sql` contra `db/migrations/actualizar_bd.sql`. | PASS; no `com/mysql/`, SQL idénticos |
+
+La vista previa IGTF estima USD/Bs con la alícuota vigente y solo sobre efectivo USD aplicado; su prueba comprueba la consulta de configuración fuera del EDT. La clase del robot acepta la confirmación remota si aparece y sigue con el resultado monolítico, cuyo aviso usa otra ruta. El seed de creación de platos queda opcional: 108 (6 casos moneda/IVA × 18 precios) solo con `E2E_SEED_PLATOS=108`; la matriz de cobros no lo necesita. Informe de estilo HTML: `docs/informe_qa_cobros_2026-12-20.html`.
+
+JaCoCo actual: paquete `Vista` 50,01% líneas/20,75% ramas y `DialogoCobroPedido` 84,64%/59,40%, bajo metas documentadas (70/60 y P0 90/80). Se regeneró sin desajustes; queda elevar cobertura y contrastarla contra la línea base antes de cerrar Fase 3.
+
+snapshot 19/12/2026 14:07
+
+## E2E anti-clipping para todas las pantallas PWA (`mocho.jpeg`): comandera, cocina y gerencia sin recorte
+
+| Comando | Evidencia | Resultado |
+|---|---|---|
+| `./e2e_tablet_mesero_virtual.sh test/tablet/clipping_todas_pantallas_e2e.py` (antes del fix CSS) | `CLIPPING_OK comandera-pin` + `CLIPPING_OK comandera` 6 viewports; `CLIPPING_TODAS_PANTALLAS_FALLO(fase=3): clipping en cocina-auth 320x640: document overflow 663>320, .tabs-nav/.actions-nav fuera del viewport` (`/tmp/opencode/clipping-e2e-rojo.log`) | FAIL (rojo esperado: topbar KDS sin wrap) |
+| `./e2e_tablet_mesero_virtual.sh test/tablet/clipping_todas_pantallas_e2e.py` (tras el fix) | `CLIPPING_OK` ×6 (comandera-pin, comandera, cocina-auth, cocina, gerencia-auth, gerencia; 320×640→1280×800), `CLIPPING_TODAS_PANTALLAS_E2E_OK` (`/tmp/opencode/clipping-e2e-verde2.log`); 24 capturas en `efimero/clipping-todas-pantallas/` | PASS |
+| `./e2e_tablet_mesero_virtual.sh` (regresión mesonero) | `TABLET_SIN_CLIPPING_OK`, `TABLET_VARIANTES_RETRY_OK`, `TABLET_REIMPRESION_OK`, `TABLET_REENVIO_OK`, `TABLET_MESONERO_E2E_OK` (`/tmp/opencode/clipping-mesero-regresion.log`) | PASS |
+| `./mvnw test -pl restaurante-backend -am -Dtest=...ControladorWebPwaUxContratoTest` | 9/9 (incluye nuevo `cocinaYGerenciaHacenWrapSinClippingHorizontal`) | PASS |
+| `xvfb-run -a ./mvnw test -pl restaurante-backend,restaurante-swing -am` | BUILD SUCCESS (1ª corrida: 3 `NoClassDefFound` flake en `FakesMemoriaTest`/`PlatosServicioCatalogoTest`; reintento focalizado 10/10 y suite completa verde, swing 192 tests con `verificarLayoutSinRecortes`); JaCoCo regenerado en los módulos | PASS (flake 1ª corrida) |
+
+Notas: nuevo E2E `test/tablet/clipping_todas_pantallas_e2e.py` (chequeo geométrico genérico por pantalla/viewport: sin overflow de documento, ningún elemento visible fuera del viewport salvo scroll horizontal real/animaciones, ningún texto directo recortado salvo ellipsis intencional; estrés de palabra larga real por API en cocina y de nombre de empresa en gerencia). Causa raíz corregida en `cocina.html` (`.topbar`/`.tabs-nav`/`.actions-nav`/`.card-header` sin `flex-wrap`, chips sin `white-space:normal`, `.item-*` sin `overflow-wrap:anywhere`, grid `minmax(280px,1fr)` fijo) y `gerencia.html` (`.header`/`.section-header`/`.row-item` sin wrap, `.fila-informe` con mínimo intrínseco, KPIs sin `overflow-wrap`), mismo patrón ya aplicado a la comandera; residual comandera: `.plato-nombre`/`.plato-cat` con `overflow-wrap:anywhere` y `.modal-header` con wrap. Cambios solo CSS de recursos web + test de contrato (sin Java de producción nuevo; JaCoCo sin cambios de cobertura por estas rutas).
+
 snapshot 19/12/2026 13:58
 
 ## PWA Comandera (monolítica `ServidorRestTablets` + backend `pwa.html`): layout dinámico anti-clipping en 6 viewports y paridad SW v9/variantes

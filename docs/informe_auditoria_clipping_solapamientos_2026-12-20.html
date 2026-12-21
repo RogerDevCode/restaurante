@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Auditoría forense de clipping y solapamientos · 20/12/2026</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #142033;
+      --muted: #526176;
+      --line: #dbe3ed;
+      --paper: #ffffff;
+      --canvas: #f3f6fa;
+      --navy: #10243d;
+      --blue: #1769aa;
+      --red: #a82d32;
+      --red-soft: #fff0ef;
+      --green: #176b4d;
+      --green-soft: #eaf7f0;
+      --amber: #8b5b00;
+      --amber-soft: #fff6dc;
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--canvas); color: var(--ink); line-height: 1.55; }
+    header { padding: 46px max(24px, calc((100vw - 1120px)/2)); color: white; background: linear-gradient(120deg, #10243d, #1d4f77); }
+    header .eyebrow { font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; opacity: .78; }
+    h1 { margin: 8px 0 12px; max-width: 900px; font-size: clamp(1.9rem, 4vw, 3rem); line-height: 1.12; }
+    header p { margin: 0; max-width: 850px; color: #dceaf7; }
+    main { max-width: 1120px; margin: 28px auto 64px; padding: 0 20px; }
+    section, .card { margin: 18px 0; padding: 24px; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); box-shadow: 0 8px 22px #10243d0a; }
+    h2 { margin: 0 0 14px; font-size: 1.45rem; }
+    h3 { margin: 0 0 8px; font-size: 1.1rem; }
+    p { margin: 8px 0; }
+    a { color: var(--blue); }
+    .summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 22px; }
+    .metric { padding: 16px; border: 1px solid #ffffff33; border-radius: 12px; background: #ffffff12; }
+    .metric b { display: block; font-size: 1.55rem; }
+    .metric span { display: block; color: #e0edf8; font-size: .88rem; }
+    .badge { display: inline-flex; align-items: center; padding: 4px 9px; border-radius: 99px; font-weight: 700; font-size: .78rem; }
+    .bad { color: var(--red); background: var(--red-soft); }
+    .good { color: var(--green); background: var(--green-soft); }
+    .warn { color: var(--amber); background: var(--amber-soft); }
+    .finding { border-left: 5px solid var(--red); }
+    .finding .meta { color: var(--muted); font-size: .9rem; }
+    .evidence { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(240px, .75fr); gap: 20px; align-items: start; margin-top: 16px; }
+    figure { margin: 0; }
+    figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+    figcaption { margin-top: 7px; color: var(--muted); font-size: .84rem; }
+    pre { overflow: auto; padding: 14px; border-radius: 10px; background: #10243d; color: #e9f3fc; font-size: .84rem; }
+    code { padding: .1em .35em; border-radius: 4px; background: #eef2f7; font-family: "Cascadia Code", Consolas, monospace; font-size: .91em; }
+    pre code { padding: 0; background: transparent; color: inherit; }
+    table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    th { color: #33445c; background: #f4f7fb; }
+    tr:last-child td { border-bottom: 0; }
+    .callout { padding: 14px 16px; border-radius: 10px; background: var(--amber-soft); color: #5e430d; }
+    .gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .gallery figure { padding: 8px; border: 1px solid var(--line); border-radius: 10px; }
+    .links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+    .links a { padding: 8px 11px; border: 1px solid var(--line); border-radius: 8px; text-decoration: none; background: #fff; }
+    footer { color: var(--muted); font-size: .87rem; }
+    @media (max-width: 760px) {
+      header { padding: 32px 20px; }
+      main { padding: 0 12px; }
+      section, .card { padding: 18px; }
+      .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .evidence { grid-template-columns: 1fr; }
+      .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 440px) { .summary, .gallery { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="eyebrow">QA forense · revisión independiente · 20 diciembre 2026</div>
+    <h1>Clipping y solapamientos en las pantallas del Restaurante</h1>
+    <p>Revisión del cliente Swing y de las tres PWAs en los tamaños de pantalla documentados. Se separan los recortes confirmados de las alertas esperables por scroll y de las superficies que el arnés actual no recorrió.</p>
+    <div class="summary">
+      <div class="metric"><b>2</b><span>zonas Swing con texto recortado confirmado</span></div>
+      <div class="metric"><b>0</b><span>solapamientos entre hermanos detectados por el barrido Swing</span></div>
+      <div class="metric"><b>42</b><span>capturas PWA: 6 estados × 7 viewports</span></div>
+      <div class="metric"><b>7</b><span>viewports PWA, incluido 800×1280</span></div>
+    </div>
+  </header>
+
+  <main>
+    <section>
+      <h2>Conclusión ejecutiva</h2>
+      <p><span class="badge bad">HALLAZGOS</span> Confirmé recorte de dos opciones de selección en <code>DialogoConfigurarVariantes</code> a 1366×711. También confirmé que el subtítulo de Inventario pierde su parte final cuando el resumen superior ocupa más ancho; la captura de 1024 px muestra el corte.</p>
+      <p><span class="badge good">SIN SOLAPES OBSERVADOS</span> El barrido Swing no emitió intersecciones geométricas entre componentes hermanos en las corridas de 1366×711 ni 1024×600. La revisión visual de las 42 capturas PWA tampoco mostró componentes dibujados uno encima de otro.</p>
+      <div class="callout"><b>Alcance que no debo presentar como certificado:</b> el barrido Swing sí recorrió las 13 pestañas principales y las cinco subpestañas de Datos de la Empresa; en Dashboard recorrió las subpestañas disponibles en el modo monolítico. No seleccionó expresamente las dos subpestañas internas de Rendimiento ni todas las pestañas de diálogos. Las PWAs sí pasaron el chequeo geométrico en todos los estados capturados.</div>
+    </section>
+
+    <section class="card finding" id="hallazgo-variantes">
+      <span class="badge bad">CONFIRMADO · MEDIA</span>
+      <h2 style="margin-top:10px">F-01 · Los dos radios de variantes truncan su texto</h2>
+      <p class="meta">Vista: Catálogo de Platos → Configurar Variantes · resolución: 1366×711 · resultado visual y geométrico</p>
+      <p><code>rbSeleccionUnica</code> ocupa 143 px y necesita 189 px. <code>rbSeleccionMultiple</code> ocupa 192 px y necesita 238 px. En la captura quedan visibles como <em>“1 opción — OR (ej…”</em> y <em>“Varias — AND (ej. Extras/C…”</em>.</p>
+      <div class="evidence">
+        <figure>
+          <a href="evidencia_qa_clipping_2026-12-20/swing/dialogo-variantes-1366x711.png"><img src="evidencia_qa_clipping_2026-12-20/swing/dialogo-variantes-1366x711.png" alt="Diálogo de variantes con las dos opciones de selección truncadas"></a>
+          <figcaption>Captura de pantalla real del diálogo; ambos textos terminan cortados antes de completar el ejemplo.</figcaption>
+        </figure>
+        <div>
+          <h3>Reproducción</h3>
+          <ol>
+            <li>Iniciar sesión como Administrador.</li>
+            <li>Abrir <b>Catálogo de Platos</b> y seleccionar un plato.</li>
+            <li>Pulsar <b>Configurar Variantes</b>.</li>
+            <li>Mirar los radios en “Crear o editar grupo”. El corte ocurre con la ventana maximizada a 1366×711.</li>
+          </ol>
+          <p>Referencia de origen: <a href="../src/Vista/DialogoConfigurarVariantes.java">DialogoConfigurarVariantes.java</a>, creación de <code>rbUnica</code>/<code>rbMultiple</code> y distribución en el formulario.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card finding" id="hallazgo-inventario">
+      <span class="badge bad">CONFIRMADO · MEDIA</span>
+      <h2 style="margin-top:10px">F-02 · El subtítulo de Inventario se corta cuando el resumen crece</h2>
+      <p class="meta">Vista: Inventario de Productos · captura 1024×560 · reproducible también por medición del control Swing</p>
+      <p>El texto completo mide 607 px preferidos. Con el resumen largo de productos, entradas, ventas y alertas, el JLabel recibe 437 px y el final queda fuera del área visible. La captura de Inventario tomada el 19/12 muestra <em>“Los platos de cocina no d…”</em> aunque el texto completo de la etiqueta termina en “no descuentan stock.”</p>
+      <div class="evidence">
+        <figure>
+          <a href="evidencia_qa_clipping_2026-12-20/swing/inventario-subtitulo-cortado-1024.png"><img src="evidencia_qa_clipping_2026-12-20/swing/inventario-subtitulo-cortado-1024.png" alt="Diálogo de Inventario donde el subtítulo termina cortado por el resumen superior"></a>
+          <figcaption>La última frase del subtítulo queda truncada al compartir la cabecera con el resumen.</figcaption>
+        </figure>
+        <div>
+          <h3>Reproducción</h3>
+          <ol>
+            <li>Abrir Inventario con suficientes alertas/contadores para que el resumen superior ocupe ancho.</li>
+            <li>Reducir el área a alrededor de 1024 px (la captura de evidencia mide 1024×560).</li>
+            <li>Leer el subtítulo debajo de “Inventario de Productos”; el texto termina antes de la última frase.</li>
+          </ol>
+          <p>El arnés a 1366×711 midió 437 px asignados frente a 607 px preferidos con un resumen largo. Referencia de origen: <a href="../src/Vista/DialogoInventario.java">DialogoInventario.java</a>, construcción del encabezado.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Matriz revisada</h2>
+      <table>
+        <thead><tr><th>Superficie</th><th>Tamaños / estados</th><th>Resultado</th><th>Alcance de la evidencia</th></tr></thead>
+        <tbody>
+          <tr><td>Comandera PWA</td><td>320×640, 390×844, 768×1024, 800×1280, 900×600, 1024×600, 1280×800; incluye PIN</td><td><span class="badge good">SIN CLIPPING GEOMÉTRICO</span></td><td>14 capturas, documento sin overflow, elementos dentro del viewport y textos directos sin desborde.</td></tr>
+          <tr><td>Cocina PWA</td><td>Los mismos 7 tamaños; acceso y tablero</td><td><span class="badge good">SIN CLIPPING GEOMÉTRICO</span></td><td>14 capturas; también prueba una nota de comanda de una sola palabra larga.</td></tr>
+          <tr><td>Gerencia PWA</td><td>Los mismos 7 tamaños; acceso y panel</td><td><span class="badge good">SIN CLIPPING GEOMÉTRICO</span></td><td>14 capturas; también prueba un nombre de empresa de una sola palabra larga.</td></tr>
+          <tr><td>Swing: pestañas principales</td><td>1366×711 y 1024×600</td><td><span class="badge warn">2 TEXT_CLIP CONFIRMADOS</span></td><td>13 pestañas principales recorridas. Cero líneas <code>[OVERLAP]</code> en el log.</td></tr>
+          <tr><td>Swing: Configuración</td><td>1366×711 y 1024×600</td><td><span class="badge warn">RECORRIDA</span></td><td>Las cinco subpestañas principales se recorrieron; la subpestaña “Roles y accesos” depende del rol.</td></tr>
+          <tr><td>Swing: Dashboard</td><td>1366×711 y 1024×600</td><td><span class="badge warn">PARCIAL</span></td><td>El modo monolítico mostró tres subpestañas de Dashboard. No se activaron por separado las dos internas de Rendimiento.</td></tr>
+          <tr><td>Swing: diálogos</td><td>1366×711; dialogo de variantes, inventario e informes observados</td><td><span class="badge warn">PARCIAL</span></td><td>El barrido no activó todas las pestañas de Inventario ni el diálogo de guía de cobro. La corrida del capturador terminó al pedir una subpestaña “Informes” ausente en este modo.</td></tr>
+        </tbody>
+      </table>
+      <p>El inventario vigente en <code>Sistema.java</code> contiene 13 llamadas a <code>jTabbedPane1.addTab</code>. El informe UI/UX anterior también enumera 13; el contexto general enumera 12 porque omite “Acerca de”.</p>
+    </section>
+
+    <section>
+      <h2>Qué significan las alertas brutas de Swing</h2>
+      <table>
+        <thead><tr><th>Regla del scanner</th><th>1366×711</th><th>1024×600</th><th>Lectura forense</th></tr></thead>
+        <tbody>
+          <tr><td><code>TEXT_CLIP</code></td><td>5</td><td>2</td><td>Incluye los radios de Variantes, el subtítulo de Inventario, el botón “+” y una etiqueta de sala. Solo F-01 y F-02 quedaron confirmados visualmente.</td></tr>
+          <tr><td><code>VIEWPORT_OVERFLOW</code></td><td>20</td><td>19</td><td>Contenido mayor que el viewport con scroll disponible; no lo conté como clipping sin revisar evidencia de pérdida.</td></tr>
+          <tr><td><code>ZERO_SIZE</code></td><td>25</td><td>20</td><td>Mayormente tablas vacías sin filas y fillers espaciadores; no implica que una superficie con datos quede invisible.</td></tr>
+          <tr><td><code>OVERLAP</code></td><td>0</td><td>0</td><td>El scanner no halló intersecciones geométricas entre hermanos en los árboles visibles recorridos.</td></tr>
+        </tbody>
+      </table>
+      <div class="callout"><b>Defecto de reporte del arnés:</b> después de imprimir 50 y 41 señales, respectivamente, la clase termina con <code>AUDITORIA_UI_UX_OK</code> y exit code 0. Ese marcador no significa “cero hallazgos”; para esta revisión prevalecen los renglones <code>RESUMEN_AUDITORIA_UI_UX</code> y el contenido del log.</div>
+    </section>
+
+    <section>
+      <h2>Galería PWA: 42 capturas</h2>
+      <p>Las capturas cubren estados de acceso y contenido. La verificación automatizada comprueba overflow horizontal del documento, elementos fuera del viewport y texto directo que excede su control; permite ellipsis intencional y scroll horizontal real.</p>
+      <figure style="max-width:780px;margin:16px auto">
+        <a href="evidencia_qa_clipping_2026-12-20/pwa/contact-sheet.png"><img src="evidencia_qa_clipping_2026-12-20/pwa/contact-sheet.png" alt="Mosaico con las 42 capturas PWA en siete tamaños"></a>
+        <figcaption>Mosaico de las 42 vistas. En la revisión visual no observé solapes entre controles.</figcaption>
+      </figure>
+      <details>
+        <summary>Ver capturas por pantalla</summary>
+        <div class="links">
+          <a href="evidencia_qa_clipping_2026-12-20/pwa/comandera-320x640.png">Comandera · 320×640</a>
+          <a href="evidencia_qa_clipping_2026-12-20/pwa/comandera-800x1280.png">Comandera · 800×1280</a>
+          <a href="evidencia_qa_clipping_2026-12-20/pwa/cocina-320x640.png">Cocina · 320×640</a>
+          <a href="evidencia_qa_clipping_2026-12-20/pwa/cocina-800x1280.png">Cocina · 800×1280</a>
+          <a href="evidencia_qa_clipping_2026-12-20/pwa/gerencia-320x640.png">Gerencia · 320×640</a>
+          <a href="evidencia_qa_clipping_2026-12-20/pwa/gerencia-800x1280.png">Gerencia · 800×1280</a>
+        </div>
+      </details>
+    </section>
+
+    <section>
+      <h2>Comandos de reproducción</h2>
+      <p>Las corridas usaron <code>restaurante_test</code> en 3307 con proyectos Compose efímeros explícitos. Swing corrió con Xvfb; la geometría activa se confirmó con <code>xdotool getdisplaygeometry</code>. PWA usó backend efímero y Playwright headless.</p>
+      <pre><code>./e2e_dia_completo_virtual.sh Vista.AuditoriaUiUxPantallasE2EVirtual
+./e2e_tablet_mesero_virtual.sh docs/evidencia_qa_clipping_2026-12-20/pwa/clipping_all_documented.py</code></pre>
+      <p>La corrida Swing a 1024×600 usó una BD efímera persistente dentro de esa corrida: bootstrap y seed se ejecutaron por UI a 1366×711; después se lanzó <code>AuditoriaUiUxPantallasE2EVirtual</code> en Xvfb 1024×600. Se descartó un intento anterior que sembraba directamente a 1024×600 porque el helper fija explícitamente 1366×711. El log aceptado confirma <code>1024 600</code> con <code>xdotool</code>.</p>
+      <div class="links">
+        <a href="evidencia_qa_clipping_2026-12-20/pwa/run.log">Log PWA (42 capturas, PASS)</a>
+        <a href="evidencia_qa_clipping_2026-12-20/swing/auditoria-1366x711.log">Log Swing 1366×711</a>
+        <a href="evidencia_qa_clipping_2026-12-20/swing/auditoria-1024x600.log">Log Swing 1024×600</a>
+        <a href="evidencia_qa_clipping_2026-12-20/swing/capturador-1366x711.log">Log del capturador parcial</a>
+      </div>
+    </section>
+
+    <footer>
+      <p>Auditoría de solo lectura sobre código de producción. No se modificó <code>src/</code>. Los artefactos de evidencia y este informe se guardan bajo <code>docs/</code>; las corridas usaron bases de datos desechables.</p>
+    </footer>
+  </main>
+</body>
+</html>

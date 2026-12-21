@@ -22,6 +22,7 @@ public class Platos {
     private String categoriaNombre;
     private String categoriaColor;
     private boolean favorito;
+    private boolean oculto;
     private BigDecimal rankingTotal;
     private boolean controlaStock;
     private int stockActual;
@@ -175,6 +176,14 @@ public class Platos {
 
     public void setFavorito(boolean favorito) {
         this.favorito = favorito;
+    }
+
+    public boolean isOculto() {
+        return oculto;
+    }
+
+    public void setOculto(boolean oculto) {
+        this.oculto = oculto;
     }
 
     /** Total de unidades pedidas en los últimos 7 días o null si no está en el top 10. */

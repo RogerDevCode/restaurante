@@ -71,6 +71,14 @@ public final class ServicioPedidosBackend {
         this.impresor = Objects.requireNonNull(impresor, "impresor es obligatorio");
     }
 
+    public String obtenerBloqueoCobro(int idPedido) {
+        return repositorio.obtenerBloqueoCobro(idPedido);
+    }
+
+    public boolean compararYMutarBloqueoCobro(int idPedido, String esperado, String nuevo) {
+        return repositorio.compararYMutarBloqueoCobro(idPedido, esperado, nuevo);
+    }
+
     public ResultadoComandaDto registrarComanda(SolicitudComandaDto solicitud, String claveIdempotencia, String actor) {
         return registrarComanda(solicitud, claveIdempotencia, actor, null);
     }

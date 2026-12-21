@@ -166,7 +166,8 @@ public class ActualizacionTasaDao {
                         }
                     }
                 }
-                BigDecimal tasaAnterior = (tasaKv != null && tasaKv.signum() > 0) ? tasaKv : tasaConfig;
+                BigDecimal tasaAnterior = com.restaurante.shared.config.CatalogoConfiguracionOperativa
+                        .resolverTasaDolar(tasaKv, tasaConfig);
 
                 String claveBase = com.restaurante.shared.config.CatalogoConfiguracionOperativa
                         .claveBaseIdempotenciaTasa(idempotencyKey);

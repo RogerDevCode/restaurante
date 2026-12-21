@@ -304,6 +304,8 @@ public class ClienteDao implements ClienteRepositorio {
                 String sqlHoy = """
                     SELECT COALESCE(SUM(total), 0) AS total_usd,
                            COALESCE(SUM(COALESCE(NULLIF(total_bs, 0), CASE WHEN tasa_cambio IS NOT NULL AND tasa_cambio > 0 THEN ROUND(total * tasa_cambio, 2) ELSE 0.00 END)), 0) AS total_bs,
+                           COALESCE(SUM((SELECT COALESCE(SUM(pg.monto_usd), 0) FROM pedido_pagos pg WHERE pg.id_pedido = pedidos.id AND pg.metodo_pago = 'CORTESIA')), 0) AS cortesia_usd,
+                           COALESCE(SUM((SELECT COALESCE(SUM(pg.monto_bs), 0) FROM pedido_pagos pg WHERE pg.id_pedido = pedidos.id AND pg.metodo_pago = 'CORTESIA')), 0) AS cortesia_bs,
                            COUNT(id) AS cant
                     FROM pedidos
                     WHERE estado = 'FINALIZADO'
@@ -315,6 +317,8 @@ public class ClienteDao implements ClienteRepositorio {
                     if (rs.next()) {
                         stats.setVentasHoyDolares(rs.getBigDecimal("total_usd"));
                         stats.setVentasHoyBs(rs.getBigDecimal("total_bs"));
+                        stats.setCortesiasHoyUsd(rs.getBigDecimal("cortesia_usd"));
+                        stats.setCortesiasHoyBs(rs.getBigDecimal("cortesia_bs"));
                         stats.setPedidosHoy(rs.getInt("cant"));
                     }
                 }
@@ -339,6 +343,8 @@ public class ClienteDao implements ClienteRepositorio {
                 String sqlHist = """
                     SELECT COALESCE(SUM(total), 0) AS total_usd,
                            COALESCE(SUM(COALESCE(NULLIF(total_bs, 0), CASE WHEN tasa_cambio IS NOT NULL AND tasa_cambio > 0 THEN ROUND(total * tasa_cambio, 2) ELSE 0.00 END)), 0) AS total_bs,
+                           COALESCE(SUM((SELECT COALESCE(SUM(pg.monto_usd), 0) FROM pedido_pagos pg WHERE pg.id_pedido = pedidos.id AND pg.metodo_pago = 'CORTESIA')), 0) AS cortesia_usd,
+                           COALESCE(SUM((SELECT COALESCE(SUM(pg.monto_bs), 0) FROM pedido_pagos pg WHERE pg.id_pedido = pedidos.id AND pg.metodo_pago = 'CORTESIA')), 0) AS cortesia_bs,
                            COUNT(id) AS cant
                     FROM pedidos
                     WHERE estado = 'FINALIZADO'
@@ -348,6 +354,8 @@ public class ClienteDao implements ClienteRepositorio {
                     if (rs.next()) {
                         stats.setVentasHistoricasDolares(rs.getBigDecimal("total_usd"));
                         stats.setVentasHistoricasBs(rs.getBigDecimal("total_bs"));
+                        stats.setCortesiasHistoricasUsd(rs.getBigDecimal("cortesia_usd"));
+                        stats.setCortesiasHistoricasBs(rs.getBigDecimal("cortesia_bs"));
                         stats.setPedidosHistoricos(rs.getInt("cant"));
                     }
                 }

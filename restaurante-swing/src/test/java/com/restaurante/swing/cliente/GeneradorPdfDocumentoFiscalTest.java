@@ -27,7 +27,7 @@ class GeneradorPdfDocumentoFiscalTest {
         assertThat(archivo).exists();
         try (PDDocument pdf = PDDocument.load(archivo.toFile())) {
             String texto = new PDFTextStripper().getText(pdf);
-            assertThat(texto).contains("FACTURA", "FAC-41", "Arepa", "116.00", "EFECTIVO_BS");
+            assertThat(texto).contains("FACTURA", "FAC-41", "Arepa", "116.00", "CASHEA", "CH-0098", "6 cuotas");
         }
     }
 
@@ -49,8 +49,8 @@ class GeneradorPdfDocumentoFiscalTest {
     }
 
     private static FacturaFiscalDto factura() {
-        var pago = new PagoCobroDto("EFECTIVO_BS", "VES", new BigDecimal("116.00"),
-                new BigDecimal("116.00"), BigDecimal.ZERO.setScale(2));
+        var pago = new PagoCobroDto("CASHEA", "VES", new BigDecimal("116.00"),
+                new BigDecimal("116.00"), BigDecimal.ZERO.setScale(2), "CH-0098", 6);
         var detalle = new DetalleFacturaFiscalDto("Arepa", 2, new BigDecimal("50.00"), "VES", true,
                 false, new BigDecimal("16.00"), new BigDecimal("100.00"), BigDecimal.ZERO.setScale(2),
                 new BigDecimal("16.00"), new BigDecimal("116.00"));

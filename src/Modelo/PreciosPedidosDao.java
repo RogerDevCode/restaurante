@@ -166,7 +166,7 @@ public class PreciosPedidosDao {
                     UPDATE platos
                     SET nombre = ?, precio = ?, aplica_iva = ?, moneda_base = ?,
                         precio_usd = ?, precio_ves = ?, precio_clasificado = ?, precio_incluye_iva = ?,
-                        enviar_cocina = ?
+                        enviar_cocina = ?, oculto = ?
                     WHERE id = ?
                     """;
                 try (PreparedStatement ps = con.prepareStatement(sqlUpdatePlato)) {
@@ -190,7 +190,8 @@ public class PreciosPedidosDao {
                     } else {
                         ps.setInt(9, plato.getEnviarCocina() ? 1 : 0);
                     }
-                    ps.setInt(10, plato.getId());
+                    ps.setInt(10, plato.isOculto() ? 1 : 0);
+                    ps.setInt(11, plato.getId());
                     if (ps.executeUpdate() != 1) {
                         throw ErrorAplicacionException.validacion("No se pudo actualizar el plato en el catálogo.");
                     }

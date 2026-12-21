@@ -1,0 +1,1043 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Plan TDD detallado — Corrección de 10 observaciones QA (20/12/2026)</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #132235;
+      --muted: #52657d;
+      --line: #d6e0ec;
+      --paper: #ffffff;
+      --canvas: #f1f5f9;
+      --navy: #0f253f;
+      --blue: #1565c0;
+      --blue-bg: #e8f1fd;
+      --green: #146c43;
+      --green-bg: #e7f6ee;
+      --amber: #8a5a00;
+      --amber-bg: #fff6db;
+      --red: #b42318;
+      --red-bg: #fef0ee;
+      --purple: #6941c6;
+      --purple-bg: #f4f0ff;
+      --slate-bg: #f8fafc;
+      --code-bg: #eef2f6;
+      --shadow: 0 10px 28px rgba(15, 37, 63, 0.06);
+      font-family: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--canvas);
+      color: var(--ink);
+      line-height: 1.56;
+    }
+    header {
+      background: linear-gradient(125deg, #0b1c30 0%, #163d66 58%, #0e636d 100%);
+      color: #fff;
+      padding: 40px max(20px, calc((100vw - 1180px) / 2)) 34px;
+    }
+    .eyebrow {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      opacity: 0.85;
+      font-weight: 700;
+    }
+    h1 {
+      margin: 8px 0 10px;
+      font-size: clamp(1.7rem, 3.6vw, 2.65rem);
+      line-height: 1.12;
+      max-width: 960px;
+    }
+    header p {
+      margin: 0;
+      max-width: 900px;
+      color: #dcedfa;
+      font-size: 1.02rem;
+    }
+    .hero-stats {
+      margin-top: 22px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      max-width: 960px;
+    }
+    .stat {
+      background: rgba(255, 255, 255, 0.11);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .stat strong {
+      display: block;
+      font-size: 1.4rem;
+      line-height: 1.15;
+    }
+    .stat span {
+      font-size: 0.82rem;
+      color: #dcebf7;
+    }
+    main {
+      width: min(1180px, calc(100% - 28px));
+      margin: 22px auto 64px;
+    }
+    section, .obs-card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 22px 24px;
+      margin: 18px 0;
+      box-shadow: var(--shadow);
+    }
+    h2 {
+      margin: 0 0 12px;
+      font-size: 1.32rem;
+      color: var(--navy);
+    }
+    h3 {
+      margin: 16px 0 8px;
+      font-size: 1.02rem;
+      color: #1c3554;
+    }
+    p { margin: 8px 0; }
+    ul, ol { padding-left: 22px; margin: 8px 0; }
+    li + li { margin-top: 5px; }
+    code {
+      font-family: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+      font-size: 0.87em;
+      background: var(--code-bg);
+      padding: 1px 5px;
+      border-radius: 5px;
+      overflow-wrap: anywhere;
+    }
+    pre {
+      margin: 10px 0;
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: #0f172a;
+      color: #e2e8f0;
+      overflow-x: auto;
+      font-size: 0.84rem;
+      line-height: 1.5;
+    }
+    pre code {
+      background: none;
+      padding: 0;
+      color: inherit;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.77rem;
+      font-weight: 700;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .b-red { background: var(--red-bg); color: var(--red); border-color: #f3c6c0; }
+    .b-amber { background: var(--amber-bg); color: var(--amber); border-color: #f0d794; }
+    .b-green { background: var(--green-bg); color: var(--green); border-color: #b7dfc8; }
+    .b-blue { background: var(--blue-bg); color: var(--blue); border-color: #bdd6f6; }
+    .b-purple { background: var(--purple-bg); color: var(--purple); border-color: #d8cbff; }
+    .b-gray { background: #eef2f6; color: #3d4f63; border-color: #d4dce5; }
+    .callout {
+      padding: 13px 15px;
+      border-radius: 12px;
+      margin: 12px 0;
+      border: 1px solid;
+      font-size: 0.94rem;
+    }
+    .c-amber { background: var(--amber-bg); border-color: #eed188; color: #5b3b00; }
+    .c-red { background: var(--red-bg); border-color: #f0c0ba; color: #7a2119; }
+    .c-green { background: var(--green-bg); border-color: #b5ddc6; color: #114b31; }
+    .c-blue { background: var(--blue-bg); border-color: #bdd5f4; color: #12437d; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0;
+      font-size: 0.92rem;
+    }
+    th, td {
+      text-align: left;
+      vertical-align: top;
+      padding: 10px 10px;
+      border-bottom: 1px solid var(--line);
+    }
+    th {
+      background: #edf3f9;
+      color: #203956;
+      font-weight: 700;
+    }
+    tr:last-child td { border-bottom: none; }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin: 10px 0 14px;
+    }
+    .filter-btn {
+      border: 1px solid var(--line);
+      background: #f8fafc;
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 6px 13px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .filter-btn.active {
+      background: var(--navy);
+      color: #fff;
+      border-color: var(--navy);
+    }
+    .progress-wrap {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.86rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .progress-bar {
+      width: 150px;
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #0e636d, #16a34a);
+      transition: width 0.2s ease;
+    }
+    .tdd-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin: 12px 0;
+    }
+    .tdd-box {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 13px 14px;
+      background: var(--slate-bg);
+    }
+    .tdd-box.red { border-top: 4px solid #dc2626; }
+    .tdd-box.green { border-top: 4px solid #16a34a; }
+    .tdd-box.refactor { border-top: 4px solid #2563eb; }
+    .tdd-box h4 {
+      margin: 0 0 6px;
+      font-size: 0.88rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .tdd-box.red h4 { color: #b91c1c; }
+    .tdd-box.green h4 { color: #15803d; }
+    .tdd-box.refactor h4 { color: #1d4ed8; }
+    .obs-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 12px;
+    }
+    .obs-title {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .obs-title strong {
+      font-size: 1.14rem;
+      color: var(--navy);
+    }
+    .obs-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--navy);
+      background: #f1f5f9;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      cursor: pointer;
+    }
+    .check-label input { width: 16px; height: 16px; accent-color: #15803d; cursor: pointer; }
+    .obs-card.done { border-color: #9ed4b6; background: #fcfffd; }
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+      gap: 14px;
+    }
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+      margin: 12px 0;
+    }
+    .flow-step {
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--slate-bg);
+      font-size: 0.87rem;
+    }
+    .flow-step b {
+      display: block;
+      color: var(--blue);
+      margin-bottom: 4px;
+    }
+    .hidden { display: none !important; }
+    .copy-btn {
+      float: right;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #f8fafc;
+      border-radius: 7px;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .copy-btn:hover { background: #334155; }
+    footer {
+      color: var(--muted);
+      font-size: 0.88rem;
+      padding: 6px 2px;
+    }
+    @media (max-width: 680px) {
+      section, .obs-card { padding: 16px; }
+      table { display: block; overflow-x: auto; }
+      .progress-wrap { margin-left: 0; width: 100%; }
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div class="eyebrow">Plan de ingeniería ejecutable · TDD estricto · Restaurante 2026</div>
+  <h1>Plan TDD detallado para reparar las 10 observaciones de QA</h1>
+  <p>Plan revisado por red team el 20/12/2026 contra las 10 observaciones del cliente y el working tree actual. Las hipótesis de código no sustituyen la reproducción en la misma superficie de uso. Ninguna observación se marca cerrada hasta enlazar resultado y evidencia.</p>
+  <div class="hero-stats">
+    <div class="stat"><strong>10</strong><span>observaciones trazadas</span></div>
+    <div class="stat"><strong>10</strong><span>observaciones del cliente</span></div>
+    <div class="stat"><strong>0 / 10</strong><span>cerradas con evidencia de aceptación</span></div>
+    <div class="stat"><strong>5</strong><span>con hipótesis por confirmar</span></div>
+    <div class="stat"><strong>2</strong><span>regresiones PWA pendientes de revalidar</span></div>
+  </div>
+</header>
+
+<main>
+  <section>
+    <h2>0. Protocolo anti-colisión antes de tocar una sola línea</h2>
+    <div class="callout c-red">
+      <strong>Obligatorio si hay otra IA LLM activa:</strong> el árbol de trabajo actual ya tiene modificaciones sin commitear en <code>DialogoCobroPedido.java</code>, <code>PlanPagosCobro.java</code>, <code>PagoPedido.java</code>, <code>PedidosDao.java</code>, <code>MigradorEsquemaJdbc.java</code>, <code>Sistema.java</code>, <code>PanelAtencionMesasSplit.java</code>, <code>DialogoConfigurarVariantes.java</code>, <code>ServidorRestTablets.java</code> y otros. <strong>NO</strong> revertir cambios ajenos, <strong>NO</strong> correr <code>mvn</code>/<code>ant</code>/Docker <code>3307</code> en paralelo y <strong>NO</strong> editar archivos mientras otro proceso compila sobre <code>target/</code> o <code>build/</code>.
+    </div>
+    <pre><button class="copy-btn" onclick="copyCode(this)">Copiar</button><code># 1. Confirmar que no haya Maven/Ant/Xvfb/E2E concurrente
+ps aux | grep -E "[m]vn|[a]nt|[X]vfb|[p]ython.*e2e" || true
+docker ps --format "{{.Names}}\t{{.Status}}\t{{.Ports}}"
+
+# 2. Inventario limpio del estado heredado (guardar copia mental de hunks ajenos)
+git status --short
+git diff --stat
+
+# 3. Actualizar grafo estructural (sin coste LLM) antes de investigar más
+GRAPHIFY_BACKEND=none graphify update .</code></pre>
+    <ul>
+      <li><strong>Regla de oro TDD:</strong> por cada observación, primero escribir/ajustar el test focalizado, ejecutarlo y <strong>ver el fallo rojo esperado</strong> (guardar el motivo exacto del fallo en la bitácora), luego aplicar el cambio mínimo para ponerlo en verde y recién entonces pasar a la siguiente.</li>
+      <li><strong>Regla de dinero (<code>AGENTS.md</code>):</strong> 2 decimales de punta a punta (<code>DECIMAL(*,2)</code>), redondeo único <code>HALF_UP</code> al límite de línea/pedido, <code>Σ desglose == cabecera</code>.</li>
+      <li><strong>Regla de paridad PWA:</strong> la interfaz de mesoneros está duplicada entre <code>restaurante-backend/src/main/resources/web/pwa.html</code> y el HTML embebido en <code>src/infraestructura/api/ServidorRestTablets.java</code> (líneas ~2581–3727). Todo cambio PWA se aplica en <strong>ambos</strong> y se protege con tests de contrato.</li>
+      <li><strong>No tocar <code>target/</code> ni empaquetar desde <code>-Plegacy-tests</code>.</strong> Al cerrar, regenerar JaCoCo sin warnings.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>1. Orden de ejecución y flujo de trabajo</h2>
+    <div class="flow">
+      <div class="flow-step"><b>Oleada 1 · UI Cobro</b>#6 (tipografía totales) y #7 (altura fila/scroll desglose). Bajo riesgo, alto impacto visual inmediato.</div>
+      <div class="flow-step"><b>Oleada 2 · Flujo Cobro</b>#1 (pago combinado), #2 (Cashea) y #8 (cortesía). Primero reproducir y fijar el contrato de interacción antes de editar la semántica de botones.</div>
+      <div class="flow-step"><b>Oleada 3 · Comanda y PWA</b>#3/#5 (contornos en UI, ronda y salida impresa) + #4 (frecuentes por categoría en ambas copias PWA).</div>
+      <div class="flow-step"><b>Oleada 4 · Variantes</b>#10 (reproducir y blindar borrado de grupos/opciones en Swing y PWA).</div>
+      <div class="flow-step"><b>Oleada 5 · Contabilidad</b>#9 (decisión de negocio + ajuste de totales netos vs cortesías en DAO/Backend/Historial).</div>
+      <div class="flow-step"><b>Oleada 6 · Cierre</b>Suite Maven + JaCoCo, E2E Xvfb monolítico/remoto/PWA y snapshot en bitácora.</div>
+    </div>
+    <p><strong>Por qué este orden:</strong> las oleadas de cobro y PWA separan causas de UI, dominio y persistencia. #9 no puede cambiar agregados ni SQL hasta aprobar la semántica de ingreso neto, cortesía y consumo bruto, y definir cómo se informa frente al Cierre Z inmutable.</p>
+    <div class="callout c-amber"><strong>Contratos abiertos antes de GREEN:</strong> #2 qué significa hacer clic en Cashea con monto vacío; #8 si aceptar la cortesía finaliza/factura inmediatamente; #9 qué cifras son ingreso real, cortesía y bruto por cada pantalla/reporte; #10 qué significa eliminar una opción ya usada. No inferir estas reglas de una hipótesis del código.</div>
+  </section>
+
+  <section>
+    <h2>2. Matriz maestra de las 10 observaciones</h2>
+    <div class="toolbar">
+      <button class="filter-btn active" data-filter="all">Todas (10)</button>
+      <button class="filter-btn" data-filter="open">Sin fix verificado (5)</button>
+      <button class="filter-btn" data-filter="verify">Reproducción / regresión pendiente (5)</button>
+      <div class="progress-wrap">
+        <span id="progressText">0 / 10 completadas</span>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      </div>
+    </div>
+    <table id="matrizObs">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Fuente / Timestamp</th>
+          <th>Superficie</th>
+          <th>Estado actual</th>
+          <th>Prioridad</th>
+          <th>Archivo(s) clave</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr data-cat="verify">
+          <td><b>1</b></td>
+          <td><code>19.34.34.ogg</code> 00:11–00:15</td>
+          <td>Cobranza (Swing)</td>
+          <td><span class="badge b-amber">Parcial / En curso</span></td>
+          <td><span class="badge b-red">P0</span></td>
+          <td><code>DialogoCobroPedido.java</code>, <code>PlanPagosCobro.java</code></td>
+        </tr>
+        <tr data-cat="verify">
+          <td><b>2</b></td>
+          <td><code>19.34.34.ogg</code> 00:15–00:21</td>
+          <td>Cobranza / Cashea</td>
+          <td><span class="badge b-amber">Por reproducir</span></td>
+          <td><span class="badge b-red">P0</span></td>
+          <td><code>DialogoCobroPedido.java:945</code>, <code>PlanPagosCobro.java:215</code></td>
+        </tr>
+        <tr data-cat="verify">
+          <td><b>3</b></td>
+          <td><code>19.34.35.ogg</code> 00:00–00:09</td>
+          <td>Comanda (superficie por identificar)</td>
+          <td><span class="badge b-amber">Observación reportada; runtime pendiente</span></td>
+          <td><span class="badge b-red">P1</span></td>
+          <td><code>pwa.html:599,1147</code>, <code>ServidorRestTablets.java</code></td>
+        </tr>
+        <tr data-cat="open">
+          <td><b>4</b></td>
+          <td><code>19.34.38.mp4</code> 00:35–01:15</td>
+          <td>Catálogo PWA (mesa 1)</td>
+          <td><span class="badge b-red">No reparado</span></td>
+          <td><span class="badge b-amber">P1</span></td>
+          <td><code>pwa.html:657,689</code>, <code>ServidorRestTablets.java:3125</code></td>
+        </tr>
+        <tr data-cat="verify">
+          <td><b>5</b></td>
+          <td><code>19.35.09.mp4</code> 00:24–00:33</td>
+          <td>Ronda de comanda (superficie por identificar)</td>
+          <td><span class="badge b-amber">Observación reportada; runtime pendiente</span></td>
+          <td><span class="badge b-red">P1</span></td>
+          <td><code>pwa.html:756–806</code>, <code>service-worker.js</code></td>
+        </tr>
+        <tr data-cat="open">
+          <td><b>6</b></td>
+          <td><code>19.43.24.mp4</code> 00:00–00:16</td>
+          <td>Cobro (Swing)</td>
+          <td><span class="badge b-red">No reparado</span></td>
+          <td><span class="badge b-amber">P1</span></td>
+          <td><code>DialogoCobroPedido.java:564–585</code></td>
+        </tr>
+        <tr data-cat="open">
+          <td><b>7</b></td>
+          <td><code>19.43.24.mp4</code> 00:16–00:42</td>
+          <td>Cobro (Swing)</td>
+          <td><span class="badge b-red">No reparado</span></td>
+          <td><span class="badge b-red">P0</span></td>
+          <td><code>DialogoCobroPedido.java:612–620,1516–1535</code></td>
+        </tr>
+        <tr data-cat="open">
+          <td><b>8</b></td>
+          <td><code>19.43.24.mp4</code> 00:42–01:16</td>
+          <td>Cobro / Cortesía</td>
+          <td><span class="badge b-red">No reparado</span></td>
+          <td><span class="badge b-amber">P1</span></td>
+          <td><code>DialogoCobroPedido.java:1006–1026</code></td>
+        </tr>
+        <tr data-cat="open">
+          <td><b>9</b></td>
+          <td><code>19.43.46.mp4</code> 00:00–00:30</td>
+          <td>Cortesías / Totales</td>
+          <td><span class="badge b-red">No reparado</span></td>
+          <td><span class="badge b-red">P0</span></td>
+          <td><code>ClienteDao.java:305–358</code>, <code>CierreCajaDao.java:105–130</code>, <code>RepositorioInformesJdbc.java:149–195</code></td>
+        </tr>
+        <tr data-cat="verify">
+          <td><b>10</b></td>
+          <td><code>19.50.14.ogg</code> 00:00–00:14</td>
+          <td>Variantes (CRUD)</td>
+          <td><span class="badge b-amber">Por reproducir</span></td>
+          <td><span class="badge b-red">P0</span></td>
+          <td><code>DialogoConfigurarVariantes.java:662,834</code>, <code>VariantesPlatoDao.java:147,205</code>, <code>RepositorioCatalogoJdbc.java:1870,1884</code></td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="redteam-review">
+    <h2>Revisión adversarial del plan</h2>
+    <p>Red team revisó el documento y las rutas actuales en solo lectura. No ejecutó pruebas ni modificó código.</p>
+    <div class="callout c-red"><strong>Correcciones principales:</strong> #3 y #5 dejan de figurar como reparadas; #4 sí tiene causa confirmada en las dos copias PWA. Los fixes contables y los cambios de semántica de Cashea/cortesía quedan condicionados a reproducción y contrato de producto.</div>
+    <ul>
+      <li><strong>#1 frente a #7:</strong> probar por separado que el pago mixto concilia y persiste (UI → controlador/API → <code>pedido_pagos</code>, idempotencia y fallo sin mutar líneas previas) y que cada línea es visible sin clipping. El fallo visual no demuestra fallo de cobro.</li>
+      <li><strong>#2 Cashea:</strong> reproducir ambos órdenes de entrada (método → monto y monto → método), registrando foco, texto y DTO/payload persistido. El clic con campo vacío puede aplicar saldo completo, pero H3 sigue siendo hipótesis; no cambiar la semántica one-click hasta fijar el resultado esperado.</li>
+      <li><strong>#3/#5 contornos:</strong> el código PWA contiene renderizado de variantes, pero esto no prueba la experiencia reportada. Cerrar solo con primera y segunda ronda visibles, cambios de mesa/categoría, fallo/recarga, modo monolítico y comprobante físico/PDF revisados.</li>
+      <li><strong>#4 frecuentes:</strong> causa confirmada: al cambiar categoría no se vuelve a renderizar la fila frecuente y su cálculo usa la lista global. La prueba también debe cubrir actualizar, volver a TODOS, categoría vacía/pequeña, frecuencias guardadas, HTML servido, servidor Swing y Service Worker existente.</li>
+      <li><strong>#6/#7 visual:</strong> las alturas 68/75/24 px frente al botón 36 px son causas plausibles, no aceptación suficiente. Medir/capturar UI en tamaño mínimo y tamaños operativos, HiDPI, 1/2/5 líneas, mixto, cortesía y vuelto; verificar texto y botón sin solapamiento. El scroll debe llevar la fila insertada al viewport después del layout.</li>
+      <li><strong>#8 cortesía:</strong> confirmar que “Aceptar” significa cerrar/facturar de inmediato. Cubrir cancelar, doble activación, permiso denegado, pagos ya ingresados y autorización backend; el motivo no debe contaminar nombre/documento fiscal.</li>
+      <li><strong>#9 totales:</strong> aprobar por reporte los campos “ingreso real”, “cortesía” y “consumo bruto” antes de tocar SQL. Mantener visible el desglose por método y no reescribir facturas ni Cierre Z históricos/inmutables.</li>
+      <li><strong>#10 variantes:</strong> para opciones referenciadas en pedidos antiguos, definir baja lógica/desactivación o rechazo explícito; no asumir que un <code>DELETE</code> físico debe triunfar. Validar repositorio, UI recargada y caché.</li>
+    </ul>
+    <p class="muted">Los estados de la matriz son organización editorial. Los checks guardados en el navegador son recordatorios personales: no son evidencia ni autorizan cerrar un gate. La evidencia de cierre debe incluir test/resultado, superficie probada, log/captura y riesgo residual.</p>
+  </section>
+
+  <!-- OBS 6 -->
+  <article class="obs-card" id="obs-6" data-cat="open">
+    <div class="obs-head">
+      <div class="obs-title">
+        <strong>#6 · Cobro: monto en USD y equivalente en Bs demasiado pequeños</strong>
+        <span class="badge b-gray">19.43.24.mp4 00:00–00:16 · Caso: TOTAL $ 63.80 / Bs 64693.20</span>
+      </div>
+      <div class="obs-meta">
+        <span class="badge b-red">No reparado</span>
+        <span class="badge b-amber">P1</span>
+        <label class="check-label"><input type="checkbox" data-obs="6"> Evidencia de cierre enlazada</label>
+      </div>
+    </div>
+    <p><strong>Hipótesis geométrica respaldada por código; falta validar la captura en runtime:</strong> en <code>src/Vista/DialogoCobroPedido.java:564–585</code>, <code>cardTotal</code> usa <code>GridLayout(3, 1, 0, 1)</code> y máximo de <code>68 px</code>; <code>lblTotalUsd</code> tiene fuente <b>18 pt</b> y <code>lblTotalBs</code> <b>11 pt</b>. El usuario reporta $63.80 / Bs 64693.20. Confirmar en UI visible antes de cambiar medidas.</p>
+    <div class="tdd-strip">
+      <div class="tdd-box red">
+        <h4>1. RED — Prueba primero</h4>
+        <p>En <code>restaurante-swing/src/test/java/Vista/DialogoCobroPedidoUxTddTest.java</code> agregar test <code>totalesUsdYBsSonProminentesYSinRecorteEnMontoGrande()</code>:</p>
+        <ul>
+          <li>Abrir diálogo con <code>totalUsd = 63.80</code>, <code>tasa = 1014.00</code> (<code>totalBs = 64693.20</code>).</li>
+          <li>Asertar <code>lblCobroTotalUsd.getFont().getSize() &gt;= 24</code> y <code>lblCobroTotalBs.getFont().getSize() &gt;= 16</code> (en <code>Font.BOLD</code>).</li>
+          <li>Asertar <code>height &gt;= preferredSize.height</code> y <code>width &gt;= preferredSize.width</code> para <code>lblCobroTotalUsd</code>, <code>lblCobroTotalBs</code> y <code>cardTotal</code> en tamaños 900×525 y 1024×600; capturar también 1366×711, a escala normal y HiDPI, con los totales largos y verificar que no haya clipping.</li>
+        </ul>
+      </div>
+      <div class="tdd-box green">
+        <h4>2. GREEN — Cambio mínimo</h4>
+        <ul>
+          <li>Cambiar <code>cardTotal</code> de <code>GridLayout(3, 1)</code> rígido a <code>BoxLayout(cardTotal, BoxLayout.Y_AXIS)</code> o <code>GridBagLayout</code> sin techo de <code>68 px</code> (p. ej. <code>maximumSize</code> calculado o alto ~92–104 px con padding <code>EmptyBorder(6, 12, 6, 12)</code>).</li>
+          <li>Subir <code>lblTotalUsd</code> a <b>24–26 pt BOLD</b> (alineado y tabular) y <code>lblTotalBs</code> a <b>16–17 pt BOLD</b>. Mantener <code>lblIgtfEstimado</code> en 11–12 pt legible.</li>
+          <li>Asegurar que el panel derecho tenga <code>JScrollPane</code> o margen vertical suficiente a <code>900×525</code> para no aplastar los otros bloques.</li>
+        </ul>
+      </div>
+      <div class="tdd-box refactor">
+        <h4>3. REFACTOR / Cierre</h4>
+        <ul>
+          <li>Reutilizar helper de tipografía para evitar clipping con montos de 7+ dígitos (<code>Bs 999999.99</code>).</li>
+          <li>Verificar visualmente con captura a <code>900×525</code>, <code>1024×600</code> y <code>1366×711</code>.</li>
+        </ul>
+      </div>
+    </div>
+    <pre><button class="copy-btn" onclick="copyCode(this)">Copiar</button><code>xvfb-run -a ./mvnw -q -pl restaurante-swing -am -Dtest=DialogoCobroPedidoUxTddTest -Dsurefire.failIfNoSpecifiedTests=false test</code></pre>
+  </article>
+
+  <!-- OBS 7 -->
+  <article class="obs-card" id="obs-7" data-cat="open">
+    <div class="obs-head">
+      <div class="obs-title">
+        <strong>#7 · Cobro: desglose de pagos tapado / no se ve el pago aplicado</strong>
+        <span class="badge b-gray">19.43.24.mp4 00:16–00:42</span>
+      </div>
+      <div class="obs-meta">
+        <span class="badge b-red">No reparado</span>
+        <span class="badge b-red">P0</span>
+        <label class="check-label"><input type="checkbox" data-obs="7"> Evidencia de cierre enlazada</label>
+      </div>
+    </div>
+    <p><strong>Hipótesis geométrica en código; reproducción visual pendiente:</strong></p>
+    <ol>
+      <li>En <code>src/Vista/DialogoCobroPedido.java:1516–1535</code>, <code>crearFilaLinea()</code> fija <code>fila.setMaximumSize(new Dimension(Short.MAX_VALUE, 24))</code>, pero el botón <code>quitar</code> dentro de esa fila tiene <code>setPreferredSize(new Dimension(36, 36))</code> y <code>setMinimumSize(new Dimension(36, 36))</code>. La fila queda aplastada a <b>24 px</b> recortando texto y botón.</li>
+      <li>En <code>src/Vista/DialogoCobroPedido.java:612–620</code>, <code>scrollLineas</code> tiene <code>setMaximumSize(new Dimension(Short.MAX_VALUE, 75))</code> y <code>setPreferredSize(new Dimension(380, 75))</code>. Es una causa posible del síntoma, pendiente de confirmarse con la UI del cliente.</li>
+    </ol>
+    <div class="tdd-strip">
+      <div class="tdd-box red">
+        <h4>1. RED — Prueba primero</h4>
+        <p>En <code>DialogoCobroPedidoUxTddTest</code> y/o <code>DialogoCobroPedidoMatrizUiTest</code> agregar test <code>desgloseMuestraMultiplesPagosSinTaparNiAplastarFilas()</code>:</p>
+        <ul>
+          <li>Aplicar 2 y 4 pagos distintos (Efectivo $, Pago Móvil, Tarjeta, Cashea).</li>
+          <li>Asertar que cada fila en <code>pnlLineas</code> cumple <code>fila.getHeight() &gt;= quitar.getPreferredSize().height</code> (<code>&gt;= 36</code>) y que el texto no queda con <code>width &lt; preferredWidth</code>.</li>
+          <li>Asertar que <code>scrollCobroLineas.getViewport().getExtentSize().height &gt;= 96</code> (al menos 2–3 filas visibles sin scroll), y que al agregar la 4ª línea aparece scroll usable. Tras terminar el layout, desplazar la fila recién insertada dentro del viewport y comprobar su texto completo.</li>
+        </ul>
+      </div>
+      <div class="tdd-box green">
+        <h4>2. GREEN — Cambio mínimo</h4>
+        <ul>
+          <li>En <code>crearFilaLinea()</code>: usar <code>int hFila = Math.max(38, quitar.getPreferredSize().height + 2);</code> y fijar <code>fila.setMaximumSize(new Dimension(Short.MAX_VALUE, hFila))</code> (o permitir que <code>BorderLayout</code> expanda la altura si el texto envuelve).</li>
+          <li>En <code>scrollLineas</code>: subir <code>minimumSize</code>/<code>preferredSize</code> a al menos <code>116–130 px</code> y quitar el techo rígido de <code>75 px</code> (usar peso vertical razonable o <code>maximumSize</code> de <code>180–220 px</code>).</li>
+          <li>Tras <code>reconstruirLineas()</code>, después de completar el layout, llamar a <code>scrollRectToVisible()</code> sobre la fila recién insertada y su viewport; no desplazar solo el panel interior si el viewport externo permanece fijo.</li>
+          <li>Aumentar ligeramente <code>setMinimumSize</code> del diálogo (p. ej. <code>920×580</code> o envolver columna derecha en scroll vertical si el viewport es <code>900×525</code>).</li>
+        </ul>
+      </div>
+      <div class="tdd-box refactor">
+        <h4>3. REFACTOR / Cierre</h4>
+        <ul>
+          <li>Eliminar magia numérica (constantes <code>ALTO_FILA_PAGO</code>, <code>ALTO_MIN_DESGLOSE</code>).</li>
+          <li>Probar accesibilidad: nombre del botón quitar asociado al método, tamaño 36×36 px intacto.</li>
+          <li>Con UI real y capturas, probar 1, 2 y 5 pagos, mixto, cortesía y vuelto largo en tamaño mínimo y tamaños operativos, a escala normal y HiDPI; exigir filas y texto completos, sin clipping ni solapamiento.</li>
+        </ul>
+      </div>
+    </div>
+    <pre><button class="copy-btn" onclick="copyCode(this)">Copiar</button><code>xvfb-run -a ./mvnw -q -pl restaurante-swing -am -Dtest=DialogoCobroPedidoUxTddTest,DialogoCobroPedidoMatrizUiTest -Dsurefire.failIfNoSpecifiedTests=false test</code></pre>
+  </article>
+
+  <!-- OBS 8 -->
+  <article class="obs-card" id="obs-8" data-cat="open">
+    <div class="obs-head">
+      <div class="obs-title">
+        <strong>#8 · Cobro/Cortesía: al aceptar concepto en modal, obliga a ir a Cobrar</strong>
+        <span class="badge b-gray">19.43.24.mp4 00:42–01:16</span>
+      </div>
+      <div class="obs-meta">
+        <span class="badge b-red">No reparado</span>
+        <span class="badge b-amber">P1</span>
+        <label class="check-label"><input type="checkbox" data-obs="8"> Evidencia de cierre enlazada</label>
+      </div>
+    </div>
+    <p><strong>Causa de interacción confirmada en código:</strong> en <code>src/Vista/DialogoCobroPedido.java:1006–1026</code>, <code>aplicarCortesiaConPermiso()</code> aplica la línea y refresca, pero no ejecuta el cobro. La observación del cliente requiere confirmar el contrato: que aceptar el concepto autoriza finalizar/facturar en ese momento, de forma equivalente al flujo directo de los otros botones de cortesía. No llamar a <code>ejecutarCobro()</code> hasta fijar ese contrato y probar autorización de servidor.</p>
+    <div class="callout c-blue">
+      <strong>Nota de UX / seguridad:</strong> no quitar la confirmación explícita ni el chequeo de permiso <code>APLICAR_CORTESIA</code>. El flujo esperado es: pedir motivo → confirmar <em>“¿Registrar como CORTESÍA y cerrar la mesa ahora?”</em> (<code>Sí / No</code>) → si <strong>Sí</strong>, aplicar <code>plan.aplicarCortesia(motivo)</code> y llamar inmediatamente a <code>ejecutarCobro()</code>. Si <strong>No</strong> (cancela), dejar el diálogo y los pagos previos intactos.
+    </div>
+    <p><strong>Pruebas de aceptación adicionales:</strong> cubrir doble activación, autorización aplicada también en servidor/API, reemplazo de pagos ya cargados, cancelar antes/después de escribir el motivo e idempotencia del cobro. Confirmar que motivo y datos fiscales del cliente se persisten por separado.</p>
+    <div class="tdd-strip">
+      <div class="tdd-box red">
+        <h4>1. RED — Prueba primero</h4>
+        <p>En <code>DialogoCobroPedidoMatrizUiTest</code> agregar dos pruebas:</p>
+        <ul>
+          <li><code>cortesiaConfirmadaEjecutaCobroYCierraDialogoSinPasoExtra()</code>: usuario con <code>APLICAR_CORTESIA</code>, pulsa <code>btnCobroCortesia</code>, ingresa motivo, confirma → verificar que se invoca <code>controlador.finalizarPedido(...)</code> (o <code>cobrarFiscalRemoto</code> en modo remoto) con método <code>CORTESIA</code> y motivo separado, <strong>sin pulsar <code>btnConfirmarCobro</code></strong>.</li>
+          <li><code>cortesiaCanceladaNoMutaNiCierraDialogo()</code>: usuario cancela el motivo o dice “No” en confirmación → cero llamadas a finalizar/cobrar y pagos previos conservados.</li>
+        </ul>
+      </div>
+      <div class="tdd-box green">
+        <h4>2. GREEN — Cambio mínimo</h4>
+        <ul>
+          <li>En <code>aplicarCortesiaConPermiso()</code>: validar permiso (<code>politicaAcceso != null &amp;&amp; politicaAcceso.permite(APLICAR_CORTESIA)</code>), validar <code>totalUsd &gt; 0</code> y <code>tasaValida</code>, pedir motivo no vacío, mostrar confirmación explícita <code>YES_NO_OPTION</code> (advirtiendo si reemplazará pagos previos ya cargados).</li>
+          <li>Solo tras <code>YES_OPTION</code>: ejecutar <code>plan.aplicarCortesia(motivo.trim()); refrescar(); ejecutarCobro();</code>.</li>
+          <li>Mantener consistente el comportamiento de la etiqueta del motivo (no contaminar <code>clienteNombre</code> con <code>[Cortesía: ...]</code> en el flujo modal; revisar si <code>Sistema.java:5582–5584</code> debe alinearse también al pasar por la Oleada 5).</li>
+        </ul>
+      </div>
+      <div class="tdd-box refactor">
+        <h4>3. REFACTOR / Cierre</h4>
+        <ul>
+          <li>Verificar <code>DialogoCobroPedido</code> en modo <strong>monolítico y remoto</strong> (<code>soportaCobroFiscalRemoto() == true</code>).</li>
+          <li>Correr el E2E <code>CortesiaPostComandaE2EVirtual</code> si hay BD 3307 libre.</li>
+        </ul>
+      </div>
+    </div>
+    <pre><button class="copy-btn" onclick="copyCode(this)">Copiar</button><code>xvfb-run -a ./mvnw -q -pl restaurante-swing -am -Dtest=DialogoCobroPedidoMatrizUiTest,DialogoCobroPedidoUxTddTest -Dsurefire.failIfNoSpecifiedTests=false test</code></pre>
+  </article>
+
+  <!-- OBS 1 -->
+  <article class="obs-card" id="obs-1" data-cat="verify">
+    <div class="obs-head">
+      <div class="obs-title">
+        <strong>#1 · Cobranza: el pago combinado (mixto) no funciona</strong>
+        <span class="badge b-gray">19.34.34.ogg 00:11–00:15</span>
+      </div>
+      <div class="obs-meta">
+        <span class="badge b-amber">Parcial / En curso</span>
+        <span class="badge b-red">P0</span>
+        <label class="check-label"><input type="checkbox" data-obs="1"> Evidencia de cierre enlazada</label>
+      </div>
+    </div>
+    <p><strong>Diagnóstico provisional:</strong> el defecto visual <strong>#7</strong> (desglose aplastado a 24 px / 75 px) podría hacer parecer que el pago mixto no registra líneas, pero no prueba un fallo de conciliación o persistencia. Mantener reproducciones independientes para ambos síntomas.</p>
+    <div class="tdd-strip">
+      <div class="tdd-box red">
+        <h4>1. RED — Matriz de fallos reales</h4>
+        <p>En <code>PlanPagosCobroUxTddTest</code> y <code>CalculadoraCobroBackendTest</code> añadir casos combinados aún no cubiertos:</p>
+        <ul>
+          <li><code>mixtoUsdMasPagoMovilBsConciliaExacto()</code> (incluye redondeo con tasa no entera, p. ej. <code>1014.37</code>).</li>
+          <li><code>mixtoEfectivoUsdConVueltoMasCasheaOTarjeta()</code> (con referencia/cuotas).</li>
+          <li><code>mixtoBsMasBsDebeCerrarSaldoBsExactoCero()</code> (evitar falso positivo por 0.00 USD con remanente 0.01 Bs).</li>
+          <li><code>mixtoNoPermiteSobrepagoElectronicoNiMutaLineasPrevias()</code>.</li>
+          <li>En <code>DialogoCobroPedidoMatrizUiTest</code>: validar flujo real de 2 y 3 métodos desde teclado (<code>txtMonto</code> + <code>F2..F9</code>) y desde ratón, verificando que el botón <code>COBRAR</code> se habilite solo cuando <code>saldo.cubierto()</code> y que <code>metodoResumen == "MIXTO"</code>.</li>
+          <li>En integración, inspeccionar las líneas finales persistidas por pago combinado, repetir la misma clave idempotente y simular rechazo/fallo: no debe duplicar pagos ni borrar líneas ya aplicadas.</li>
+        </ul>
+      </div>
+      <div class="tdd-box green">
+        <h4>2. GREEN — Ajuste mínimo</h4>
+        <ul>
+          <li>Corregir cualquier caso rojo en <code>PlanPagosCobro.saldoDe()</code>, <code>montoSugeridoParaMetodo()</code> o <code>CalculadoraCobroBackend.calcular()</code> manteniendo <code>ESCALA_INTERMEDIA = 8</code> y redondeo único <code>HALF_UP</code>.</li>
+          <li>Verificar que <code>DialogoCobroPedido.ejecutarCobro()</code> y <code>ejecutarCobroFiscalRemoto()</code> envíen todas las líneas con <code>referencia</code>, <code>cuotas</code> e <code>IGTF</code> solo sobre la porción <code>EFECTIVO_USD</code>.</li>
+          <li>Garantizar que al fallar la conciliación se muestre un mensaje claro en <code>lblEstado</code> sin borrar pagos previos.</li>
+        </ul>
+      </div>
+      <div class="tdd-box refactor">
+        <h4>3. REFACTOR / Cierre</h4>
+        <ul>
+          <li>Correr E2E <code>CobroModalCombinatorioE2EVirtual</code> y <code>CobrosTodosModosABCE2EVirtual</code> en monolítico y remoto.</li>
+          <li>Confirmar persistencia de <code>pedido_pagos</code> en BD efímera V27 (columnas <code>referencia</code>, <code>cuotas</code>).</li>
+        </ul>
+      </div>
+    </div>
+    <pre><button class="copy-btn" onclick="copyCode(this)">Copiar</button><code>xvfb-run -a ./mvnw -q -pl restaurante-shared,restaurante-backend,restaurante-swing -am -Dtest=PlanPagosCobroUxTddTest,CalculadoraCobroBackendTest,DialogoCobroPedidoMatrizUiTest -Dsurefire.failIfNoSpecifiedTests=false test</code></pre>
+  </article>
+
+  <!-- OBS 2 -->
+  <article class="obs-card" id="obs-2" data-cat="verify">
+    <div class="obs-head">
+      <div class="obs-title">
+        <strong>#2 · Cobranza/Cashea: al seleccionar Cashea y el monto, pasa el monto completo</strong>
+        <span class="badge b-gray">19.34.34.ogg 00:15–00:21</span>
+      </div>
+      <div class="obs-meta">
+        <span class="badge b-amber">Por reproducir</span>
+        <span class="badge b-red">P0</span>
+        <label class="check-label"><input type="checkbox" data-obs="2"> Evidencia de cierre enlazada</label>
+      </div>
+    </div>
+    <p><strong>Diagnóstico actual:</strong> en <code>DialogoCobroPedido.java:945–968</code>, <code>aplicarDesdeUi(Metodo.CASHEA)</code> parsea <code>txtMonto.getText()</code>. En <code>PlanPagosCobro.java:215</code>, solo aplica el saldo completo cuando <code>ingresado == null</code> (texto vacío). Hipótesis principales a probar antes de editar:</p>
+    <ul>
+      <li><b>H1 (UI/foco):</b> el usuario escribe el monto, cambia de foco o pulsa un botón que limpia/pierde <code>txtMonto</code>, o escribe en formato no aceptado (p. ej. coma/punto/espacio).</li>
+      <li><b>H2 (<code>parsearMonto</code>):</b> comprobar cómo interpreta valores tipo <code>"1.250,50"</code>, <code>"1250,50"</code>, <code>"1250.50"</code>, <code>"Bs 500"</code> o <code>"0"</code>.</li>
+      <li><b>H3 (flujo “seleccionar método → escribir monto”):</b> el clic en <code>CASHEA</code> aplica de inmediato el saldo completo cuando <code>txtMonto</code> está vacío. Es una hipótesis de interacción, no una causa confirmada por el audio.</li>
+    </ul>
+    <div class="tdd-strip">
+      <div class="tdd-box red">
+        <h4>1. RED — Prueba de reproducción</h4>
+        <p>En <code>DialogoCobroPedidoMatrizUiTest</code> y <code>PlanPagosCobroUxTddTest</code> escribir:</p>
+        <ul>
+          <li><code>casheaConMontoParcialAplicaSoloElMontoIngresado()</code>: <code>txtMonto = "500.00"</code>, clic <code>btnCobroCashea</code> (cuotas=3, ref="CSH-01") → asertar que la línea es <code>CASHEA</code> por <code>500.00 Bs</code> (no el total), <code>saldoDisponible.bs() == totalBs - 500.00</code>, <code>cuotas == 3</code>.</li>
+          <li><code>casheaSinMontoSoloSeleccionaOReflejaAdvertenciaAntesDeAplicarTotal()</code> (si se confirma H3: definir UX consistente con los demás métodos electrónicos y probar ambos sentidos: escribir primero + clic método aplica parcial; clic método con campo vacío pregunta/selecciona o documenta explícitamente <em>“Pulse nuevamente o Enter para aplicar saldo completo”</em>).</li>
+          <li>Reproducir en UI ambos órdenes con captura del foco y valor del campo justo antes del clic; comprobar también monto de la solicitud remota y línea persistida para distinguir un borrado de UI de un error en dominio/backend.</li>
+          <li><code>casheaConFormatoVenezolanoYComaDecimal()</code>: validar <code>PlanPagosCobro.parsearMonto(...)</code>.</li>
+        </ul>
+      </div>
+      <div class="tdd-box green">
+        <h4>2. GREEN — Cambio mínimo</h4>
+        <ul>
+          <li>Si falla H3: separar o hacer explícito en la interacción del botón <code>CASHEA</code> (y evaluar <code>TARJETA/PAGO_MOVIL/TRANSFERENCIA</code>) la diferencia entre <em>seleccionar método</em> y <em>aplicar saldo completo</em>, sin romper atajos ni pruebas existentes de cobro de 1 clic (confirmar contrato en <code>DialogoCobroPedidoUxTddTest</code> antes de cambiar la semántica global).</li>
+          <li>Si falla H2: ajustar únicamente <code>PlanPagosCobro.parsearMonto()</code> manteniendo el rechazo estricto de &gt;2 decimales y separadores ambiguos (regla M7).</li>
+          <li>Mantener <code>spnCuotasCashea</code> habilitado al elegir Cashea y propagado hasta <code>PagoCobroDto.cuotas()</code> / BD V27.</li>
+        </ul>
+      </div>
+      <div class="tdd-box refactor">
+        <h4>3. REFACTOR / Cierre</h4>
+        <ul>
+          <li>Actualizar tooltip y guía <code>DialogoGuiaCobro</code> (F1) para reflejar fielmente cómo hacer pago parcial con Cashea.</li>
+        </ul>
+      </div>
+    </div>
+    <pre><button class="copy-btn" onclick="copyCode(this)">Copiar</button><code>xvfb-run -a ./mvnw -q -pl restaurante-swing -am -Dtest=PlanPagosCobroUxTddTest,DialogoCobroPedidoMatrizUiTest -Dsurefire.failIfNoSpecifiedTests=false test</code></pre>
+  </article>
+
+  <!-- OBS 4 -->
+  <article class="obs-card" id="obs-4" data-cat="open">
+    <div class="obs-head">
+      <div class="obs-title">
+        <strong>#4 · Catálogo PWA (mesa 1): fila superior fija no cambia al cambiar categoría ni al actualizar</strong>
+        <span class="badge b-gray">19.34.38.mp4 00:35–01:15</span>
+      </div>
+      <div class="obs-meta">
+        <span class="badge b-red">No reparado</span>
+        <span class="badge b-amber">P1</span>
+        <label class="check-label"><input type="checkbox" data-obs="4"> Evidencia de cierre enlazada</label>
+      </div>
+    </div>
+    <p><strong>Causa raíz exacta verificada (doble archivo):</strong></p>
+    <ul>
+      <li>En <code>restaurante-backend/src/main/resources/web/pwa.html:657–661</code>, <code>seleccionarCategoria(c)</code> llama solo a <code>construirChipsCategorias()</code> y <code>filtrarPlatos()</code>; <b>no llama a <code>renderPlatosFrecuentes()</code></b>.</li>
+      <li>En <code>pwa.html:689–712</code>, <code>renderPlatosFrecuentes()</code> construye la lista desde <code>state.platos</code> completo <b>sin filtrar por <code>state.categoriaActual</code></b> (y si no hay frecuencias en <code>localStorage</code>, muestra siempre los primeros 6 platos globales: Café con leche, Arepa, Parrilla, etc.).</li>
+      <li>Exactamente el mismo bloque está duplicado en <code>src/infraestructura/api/ServidorRestTablets.java:3066–3140</code>.</li>
+    </ul>
+    <div class="tdd-strip">
+      <div class="tdd-box red">
+        <h4>1. RED — Pruebas de contrato + E2E</h4>
+        <ul>
+          <li>En <code>ControladorWebPwaUxContratoTest</code> y <code>ServidorRestTabletsPwaContratoTest</code>: añadir test que verifique que <code>seleccionarCategoria</code> invoca <code>renderPlatosFrecuentes()</code> y que <code>renderPlatosFrecuentes()</code> filtra por <code>state.categoriaActual</code> (y solo usa fallback global si <code>categoriaActual === 'TODOS'</code>).</li>
+          <li>En <code>test/tablet/mesero_pwa_e2e.py</code> (o test focalizado): en mesa 1 capturar frecuentes con <code>TODOS</code>; cambiar a Postres, Ensaladas, Hamburguesas, Comida Vegana y Pizza; pulsar actualizar y volver a <code>TODOS</code>. Frecuentes solo muestra platos de la categoría activa; en categoría sin frecuencias/≤8 platos se oculta o muestra solo frecuentes de esa categoría, nunca el fallback global. Repetir con frecuencia persistida y después de recarga.</li>
+          <li>Repetir en el HTML servido por Backend y por <code>ServidorRestTablets</code>, incluyendo tablet con caché/Service Worker previo y el flujo de actualización instalado.</li>
+        </ul>
+      </div>
+      <div class="tdd-box green">
+        <h4>2. GREEN — Paridad en ambos archivos</h4>
+        <p>Aplicar en <strong>ambos</strong> <code>pwa.html</code> y <code>ServidorRestTablets.java</code>:</p>
+        <ul>
+          <li>En <code>seleccionarCategoria(c)</code>: llamar <code>renderPlatosFrecuentes()</code> junto con <code>filtrarPlatos()</code>.</li>
+          <li>En <code>renderPlatosFrecuentes()</code>: partir de <code>const base = state.categoriaActual === 'TODOS' ? state.platos : state.platos.filter(p =&gt; p.categoria === state.categoriaActual);</code></li>
+          <li>Calcular <code>conPeso</code> sobre <code>base</code>. Para el fallback sin historial: mostrar solo cuando <code>state.categoriaActual === 'TODOS' &amp;&amp; base.length &gt; 8</code> (así al filtrar una categoría pequeña no aparecen platos ajenos ni se duplican tarjetas idénticas).</li>
+          <li>Etiquetar el encabezado/tooltip si ayuda (p. ej. <em>“Frecuentes”</em> vs oculto si no aplica).</li>
+        </ul>
+      </div>
+      <div class="tdd-box refactor">
+        <h4>3. REFACTOR / Cierre</h4>
+        <ul>
+          <li>Incrementar versión de cache del Service Worker (<code>service-worker.js</code>) si cambia el HTML cacheado, y comprobar paridad en <code>ServidorRestTablets</code>.</li>
+          <li>Verificar con <code>./e2e_tablet_mesero_virtual.sh</code> en 6 viewports (sin clipping en <code>#frecuentesWrap</code>).</li>
+        </ul>
+      </div>
+    </div>
+    <pre><button class="copy-btn" onclick="copyCode(this)">Copiar</button><code>xvfb-run -a ./mvnw -q -pl restaurante-backend,restaurante-swing -am -Dtest=ControladorWebPwaUxContratoTest,ServidorRestTabletsPwaContratoTest -Dsurefire.failIfNoSpecifiedTests=false test</code></pre>
+  </article>
+
+  <!-- OBS 3 & 5 -->
+  <article class="obs-card" id="obs-3-5" data-cat="verify">
+    <div class="obs-head">
+      <div class="obs-title">
+        <strong>#3 y #5 · Contornos en comanda y en ronda (superficie por identificar)</strong>
+        <span class="badge b-gray">19.34.35.ogg 00:00–00:09 · 19.35.09.mp4 00:24–00:33</span>
+      </div>
+      <div class="obs-meta">
+        <span class="badge b-amber">Implementación presente; regresión pendiente</span>
+        <span class="badge b-red">UI / impresión sin verificar</span>
+        <label class="check-label"><input type="checkbox" data-obs="3"> #3 evidencia pendiente</label>
+        <label class="check-label"><input type="checkbox" data-obs="5"> #5 evidencia pendiente</label>
+      </div>
+    </div>
+    <p><strong>Inspección estática, no prueba de runtime:</strong> en <code>pwa.html</code> existen rutas que renderizan <code>it.variantes</code> / <code>mv.variantes</code> y comentario, y una invalidación de <code>variantesCache</code>. Esto no confirma que la pantalla reportada esté usando esos datos. Verificar primero la superficie exacta (Swing/PWA/tablet/impresión), luego la salida de comanda y cada ronda.</p>
+    <div class="tdd-strip">
+      <div class="tdd-box red">
+        <h4>1. RED — Blindar ambos extremos</h4>
+        <ul>
+          <li>Identificar la superficie del video. Reproducir por UI real con plato que tenga contorno en <strong>mesa 1</strong> y en <strong>segunda ronda de mesa 2</strong>; verificar envío, reapertura de ronda, cambio de mesa/categoría y recarga tras error 503.</li>
+          <li>En la salida observable de comanda, verificar que opciones y comentarios aparecen completos; si el flujo usa impresión, inspeccionar el ticket térmico/PDF además de la PWA.</li>
+          <li>Revisar ticket/comanda impresa en <code>ServicioComandaCocina</code> / <code>GeneradorPdfPedido</code> (y endpoint backend) con test unitario de que las opciones de variante y comentarios llegan íntegros en la ronda incremental.</li>
+        </ul>
+      </div>
+      <div class="tdd-box green">
+        <h4>2. GREEN — Solo si algún caso falla</h4>
+        <ul>
+          <li>Si falla SW viejo: asegurar bump de <code>CACHE_NAME</code> y <code>skipWaiting()</code> + <code>clients.claim()</code>.</li>
+          <li>Si falla la impresión de comanda (no PWA): propagar <code>variantes</code>/<code>comentario</code> en la línea del documento de cocina sin romper el formato de comanda incremental (solo lo nuevo de la ronda).</li>
+        </ul>
+      </div>
+      <div class="tdd-box refactor">
+        <h4>3. REFACTOR / Cierre</h4>
+        <ul>
+          <li>Verificar paridad exacta entre <code>pwa.html</code> y <code>ServidorRestTablets.java</code> para <code>cargarVariantes</code>, <code>construirChipsVariantes</code> y <code>renderComandasEnviadas</code>.</li>
+        </ul>
+      </div>
+    </div>
+    <pre><button class="copy-btn" onclick="copyCode(this)">Copiar</button><code># Solo cuando el puerto 3307 y DISPLAY :99 estén libres:
+./e2e_tablet_mesero_virtual.sh</code></pre>
+  </article>
+
+  <!-- OBS 10 -->
+  <article class="obs-card" id="obs-10" data-cat="verify">
+    <div class="obs-head">
+      <div class="obs-title">
+        <strong>#10 · Variantes: al eliminar una variante, sigue estando (regresión)</strong>
+        <span class="badge b-gray">19.50.14.ogg 00:00–00:14</span>
+      </div>
+      <div class="obs-meta">
+        <span class="badge b-amber">Por reproducir</span>
+        <span class="badge b-red">P0</span>
+        <label class="check-label"><input type="checkbox" data-obs="10"> Evidencia de cierre enlazada</label>
+      </div>
+    </div>
+    <p><strong>Diagnóstico actual:</strong> los SQL de borrado existen y están intactos tanto en <code>VariantesPlatoDao.java:147,205</code> (monolítico) como en <code>RepositorioCatalogoJdbc.java:1870,1884</code> (backend). <b>Pistas críticas para reproducir la regresión:</b></p>
+    <ul>
+      <li><b>Pista A (carrera/refresco UI):</b> <code>DialogoConfigurarVariantes.java:662–695</code> (grupos) y <code>834–870</code> (opciones) lanzan <code>SwingWorker</code> y luego llaman <code>cargarVariantesAsync(...)</code>. Además, ya se detectó una carrera en <code>DialogoConfigurarVariantesUiTest.java</code> (ya parcheada en working tree) porque la carga inicial disparaba <code>onCambio</code> antes del borrado.</li>
+      <li><b>Pista B (FK / rollback / caché):</b> comprobar si la tabla <code>plato_grupo_variantes</code> / <code>plato_variante_opcion</code> tiene FK con <code>ON DELETE RESTRICT</code> desde <code>detalle_pedido_variantes</code> u otra tabla que impida borrar una variante ya usada en pedidos antiguos (o si <code>eliminación lógica</code> es el comportamiento correcto en lugar de <code>DELETE</code>).</li>
+      <li><b>Pista C (invalidación PWA / backend):</b> comprobar que tras <code>DELETE /api/v1/grupos-variantes/{id}</code> o <code>opciones-variantes/{id}</code>, el backend emita evento de refresco de tópico <code>variantes</code> y la PWA limpie <code>state.variantesCache</code> (si una tablet mantiene la variante en memoria).</li>
+    </ul>
+    <div class="tdd-strip">
+      <div class="tdd-box red">
+        <h4>1. RED — Pruebas en los 3 niveles</h4>
+        <ul>
+          <li><b>UI Swing (<code>DialogoConfigurarVariantesUiTest</code>):</b> para opción/grupo no referenciado, verificar que tras borrar y recargar desaparece de tabla/backend, con <code>onCambio</code> después del resultado. Para opción usada por pedido histórico, comprobar el comportamiento aprobado (desactivada/oculta a pedidos nuevos o rechazo claro) y que su snapshot continúa visible en ese pedido.</li>
+          <li><b>JDBC / IT (BD efímera V27):</b> borrar una variante no usada debe comprobar su desaparición. Para una variante usada por un pedido histórico, primero fijar la semántica (baja lógica/ocultar a pedidos nuevos o rechazo explicativo); preservar el snapshot histórico. No exigir que el <code>DELETE</code> físico triunfe frente a una FK.</li>
+          <li><b>PWA / Sync:</b> tras borrar una opción en escritorio/API, verificar que <code>GET /api/v1/platos/{id}/variantes</code> ya no la devuelve y que la PWA (con caché poblada previamente) deja de mostrarla tras evento SSE/WS o refresh.</li>
+        </ul>
+      </div>
+      <div class="tdd-box green">
+        <h4>2. GREEN — Según causa demostrada</h4>
+        <ul>
+          <li>Si es FK por pedidos históricos: implementar desactivación/baja segura (o aviso explícito si el usuario pide borrado físico vs “Desactivar”), sin silenciar errores ni mentir “Opción eliminada”. (Si se toca esquema o DAO, aplicar redteam BD ↔ Java según <code>AGENTS.md</code>.)</li>
+          <li>Si es caché/evento: emitir tópico <code>variantes</code> tras el <code>DELETE</code> en <code>ControladorCatalogoHttp</code> y en <code>ServidorRestTablets</code>.</li>
+          <li>Si es UI Swing: asegurar limpieza de campos/selección e invalidación inmediata de <code>gruposActuales</code> tras éxito.</li>
+        </ul>
+      </div>
+      <div class="tdd-box refactor">
+        <h4>3. REFACTOR / Cierre</h4>
+        <ul>
+          <li>Correr <code>CrudVariantes10PlatosE2EVirtual</code> y <code>VariantesCombinatorioE2EVirtual</code> en BD desechable 3307.</li>
+        </ul>
+      </div>
+    </div>
+    <pre><button class="copy-btn" onclick="copyCode(this)">Copiar</button><code>xvfb-run -a ./mvnw -q -pl restaurante-backend,restaurante-swing -am -Dtest=DialogoConfigurarVariantesUiTest,AdaptadorVariantesHttpTest,RepositorioCatalogoJdbcTest -Dsurefire.failIfNoSpecifiedTests=false test</code></pre>
+  </article>
+
+  <!-- OBS 9 -->
+  <article class="obs-card" id="obs-9" data-cat="open">
+    <div class="obs-head">
+      <div class="obs-title">
+        <strong>#9 · Cortesías/Facturación: historial y acumulado global suman sin descontar cortesías</strong>
+        <span class="badge b-gray">19.43.46.mp4 00:00–00:30 · Ejemplo: 2 cortesías $63.80 ($127.60), Tarjeta $46.07, Efectivo $38.92, Cashea $0.05 → Global $212.64</span>
+      </div>
+      <div class="obs-meta">
+        <span class="badge b-red">No reparado</span>
+        <span class="badge b-red">P0</span>
+        <label class="check-label"><input type="checkbox" data-obs="9"> Evidencia de cierre enlazada</label>
+      </div>
+    </div>
+    <p><strong>Causa raíz matemática exacta verificada:</strong></p>
+    <p><code>127.60 (Cortesía) + 46.07 (Tarjeta) + 38.92 (Efectivo) + 0.05 (Cashea) = <b>212.64</b></code>. Las consultas de totales globales suman <code>COALESCE(SUM(total), 0)</code> sobre todos los pedidos <code>WHERE estado = 'FINALIZADO'</code> <b>sin separar <code>CORTESIA</code></b>:</p>
+    <ul>
+      <li><code>src/Modelo/ClienteDao.java:305–358</code> (Dashboard: ventas de hoy e históricas).</li>
+      <li><code>src/Modelo/CierreCajaDao.java:105–130</code> (Cierre Z: <code>totalVentasUsd</code>/<code>totalVentasBs</code> y <code>ticketPromedio</code>).</li>
+      <li><code>restaurante-backend/src/main/java/com/restaurante/backend/informes/RepositorioInformesJdbc.java:149–195, 356, 611, 742–778</code> (Dashboard/Informes/Libro).</li>
+      <li><strong>Ojo con el Historial:</strong> revisar cómo se persiste <code>pedidos.metodo_pago</code> al cerrar por cortesía (<code>Sistema.java:5586–5593</code> envía <code>"CORTESIA"</code>; <code>CalculadoraCobroBackend.java:89</code> retorna <code>"CORTESIA"</code>) y cómo lo muestra la tabla <code>TablePedidos</code> en <code>Sistema.java</code> (verificación de <code>formatearNombreMetodoPago("CORTESIA")</code> en línea 5676 y columna mostrada en <code>HistorialPedidosUiTest</code>).</li>
+    </ul>
+    <div class="callout c-amber">
+      <strong>Decisión contable/de producto pendiente antes del GREEN:</strong> no borrar las cortesías del registro fiscal ni descuadrar <code>Σ desglose == cabecera</code>. Esta propuesta requiere aprobación por cada reporte:
+      <br>• <b>Ventas cobradas (Neto / Ingreso real):</b> <code>85.04</code> (excluye <code>CORTESIA</code>) → lo que realmente entra en caja/bancos.
+      <br>• <b>Cortesías (Consumo de la casa):</b> <code>127.60</code> (mostrado en tarjeta/fila explícita separada, jamás oculto).
+      <br>• <b>Total consumido / bruto (referencia operativa):</b> <code>212.64</code> (= Ventas cobradas + Cortesías), solo si se etiqueta claramente como <em>“Total consumido (incl. cortesías)”</em> para que no se confunda con ingreso real.
+    </div>
+    <div class="tdd-strip">
+      <div class="tdd-box red">
+        <h4>1. RED — Caso exacto del video</h4>
+        <p>Usar exactamente los montos del video (<code>$63.80 + $63.80</code> cortesía, <code>$46.07</code> tarjeta, <code>$38.92</code> efectivo, <code>$0.05</code> Cashea):</p>
+        <ul>
+          <li><code>CierreCajaTest</code> / <code>CierreCajaExhaustivoTest</code>: asertar <code>ingresosRealesUsd == 85.04</code>, <code>cortesiasUsd == 127.60</code>, <code>totalBrutoConsumidoUsd == 212.64</code> y <code>ingresosReales + cortesias == totalBruto</code>.</li>
+          <li><code>ServicioInformesBackendTest</code> / <code>RepositorioInformesJdbcIT</code>: dashboard e informes deben separar <code>Ventas cobradas</code> (<code>85.04</code>) de <code>Cortesías</code> (<code>127.60</code>) sin mezclarlas en el ticket promedio real.</li>
+          <li><code>HistorialPedidosUiTest</code>: asegurar que los 2 pedidos cerrados como <code>CORTESIA</code> muestran visiblemente la etiqueta <code>Cortesía</code> (y motivo) y filtro rápido/búsqueda por <code>Cortesía</code>.</li>
+          <li><code>ClienteDao</code> / Dashboard Swing: validar que el acumulado global de ingresos muestre <code>85.04</code> y reporte las cortesías en campo separado (<code>127.60</code>).</li>
+          <li>Crear un Cierre Z que incluya esos totales, después correr los cambios de agregación y comprobar que el snapshot/cifras históricas del cierre y las facturas permanecen inmutables.</li>
+        </ul>
+      </div>
+      <div class="tdd-box green">
+        <h4>2. GREEN — Sin romper compatibilidad</h4>
+        <ul>
+          <li>Solo tras aprobar el contrato por pantalla/reporte, ajustar los agregados necesarios. No aplicar un predicado global <code>NOT EXISTS (... metodo_pago = 'CORTESIA')</code> sin definir ingreso real, cortesía, bruto, filtros y denominadores para cada métrica.</li>
+          <li>Exponer nuevos campos/filas sin eliminar la trazabilidad de <code>CORTESIA</code> en el desglose por método ni en auditoría (<code>RepositorioInformesJdbc.java:525–537</code>).</li>
+          <li>Verificar <code>GeneradorPdfInforme</code> / <code>GeneradorCsvInforme</code> / Excel Libro de Ventas para mantener columnas y sumas consistentes (<code>Cierre Z</code> debe cuadrar exacto: <code>Cobrado + Cortesías = Total despachado</code>).</li>
+          <li>En <code>TablePedidos</code> (Historial Pedidos): asegurar que la columna Método muestre <code>"Cortesía"</code> (usar <code>formatearNombreMetodoPago</code>) y verificar por qué los dos registros del video no se distinguían como cortesía (revisar si <code>PedidosDao.verPedido</code> o <code>listarPedidos</code> estaba dejando <code>metodo_pago</code> en null/default o si <code>Historial</code> no tenía esa columna visible).</li>
+        </ul>
+      </div>
+      <div class="tdd-box refactor">
+        <h4>3. REFACTOR / Cierre + Redteam</h4>
+        <ul>
+          <li>Extraer fragmento SQL/helper compartido en backend para el predicado <code>esCortesia</code> (cero divergencia entre Dashboard, Cierre Z e Informes).</li>
+          <li>Confirmar que <b>no se necesita DDL nuevo</b> (todo vive en <code>pedido_pagos.metodo_pago = 'CORTESIA'</code> y <code>pedidos.metodo_pago = 'CORTESIA'</code>). Si se llegara a tocar esquema, ejecutar redteam BD ↔ Java obligatoria.</li>
+        </ul>
+      </div>
+    </div>
+    <pre><button class="copy-btn" onclick="copyCode(this)">Copiar</button><code>xvfb-run -a ./mvnw -q -pl restaurante-backend,restaurante-swing -am -Dtest=ServicioInformesBackendTest,GeneradorPdfInformeTest,GeneradorCsvInformeTest,HistorialPedidosUiTest,DialogosInformesUiTest -Dsurefire.failIfNoSpecifiedTests=false test</code></pre>
+  </article>
+
+  <section>
+    <h2>3. Gates finales obligatorios antes de cerrar (<code>AGENTS.md</code>)</h2>
+    <p>Ninguna observación ni la tanda completa se declara “cerrada” por un PASS parcial o compilación aislada. Ejecutar en secuencia una vez libre el workspace:</p>
+    <div class="two-col">
+      <div>
+        <h3>Gates automatizados Maven / JaCoCo / Ant</h3>
+        <ol>
+          <li><code>xvfb-run -a ./mvnw -Djacoco.append=false test</code> → 0 fallos, 0 errores, sin <code>NoClassDefFound</code> flake.</li>
+          <li>Revisar <code>*/target/site/jacoco/jacoco.csv</code>: no bajar líneas/ramas respecto de la línea base en los paquetes tocados (<code>Vista</code> ≥70% / ≥60%; rutas P0 dinero ≥90% / ≥80%).</li>
+          <li><code>ant -q compile jar &amp;&amp; cp -f dist/Restaurante.jar Restaurante_Ejecutable/Restaurante.jar</code> (cuando aplique despliegue monolítico).</li>
+          <li>Si se regenera cliente remoto: verificar <code>unzip -l RestauranteCliente.jar | grep com/mysql/</code> vacío.</li>
+        </ol>
+      </div>
+      <div>
+        <h3>Gates E2E UI real + Evidencia</h3>
+        <ol>
+          <li>BD desechable <code>restaurante_test</code> en <code>3307</code> (Compose con <code>-p</code> explícito).</li>
+          <li>Cobros: <code>CobroModalCombinatorioE2EVirtual</code>, <code>CobrosTodosModosABCE2EVirtual</code>, <code>CortesiaPostComandaE2EVirtual</code>.</li>
+          <li>Variantes: <code>CrudVariantes10PlatosE2EVirtual</code> + <code>VariantesCombinatorioE2EVirtual</code>.</li>
+          <li>PWA: <code>./e2e_tablet_mesero_virtual.sh</code> (incluye filtro de frecuentes #4, variantes en ronda #5 y contornos en comanda #3).</li>
+          <li>Remoto: <code>./e2e_fase6_remota_virtual.sh</code>.</li>
+          <li>Nuevo <code>snapshot DD/MM/AAAA HH:MM</code> en <code>bitacora-contexto-produccion.md</code> con formato <code>comando → archivo → PASS/FLAKY/FAIL</code>.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>4. Prompt listo para delegar a la AI LLM ejecutora</h2>
+    <pre><button class="copy-btn" onclick="copyCode(this)">Copiar</button><code>Lee AGENTS.md y docs/plan_tdd_fix_10_observaciones_2026-12-20.html antes de editar.
+
+Objetivo: corregir las 10 observaciones de QA siguiendo TDD estricto (RED -> GREEN -> REFACTOR).
+
+Reglas obligatorias:
+1. Anti-colisión: verifica primero con `ps aux` y `docker ps` que no haya otro mvn/ant/Xvfb/E2E activo. No reviertas cambios preexistentes ajenos en el working tree.
+2. Orden: #6/#7 visuales; luego #1/#2/#8 de cobro con contrato de interacción fijado antes del cambio; luego #3/#4/#5 PWA/Comanda con paridad y superficie identificada; luego #10; #9 SQL/totales solo después de aprobar semántica contable y alcance del Cierre Z.
+3. Antes de implementar #9, registrar aprobación por cada pantalla/reporte de ingreso real, cortesía y bruto (los importes del video suman 85.04 + 127.60 = 212.64); no reescribir facturas ni Cierre Z históricos.
+4. En cada ítem: (a) escribe/ajusta el test, (b) córrelo focalizado y registra el fallo RED real, (c) aplica el fix mínimo, (d) vuelve a correr el test y registra GREEN.
+5. Al final ejecuta `./mvnw -Djacoco.append=false test`, valida JaCoCo sin regresiones, ejecuta los E2E relevantes en BD desechable 3307 (Xvfb :99) y añade un nuevo snapshot en bitacora-contexto-produccion.md.
+6. No declares cerrado ningún ítem si solo compiló o pasó una verificación parcial; reporta explícitamente cualquier pendiente o decisión abierta.</code></pre>
+  </section>
+
+  <footer>
+    Actualizado tras revisión red-team de solo lectura el 20/12/2026. No se modificó código ni se ejecutaron pruebas. Revalidar referencias de línea contra el working tree al comenzar cada fix. Los checks del navegador son recordatorios; no son evidencia de cierre. Registrar RED, GREEN, superficie probada, log/captura y riesgo residual.
+  </footer>
+</main>
+
+<script>
+  const STORAGE_KEY = 'plan_tdd_10_obs_2026_12_20_redteam_v2';
+  const saved = (() => {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); }
+    catch { return {}; }
+  })();
+
+  const checkboxes = Array.from(document.querySelectorAll('input[data-obs]'));
+  const progressText = document.getElementById('progressText');
+  const progressFill = document.getElementById('progressFill');
+
+  function updateProgress() {
+    const total = checkboxes.length;
+    const done = checkboxes.filter(cb => cb.checked).length;
+    progressText.textContent = `${done} / ${total} verificadas`;
+    progressFill.style.width = `${total ? Math.round((done / total) * 100) : 0}%`;
+
+    document.querySelectorAll('.obs-card').forEach(card => {
+      const cbs = Array.from(card.querySelectorAll('input[data-obs]'));
+      card.classList.toggle('done', cbs.length > 0 && cbs.every(c => c.checked));
+    });
+  }
+
+  checkboxes.forEach(cb => {
+    const id = cb.dataset.obs;
+    if (saved[id]) cb.checked = true;
+    cb.addEventListener('change', () => {
+      saved[id] = cb.checked;
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(saved)); } catch {}
+      updateProgress();
+    });
+  });
+  updateProgress();
+
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const f = btn.dataset.filter;
+      document.querySelectorAll('#matrizObs tbody tr, .obs-card').forEach(el => {
+        const match = f === 'all' || el.dataset.cat === f;
+        el.classList.toggle('hidden', !match);
+      });
+    });
+  });
+
+  function copyCode(button) {
+    const pre = button.parentElement;
+    const code = pre.querySelector('code');
+    if (!code) return;
+    navigator.clipboard.writeText(code.textContent).then(() => {
+      const old = button.textContent;
+      button.textContent = 'Copiado';
+      setTimeout(() => { button.textContent = old; }, 1400);
+    }).catch(() => {});
+  }
+</script>
+</body>
+</html>

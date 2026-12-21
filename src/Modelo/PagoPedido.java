@@ -12,10 +12,17 @@ public record PagoPedido(
         BigDecimal monto,
         BigDecimal montoRecibido,
         BigDecimal montoAplicado,
-        BigDecimal cambioDevuelto
+        BigDecimal cambioDevuelto,
+        String referencia,
+        int cuotas
 ) {
+    public PagoPedido(String metodo, String moneda, BigDecimal monto, BigDecimal montoRecibido,
+            BigDecimal montoAplicado, BigDecimal cambioDevuelto) {
+        this(metodo, moneda, monto, montoRecibido, montoAplicado, cambioDevuelto, null, 1);
+    }
+
     public PagoPedido(String metodo, String moneda, BigDecimal monto) {
-        this(metodo, moneda, monto, monto, monto, BigDecimal.ZERO);
+        this(metodo, moneda, monto, monto, monto, BigDecimal.ZERO, null, 1);
     }
 
     public PagoPedido {
@@ -64,6 +71,13 @@ public record PagoPedido(
         }
         if (cambioDevuelto.signum() > 0 && !"EFECTIVO_BS".equals(metodo) && !"EFECTIVO_USD".equals(metodo)) {
             throw ErrorAplicacionException.validacion("El cambio devuelto solo se permite en pagos en efectivo.");
+        }
+        referencia = referencia == null || referencia.isBlank() ? null : referencia.trim();
+        if (referencia != null && referencia.length() > 100) {
+            throw ErrorAplicacionException.validacion("La referencia no puede superar 100 caracteres.");
+        }
+        if (cuotas < 1 || cuotas > 36 || (!"CASHEA".equals(metodo) && cuotas != 1)) {
+            throw ErrorAplicacionException.validacion("Las cuotas deben ser entre 1 y 36 y solo aplican a Cashea.");
         }
     }
 

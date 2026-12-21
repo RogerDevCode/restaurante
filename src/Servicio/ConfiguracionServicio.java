@@ -29,6 +29,7 @@ public class ConfiguracionServicio {
     private final ConfiguracionRepositorio repositorio;
     private final java.util.function.IntSupplier contadorPedidosTasa;
     private final ActualizadorTasaGlobal actualizadorTasa;
+    private final java.util.function.Supplier<BigDecimal> respaldoTasaConfig;
     private final Map<String, String> cache = new ConcurrentHashMap<>();
     private volatile boolean cacheInicializada = false;
 
@@ -49,9 +50,48 @@ public class ConfiguracionServicio {
             java.util.function.IntSupplier contadorPedidosTasa,
             ActualizadorTasaGlobal actualizadorTasa
     ) {
+        this(repositorio, contadorPedidosTasa, actualizadorTasa, ConfiguracionServicio::respaldoEspejoConfig);
+    }
+
+    public ConfiguracionServicio(
+            ConfiguracionRepositorio repositorio,
+            java.util.function.IntSupplier contadorPedidosTasa,
+            ActualizadorTasaGlobal actualizadorTasa,
+            java.util.function.Supplier<BigDecimal> respaldoTasaConfig
+    ) {
         this.repositorio = Objects.requireNonNull(repositorio, "El repositorio de configuración no puede ser nulo.");
         this.contadorPedidosTasa = Objects.requireNonNull(contadorPedidosTasa, "El contador de pedidos es obligatorio.");
         this.actualizadorTasa = Objects.requireNonNull(actualizadorTasa, "El actualizador de tasa es obligatorio.");
+        this.respaldoTasaConfig = Objects.requireNonNull(respaldoTasaConfig, "El respaldo de tasa es obligatorio.");
+    }
+
+    private static BigDecimal respaldoEspejoConfig() {
+        try {
+            return new Modelo.LoginDao().datosEmpresa().getTasaDolar();
+        } catch (Exception ex) {
+            LOGGER.log(Level.WARNING, "Sin respaldo de tasa desde config: " + ex.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * SSOT de la tasa de cambio: manda el KV {@code configuracion_sistema[tasa_dolar]};
+     * el espejo legado {@code config.tasa_dolar} solo resuelve si el KV falta o es
+     * inválido. Devuelve {@code null} si ninguna fuente es positiva (sin defaults falsos).
+     */
+    public BigDecimal tasaDolarVigente() {
+        BigDecimal kv = com.restaurante.shared.config.CatalogoConfiguracionOperativa.parsearTasaDolar(
+                getString(ConfigClaves.TASA_DOLAR, null));
+        if (kv != null) {
+            return kv;
+        }
+        BigDecimal respaldo = null;
+        try {
+            respaldo = respaldoTasaConfig.get();
+        } catch (Exception ex) {
+            LOGGER.log(Level.WARNING, "No se pudo leer el espejo de tasa: " + ex.getMessage());
+        }
+        return com.restaurante.shared.config.CatalogoConfiguracionOperativa.resolverTasaDolar(null, respaldo);
     }
 
     /**

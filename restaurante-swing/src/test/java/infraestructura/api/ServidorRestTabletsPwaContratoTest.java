@@ -32,7 +32,19 @@ class ServidorRestTabletsPwaContratoTest {
     }
 
     @Test
-    void variantesNoEnvenenanCacheYServiceWorkerUsaV9NetworkFirstY503() {
+    void frecuentesSeActualizanYRespetanLaCategoriaActiva() {
+        assertThat(pwaHtml)
+                .as("cambiar categoría debe volver a renderizar la fila de frecuentes")
+                .containsPattern(Pattern.compile(
+                        "function seleccionarCategoria\\(c\\)\\s*\\{[^}]*renderPlatosFrecuentes\\(\\)", Pattern.DOTALL));
+        assertThat(pwaHtml)
+                .as("las frecuencias y el fallback deben tomar platos de la categoría actual")
+                .containsPattern(Pattern.compile("const base = state\\.categoriaActual === 'TODOS'\\s*\\?\\s*state\\.platos\\s*:\\s*state\\.platos\\.filter\\(p => p\\.categoria === state\\.categoriaActual\\);"))
+                .containsPattern(Pattern.compile("const lista = conPeso\\.length > 0 \\? conPeso\\s*: \\(state\\.categoriaActual === 'TODOS' && base\\.length > 8 \\? base\\.slice\\(0, 6\\) : \\[\\]\\);"));
+    }
+
+    @Test
+    void variantesNoEnvenenanCacheYServiceWorkerUsaV10NetworkFirstY503() {
         assertThat(pwaHtml)
                 .contains("variantesInFlight")
                 .contains("data.ok === false")
@@ -40,7 +52,7 @@ class ServidorRestTabletsPwaContratoTest {
                 .contains("reintentarVariantes(");
 
         assertThat(swJs)
-                .contains("comandera-v9-offline-cache")
+                .contains("comandera-v10-offline-cache")
                 .contains("status: 503")
                 .contains("e.request.mode === 'navigate'");
     }

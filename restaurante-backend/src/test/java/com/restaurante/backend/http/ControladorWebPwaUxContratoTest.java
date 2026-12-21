@@ -79,6 +79,18 @@ class ControladorWebPwaUxContratoTest {
     }
 
     @Test
+    void frecuentesSeActualizanYRespetanLaCategoriaActiva() {
+        assertThat(pwaHtml)
+                .as("cambiar categoría debe volver a renderizar la fila de frecuentes")
+                .containsPattern(Pattern.compile(
+                        "function seleccionarCategoria\\(c\\)\\s*\\{[^}]*renderPlatosFrecuentes\\(\\)", Pattern.DOTALL));
+        assertThat(pwaHtml)
+                .as("las frecuencias y el fallback deben tomar platos de la categoría actual")
+                .containsPattern(Pattern.compile("const base = state\\.categoriaActual === 'TODOS'\\s*\\?\\s*state\\.platos\\s*:\\s*state\\.platos\\.filter\\(p => p\\.categoria === state\\.categoriaActual\\);"))
+                .containsPattern(Pattern.compile("const lista = conPeso\\.length > 0 \\? conPeso\\s*: \\(state\\.categoriaActual === 'TODOS' && base\\.length > 8 \\? base\\.slice\\(0, 6\\) : \\[\\]\\);"));
+    }
+
+    @Test
     void tarjetaPlatoMuestraContadorYValidaVariantesObligatorias() {
         assertThat(pwaHtml)
                 .as("Debe existir .badge-en-ronda en la tarjeta de plato")
@@ -219,7 +231,7 @@ class ControladorWebPwaUxContratoTest {
         }
         assertThat(swJs)
                 .as("Service worker debe incrementar caché para invalidar HTML viejo")
-                .contains("comandera-v9-offline-cache")
+                .contains("comandera-v10-offline-cache")
                 .as("Service worker debe devolver 503 (no 200) ante fallo de API offline")
                 .contains("status: 503")
                 .as("Service worker debe usar network-first para navegación HTML")

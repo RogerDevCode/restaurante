@@ -49,9 +49,27 @@ class DialogoConfigurarVariantesUiTest extends UiTestBase {
 
         esperarCondicionOfallar(() -> filas(dialogo, "tblGrupos") == 2,
                 Duration.ofSeconds(5), "carga inicial de 2 grupos");
-        assertThat(filas(dialogo, "tblOpciones")).isEqualTo(2);
+        assertThat(filas(dialogo, "tblOpciones")).isEqualTo(1);
         verificarLayoutSinRecortes(dialogo, 1024, 600);
         verificarLayoutSinRecortes(dialogo, 1366, 711);
+    }
+
+    @Test
+    void verInactivasEsOptInYLaCasillaCargaLosRegistrosSoftDeleted() throws Exception {
+        AdaptadorVariantesHttp adaptador = mockAdaptador(gruposBase());
+        DialogoConfigurarVariantes dialogo = crearDialogo(adaptador, () -> { });
+
+        esperarCondicionOfallar(() -> filas(dialogo, "tblGrupos") == 2,
+                Duration.ofSeconds(5), "carga inicial de grupos activos");
+        JCheckBox verInactivas = campo(dialogo, "chkVerVariantesInactivas", JCheckBox.class);
+        assertThat(ejecutarEnEdt(verInactivas::isSelected)).isFalse();
+        assertThat(filas(dialogo, "tblOpciones")).isEqualTo(1);
+
+        enEdt((Runnable) verInactivas::doClick);
+        esperarCondicionOfallar(() -> filas(dialogo, "tblOpciones") == 2,
+                Duration.ofSeconds(5), "la casilla muestra las opciones inactivas para administrar");
+        verify(adaptador).listarTodas(eq(77));
+        assertThat(ejecutarEnEdt(verInactivas::getText)).contains("Ver eliminadas");
     }
 
     @Test
@@ -117,8 +135,11 @@ class DialogoConfigurarVariantesUiTest extends UiTestBase {
         AtomicInteger cambios = new AtomicInteger();
         when(adaptador.modificarOpcion(any(SolicitudGuardarOpcionVarianteDto.class))).thenReturn(102);
         DialogoConfigurarVariantes dialogo = crearDialogo(adaptador, cambios::incrementAndGet);
+        esperarCondicionOfallar(() -> filas(dialogo, "tblOpciones") == 1,
+                Duration.ofSeconds(5), "carga inicial sin opciones eliminadas");
+        enEdt((Runnable) campo(dialogo, "chkVerVariantesInactivas", JCheckBox.class)::doClick);
         esperarCondicionOfallar(() -> filas(dialogo, "tblOpciones") == 2,
-                Duration.ofSeconds(5), "opciones del primer grupo cargadas");
+                Duration.ofSeconds(5), "ver opciones eliminadas para poder reactivarlas");
 
         // Fila 1 es la opción inactiva "Bien cocido" (id=102)
         enEdt(() -> campo(dialogo, "tblOpciones", JTable.class).setRowSelectionInterval(1, 1));
@@ -151,9 +172,10 @@ class DialogoConfigurarVariantesUiTest extends UiTestBase {
         responderEmergente("Confirmar eliminación", true, "No");
         verify(adaptador, never()).eliminarGrupo(anyInt());
 
+        int cambiosAntesEliminar = cambios.get();
         SwingUtilities.invokeLater(() -> campo(dialogo, "btnEliminarGrupo", JButton.class).doClick());
         responderEmergente("Confirmar eliminación", true, "Sí", "Si", "Yes");
-        esperarCondicionOfallar(() -> cambios.get() >= 1,
+        esperarCondicionOfallar(() -> cambios.get() > cambiosAntesEliminar,
                 Duration.ofSeconds(5), "callback tras confirmar eliminación");
         verify(adaptador).eliminarGrupo(eq(1));
     }
@@ -194,8 +216,15 @@ class DialogoConfigurarVariantesUiTest extends UiTestBase {
 
     private static AdaptadorVariantesHttp mockAdaptador(List<GrupoVarianteDto> grupos) {
         AdaptadorVariantesHttp adaptador = Mockito.mock(AdaptadorVariantesHttp.class);
-        when(adaptador.listar(anyInt())).thenReturn(grupos);
+        when(adaptador.listar(anyInt())).thenAnswer(llamada -> filtrarActivos(grupos));
+        when(adaptador.listarTodas(anyInt())).thenReturn(grupos);
         return adaptador;
+    }
+
+    private static List<GrupoVarianteDto> filtrarActivos(List<GrupoVarianteDto> grupos) {
+        return grupos.stream().filter(GrupoVarianteDto::activo).map(g -> new GrupoVarianteDto(
+                g.id(), g.idPlato(), g.nombre(), g.seleccion(), g.orden(), true,
+                g.opciones().stream().filter(OpcionVarianteDto::activo).toList())).toList();
     }
 
     private static List<GrupoVarianteDto> gruposBase() {

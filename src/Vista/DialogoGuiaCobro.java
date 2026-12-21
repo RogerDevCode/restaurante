@@ -175,7 +175,7 @@ public class DialogoGuiaCobro extends JDialog {
         return "<html><head>" + obtenerHtmlEstiloBase() + "</head><body>"
                 + "<div class='card'>"
                 + "  <div class='titulo-card'>1. Pago Exacto Total (1 Solo Método)</div>"
-                + "  <div class='paso'>• <b>Efectivo $:</b> Por defecto viene precargado por el monto exacto total. Solo presione <span class='tecla'>ENTER</span> para finalizar y facturar.</div>"
+                + "  <div class='paso'>• <b>Efectivo $:</b> Por defecto viene precargado por el monto exacto total. Pulse <b>COBRAR</b> para emitir la factura. ENTER en el campo Monto aplica el método activo.</div>"
                 + "  <div class='paso'>• <b>Tarjeta / Punto:</b> Presione <span class='tecla'>F4</span> (o clic en Punto/Tarjeta) y luego <span class='tecla'>ENTER</span>.</div>"
                 + "  <div class='paso'>• <b>Efectivo Bs:</b> Presione <span class='tecla'>F3</span> (o clic en Efectivo Bs) y luego <span class='tecla'>ENTER</span>.</div>"
                 + "  <div class='paso'>• <b>Pago Móvil / Transferencia:</b> Presione <span class='tecla'>F5</span> o <span class='tecla'>F6</span> y luego <span class='tecla'>ENTER</span>.</div>"
@@ -185,7 +185,7 @@ public class DialogoGuiaCobro extends JDialog {
                 + "  <div class='paso'>• <b>Ejemplo:</b> La cuenta es de $16.50 y el comensal entrega un billete de $20 o $50.</div>"
                 + "  <div class='paso'>• Presione el chip de billete rápido <span class='tecla'>[ $20 ]</span> (o tecla <span class='tecla'>1</span>..<span class='tecla'>4</span>), o escriba <b>20</b> en el campo de monto y pulse <span class='tecla'>F2</span>.</div>"
                 + "  <div class='paso'>• La tarjeta <b>VUELTO</b> mostrará de inmediato el cambio exacto en <span class='badge-usd'>$</span> y su conversión oficial en <span class='badge-bs'>Bs</span>.</div>"
-                + "  <div class='paso'>• Presione <span class='tecla'>ENTER</span> para emitir la factura. El vuelto queda formalmente registrado.</div>"
+                + "  <div class='paso'>• El campo Monto aplica su importe con ENTER. Cuando el saldo esté cubierto, pulse <b>COBRAR</b> para emitir la factura; el vuelto queda formalmente registrado.</div>"
                 + "</div>"
                 + "<div class='card'>"
                 + "  <div class='titulo-card'>3. Pagos Mixtos / Combinados (Multimoneda y Multimétodo)</div>"
@@ -193,7 +193,7 @@ public class DialogoGuiaCobro extends JDialog {
                 + "  <div class='paso'>1. Digite <b>20</b> en la casilla de monto y presione <span class='tecla'>F2</span> (Efectivo $). Se abonan los primeros $20.</div>"
                 + "  <div class='paso'>2. La tarjeta de <b>SALDO PENDIENTE</b> se actualiza mostrando exactamente <b>$ 30.00</b> por pagar.</div>"
                 + "  <div class='paso'>3. Presione <span class='tecla'>F4</span> (Punto/Tarjeta). Al dejar el monto vacío, el sistema asigna automáticamente el saldo restante.</div>"
-                + "  <div class='paso'>4. El desglose confirma que el saldo llegó a $0.00. Presione <span class='tecla'>ENTER</span> para facturar.</div>"
+                + "  <div class='paso'>4. El desglose confirma que el saldo llegó a $0.00. Pulse <b>COBRAR</b> para facturar.</div>"
                 + "</div>"
                 + "</body></html>";
     }

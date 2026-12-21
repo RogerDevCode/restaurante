@@ -47,4 +47,13 @@ class PagoCobroDtoTest {
                 new BigDecimal("10.00"), BigDecimal.ZERO))
                 .isInstanceOf(ExcepcionApi.class);
     }
+
+    @Test
+    void conservaReferenciaDeMedioElectronicoYCuotasCashea() {
+        PagoCobroDto pago = new PagoCobroDto("CASHEA", "VES", new BigDecimal("120.00"),
+                new BigDecimal("120.00"), BigDecimal.ZERO, "CH-0098", 6);
+
+        assertThat(pago.referencia()).isEqualTo("CH-0098");
+        assertThat(pago.cuotas()).isEqualTo(6);
+    }
 }

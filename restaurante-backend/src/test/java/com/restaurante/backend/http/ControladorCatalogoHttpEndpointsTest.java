@@ -358,11 +358,12 @@ class ControladorCatalogoHttpEndpointsTest {
 
         @Override
         public void eliminarGrupoVariante(int id) {
-            if (!gruposVariantes.containsKey(id)) {
+            GrupoVarianteDto grupo = gruposVariantes.get(id);
+            if (grupo == null || !grupo.activo()) {
                 throw new ExcepcionApi(CodigoErrorApi.NO_ENCONTRADO, "Grupo de variantes no encontrado: #" + id);
             }
-            gruposVariantes.remove(id);
-            opcionesVariantes.values().removeIf(o -> o.idGrupo() == id);
+            gruposVariantes.put(id, new GrupoVarianteDto(grupo.id(), grupo.idPlato(), grupo.nombre(),
+                    grupo.seleccion(), grupo.orden(), false, grupo.opciones()));
         }
 
         @Override
@@ -376,10 +377,12 @@ class ControladorCatalogoHttpEndpointsTest {
 
         @Override
         public void eliminarOpcionVariante(int id) {
-            if (!opcionesVariantes.containsKey(id)) {
+            OpcionVarianteDto opcion = opcionesVariantes.get(id);
+            if (opcion == null || !opcion.activo()) {
                 throw new ExcepcionApi(CodigoErrorApi.NO_ENCONTRADO, "Opción de variante no encontrada: #" + id);
             }
-            opcionesVariantes.remove(id);
+            opcionesVariantes.put(id, new OpcionVarianteDto(opcion.id(), opcion.idGrupo(), opcion.nombre(),
+                    opcion.orden(), false));
         }
 
         private CategoriaDto conConteo(CategoriaDto c) {
@@ -682,17 +685,34 @@ class ControladorCatalogoHttpEndpointsTest {
 
             // PUT /api/v1/opciones-variantes/{id} con admin -> 200
             var putOpcion = client.put("/api/v1/opciones-variantes/" + opcionCreada.id(),
-                    new SolicitudGuardarOpcionVarianteDto(opcionCreada.id(), 1, "Opcion Modificada", 4, false),
+                    new SolicitudGuardarOpcionVarianteDto(opcionCreada.id(), 1, "Opcion Modificada", 4, true),
                     r -> r.header("Authorization", "Bearer " + tokenAdmin));
             assertThat(putOpcion.code()).isEqualTo(200);
             OpcionVarianteDto opcionMod = mapper.readValue(putOpcion.body().string(), OpcionVarianteDto.class);
             assertThat(opcionMod.nombre()).isEqualTo("Opcion Modificada");
-            assertThat(opcionMod.activo()).isFalse();
+            assertThat(opcionMod.activo()).isTrue();
 
             // DELETE /api/v1/opciones-variantes/{id} con admin -> 204
             var delOpcion = client.delete("/api/v1/opciones-variantes/" + opcionCreada.id(), null,
                     r -> r.header("Authorization", "Bearer " + tokenAdmin));
             assertThat(delOpcion.code()).isEqualTo(204);
+
+            var verInactivosSinPermiso = client.get("/api/v1/platos/1/variantes/administrar",
+                    r -> r.header("Authorization", "Bearer " + tokenMesero));
+            assertThat(verInactivosSinPermiso.code()).isEqualTo(403);
+            var verInactivos = client.get("/api/v1/platos/1/variantes/administrar",
+                    r -> r.header("Authorization", "Bearer " + tokenAdmin));
+            assertThat(verInactivos.code()).isEqualTo(200);
+            List<GrupoVarianteDto> historial = List.of(mapper.readValue(verInactivos.body().string(), GrupoVarianteDto[].class));
+            assertThat(historial).anySatisfy(g -> {
+                assertThat(g.id()).isEqualTo(creado.id());
+                assertThat(g.activo()).isFalse();
+            });
+            assertThat(historial).flatExtracting(GrupoVarianteDto::opciones)
+                    .anySatisfy(o -> {
+                        assertThat(o.id()).isEqualTo(opcionCreada.id());
+                        assertThat(o.activo()).isFalse();
+                    });
 
             // GET variantes filtra inactivos (soloActivos=true por defecto en el endpoint)
             var getVarFiltrado = client.get("/api/v1/platos/1/variantes",

@@ -49,6 +49,22 @@ class RepositorioPedidosJdbcIT {
     }
 
     @Test
+    void leaseCobroUsaCasComparativoYSoloLiberaElValorEsperado() throws Exception {
+        RepositorioPedidosJdbc repo = new RepositorioPedidosJdbc(dataSourceIntegracion());
+        int idPedido = 700_000 + (int) (System.nanoTime() % 200_000);
+        String lease = "1|e2e-it|Caja IT|" + System.currentTimeMillis() + "|token-it";
+        assertThat(repo.obtenerBloqueoCobro(idPedido)).isNull();
+        assertThat(repo.compararYMutarBloqueoCobro(idPedido, null, lease)).isTrue();
+        assertThat(repo.compararYMutarBloqueoCobro(idPedido, null, "otro-lease")).isFalse();
+        assertThat(repo.obtenerBloqueoCobro(idPedido)).isEqualTo(lease);
+        assertThat(repo.compararYMutarBloqueoCobro(idPedido, "otro-lease", "robado")).isFalse();
+        assertThat(repo.compararYMutarBloqueoCobro(idPedido, lease, "renovado")).isTrue();
+        assertThat(repo.compararYMutarBloqueoCobro(idPedido, lease, null)).isFalse();
+        assertThat(repo.compararYMutarBloqueoCobro(idPedido, "renovado", null)).isTrue();
+        assertThat(repo.obtenerBloqueoCobro(idPedido)).isNull();
+    }
+
+    @Test
     void validaTokenHmacEmitidoConSecretoCompartidoEnLaBaseDelDespliegue() throws Exception {
         MysqlDataSource ds = dataSourceIntegracion();
         String claveHex = HexFormat.of().formatHex(java.security.SecureRandom.getInstanceStrong().generateSeed(32));
@@ -244,7 +260,7 @@ class RepositorioPedidosJdbcIT {
                 List.of(new ItemComandaDto(plato,1,"cobro fase6")),0,false,"RAPIDO"),UUID.randomUUID().toString(),"caja-it",null);
         var pendiente=repo.obtenerPendiente(creado.idPedido());
         BigDecimal pagoBs=pendiente.totalBs().setScale(2);
-        var linea=new PagoCobroDto("TRANSFERENCIA","VES",pagoBs,pagoBs,new BigDecimal("0.00"));
+        var linea=new PagoCobroDto("CASHEA","VES",pagoBs,pagoBs,new BigDecimal("0.00"),"CASHEA-IT-247",6);
         var solicitud=new SolicitudCobroDto(pendiente.version(),"Cliente Fase6","V-12345678",List.of(linea),null);
         String key=UUID.randomUUID().toString();
 
@@ -264,8 +280,12 @@ class RepositorioPedidosJdbcIT {
         assertThat(documento.detalles()).singleElement()
                 .satisfies(d -> assertThat(d.cantidad()).isEqualTo(1));
         try (Connection con=ds.getConnection(); PreparedStatement ps=con.prepareStatement(
-                "SELECT COUNT(*) FROM pedido_pagos WHERE id_pedido=?")) {
-            ps.setInt(1,creado.idPedido()); try(ResultSet rs=ps.executeQuery()){rs.next();assertThat(rs.getInt(1)).isEqualTo(1);}
+                "SELECT referencia,cuotas FROM pedido_pagos WHERE id_pedido=?")) {
+            ps.setInt(1,creado.idPedido()); try(ResultSet rs=ps.executeQuery()){
+                assertThat(rs.next()).isTrue();
+                assertThat(rs.getString("referencia")).isEqualTo("CASHEA-IT-247");
+                assertThat(rs.getInt("cuotas")).isEqualTo(6);
+            }
         }
         var otraCarga=new SolicitudCobroDto(pendiente.version(),"Otro Cliente","V-12345678",List.of(linea),null);
         org.assertj.core.api.Assertions.assertThatThrownBy(()->repo.cobrar(creado.idPedido(),otraCarga,key,"caja-it"))

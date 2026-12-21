@@ -194,7 +194,7 @@ public final class RepositorioConfiguracionJdbc implements RepositorioConfigurac
                     tasaKv = parsearDecimalPositivo(rsTasaKv.getString("valor"));
                 }
             }
-            BigDecimal tasaVigente = (tasaKv != null && tasaKv.signum() > 0) ? tasaKv : tasaConfig;
+            BigDecimal tasaVigente = CatalogoConfiguracionOperativa.resolverTasaDolar(tasaKv, tasaConfig);
 
             Map<String, String> pares = new TreeMap<>();
             pares.put(CatalogoConfiguracionOperativa.IVA_PORCENTAJE, sol.ivaPorcentaje().toPlainString());
@@ -292,31 +292,12 @@ public final class RepositorioConfiguracionJdbc implements RepositorioConfigurac
 
     @Override
     public TasaCambioCruda consultarTasaCambioCruda() {
-        String sqlConfig = "SELECT tasa_dolar FROM config ORDER BY id ASC LIMIT 1";
-        String sqlKv = "SELECT valor, actualizado_en FROM configuracion_sistema WHERE clave = 'tasa_dolar'";
         String sqlPedidos = "SELECT COUNT(*) FROM pedidos WHERE estado = 'PENDIENTE' AND cerrada_en IS NULL";
         try (Connection con = dataSource.getConnection()) {
-            BigDecimal tasaConfig = null;
-            try (PreparedStatement ps = con.prepareStatement(sqlConfig);
-                 ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    tasaConfig = rs.getBigDecimal("tasa_dolar");
-                }
-            }
-            BigDecimal tasaKv = null;
-            Instant actualizadoEn = null;
-            try (PreparedStatement ps = con.prepareStatement(sqlKv);
-                 ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    tasaKv = parsearDecimalPositivo(rs.getString("valor"));
-                    Timestamp ts = rs.getTimestamp("actualizado_en");
-                    if (ts != null) {
-                        actualizadoEn = ts.toInstant();
-                    }
-                }
-            }
-            BigDecimal tasaFinal = (tasaKv != null && tasaKv.signum() > 0) ? tasaKv : tasaConfig;
-            if (tasaFinal == null || tasaFinal.signum() <= 0) {
+            TasaDolarVigente.Lectura lectura = TasaDolarVigente.leer(con, false);
+            BigDecimal tasaFinal = lectura.tasa();
+            Instant actualizadoEn = lectura.actualizadoEnKv();
+            if (tasaFinal == null) {
                 throw new ExcepcionApi(CodigoErrorApi.NO_ENCONTRADO,
                         "No hay una tasa de cambio oficial configurada.");
             }
@@ -455,7 +436,7 @@ public final class RepositorioConfiguracionJdbc implements RepositorioConfigurac
                 tasaKv = parsearDecimalPositivo(rsKv.getString("valor"));
             }
         }
-        BigDecimal tasaVigente = (tasaKv != null && tasaKv.signum() > 0) ? tasaKv : tasaConfig;
+        BigDecimal tasaVigente = CatalogoConfiguracionOperativa.resolverTasaDolar(tasaKv, tasaConfig);
         return new ConfigLock(id, tasaConfig, tasaKv, tasaVigente);
     }
 
@@ -794,9 +775,11 @@ public final class RepositorioConfiguracionJdbc implements RepositorioConfigurac
         }
         BigDecimal tasa = base.tasaDolar();
         if (kv.containsKey(CatalogoConfiguracionOperativa.TASA_DOLAR)) {
-            BigDecimal candidata = parsearDecimalPositivo(kv.get(CatalogoConfiguracionOperativa.TASA_DOLAR));
-            if (candidata != null) {
-                tasa = candidata;
+            BigDecimal resuelta = CatalogoConfiguracionOperativa.resolverTasaDolar(
+                    CatalogoConfiguracionOperativa.parsearTasaDolar(kv.get(CatalogoConfiguracionOperativa.TASA_DOLAR)),
+                    tasa);
+            if (resuelta != null) {
+                tasa = resuelta;
             }
         }
         BigDecimal iva = base.ivaPorcentaje();

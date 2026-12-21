@@ -7,6 +7,9 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.restaurante.shared.dto.CategoriaDto;
 import com.restaurante.shared.dto.ComandaEnviadaDto;
 import com.restaurante.shared.dto.ConfiguracionOperativaDto;
+import com.restaurante.shared.dto.BloqueoCobroDto;
+import com.restaurante.shared.dto.ResultadoMutacionBloqueoCobroDto;
+import com.restaurante.shared.dto.SolicitudMutarBloqueoCobroDto;
 import com.restaurante.shared.dto.ConteoPedidosPlatoDto;
 import com.restaurante.shared.dto.EmpresaConfigDto;
 import com.restaurante.shared.dto.ErrorApiDto;
@@ -345,6 +348,18 @@ public final class ClienteHttpBackend implements AutoCloseable {
         return ejecutarJsonConBearer("PUT", "api/v1/configuracion", solicitud, bearerToken, ConfiguracionOperativaDto.class);
     }
 
+    public BloqueoCobroDto consultarBloqueoCobro(String bearerToken, int idPedido) {
+        return ejecutarJsonConBearer("GET", "api/v1/pedidos/" + validarId(idPedido) + "/bloqueo-cobro",
+                null, bearerToken, BloqueoCobroDto.class);
+    }
+
+    public ResultadoMutacionBloqueoCobroDto mutarBloqueoCobro(String bearerToken, int idPedido,
+            SolicitudMutarBloqueoCobroDto solicitud) {
+        Objects.requireNonNull(solicitud, "solicitud es obligatoria");
+        return ejecutarJsonConBearer("PUT", "api/v1/pedidos/" + validarId(idPedido) + "/bloqueo-cobro",
+                solicitud, bearerToken, ResultadoMutacionBloqueoCobroDto.class);
+    }
+
     public EstadoTasaCambioDto consultarTasaCambio(String bearerToken) {
         return ejecutarJsonConBearer("GET", "api/v1/tasa-cambio", null, bearerToken, EstadoTasaCambioDto.class);
     }
@@ -483,6 +498,11 @@ public final class ClienteHttpBackend implements AutoCloseable {
     // --- Fase 8 N2: Variantes de plato (grupos y opciones) ---
     public List<GrupoVarianteDto> listarVariantesDePlato(String bearerToken, int idPlato) {
         return List.of(ejecutarJsonConBearer("GET", "api/v1/platos/" + idPlato + "/variantes",
+                null, bearerToken, GrupoVarianteDto[].class));
+    }
+
+    public List<GrupoVarianteDto> listarTodasVariantesDePlato(String bearerToken, int idPlato) {
+        return List.of(ejecutarJsonConBearer("GET", "api/v1/platos/" + idPlato + "/variantes/administrar",
                 null, bearerToken, GrupoVarianteDto[].class));
     }
 

@@ -199,6 +199,7 @@ public class PanelAtencionMesasSplit extends JPanel {
         JPanel pnlIzquierdo = new JPanel(new BorderLayout(0, 6));
         pnlIzquierdo.setBackground(new Color(245, 247, 250));
         pnlIzquierdo.setBorder(BorderFactory.createEmptyBorder(6, 6, 6, 4));
+        pnlIzquierdo.setMinimumSize(new Dimension(205, 200));
 
         // Barra superior de salas (Pestañas de sala rápidas)
         JPanel pnlNorteSalas = new JPanel(new BorderLayout());
@@ -243,14 +244,23 @@ public class PanelAtencionMesasSplit extends JPanel {
         });
         pnlIzquierdo.add(scrollMesas, BorderLayout.CENTER);
 
-        // Footer izquierdo: leyenda en fila propia (evita recorte a 1024x600) + estado y actualización
-        JPanel pnlSurSalas = new JPanel(new BorderLayout(4, 3));
+        // Footer izquierdo: leyenda, estado de sala en ancho completo y botón de refresco apilados (evita recorte a 1024x600)
+        JPanel pnlSurSalas = new JPanel();
+        pnlSurSalas.setLayout(new BoxLayout(pnlSurSalas, BoxLayout.Y_AXIS));
         pnlSurSalas.setOpaque(false);
-        pnlSurSalas.add(crearLeyendaMini(), BorderLayout.NORTH);
+        JPanel pnlLeyendaWrap = new JPanel(new BorderLayout());
+        pnlLeyendaWrap.setOpaque(false);
+        pnlLeyendaWrap.add(crearLeyendaMini(), BorderLayout.WEST);
+        pnlSurSalas.add(pnlLeyendaWrap);
+
         lblEstadoSalas = new JLabel("Seleccione una mesa para atender");
         lblEstadoSalas.setFont(new Font("Segoe UI", Font.PLAIN, 11));
         lblEstadoSalas.setForeground(new Color(100, 100, 100));
-        pnlSurSalas.add(lblEstadoSalas, BorderLayout.CENTER);
+        JPanel pnlEstadoWrap = new JPanel(new BorderLayout());
+        pnlEstadoWrap.setOpaque(false);
+        pnlEstadoWrap.setBorder(BorderFactory.createEmptyBorder(2, 0, 2, 0));
+        pnlEstadoWrap.add(lblEstadoSalas, BorderLayout.CENTER);
+        pnlSurSalas.add(pnlEstadoWrap);
 
         progressRefrescoMesas = new JProgressBar();
         progressRefrescoMesas.setIndeterminate(true);
@@ -264,11 +274,11 @@ public class PanelAtencionMesasSplit extends JPanel {
         btnRefrescarMesas.setToolTipText("Recargar el estado de las mesas de la sala (Atajo: F5)");
         btnRefrescarMesas.addActionListener(e -> refrescarMesasSalaActual());
 
-        JPanel pnlSurEste = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
+        JPanel pnlSurEste = new JPanel(new FlowLayout(FlowLayout.CENTER, 4, 0));
         pnlSurEste.setOpaque(false);
         pnlSurEste.add(progressRefrescoMesas);
         pnlSurEste.add(btnRefrescarMesas);
-        pnlSurSalas.add(pnlSurEste, BorderLayout.EAST);
+        pnlSurSalas.add(pnlSurEste);
 
         pnlIzquierdo.add(pnlSurSalas, BorderLayout.SOUTH);
 
@@ -759,7 +769,7 @@ public class PanelAtencionMesasSplit extends JPanel {
         btnLimpiar.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnLimpiar.setToolTipText("Vaciar la comanda actual sin guardar");
         btnLimpiar.addActionListener(e -> limpiarComanda());
-        wrapBtnLimpiar = envolverBotonConTamano(btnLimpiar, 102, 40);
+        wrapBtnLimpiar = envolverBotonConTamano(btnLimpiar, 118, 40);
         pnlBotones.add(wrapBtnLimpiar);
 
         btnEnviarCocina = new JButton("Enviar a Cocina [F2]");
@@ -817,6 +827,14 @@ public class PanelAtencionMesasSplit extends JPanel {
 
         splitPane.setLeftComponent(pnlIzquierdo);
         splitPane.setRightComponent(pnlDerecho);
+        splitPane.addComponentListener(new java.awt.event.ComponentAdapter() {
+            @Override
+            public void componentResized(java.awt.event.ComponentEvent e) {
+                if (splitPane.getWidth() >= 500 && splitPane.getDividerLocation() < 210) {
+                    splitPane.setDividerLocation(210);
+                }
+            }
+        });
         add(splitPane, BorderLayout.CENTER);
 
         cargarMesoneros();
@@ -1153,8 +1171,8 @@ public class PanelAtencionMesasSplit extends JPanel {
             String totalFmt = String.format(java.util.Locale.US, "%.2f", totalUsd);
 
             JButton btnMesa = new JButton();
-            btnMesa.setPreferredSize(new Dimension(120, 110));
-            btnMesa.setMinimumSize(new Dimension(100, 95));
+            btnMesa.setPreferredSize(new Dimension(120, 128));
+            btnMesa.setMinimumSize(new Dimension(100, 114));
             btnMesa.putClientProperty("numMesa", numMesa);
             btnMesa.setFocusable(false);
             btnMesa.setCursor(new Cursor(Cursor.HAND_CURSOR));

@@ -40,8 +40,8 @@ public class PlatosDao implements PlatosRepositorio {
     public boolean registrar(Platos pla) {
         validarPlato(pla);
         String sql = """
-            INSERT INTO platos (nombre, precio, fecha, aplica_iva, moneda_base, precio_usd, precio_ves, precio_clasificado, precio_incluye_iva, controla_stock, stock_actual, stock_minimo, enviar_cocina)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO platos (nombre, precio, fecha, aplica_iva, moneda_base, precio_usd, precio_ves, precio_clasificado, precio_incluye_iva, controla_stock, stock_actual, stock_minimo, enviar_cocina, oculto)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """;
         try (Connection conexion = conexiones.getConnection();
                 PreparedStatement sentencia = conexion.prepareStatement(sql)) {
@@ -66,6 +66,7 @@ public class PlatosDao implements PlatosRepositorio {
             } else {
                 sentencia.setInt(13, pla.getEnviarCocina() ? 1 : 0);
             }
+            sentencia.setInt(14, pla.isOculto() ? 1 : 0);
             return ErrorAplicacionException.resultadoUnaFila(
                     sentencia.executeUpdate(), "registrar plato");
         } catch (SQLException ex) {
@@ -90,7 +91,7 @@ public class PlatosDao implements PlatosRepositorio {
                      p.moneda_base, p.precio_usd, p.precio_ves, p.precio_clasificado, p.precio_incluye_iva,
                      p.controla_stock, p.stock_actual, p.stock_minimo, p.enviar_cocina, COALESCE(c.va_a_cocina, 1) AS categoria_va_a_cocina,
                      pc.id_categoria, c.nombre AS categoria_nombre, c.color AS categoria_color,
-                     CASE WHEN pf.nombre_clave IS NULL THEN 0 ELSE 1 END AS favorito,
+                     CASE WHEN pf.nombre_clave IS NULL THEN 0 ELSE 1 END AS favorito, p.oculto AS oculto,
                      r.total AS rango_total
               FROM platos p
               LEFT JOIN plato_categoria pc ON pc.nombre_clave = p.nombre_clave
@@ -115,7 +116,7 @@ public class PlatosDao implements PlatosRepositorio {
                      p.moneda_base, p.precio_usd, p.precio_ves, p.precio_clasificado, p.precio_incluye_iva,
                      p.controla_stock, p.stock_actual, p.stock_minimo, p.enviar_cocina, COALESCE(c.va_a_cocina, 1) AS categoria_va_a_cocina,
                      pc.id_categoria, c.nombre AS categoria_nombre, c.color AS categoria_color,
-                     CASE WHEN pf.nombre_clave IS NULL THEN 0 ELSE 1 END AS favorito,
+                     CASE WHEN pf.nombre_clave IS NULL THEN 0 ELSE 1 END AS favorito, p.oculto AS oculto,
                      r.total AS rango_total
               FROM platos p
               LEFT JOIN plato_categoria pc ON pc.nombre_clave = p.nombre_clave
@@ -173,7 +174,7 @@ public class PlatosDao implements PlatosRepositorio {
                      p.moneda_base, p.precio_usd, p.precio_ves, p.precio_clasificado, p.precio_incluye_iva,
                      p.controla_stock, p.stock_actual, p.stock_minimo, p.enviar_cocina, COALESCE(c.va_a_cocina, 1) AS categoria_va_a_cocina,
                      pc.id_categoria, c.nombre AS categoria_nombre, c.color AS categoria_color,
-                     CASE WHEN pf.nombre_clave IS NULL THEN 0 ELSE 1 END AS favorito,
+                     CASE WHEN pf.nombre_clave IS NULL THEN 0 ELSE 1 END AS favorito, p.oculto AS oculto,
                      r.total AS rango_total
               FROM platos p
               LEFT JOIN plato_categoria pc ON pc.nombre_clave = p.nombre_clave
@@ -190,7 +191,7 @@ public class PlatosDao implements PlatosRepositorio {
                   ORDER BY total DESC
                   LIMIT 10
               ) r ON r.nombre_clave = p.nombre_clave
-              WHERE p.activo = 1 AND p.precio_clasificado = 1 AND (p.nombre LIKE ? OR c.nombre LIKE ?)
+              WHERE p.activo = 1 AND p.precio_clasificado = 1 AND (p.oculto IS NULL OR p.oculto = 0) AND (p.nombre LIKE ? OR c.nombre LIKE ?)
               ORDER BY favorito DESC, COALESCE(r.total, 0) DESC, c.nombre IS NULL ASC, c.nombre ASC, p.nombre ASC
               """
             : """
@@ -198,7 +199,7 @@ public class PlatosDao implements PlatosRepositorio {
                      p.moneda_base, p.precio_usd, p.precio_ves, p.precio_clasificado, p.precio_incluye_iva,
                      p.controla_stock, p.stock_actual, p.stock_minimo, p.enviar_cocina, COALESCE(c.va_a_cocina, 1) AS categoria_va_a_cocina,
                      pc.id_categoria, c.nombre AS categoria_nombre, c.color AS categoria_color,
-                     CASE WHEN pf.nombre_clave IS NULL THEN 0 ELSE 1 END AS favorito,
+                     CASE WHEN pf.nombre_clave IS NULL THEN 0 ELSE 1 END AS favorito, p.oculto AS oculto,
                      r.total AS rango_total
               FROM platos p
               LEFT JOIN plato_categoria pc ON pc.nombre_clave = p.nombre_clave
@@ -215,7 +216,7 @@ public class PlatosDao implements PlatosRepositorio {
                   ORDER BY total DESC
                   LIMIT 10
               ) r ON r.nombre_clave = p.nombre_clave
-              WHERE p.activo = 1 AND p.precio_clasificado = 1
+              WHERE p.activo = 1 AND p.precio_clasificado = 1 AND (p.oculto IS NULL OR p.oculto = 0)
               ORDER BY favorito DESC, COALESCE(r.total, 0) DESC, c.nombre IS NULL ASC, c.nombre ASC, p.nombre ASC
               """;
         try (Connection conexion = conexiones.getConnection();
@@ -279,6 +280,7 @@ public class PlatosDao implements PlatosRepositorio {
         plato.setCategoriaNombre(resultados.getString("categoria_nombre"));
         plato.setCategoriaColor(resultados.getString("categoria_color"));
         plato.setFavorito(resultados.getInt("favorito") != 0);
+        plato.setOculto(resultados.getInt("oculto") != 0);
         plato.setRankingTotal(resultados.getBigDecimal("rango_total"));
         try {
             plato.setControlaStock(resultados.getInt("controla_stock") != 0);
@@ -570,7 +572,8 @@ public class PlatosDao implements PlatosRepositorio {
                 stock_actual = CASE WHEN ? = 0 THEN 0 WHEN controla_stock = 0 THEN ? ELSE stock_actual END,
                 stock_minimo = ?,
                 controla_stock = ?,
-                enviar_cocina = ?
+                enviar_cocina = ?,
+                oculto = ?
             WHERE id = ?
             """;
         try {
@@ -598,7 +601,8 @@ public class PlatosDao implements PlatosRepositorio {
                         } else {
                             sentencia.setInt(13, plato.getEnviarCocina() ? 1 : 0);
                         }
-                        sentencia.setInt(14, plato.getId());
+                        sentencia.setInt(14, plato.isOculto() ? 1 : 0);
+                        sentencia.setInt(15, plato.getId());
                     }),
                     "modificar plato " + pla.getId());
         } catch (SQLException ex) {

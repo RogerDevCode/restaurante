@@ -1,6 +1,7 @@
 package com.restaurante.backend.catalogo;
 
 import com.restaurante.backend.persistencia.ErroresJdbcBackend;
+import com.restaurante.backend.configuracion.TasaDolarVigente;
 import com.restaurante.shared.catalogo.ReglasCatalogo;
 import com.restaurante.shared.config.CatalogoConfiguracionOperativa;
 import com.restaurante.shared.dto.CategoriaDto;
@@ -1147,32 +1148,8 @@ public final class RepositorioCatalogoJdbc implements RepositorioCatalogoBackend
     }
 
     private BigDecimal leerTasaVigenteTx(Connection con, boolean bloquear) throws SQLException {
-        String sufijo = bloquear ? " FOR UPDATE" : "";
-        BigDecimal tasaConfig = null;
-        try (PreparedStatement ps = con.prepareStatement(
-                "SELECT tasa_dolar FROM config ORDER BY id ASC LIMIT 1" + sufijo);
-             ResultSet rs = ps.executeQuery()) {
-            if (rs.next()) {
-                tasaConfig = rs.getBigDecimal("tasa_dolar");
-            }
-        }
-        BigDecimal tasaKv = null;
-        try (PreparedStatement ps = con.prepareStatement(
-                "SELECT valor FROM configuracion_sistema WHERE clave = 'tasa_dolar'" + sufijo);
-             ResultSet rs = ps.executeQuery()) {
-            if (rs.next()) {
-                String raw = rs.getString("valor");
-                if (raw != null && !raw.isBlank()) {
-                    try {
-                        tasaKv = new BigDecimal(raw.trim());
-                    } catch (NumberFormatException ignored) {
-                        tasaKv = null;
-                    }
-                }
-            }
-        }
-        BigDecimal efectiva = (tasaKv != null && tasaKv.signum() > 0) ? tasaKv : tasaConfig;
-        if (efectiva == null || efectiva.signum() <= 0) {
+        BigDecimal efectiva = TasaDolarVigente.leer(con, bloquear).tasa();
+        if (efectiva == null) {
             throw new ExcepcionApi(CodigoErrorApi.CONFLICTO,
                     "No existe una tasa de cambio oficial válida configurada en el sistema.");
         }
@@ -1891,7 +1868,7 @@ public final class RepositorioCatalogoJdbc implements RepositorioCatalogoBackend
 
     @Override
     public void eliminarGrupoVariante(int id) {
-        String sql = "DELETE FROM plato_grupo_variantes WHERE id = ?";
+        String sql = "UPDATE plato_grupo_variantes SET activo = 0 WHERE id = ? AND activo = 1";
         try (Connection con = dataSource.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setInt(1, id);
@@ -1905,7 +1882,7 @@ public final class RepositorioCatalogoJdbc implements RepositorioCatalogoBackend
 
     @Override
     public void eliminarOpcionVariante(int id) {
-        String sql = "DELETE FROM plato_variante_opcion WHERE id = ?";
+        String sql = "UPDATE plato_variante_opcion SET activo = 0 WHERE id = ? AND activo = 1";
         try (Connection con = dataSource.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setInt(1, id);

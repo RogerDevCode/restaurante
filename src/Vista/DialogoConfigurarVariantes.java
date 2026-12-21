@@ -98,6 +98,7 @@ public class DialogoConfigurarVariantes extends JDialog {
 
     private JComboBox<PlatoResumen> cbPlatoOrigen;
     private JButton btnCopiarPlato;
+    private JCheckBox chkVerVariantesInactivas;
     private JButton btnCerrar;
 
     public DialogoConfigurarVariantes(
@@ -172,6 +173,13 @@ public class DialogoConfigurarVariantes extends JDialog {
 
         JPanel pnlCopiar = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 2));
         pnlCopiar.setOpaque(false);
+        chkVerVariantesInactivas = new JCheckBox("Ver eliminadas");
+        chkVerVariantesInactivas.setName("chkVerVariantesInactivas");
+        chkVerVariantesInactivas.setOpaque(false);
+        chkVerVariantesInactivas.setToolTipText("Incluye grupos y opciones con borrado lógico para poder revisarlos o reactivarlos");
+        chkVerVariantesInactivas.addActionListener(e -> cargarVariantesAsync(idGrupoEnEdicion));
+        pnlCopiar.add(chkVerVariantesInactivas);
+
         cbPlatoOrigen = new JComboBox<>(new DefaultComboBoxModel<>(otrosPlatos.toArray(new PlatoResumen[0])));
         cbPlatoOrigen.setName("cbPlatoOrigenCopia");
         cbPlatoOrigen.setPreferredSize(new Dimension(170, 28));
@@ -310,19 +318,21 @@ public class DialogoConfigurarVariantes extends JDialog {
         ButtonGroup bgSel = new ButtonGroup();
         bgSel.add(rbUnica);
         bgSel.add(rbMultiple);
+        g.gridx = 0;
+        g.gridy = 1;
+        g.gridwidth = 2;
         form.add(rbUnica, g);
-        g.gridx = 1;
+        g.gridy = 2;
         form.add(rbMultiple, g);
 
         g.gridx = 0;
-        g.gridy = 2;
-        g.gridwidth = 2;
+        g.gridy = 3;
         chkGrupoActivo = new JCheckBox("Grupo activo", true);
         chkGrupoActivo.setName("chkGrupoActivoModal");
         chkGrupoActivo.setOpaque(false);
         form.add(chkGrupoActivo, g);
 
-        g.gridy = 3;
+        g.gridy = 4;
         JPanel pnlAcc = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 2));
         pnlAcc.setOpaque(false);
 
@@ -1007,9 +1017,14 @@ public class DialogoConfigurarVariantes extends JDialog {
 
     private List<GrupoVarianteDto> listarGruposBackendOLocal(int platoId) {
         if (adaptadorHttp != null) {
-            return adaptadorHttp.listar(platoId);
+            return chkVerVariantesInactivas.isSelected()
+                    ? adaptadorHttp.listarTodas(platoId)
+                    : adaptadorHttp.listar(platoId);
         }
-        return new VariantesPlatoDao().listarTodosPorPlato(platoId);
+        VariantesPlatoDao dao = new VariantesPlatoDao();
+        return chkVerVariantesInactivas.isSelected()
+                ? dao.listarTodosPorPlato(platoId)
+                : dao.listarActivosPorPlato(platoId);
     }
 
     private int guardarOModificarGrupo(SolicitudGuardarGrupoVarianteDto sol) {

@@ -28,7 +28,7 @@ public final class GestorBloqueoCobro {
     private final String terminalId;
     private final Map<Integer, BloqueoLocal> bloqueosLocales = new ConcurrentHashMap<>();
 
-    private record BloqueoLocal(int idUsuario, String terminalId, String nombreUsuario, long timestamp) {}
+    private record BloqueoLocal(int idUsuario, String terminalId, String nombreUsuario, long timestamp, String token) {}
 
     public GestorBloqueoCobro() {
         this(new ConfiguracionSistemaDao(), UUID.randomUUID().toString().substring(0, 8));
@@ -57,6 +57,9 @@ public final class GestorBloqueoCobro {
         if (idPedido <= 0) {
             return new ResultadoBloqueo(true, "ID de pedido inválido", null, 0);
         }
+        if (repo == null) {
+            return new ResultadoBloqueo(false, "No se pudo verificar el bloqueo de cobro; inténtelo nuevamente.", null, 0);
+        }
         long ahora = System.currentTimeMillis();
         String usuarioLimpio = (nombreUsuario != null && !nombreUsuario.isBlank())
                 ? nombreUsuario.trim().replace("|", " ") : ("Usuario " + idUsuario);
@@ -64,42 +67,39 @@ public final class GestorBloqueoCobro {
         // 1. Guardia local JVM (misma máquina / terminal)
         BloqueoLocal local = bloqueosLocales.get(idPedido);
         if (local != null && (ahora - local.timestamp()) < TTL_MS) {
-            if (!local.terminalId().equals(this.terminalId) || (local.idUsuario() != idUsuario && idUsuario > 0)) {
-                long restSeg = Math.max(1, (TTL_MS - (ahora - local.timestamp())) / 1000);
-                return new ResultadoBloqueo(false,
-                        "El pedido #" + idPedido + " ya está en proceso de cobro por '" + local.nombreUsuario() + "' en esta terminal.",
-                        local.nombreUsuario(), restSeg);
-            }
+            long restSeg = Math.max(1, (TTL_MS - (ahora - local.timestamp())) / 1000);
+            return new ResultadoBloqueo(false,
+                    "El pedido #" + idPedido + " ya está en proceso de cobro por '" + local.nombreUsuario() + "' en esta terminal.",
+                    local.nombreUsuario(), restSeg);
         }
 
         // 2. Guardia repositorio clave-valor (multicaja / diferentes terminales)
         String clave = PREFIJO_CLAVE + idPedido;
         try {
-            if (repo != null) {
-                String valor = repo.obtener(clave, null);
-                if (valor != null && !valor.isBlank()) {
-                    DatosLock parsed = parsearPayload(valor);
-                    if (parsed != null && (ahora - parsed.timestamp) < TTL_MS) {
-                        // Conflicto si pertenece a otra terminal O a otro usuario
-                        if (!parsed.terminalId.equals(this.terminalId)) {
-                            long restSeg = Math.max(1, (TTL_MS - (ahora - parsed.timestamp)) / 1000);
-                            return new ResultadoBloqueo(false,
-                                    "El pedido #" + idPedido + " ya está en proceso de cobro en otra terminal por: " + parsed.nombreUsuario,
-                                    parsed.nombreUsuario, restSeg);
-                        }
-                    }
+            String valor = repo.obtenerEstrictamente(clave, null);
+            if (valor != null && !valor.isBlank()) {
+                DatosLock parsed = parsearPayload(valor);
+                if (parsed != null && (ahora - parsed.timestamp) < TTL_MS) {
+                    long restSeg = Math.max(1, (TTL_MS - (ahora - parsed.timestamp)) / 1000);
+                    return new ResultadoBloqueo(false,
+                            "El pedido #" + idPedido + " ya está en proceso de cobro por: " + parsed.nombreUsuario,
+                            parsed.nombreUsuario, restSeg);
                 }
-                // Adquirir lock en BD con payload delimitado por pipe: uid|terminalId|nombreUsuario|timestamp
-                String nuevoValor = idUsuario + "|" + terminalId + "|" + usuarioLimpio + "|" + ahora;
-                repo.guardar(clave, nuevoValor);
             }
-            bloqueosLocales.put(idPedido, new BloqueoLocal(idUsuario, terminalId, usuarioLimpio, ahora));
+            // La adquisición y sustitución de un lease vencido deben ganar una única comparación atómica.
+            String token = UUID.randomUUID().toString();
+            String nuevoValor = idUsuario + "|" + terminalId + "|" + usuarioLimpio + "|" + ahora + "|" + token;
+            if (!repo.compararYActualizar(clave, valor, nuevoValor)) {
+                return new ResultadoBloqueo(false,
+                        "Otro cajero está abriendo el cobro de este pedido; inténtelo nuevamente.", null, 1);
+            }
+            bloqueosLocales.put(idPedido, new BloqueoLocal(idUsuario, terminalId, usuarioLimpio, ahora, token));
             return new ResultadoBloqueo(true, "Bloqueo adquirido", null, 0);
         } catch (Exception ex) {
             LOGGER.log(Level.WARNING, "Error al gestionar centinela de cobro para pedido #" + idPedido + ": " + ex.getMessage(), ex);
-            // Modo defensivo: no interrumpir la caja si falla la consulta de red, permitir con guardia local
-            bloqueosLocales.put(idPedido, new BloqueoLocal(idUsuario, terminalId, usuarioLimpio, ahora));
-            return new ResultadoBloqueo(true, "Centinela local adquirido (falla no fatal de BD)", null, 0);
+            return new ResultadoBloqueo(false,
+                    "No se pudo verificar el bloqueo de cobro; no abra otro diálogo. Revise la conexión e inténtelo nuevamente.",
+                    null, 0);
         }
     }
 
@@ -108,16 +108,16 @@ public final class GestorBloqueoCobro {
      */
     public synchronized void liberar(int idPedido, int idUsuario) {
         if (idPedido <= 0) return;
-        bloqueosLocales.remove(idPedido);
+        BloqueoLocal local = bloqueosLocales.get(idPedido);
+        if (local == null || (idUsuario > 0 && local.idUsuario() != idUsuario)) return;
+        bloqueosLocales.remove(idPedido, local);
         String clave = PREFIJO_CLAVE + idPedido;
         try {
             if (repo != null) {
-                String valor = repo.obtener(clave, null);
-                if (valor != null) {
-                    DatosLock parsed = parsearPayload(valor);
-                    if (parsed == null || parsed.terminalId.equals(this.terminalId) || parsed.idUsuario == idUsuario || idUsuario <= 0) {
-                        repo.eliminar(clave);
-                    }
+                String valor = repo.obtenerEstrictamente(clave, null);
+                DatosLock parsed = parsearPayload(valor);
+                if (parsed != null && local.token().equals(parsed.token())) {
+                    repo.compararYEliminar(clave, valor);
                 }
             }
         } catch (Exception ex) {
@@ -125,21 +125,44 @@ public final class GestorBloqueoCobro {
         }
     }
 
-    private record DatosLock(int idUsuario, String terminalId, String nombreUsuario, long timestamp) {}
+    /** Renueva el lease solamente si el payload vigente todavía pertenece a este diálogo. */
+    public synchronized boolean renovar(int idPedido, int idUsuario) {
+        BloqueoLocal local = bloqueosLocales.get(idPedido);
+        if (local == null || local.idUsuario() != idUsuario || repo == null) return false;
+        String clave = PREFIJO_CLAVE + idPedido;
+        try {
+            String anterior = repo.obtenerEstrictamente(clave, null);
+            DatosLock parsed = parsearPayload(anterior);
+            if (parsed == null || !local.token().equals(parsed.token())) return false;
+            long ahora = System.currentTimeMillis();
+            String renovado = idUsuario + "|" + terminalId + "|" + local.nombreUsuario() + "|" + ahora + "|" + local.token();
+            if (!repo.compararYActualizar(clave, anterior, renovado)) return false;
+            bloqueosLocales.replace(idPedido, local,
+                    new BloqueoLocal(local.idUsuario(), local.terminalId(), local.nombreUsuario(), ahora, local.token()));
+            return true;
+        } catch (Exception ex) {
+            LOGGER.log(Level.WARNING, "Error renovando centinela de cobro para pedido #" + idPedido + ": " + ex.getMessage());
+            return false;
+        }
+    }
+
+    private record DatosLock(int idUsuario, String terminalId, String nombreUsuario, long timestamp, String token) {}
 
     private static DatosLock parsearPayload(String valor) {
         if (valor == null || valor.isBlank()) return null;
         try {
             if (valor.contains("|")) {
-                String[] partes = valor.split("\\|", 4);
+                String[] partes = valor.split("\\|", 5);
                 if (partes.length >= 4) {
-                    return new DatosLock(Integer.parseInt(partes[0].trim()), partes[1].trim(), partes[2].trim(), Long.parseLong(partes[3].trim()));
+                    return new DatosLock(Integer.parseInt(partes[0].trim()), partes[1].trim(), partes[2].trim(),
+                            Long.parseLong(partes[3].trim()), partes.length >= 5 ? partes[4].trim() : null);
                 }
             } else if (valor.contains(":")) {
                 // Retrocompatibilidad con formato antiguo uid:nombre:timestamp
                 String[] partes = valor.split(":");
                 if (partes.length >= 3) {
-                    return new DatosLock(Integer.parseInt(partes[0].trim()), "legacy", partes[1].trim(), Long.parseLong(partes[2].trim()));
+                    return new DatosLock(Integer.parseInt(partes[0].trim()), "legacy", partes[1].trim(),
+                            Long.parseLong(partes[2].trim()), null);
                 }
             }
         } catch (Exception ex) {

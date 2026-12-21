@@ -144,31 +144,18 @@ public final class RepositorioInformesJdbc implements RepositorioInformesBackend
         List<String> encabezados = List.of("Grupo", "Concepto", "Cantidad", "USD", "Bs");
         List<List<String>> filas = new ArrayList<>();
         try (Connection con = dataSource.getConnection()) {
-            String sqlResumen = """
-                    SELECT COUNT(id) AS pedidos,
-                           COALESCE(SUM(total), 0) AS total_usd,
-                    """ + "COALESCE(SUM(" + TOTAL_BS_PEDIDO + "), 0) AS total_bs\n"
-                    + """
-                    FROM pedidos
-                    WHERE estado = 'FINALIZADO'
-                      AND DATE(COALESCE(cerrada_en, fecha)) BETWEEN ? AND ?
-                    """;
-            try (PreparedStatement ps = con.prepareStatement(sqlResumen)) {
-                ps.setDate(1, Date.valueOf(solicitud.desde()));
-                ps.setDate(2, Date.valueOf(solicitud.hasta()));
-                try (ResultSet rs = ps.executeQuery()) {
-                    if (rs.next()) {
-                        int pedidos = rs.getInt("pedidos");
-                        BigDecimal usd = rs.getBigDecimal("total_usd");
-                        BigDecimal bs = rs.getBigDecimal("total_bs");
-                        filas.add(List.of("Resumen", "Ventas del período", entero(pedidos), dinero(usd), dinero(bs)));
-                        BigDecimal ticket = pedidos > 0
-                                ? usd.divide(BigDecimal.valueOf(pedidos), 2, RoundingMode.HALF_UP)
-                                : BigDecimal.ZERO.setScale(2);
-                        filas.add(List.of("Resumen", "Ticket promedio USD", "", dinero(ticket), ""));
-                    }
-                }
-            }
+            ResumenCortesias resumen = consultarResumenCortesias(con, solicitud);
+            BigDecimal ingresoUsd = resumen.consumoUsd().subtract(resumen.cortesiaUsd());
+            BigDecimal ingresoBs = resumen.consumoBs().subtract(resumen.cortesiaBs());
+            filas.add(List.of("Resumen", "Consumo facturado", entero(resumen.facturas()),
+                    dinero(resumen.consumoUsd()), dinero(resumen.consumoBs())));
+            filas.add(List.of("Resumen", "Cortesías", entero(resumen.cortesias()),
+                    dinero(resumen.cortesiaUsd()), dinero(resumen.cortesiaBs())));
+            filas.add(List.of("Resumen", "Ingreso por ventas", "", dinero(ingresoUsd), dinero(ingresoBs)));
+            BigDecimal ticket = resumen.facturas() > 0
+                    ? ingresoUsd.divide(BigDecimal.valueOf(resumen.facturas()), 2, RoundingMode.HALF_UP)
+                    : BigDecimal.ZERO.setScale(2);
+            filas.add(List.of("Resumen", "Ticket promedio cobrado USD", "", dinero(ticket), ""));
             int anuladas = 0;
             String sqlAnuladas = """
                     SELECT COUNT(id) AS cant FROM pedidos
@@ -677,6 +664,54 @@ public final class RepositorioInformesJdbc implements RepositorioInformesBackend
         return filas;
     }
 
+    private static ResumenCortesias consultarResumenCortesias(Connection con, SolicitudInformeDto solicitud)
+            throws SQLException {
+        String sql = """
+                SELECT COUNT(p.id) AS facturas,
+                       COALESCE(SUM(p.total), 0) AS consumo_usd,
+                       COALESCE(SUM(COALESCE(NULLIF(p.total_bs, 0),
+                           CASE WHEN p.tasa_cambio IS NOT NULL AND p.tasa_cambio > 0
+                                THEN ROUND(p.total * p.tasa_cambio, 2) ELSE 0.00 END)), 0) AS consumo_bs,
+                       COALESCE(SUM(CASE WHEN COALESCE(c.usd, 0) > 0 THEN 1 ELSE 0 END), 0) AS cortesias,
+                       COALESCE(SUM(COALESCE(c.usd, 0)), 0) AS cortesia_usd,
+                       COALESCE(SUM(COALESCE(c.bs, 0)), 0) AS cortesia_bs
+                FROM pedidos p
+                LEFT JOIN (
+                    SELECT id_pedido, SUM(monto_usd) AS usd, SUM(monto_bs) AS bs
+                    FROM pedido_pagos
+                    WHERE metodo_pago = 'CORTESIA'
+                    GROUP BY id_pedido
+                ) c ON c.id_pedido = p.id
+                WHERE p.estado = 'FINALIZADO'
+                  AND DATE(COALESCE(p.cerrada_en, p.fecha)) BETWEEN ? AND ?
+                """;
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setDate(1, Date.valueOf(solicitud.desde()));
+            ps.setDate(2, Date.valueOf(solicitud.hasta()));
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) return ResumenCortesias.vacio();
+                return new ResumenCortesias(
+                        rs.getInt("facturas"), rs.getInt("cortesias"),
+                        rs.getBigDecimal("consumo_usd"), rs.getBigDecimal("consumo_bs"),
+                        rs.getBigDecimal("cortesia_usd"), rs.getBigDecimal("cortesia_bs"));
+            }
+        }
+    }
+
+    private record ResumenCortesias(int facturas, int cortesias, BigDecimal consumoUsd, BigDecimal consumoBs,
+                                    BigDecimal cortesiaUsd, BigDecimal cortesiaBs) {
+        private ResumenCortesias {
+            consumoUsd = consumoUsd == null ? BigDecimal.ZERO : consumoUsd;
+            consumoBs = consumoBs == null ? BigDecimal.ZERO : consumoBs;
+            cortesiaUsd = cortesiaUsd == null ? BigDecimal.ZERO : cortesiaUsd;
+            cortesiaBs = cortesiaBs == null ? BigDecimal.ZERO : cortesiaBs;
+        }
+
+        private static ResumenCortesias vacio() {
+            return new ResumenCortesias(0, 0, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO);
+        }
+    }
+
     private InformeTabla ventas(SolicitudInformeDto solicitud) {
         List<String> encabezados = List.of("Fecha", "N.º", "Control", "Tipo", "Sala", "Mesa", "Mesonero",
                 "Cliente", "Documento", "Subtotal USD", "IVA USD", "Total USD", "Total Bs", "Método", "Pagos");
@@ -737,6 +772,13 @@ public final class RepositorioInformesJdbc implements RepositorioInformesBackend
             }
 
             List<String> pie = new ArrayList<>();
+            ResumenCortesias resumen = consultarResumenCortesias(con, solicitud);
+            BigDecimal ingresoUsd = resumen.consumoUsd().subtract(resumen.cortesiaUsd());
+            BigDecimal ingresoBs = resumen.consumoBs().subtract(resumen.cortesiaBs());
+            pie.add("CONSUMO FACTURADO: USD " + dinero(resumen.consumoUsd()) + " | Bs " + dinero(resumen.consumoBs()));
+            pie.add("CORTESÍAS: " + resumen.cortesias() + " | USD " + dinero(resumen.cortesiaUsd())
+                    + " | Bs " + dinero(resumen.cortesiaBs()));
+            pie.add("INGRESO POR VENTAS (SIN CORTESÍAS): USD " + dinero(ingresoUsd) + " | Bs " + dinero(ingresoBs));
             String sqlTotales = """
                     SELECT COUNT(id) AS pedidos,
                            COALESCE(SUM(subtotal), 0) AS subtotal_usd,

@@ -59,7 +59,7 @@ public final class PlanPagosCobro {
     }
 
     /** Resultado de intentar aplicar un pago. */
-    public enum Estado { APLICADO, AJUSTADO_AL_SALDO, YA_CUBIERTO, SIN_TASA, SIN_TOTAL }
+    public enum Estado { APLICADO, MONTO_EXCEDE_SALDO, YA_CUBIERTO, SIN_TASA, SIN_TOTAL }
 
     /**
      * Una línea de pago. Todos los montos están en la moneda del método.
@@ -69,7 +69,11 @@ public final class PlanPagosCobro {
      * @param vuelto    {@code recibido - aplicado} (solo efectivo)
      * @param automatica línea precargada por defecto; la primera acción manual la reemplaza
      */
-    public record Linea(Metodo metodo, BigDecimal aplicado, BigDecimal recibido, BigDecimal vuelto, boolean automatica) {
+    public record Linea(Metodo metodo, BigDecimal aplicado, BigDecimal recibido, BigDecimal vuelto,
+            boolean automatica, String referencia, int cuotas) {
+        public Linea(Metodo metodo, BigDecimal aplicado, BigDecimal recibido, BigDecimal vuelto, boolean automatica) {
+            this(metodo, aplicado, recibido, vuelto, automatica, null, 1);
+        }
         public boolean enUsd() { return metodo.enUsd(); }
     }
 
@@ -77,7 +81,7 @@ public final class PlanPagosCobro {
 
     public record Resultado(Estado estado, Linea linea) {
         public boolean aplicado() {
-            return estado == Estado.APLICADO || estado == Estado.AJUSTADO_AL_SALDO;
+            return estado == Estado.APLICADO;
         }
     }
 
@@ -166,7 +170,7 @@ public final class PlanPagosCobro {
 
     /** Precarga Efectivo USD por el total (camino de 0 clics). Solo si no hay líneas. */
     public void precargarEfectivoUsd() {
-        if (lineas.isEmpty()) {
+        if (lineas.isEmpty() && totalUsd.signum() > 0) {
             lineas.add(new Linea(Metodo.EFECTIVO_USD, totalUsd, totalUsd, CERO, true));
         }
     }
@@ -174,17 +178,29 @@ public final class PlanPagosCobro {
     /**
      * Aplica un pago por el saldo restante (si {@code ingresado} es null) o por el monto ingresado,
      * interpretado en la moneda del método. Si el cliente entrega más que el saldo: en efectivo se
-     * genera vuelto; en métodos electrónicos el monto se recorta al saldo.
+     * genera vuelto; en métodos electrónicos se rechaza el importe para conservar el monto recibido.
      *
      * @throws IllegalArgumentException si {@code ingresado} no es positivo, o si se pide CORTESIA
      */
     public Resultado aplicar(Metodo metodo, BigDecimal ingresado) {
+        return aplicar(metodo, ingresado, null, 1);
+    }
+
+    public Resultado aplicar(Metodo metodo, BigDecimal ingresado, String referencia, int cuotas) {
         Objects.requireNonNull(metodo, "metodo");
         if (metodo == Metodo.CORTESIA) {
             throw new IllegalArgumentException("La cortesía se aplica con aplicarCortesia(motivo)");
         }
         if (!tasaValida && metodo != Metodo.EFECTIVO_USD) {
             return new Resultado(Estado.SIN_TASA, null);
+        }
+        String ref = referencia == null || referencia.isBlank() ? null : referencia.trim();
+        if (ref != null && ref.length() > 100) throw new IllegalArgumentException("La referencia no puede superar 100 caracteres");
+        if (ref != null && !java.util.Set.of(Metodo.TARJETA, Metodo.PAGO_MOVIL, Metodo.TRANSFERENCIA, Metodo.CASHEA).contains(metodo)) {
+            throw new IllegalArgumentException("La referencia solo aplica a Tarjeta, Pago Móvil, Transferencia o Cashea");
+        }
+        if (cuotas < 1 || cuotas > 36 || (metodo != Metodo.CASHEA && cuotas != 1)) {
+            throw new IllegalArgumentException("Las cuotas deben ser entre 1 y 36 y solo aplican a Cashea");
         }
         if (totalUsd.signum() <= 0) {
             return new Resultado(Estado.SIN_TOTAL, null);
@@ -201,24 +217,26 @@ public final class PlanPagosCobro {
             throw new IllegalArgumentException("El monto debe ser positivo");
         }
 
-        boolean ajustado = !metodo.esEfectivo() && recibido.compareTo(pendiente) > 0;
+        if (!metodo.esEfectivo() && recibido.compareTo(pendiente) > 0) {
+            return new Resultado(Estado.MONTO_EXCEDE_SALDO, null);
+        }
         BigDecimal aplicado = recibido.min(pendiente);
         BigDecimal vuelto = metodo.esEfectivo() ? recibido.subtract(aplicado) : CERO;
-        if (!metodo.esEfectivo()) {
-            recibido = aplicado;
-        }
 
         if (hayUnicaLineaAutomatica() || hayCortesia()) {
             lineas.clear();
             motivoCortesia = null;
         }
-        Linea linea = new Linea(metodo, aplicado, recibido, vuelto, false);
+        Linea linea = new Linea(metodo, aplicado, recibido, vuelto, false, ref, cuotas);
         lineas.add(linea);
-        return new Resultado(ajustado ? Estado.AJUSTADO_AL_SALDO : Estado.APLICADO, linea);
+        return new Resultado(Estado.APLICADO, linea);
     }
 
     /** Cortesía: exclusiva. Reemplaza cualquier otro pago y cubre la cuenta completa. */
     public void aplicarCortesia(String motivo) {
+        if (totalUsd.signum() <= 0) {
+            throw new IllegalStateException("No se puede cubrir una cuenta sin total positivo");
+        }
         if (!tasaValida) {
             throw new IllegalStateException("No hay tasa de cambio válida: la cortesía se registra en Bs");
         }
@@ -263,12 +281,21 @@ public final class PlanPagosCobro {
         if (coma >= 0 && punto >= 0) {
             // El último separador es el decimal; el otro es de miles.
             t = coma > punto ? t.replace(".", "").replace(',', '.') : t.replace(",", "");
-        } else if (coma >= 0) {
-            t = coma != t.indexOf(',') ? t.replace(",", "") : t.replace(',', '.');
-        } else if (punto != t.indexOf('.')) {
-            t = t.replace(".", "");
+        } else if (coma >= 0 || punto >= 0) {
+            char separador = coma >= 0 ? ',' : '.';
+            int primero = t.indexOf(separador);
+            int ultimo = t.lastIndexOf(separador);
+            if (primero != ultimo) {
+                t = t.replace(String.valueOf(separador), "");
+            } else {
+                t = t.replace(separador, '.');
+            }
         }
-        BigDecimal v = new BigDecimal(t).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal v = new BigDecimal(t);
+        if (v.scale() > 2) {
+            throw new NumberFormatException("Use como máximo dos decimales; revise el separador de miles.");
+        }
+        v = v.setScale(2, RoundingMode.UNNECESSARY);
         if (v.signum() <= 0) {
             throw new NumberFormatException("El monto debe ser positivo");
         }
@@ -310,6 +337,9 @@ public final class PlanPagosCobro {
     }
 
     private Saldo saldoDe(List<Linea> ls) {
+        if (totalUsd.signum() <= 0) {
+            return new Saldo(CERO, CERO, false);
+        }
         for (Linea l : ls) {
             if (l.metodo() == Metodo.CORTESIA) {
                 return new Saldo(CERO, CERO, true);

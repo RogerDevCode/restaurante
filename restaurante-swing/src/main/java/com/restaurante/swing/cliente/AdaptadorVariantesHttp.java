@@ -36,6 +36,14 @@ public final class AdaptadorVariantesHttp {
         }
     }
 
+    public List<GrupoVarianteDto> listarTodas(int idPlato) {
+        try {
+            return cliente.listarTodasVariantesDePlato(requerirToken(), idPlato);
+        } catch (ExcepcionApi ex) {
+            throw traducirExcepcion(ex);
+        }
+    }
+
     public int guardarGrupo(SolicitudGuardarGrupoVarianteDto solicitud) {
         if (solicitud == null) {
             throw ErrorAplicacionException.validacion("La solicitud del grupo de variantes es obligatoria.");

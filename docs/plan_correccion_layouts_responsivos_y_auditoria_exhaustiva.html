@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Plan de corrección responsive y auditoría exhaustiva</title>
+  <style>
+    :root{color-scheme:light;--ink:#17263b;--muted:#53657c;--line:#d9e2ec;--paper:#fff;--canvas:#f2f5f9;--navy:#10243d;--blue:#1769aa;--green:#176b4d;--greenbg:#eaf7f0;--amber:#855900;--amberbg:#fff5d9;--red:#a82d32;--redbg:#fff0ef;font-family:Inter,"Segoe UI",Arial,sans-serif}
+    *{box-sizing:border-box}body{margin:0;background:var(--canvas);color:var(--ink);line-height:1.58}header{padding:46px max(22px,calc((100vw - 1120px)/2));color:white;background:linear-gradient(120deg,#10243d,#1d4f77)}header .eyebrow{text-transform:uppercase;letter-spacing:.12em;font-size:.78rem;opacity:.8}h1{max-width:900px;margin:8px 0 12px;font-size:clamp(1.9rem,4vw,3rem);line-height:1.1}header p{max-width:850px;color:#e1edf7}main{width:min(1120px,calc(100% - 32px));margin:24px auto 60px}section,.card{margin:18px 0;padding:24px;border:1px solid var(--line);border-radius:16px;background:var(--paper);box-shadow:0 8px 22px #10243d0a}h2{margin:0 0 12px;font-size:1.4rem}h3{margin:20px 0 8px;font-size:1.08rem}p{margin:8px 0}a{color:var(--blue)}ul,ol{padding-left:24px}li+li{margin-top:6px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px}.callout{padding:14px 16px;border-radius:12px;background:var(--amberbg);border:1px solid #ecd28f;color:#543a00}.ok{background:var(--greenbg);border:1px solid #b9dfc9;color:#14523d}.finding{background:var(--redbg);border:1px solid #efc4c1;color:#76252a}.pill{display:inline-block;margin:2px 4px 2px 0;padding:3px 9px;border-radius:99px;background:#e8f1fa;color:#244d70;font-size:.83rem}table{width:100%;border-collapse:collapse;margin:14px 0;font-size:.94rem}th,td{text-align:left;vertical-align:top;padding:10px 11px;border-bottom:1px solid var(--line)}th{background:#edf3f9;color:#233d59}code{padding:1px 4px;border-radius:4px;background:#edf1f5;overflow-wrap:anywhere}.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;align-items:stretch}.flow div{padding:12px;border:1px solid var(--line);border-radius:10px;background:#f8fafc}.flow b{display:block;color:var(--blue)}.small{color:var(--muted);font-size:.9rem}.criteria li{margin:7px 0}footer{color:var(--muted);font-size:.9rem;padding:4px 2px}
+    @media(max-width:640px){section,.card{padding:18px}table{display:block;overflow-x:auto;white-space:normal}header{padding-top:34px;padding-bottom:30px}}
+  </style>
+</head>
+<body>
+<header>
+  <div class="eyebrow">Plan de trabajo · layouts adaptables</div>
+  <h1>Corregir los recortes y cerrar la auditoría visual exhaustiva</h1>
+  <p>Aplicar comportamientos responsivos en PWA y Swing, revisar las rutas de atención A, B y C (Split) y demostrar el resultado en modo monolítico y con backend separado.</p>
+</header>
+<main>
+  <section>
+    <h2>Objetivo y alcance</h2>
+    <p>Los controles deben reorganizarse según el espacio disponible, como una composición HTML adaptable: conservar contenido y acciones, redistribuir filas o columnas, permitir crecimiento y desplazamiento interno cuando haga falta, y evitar posiciones fijadas a una sola resolución.</p>
+    <div class="callout"><b>Interpretación de “servidor”:</b> el backend no dibuja pantallas. La cobertura de servidor se hará con el cliente Swing conectado por HTTP a un backend independiente; la PWA también se probará contra backend separado. Así se valida presentación más operación remota.</div>
+    <div class="callout ok"><b>Alcance selectivo acordado:</b> las pantallas que pasen no se rediseñan. La auditoría puede recorrerlas para certificar cobertura; solo se modifica una ventana si hay recorte, solape o warning reproducible.</div>
+    <p>Este documento registra el plan y su avance. El punto de partida y la evidencia inicial están en el <a href="informe_auditoria_clipping_solapamientos_2026-12-20.html">informe forense del 20/12/2026</a>.</p>
+  </section>
+  <section>
+    <h2>Fase 1 · triaje completado</h2>
+    <p>Revisión de solo lectura de los logs Swing, capturas y E2E existentes. No se modificó código ni layout.</p>
+    <table>
+      <thead><tr><th>Prioridad</th><th>Pantalla / señal</th><th>Clasificación de fase 1</th><th>Siguiente paso</th></tr></thead>
+      <tbody>
+        <tr><td><b>P1</b></td><td>Configurar Variantes · dos radios</td><td>Recorte visual confirmado y medido en 1366×711.</td><td>Corregir solo ese diálogo.</td></tr>
+        <tr><td><b>P1</b></td><td>Inventario · subtítulo de cabecera</td><td>Recorte visual confirmado; depende del ancho ocupado por el resumen superior.</td><td>Corregir solo el encabezado del diálogo.</td></tr>
+        <tr><td><b>P2</b></td><td>Opción C / Split · etiqueta “Sala Principal” y barra</td><td>Warning geométrico en ambas resoluciones Swing: etiqueta asignada a 96 px frente a 117 px preferidos; panel 402×34 frente a viewport 245×27. Aún falta confirmar corte visual o acceso por scroll.</td><td>Reproducir con captura en A/C de atención; corregir solo si se confirma pérdida o inaccesibilidad.</td></tr>
+        <tr><td><b>P2</b></td><td>Finalizar Pedido · cabecera de tabla</td><td>Warning de 7 px en el encabezado de tabla y overflow vertical con scroll disponible. No hay evidencia de pérdida de contenido.</td><td>Inspección visual/operativa durante recorridos A/B/C; sin corrección preventiva.</td></tr>
+        <tr><td><b>P2</b></td><td>Diálogo de cobro</td><td>La base visual fija mínimo/preferido de 900 px; todavía no hay scanner/capturas por tamaño y modo remoto. No es defecto confirmado.</td><td>Auditar todas las rutas y tamaños; no tocar si cabe y se opera.</td></tr>
+        <tr><td><b>Excluir</b></td><td>PWA · 3 superficies, 7 viewports</td><td>42 capturas revisadas sin clipping ni solapes observados.</td><td>Sin cambios, salvo que la ampliación exhaustiva encuentre un fallo nuevo.</td></tr>
+        <tr><td><b>Excluir</b></td><td>Botón “+” en Platos</td><td>El detector compara 32 px de alto con 45 px preferidos, pero el símbolo visible es “+”; sin recorte visual confirmado.</td><td>No corregir a partir de esta métrica aislada.</td></tr>
+      </tbody>
+    </table>
+    <p><b>Orden sugerido:</b> F-01 y F-02; después validar Split y el flujo Finalizar/cobro en monolítico y remoto. Solo entonces decidir si hace falta un tercer cambio.</p>
+  </section>
+  <section>
+    <h2>Fase 2 · correcciones aplicadas</h2>
+    <ul>
+      <li><b>Variantes:</b> las dos opciones ahora ocupan filas completas, sin competir por la mitad del ancho.</li>
+      <li><b>Inventario:</b> el resumen queda debajo del título/subtítulo y ya no reduce el ancho de la explicación.</li>
+      <li><b>Alcance:</b> solo cambian <code>DialogoConfigurarVariantes</code> y <code>DialogoInventario</code>; no se retocaron otras pantallas.</li>
+    </ul>
+    <p><b>Verificación:</b> compilación Ant correcta; E2E combinatorio de Variantes correcto a 1366×711; scanner de ambos diálogos sin clipping a 1366×711; suite Maven final de 920 pruebas, 0 fallos, con JaCoCo generado.</p>
+    <div class="callout ok"><b>1024×600 verificado:</b> reproduje el fallo del E2E y encontré que Xvfb no aplica <code>MAXIMIZED_BOTH</code> sin gestor de ventanas: la ventana seguía más grande que la pantalla y Guardar quedaba fuera del escritorio. Con el JFrame fijado explícitamente a 1024×600, Guardar se desplazó a vista y guardó; abrí ambos diálogos, medí sus controles y guardé capturas. Los radios ocuparon 343 px frente a 189/238 px requeridos; el subtítulo de Inventario ocupó sus 607 px preferidos. No hizo falta cambiar Catálogo.</div>
+    <p class="small">El E2E estándar de Variantes necesita fijar el tamaño del JFrame en Xvfb para que sus corridas pequeñas representen el viewport físico. Evidencia: <a href="evidencia_qa_clipping_2026-12-20/post-correccion/scanner-1366x711.log">scanner 1366×711</a>, <a href="evidencia_qa_clipping_2026-12-20/post-correccion/variantes-1366x711.log">E2E Variantes</a>, <a href="evidencia_qa_clipping_2026-12-20/post-correccion/modales-1024x600.log">probe real a 1024×600</a>, <a href="evidencia_qa_clipping_2026-12-20/post-correccion/variantes-modal-1024x600.png">Variantes 1024×600</a>, <a href="evidencia_qa_clipping_2026-12-20/post-correccion/inventario-modal-1024x600.png">Inventario 1024×600</a> y <a href="evidencia_qa_clipping_2026-12-20/post-correccion/suite-maven.log">suite Maven/JaCoCo</a>.</p>
+  </section>
+  <section>
+    <h2>Fase 3 · correcciones responsive puntuales</h2>
+    <ul>
+      <li><b>Atención directa / Split:</b> estado de sala y botón de actualización se apilan; el divisor conserva 210 px para el panel de salas.</li>
+      <li><b>Finalizar Pedido:</b> en 1024 px el total se apila bajo Nº Mesa, sin competir con Doc ni salir del ancho visible; los rótulos de fecha y mesonero tienen más ancho.</li>
+      <li><b>Alcance:</b> cambios solo en <code>Sistema.java</code> y <code>PanelAtencionMesasSplit.java</code>; no se retocaron otras ventanas.</li>
+    </ul>
+    <p><b>Scanner 1024×600:</b> llegó a todas las pantallas y terminó con código 0. En Split y Finalizar Pedido no reportó <code>OVERLAP</code>, <code>TEXT_CLIP</code> ni <code>PARENT_CLIP</code>. El overflow de las pestañas de sala es desplazable horizontalmente y la captura muestra título y acciones completos. Capturas: <a href="evidencia_qa_clipping_2026-12-20/fase3-1024x600/split-1024x600.png">Split</a> y <a href="evidencia_qa_clipping_2026-12-20/fase3-1024x600/finalizar-1024x600.png">Finalizar Pedido</a>. Log: <a href="evidencia_qa_clipping_2026-12-20/fase3-1024x600/scanner-1024x600-postfix3.log">scanner postfix3</a>.</p>
+    <p><b>Regresión:</b> suite completa Maven final: 460 pruebas, 0 fallos; JaCoCo regenerado. Evidencia: <a href="evidencia_qa_clipping_2026-12-20/fase3-1024x600/suite-maven-postfix2.log">suite Maven postfix2</a>. El primer intento falló durante dos compilaciones simultáneas; la repetición aislada de Variantes pasó 7/7: <a href="evidencia_qa_clipping_2026-12-20/fase3-1024x600/test-variantes-repeticion.log">repetición aislada</a>.</p>
+    <p><b>Cobertura actual del paquete Vista:</b> 49,60 % líneas y 19,93 % ramas. El reporte histórico Fase 6 marca 63,7 % / 37,5 % con el árbol legado Ant; no son corridas equivalentes. La comparación legacy queda pendiente porque el puerto 3307 está ocupado por otro E2E activo; no se declara cerrado el gate de cobertura hasta poder comparar con la misma matriz.</p>
+    <p><b>Limpieza solicitada:</b> se vaciaron 8 logs que contenían solo eventos anteriores al 20/12/2026. Se conservaron los logs fechados hoy, incluidos scanner postfix3 y suite Maven.</p>
+  </section>
+  <section>
+    <h2>Enfoque elegido</h2>
+    <div class="grid">
+      <article class="card"><h3>Correcciones puntuales</h3><p>Da ancho extra a los dos controles reportados. Es rápida, pero puede volver a fallar en otros tamaños o diálogos.</p></article>
+      <article class="card"><h3>Rehacer todos los layouts</h3><p>Normaliza toda la UI de una vez. Aumenta el riesgo y el costo de cambiar pantallas que ya funcionan.</p></article>
+      <article class="card ok"><h3>Corrección responsive por superficie</h3><p><b>Elegido.</b> Corrige los casos confirmados y aplica reglas adaptables reutilizables a cada pantalla revisada. PWA conserva CSS responsive; Swing usa sus layout managers, tamaños preferidos y mínimos, y scroll interno razonado.</p></article>
+    </div>
+    <p>La analogía con HTML es de comportamiento: reflujo, ajuste de columnas, contenido flexible y controles accesibles. No se propone migrar Swing a HTML ni introducir una librería nueva.</p>
+  </section>
+  <section>
+    <h2>Correcciones previstas</h2>
+    <table>
+      <thead><tr><th>Hallazgo</th><th>Cambio de layout</th><th>Comprobación de cierre</th></tr></thead>
+      <tbody>
+        <tr><td><b>Variantes:</b> radios “1 opción — OR…” y “Varias — AND…” se truncan.</td><td>Dejar de asignarles dos columnas rígidas. En ancho amplio pueden convivir; al cruzar el ancho mínimo pasan a filas completas, con texto legible, alineación y tooltips conservados.</td><td>Ambos textos se leen enteros en todas las resoluciones de diálogo; sin solape con etiquetas, campos o botones.</td></tr>
+        <tr><td><b>Inventario:</b> subtítulo se corta si el resumen superior ocupa ancho.</td><td>Encabezado que refluye: título y resumen pueden apilarse; subtítulo puede ocupar la fila siguiente o envolver. El texto no depende de un ancho fijo calculado para una sola ventana.</td><td>Texto completo con resumen corto y largo, en tamaños estrechos y bajos; tabs/acciones siguen visibles o desplazables dentro del diálogo.</td></tr>
+        <tr><td><b>Cobro A/B/C y Split:</b> prioridad alta de cobertura.</td><td>Revisar selector global, grillas, carrito, cabecera de mesa, barra de acciones, cuenta/pre-factura, historial y diálogo de cobro. Cambiar columnas a filas o scroll local cuando el ancho o alto ya no alcance.</td><td>En cada modo se puede elegir mesa, leer importe y estado, invocar cada acción y terminar el flujo de cobro con teclado y mouse en todas las ventanas objetivo.</td></tr>
+      </tbody>
+    </table>
+    <p class="small">No ocultar controles operativos para “hacer caber” la pantalla. Si un panel necesita scroll, debe ser visible, usable y local al contenido que crece.</p>
+  </section>
+  <section>
+    <h2>Fases y puertas de salida</h2>
+    <div class="flow">
+      <div><b>1 · Inventario</b>Enumerar pantallas, pestañas, subpestañas, diálogos y variantes por rol/modo. Definir dimensiones del marco y de cada modal.</div>
+      <div><b>2 · Corrección</b>Resolver F-01 y F-02 con layout adaptable. Después corregir cada nuevo recorte hallado, uno por uno.</div>
+      <div><b>3 · Detector</b>Completar el scanner para inspeccionar pestañas anidadas y diálogos, detectar intersecciones, clipping de texto y elementos fuera de contenedor.</div>
+      <div><b>4 · Matriz E2E</b>Recorrer A/B/C, Split, cobro y resto de vistas en PWA, Swing monolítico y Swing remoto.</div>
+      <div><b>5 · Evidencia</b>Capturas por vista/estado/tamaño; registrar excepciones de scroll y comparar geometría con reglas explícitas.</div>
+      <div><b>6 · Cierre</b>Informe HTML nuevo con cobertura, comandos, logs, imágenes, fallos corregidos y pendientes explícitos.</div>
+    </div>
+    <h3>Salida obligatoria de cada fase</h3>
+    <ul class="criteria">
+      <li>Fase 1 produce un catálogo reproducible, no una lista solo de pestañas principales.</li>
+      <li>Fase 2 conserva reglas de negocio y navegación; los cambios Swing siguen la separación Shared → Backend → Swing donde corresponda.</li>
+      <li>Fase 3 falla la corrida si hay clipping/solape real; no declara OK solo porque la aplicación arranque. Scroll intencional se identifica y se verifica con interacción.</li>
+      <li>Fase 4 opera con UI real y base desechable permitida por los wrappers. El modo remoto usa <code>RESTAURANTE_API_URL</code>; nunca se prepara ni verifica el E2E tocando BD.</li>
+      <li>Fase 5 incluye resolución, escala, modo, pantalla, estado, ruta de reproducción, resultado geométrico y captura enlazada.</li>
+      <li>Fase 6 no se cierra si hay pestañas accesibles o estados de cobro sin visitar, si una alerta queda sin clasificar o si solo se reporta un marcador genérico PASS.</li>
+    </ul>
+  </section>
+  <section>
+    <h2>Matriz visual</h2>
+    <table>
+      <thead><tr><th>Superficie</th><th>Tamaños base documentados</th><th>Estados a combinar</th></tr></thead>
+      <tbody>
+        <tr><td>PWA (comandera, cocina/KDS, gerencia)</td><td><span class="pill">320×640</span><span class="pill">390×844</span><span class="pill">768×1024</span><span class="pill">800×1280</span><span class="pill">900×600</span><span class="pill">1024×600</span><span class="pill">1280×800</span></td><td>Sin autenticar/PIN, autenticada, lista vacía y con datos, nombres largos, acciones/diálogos y cambios de orientación si el flujo lo permite.</td></tr>
+        <tr><td>Swing monolítico</td><td><span class="pill">1024×600</span><span class="pill">1366×711</span><span class="pill">920×560</span><span class="pill">940×560</span><span class="pill">960×600 mínimo</span></td><td>Rol/permiso, principal y subpestañas, diálogos, datos cortos/largos, estado vacío/ocupado, teclado y mouse.</td></tr>
+        <tr><td>Swing remoto + backend</td><td>Los mismos tamaños Swing; incluir las dimensiones documentadas de ventanas modales.</td><td>Login remoto, modos A/B/C, cobro, historial, errores de validación y confirmación; verificar que la UI opera por API.</td></tr>
+      </tbody>
+    </table>
+    <p class="small">Antes de ejecutar, contrastar estos tamaños con la documentación vigente y con el tamaño real de los diálogos. El informe final explicará diferencias entre tamaño de pantalla, área útil y tamaño de ventana.</p>
+  </section>
+  <section>
+    <h2>Cobertura de cobro prioritaria</h2>
+    <table>
+      <thead><tr><th>Ruta</th><th>Recorrido visual</th><th>Variaciones a capturar</th></tr></thead>
+      <tbody>
+        <tr><td><b>Opción A</b></td><td>Selector de cabecera → toma directa por código → cuenta de mesa libre y ocupada → Finalizar → modal de cobro → historial.</td><td>Código corto/largo, cuenta vacía/con varias líneas, importes y cliente largos; botones principales completos y operables.</td></tr>
+        <tr><td><b>Opción B</b></td><td>Edición de cantidad/productos persistidos → guardar/enviar → Finalizar → modal → pago e historial.</td><td>Carrito con pocas/muchas columnas, monedas y montos largos, cobro mixto, errores de validación y confirmación final.</td></tr>
+        <tr><td><b>Opción C — Split</b></td><td>Grilla de mesas + panel de pedido → selección y cambio de mesa → catálogo/carrito → enviar → pre-factura → historial/cobro.</td><td>Altura baja y ancho angosto, muchas mesas, nombres largos, carrito vacío/lleno, mesa libre/ocupada, tabla y barra inferior.</td></tr>
+        <tr><td><b>Pago</b></td><td><code>DialogoCobroPedido</code>, entradas de método, pago mixto, confirmar/cancelar y mensajes derivados.</td><td>Todos los métodos disponibles, 1 y varios medios de pago, valor residual, campos enfocados, teclado, modal en límites de ancho/alto y contenido extenso.</td></tr>
+        <tr><td><b>Otros flujos</b></td><td>Clásico, pedido rápido, historial, guía de cobro, anulación y diálogos de confirmación que comparten el área de caja.</td><td>Estados de error, accesos por rol, textos largos y secuencias posteriores al cobro.</td></tr>
+      </tbody>
+    </table>
+    <p>Las E2E actuales ya prueban parte de A/B/C y cobro modal. Se reutilizarán como base funcional, ampliándolas para registrar geometría y capturas en cada viewport; su resultado contable no sustituye la auditoría visual.</p>
+  </section>
+  <section>
+    <h2>Arquitectura del layout y reglas de aceptación</h2>
+    <div class="grid">
+      <article class="card"><h3>PWA</h3><ul><li>Usar Grid/Flex con pistas que puedan encogerse (<code>minmax(0,1fr)</code>), envoltura y breakpoints dictados por el contenido.</li><li>Evitar anchos fijos de página; limitar ancho solo donde ayude a lectura.</li><li>Tablas/listas anchas tendrán una estrategia local clara: columnas adaptables, tarjetas o scroll horizontal identificado.</li><li>Probar textos reales largos y cambios de orientación; no depender solo de overflow horizontal de documento.</li></ul></article>
+      <article class="card"><h3>Swing</h3><ul><li>Priorizar <code>BorderLayout</code>, <code>GridBagLayout</code>, <code>BoxLayout</code> o layouts anidados con peso y restricciones revisadas.</li><li>Usar <code>pack()</code>, mínimo razonable y reflujo/scroll interno para diálogos; evitar posiciones absolutas para contenido variable.</li><li>Calcular alturas/ancho a partir de contenido y espacio útil, respetando barra de título, insets, escala y look-and-feel.</li><li>Conservar accesibilidad, foco y orden de tabulación tras reordenar controles.</li></ul></article>
+    </div>
+    <ul class="criteria">
+      <li>Cero texto visible cortado, componentes fuera del viewport, solapes entre controles o clipping por su contenedor.</li>
+      <li>Scroll permitido solo cuando el contenido naturalmente excede el espacio; se demuestra que los elementos ocultos se alcanzan con rueda, barra, teclado o gesto.</li>
+      <li>No aceptar como corrección reducir tipografía de forma general, ocultar campos/acciones ni ensanchar diálogos más allá del viewport.</li>
+      <li>Todos los textos, totales, labels y acciones de cobro son legibles y alcanzables; los estados se entienden sin depender solo del color.</li>
+      <li>Cero cambios de esquema/BD previstos. Si la inspección descubre dependencia de datos, preservar el aislamiento de pruebas y añadir redteam de sincronización según AGENTS.md.</li>
+    </ul>
+  </section>
+  <section>
+    <h2>Cobertura exhaustiva: qué contará como “todas”</h2>
+    <ol>
+      <li>Inventario automático de todos los <code>JTabbedPane</code>, incluidos anidados, y clic real sobre cada pestaña; para PWA, todas las rutas y subestados disponibles por rol.</li>
+      <li>Índice de cada diálogo/modal, tabs internas, formularios, banners de error/éxito y estados vacíos/poblados que pueden cambiar geometría. Los diálogos de confirmación también se incluyen cuando aparecen en los flujos.</li>
+      <li>Recorridos funcionales A, B, C/Split, clásico y demás rutas de pedido/cobro en monolítico y remoto; PWA autenticada y sin autenticar.</li>
+      <li>Por cada combinación: captura antes/después, dimensiones reales del viewport, árbol/rectángulos para componentes visibles, texto visible vs. preferido y resultado de overlap/clipping.</li>
+      <li>Revisión visual humana de galería/contact sheets además del análisis geométrico. Cualquier excepción se explica y se enlaza a su estado reproducible.</li>
+    </ol>
+  </section>
+  <section>
+    <h2>Riesgos y límites previstos</h2>
+    <ul>
+      <li>El scanner actual informa clipping de texto pero su marcador final puede ser “OK” aun con hallazgos; corregir el criterio de salida y agregar casos de overlap real antes del cierre.</li>
+      <li>El modo remoto de Swing no necesariamente abre todas las funciones monolíticas. La matriz marcará “no disponible por diseño” con evidencia de rol/ruta, y verificará la superficie equivalente en monolítico cuando exista.</li>
+      <li>La expansión completa A/B/C × tamaños × estados puede multiplicar las corridas. Usar cobertura completa para geometría y pairwise para datos representativos, manteniendo casos dirigidos completos para cobro, split y hallazgos.</li>
+      <li>Regresión de producción: JaCoCo en paquetes tocados y suites de proyecto exigidas por AGENTS.md; E2E UI con BD desechable y wrappers autorizados. Ningún PASS parcial cerrará el plan.</li>
+    </ul>
+  </section>
+  <section>
+    <h2>Definición de cierre</h2>
+    <div class="callout ok"><b>Auditoría cerrada cuando:</b> F-01/F-02 y todo nuevo hallazgo confirmado están corregidos; el inventario no tiene destinos accesibles sin visitar; las tres superficies (PWA, Swing monolítico, Swing remoto) y las rutas A/B/C/Split están cubiertas; la matriz de tamaños tiene evidencia; los scanners terminan con cero hallazgos reales; y el informe nuevo deja comandos, logs, capturas, resultados y excepciones reproducibles.</div>
+    <p>Los hallazgos que no sean defectos se documentarán con causa, intención, interacción de acceso y evidencia. No se convertirá una alerta del scanner en una excepción permanente sin comprobación visual.</p>
+  </section>
+  <footer>Plan basado en las resoluciones de pantalla y flujos existentes documentados en el repositorio, la auditoría visual del 20/12/2026 y las suites E2E de modos de atención y backend remoto. Requiere aprobación antes de empezar cambios de producción.</footer>
+</main>
+</body>
+</html>

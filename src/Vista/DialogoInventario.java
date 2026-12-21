@@ -187,7 +187,7 @@ public class DialogoInventario extends JDialog {
         lblResumen.setFont(new Font("Segoe UI", Font.BOLD, 12));
         lblResumen.setForeground(new Color(226, 232, 240));
         lblResumen.setHorizontalAlignment(SwingConstants.RIGHT);
-        header.add(lblResumen, BorderLayout.EAST);
+        header.add(lblResumen, BorderLayout.SOUTH);
         root.add(header, BorderLayout.NORTH);
 
         // Panel central con pestañas

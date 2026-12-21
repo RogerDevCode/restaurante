@@ -34,6 +34,12 @@ public interface RepositorioPedidosBackend {
     boolean anularFuga(int idPedido, int versionEsperada, String motivo, String actor);
     ResultadoComandaDto ajustarComanda(int idPedido, SolicitudAjustarComandaDto solicitud,
             String claveIdempotencia, String actor, Integer idMesonero);
+    default String obtenerBloqueoCobro(int idPedido) {
+        throw new ExcepcionApi(CodigoErrorApi.SERVICIO_NO_DISPONIBLE, "El lease remoto de cobro no está implementado.");
+    }
+    default boolean compararYMutarBloqueoCobro(int idPedido, String esperado, String nuevo) {
+        throw new ExcepcionApi(CodigoErrorApi.SERVICIO_NO_DISPONIBLE, "El lease remoto de cobro no está implementado.");
+    }
     default List<ComandaEnviadaDto> listarComandasEnviadas(int idPedido) {
         throw new ExcepcionApi(CodigoErrorApi.SERVICIO_NO_DISPONIBLE, "La consulta de comandas enviadas no está implementada en este repositorio.");
     }

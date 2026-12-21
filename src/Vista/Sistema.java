@@ -333,6 +333,7 @@ public final class Sistema extends javax.swing.JFrame {
     private javax.swing.JComboBox<Modelo.Categoria> cbCategoriaPlato;
     private javax.swing.JCheckBox chkFavoritoPlato;
     private javax.swing.JCheckBox chkFavoritoFicha;
+    private javax.swing.JCheckBox chkOcultoFicha;
     private javax.swing.JCheckBox chkControlaStock;
     private javax.swing.JTextField txtStockActualPlato;
     private javax.swing.JTextField txtStockMinimoPlato;
@@ -433,6 +434,8 @@ public final class Sistema extends javax.swing.JFrame {
         this.verificadorVigenciaRemota = verificadorVigenciaRemota;
         this.alCerrarSesion = alCerrarSesion;
         this.adaptadorConfigHttp = adaptadorConfigHttp;
+        this.gestorBloqueoCobro = new Servicio.GestorBloqueoCobro(adaptadorConfigHttp != null
+                ? adaptadorConfigHttp : new Modelo.ConfiguracionSistemaDao());
         this.adaptadorOperacionHttp = adaptadorOperacionHttp;
         this.adaptadorVariantesHttp = adaptadorVariantesHttp;
         this.clienteRepositorioRemoto = adaptadorOperacionHttp != null ? crearClienteRepositorioRemoto(adaptadorOperacionHttp) : null;
@@ -1744,8 +1747,7 @@ public final class Sistema extends javax.swing.JFrame {
             if (par == null) continue;
             columna.setMinWidth(par[0]);
             columna.setPreferredWidth(par[1]);
-            // Tope acotado: AUTO_RESIZE no debe empujar Estado/Método fuera de la ventana.
-            columna.setMaxWidth("N° Mesa".equals(columna.getHeaderValue()) ? 80 : par[1] + 40);
+            columna.setMaxWidth(Integer.MAX_VALUE);
         }
     }
 
@@ -1879,30 +1881,42 @@ public final class Sistema extends javax.swing.JFrame {
 
         // 2. Fila 1 de información básica debajo de la tabla de platos
         int yInfo = 10 + hScroll + 12;
-        jLabel7.setBounds(30, yInfo, 90, 26);
-        txtFechaHora.setBounds(122, yInfo, 155, 26);
-        if (lblMesoneroFin != null) lblMesoneroFin.setBounds(290, yInfo, 70, 26);
-        if (txtMesoneroFinalizar != null) txtMesoneroFinalizar.setBounds(362, yInfo, 155, 26);
-
-        int xTotal = Math.max(705, w - 340);
-        jLabel17.setBounds(xTotal, yInfo - 6, 330, 20);
-        totalFinalizar.setBounds(xTotal, yInfo + 14, 330, 28);
-        if (lblDesgloseFiscalFinalizar != null) lblDesgloseFiscalFinalizar.setBounds(xTotal, yInfo + 44, 330, 20);
+        jLabel7.setBounds(30, yInfo, 104, 26);
+        txtFechaHora.setBounds(136, yInfo, 148, 26);
+        if (lblMesoneroFin != null) lblMesoneroFin.setBounds(294, yInfo, 82, 26);
+        if (txtMesoneroFinalizar != null) txtMesoneroFinalizar.setBounds(378, yInfo, 145, 26);
 
         // 3. Fila 2 de información: Sala, Cliente, Doc
-        jLabel8.setBounds(30, yInfo + 32, 90, 26);
-        txtSalaFinalizar.setBounds(122, yInfo + 32, 155, 26);
-        if (lblClienteFac != null) lblClienteFac.setBounds(290, yInfo + 32, 70, 26);
-        if (txtClienteNombreFac != null) txtClienteNombreFac.setBounds(362, yInfo + 32, 155, 26);
-        if (lblDocFac != null) lblDocFac.setBounds(530, yInfo + 32, 40, 26);
-        if (txtClienteDocFac != null) txtClienteDocFac.setBounds(572, yInfo + 32, 115, 26);
+        jLabel8.setBounds(30, yInfo + 32, 104, 26);
+        txtSalaFinalizar.setBounds(136, yInfo + 32, 148, 26);
+        if (lblClienteFac != null) lblClienteFac.setBounds(294, yInfo + 32, 82, 26);
+        if (txtClienteNombreFac != null) txtClienteNombreFac.setBounds(378, yInfo + 32, 145, 26);
+        if (lblDocFac != null) lblDocFac.setBounds(533, yInfo + 32, 40, 26);
+        if (txtClienteDocFac != null) txtClienteDocFac.setBounds(575, yInfo + 32, 115, 26);
 
         // 4. Fila 3: Mesa
-        jLabel9.setBounds(30, yInfo + 64, 90, 26);
-        txtNumMesaFinalizar.setBounds(122, yInfo + 64, 155, 26);
+        jLabel9.setBounds(30, yInfo + 64, 104, 26);
+        txtNumMesaFinalizar.setBounds(136, yInfo + 64, 148, 26);
+
+        // Bloque de Total adaptable: a la derecha en pantallas anchas (>=1040), apilado en compactas sin solapar Doc
+        boolean totalApilado = w < 1040;
+        int yPagos;
+        if (totalApilado) {
+            int yTotal = yInfo + 96;
+            int wTotal = Math.max(300, Math.min(w - 60, 520));
+            jLabel17.setBounds(30, yTotal, wTotal, 20);
+            totalFinalizar.setBounds(30, yTotal + 20, wTotal, 28);
+            if (lblDesgloseFiscalFinalizar != null) lblDesgloseFiscalFinalizar.setBounds(30, yTotal + 48, wTotal, 20);
+            yPagos = yTotal + 74;
+        } else {
+            int xTotal = Math.max(705, w - 345);
+            jLabel17.setBounds(xTotal, yInfo - 6, 330, 20);
+            totalFinalizar.setBounds(xTotal, yInfo + 14, 330, 28);
+            if (lblDesgloseFiscalFinalizar != null) lblDesgloseFiscalFinalizar.setBounds(xTotal, yInfo + 44, 330, 20);
+            yPagos = yInfo + 96;
+        }
 
         // 5. Sección de Pagos inline
-        int yPagos = yInfo + 96;
         if (lblPagoFac != null) lblPagoFac.setBounds(30, yPagos, 75, 20);
 
         int wPagos = Math.max(350, Math.min(620, w - 240));
@@ -1918,6 +1932,11 @@ public final class Sistema extends javax.swing.JFrame {
 
         // 6. Fila inferior de botones de acción
         int yBotones = Math.max(yResumen + 40, Math.min(h - 45, yPagos + 115));
+        int hNecesaria = Math.max(h, yBotones + 46);
+        if (jPanel25.getPreferredSize().height != hNecesaria) {
+            jPanel25.setPreferredSize(new java.awt.Dimension(w, hNecesaria));
+            jPanel25.revalidate();
+        }
         btnModificarPedido.setBounds(30, yBotones, 180, 36);
         if (btnPreFacturaPedido != null) btnPreFacturaPedido.setBounds(218, yBotones, 132, 36);
         if (btnCortesiaPedido != null) btnCortesiaPedido.setBounds(358, yBotones, 112, 36);
@@ -2301,7 +2320,7 @@ public final class Sistema extends javax.swing.JFrame {
         jPanel25.add(lblPagoFac);
 
         modeloPagosFac = new javax.swing.table.DefaultTableModel(
-                new Object[][]{{"EFECTIVO_BS", "VES", ""}},
+                new Object[][]{{"Se define al cobrar", "—", "—"}},
                 new String[]{"Medio", "Moneda", "Monto"}) {
             // Solo-lectura: el cobro se captura en el modal fiscal (btnFinalizar lo abre).
             @Override public boolean isCellEditable(int row, int column) { return false; }
@@ -2324,6 +2343,7 @@ public final class Sistema extends javax.swing.JFrame {
         tablaPagosFac = new javax.swing.JTable(modeloPagosFac);
         tablaPagosFac.setRowHeight(23);
         tablaPagosFac.setFillsViewportHeight(true);
+        tablaPagosFac.setEnabled(false);
         tablaPagosFac.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
         tablaPagosFac.getColumnModel().getColumn(0).setPreferredWidth(180);
         tablaPagosFac.getColumnModel().getColumn(1).setPreferredWidth(70);
@@ -2346,6 +2366,7 @@ public final class Sistema extends javax.swing.JFrame {
             tablaPagosFac.editCellAt(fila, 2);
             tablaPagosFac.requestFocusInWindow();
         });
+        btnAgregarPagoFac.setEnabled(false);
         jPanel25.add(btnAgregarPagoFac);
 
         btnQuitarPagoFac = new javax.swing.JButton("− Medio");
@@ -2356,13 +2377,15 @@ public final class Sistema extends javax.swing.JFrame {
             if (fila >= 0 && modeloPagosFac.getRowCount() > 1) modeloPagosFac.removeRow(fila);
             actualizarResumenPagosFac();
         });
+        btnQuitarPagoFac.setEnabled(false);
         jPanel25.add(btnQuitarPagoFac);
 
         lblResumenPagosFac = new javax.swing.JLabel("Tasa del pedido: — | Pagado: Bs. 0.00 | Saldo: —");
         lblResumenPagosFac.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
         jPanel25.add(lblResumenPagosFac);
 
-        lblAlertaPagosFac = new javax.swing.JLabel(" ");
+        lblAlertaPagosFac = new javax.swing.JLabel(
+                "Configure los métodos y montos en el diálogo de cobro al pulsar Finalizar.");
         lblAlertaPagosFac.setForeground(COLOR_PELIGRO);
         lblAlertaPagosFac.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 11));
         jPanel25.add(lblAlertaPagosFac);
@@ -6805,6 +6828,7 @@ public final class Sistema extends javax.swing.JFrame {
             boolean aplicaIva = chkAplicaIvaPlato == null || chkAplicaIvaPlato.isSelected();
             candidato.setAplicaIva(aplicaIva);
             candidato.setPrecioIncluyeIva(aplicaIva && chkPrecioIncluyeIvaPlato != null && chkPrecioIncluyeIvaPlato.isSelected());
+            candidato.setOculto(chkOcultoFicha != null && chkOcultoFicha.isSelected());
             aplicarCamposInventarioEnPlato(candidato);
             candidato.setEnviarCocina(destinoCocinaSeleccionadoEnFicha());
             candidato.setCategoriaVaACocina(vaACocinaDeLaCategoriaFicha());
@@ -6862,6 +6886,7 @@ public final class Sistema extends javax.swing.JFrame {
             boolean aplicaIva = chkAplicaIvaPlato == null || chkAplicaIvaPlato.isSelected();
             candidato.setAplicaIva(aplicaIva);
             candidato.setPrecioIncluyeIva(aplicaIva && chkPrecioIncluyeIvaPlato != null && chkPrecioIncluyeIvaPlato.isSelected());
+            candidato.setOculto(chkOcultoFicha != null && chkOcultoFicha.isSelected());
             aplicarCamposInventarioEnPlato(candidato);
             candidato.setEnviarCocina(destinoCocinaSeleccionadoEnFicha());
             candidato.setCategoriaVaACocina(vaACocinaDeLaCategoriaFicha());
@@ -7095,6 +7120,9 @@ public final class Sistema extends javax.swing.JFrame {
                 if (chkFavoritoFicha != null) {
                     chkFavoritoFicha.setSelected(platoSel.isFavorito());
                 }
+                if (chkOcultoFicha != null) {
+                    chkOcultoFicha.setSelected(platoSel.isOculto());
+                }
                 sincronizarCamposInventarioEnFormulario(platoSel);
                 aplicarDestinoCocinaPlatoEnFormulario(platoSel);
                 actualizarPrecioReferenciaPlato();
@@ -7114,6 +7142,9 @@ public final class Sistema extends javax.swing.JFrame {
                 }
                 if (chkFavoritoFicha != null) {
                     chkFavoritoFicha.setSelected(false);
+                }
+                if (chkOcultoFicha != null) {
+                    chkOcultoFicha.setSelected(false);
                 }
                 sincronizarCamposInventarioEnFormulario(null);
                 aplicarDestinoCocinaPlatoEnFormulario(null);
@@ -7957,7 +7988,8 @@ public final class Sistema extends javax.swing.JFrame {
             public void actionPerformed(java.awt.event.ActionEvent e) {
                 if (panelSplitScreen != null && panelSplitScreen.isShowing()) {
                     panelSplitScreen.ejecutarAccionCobrar();
-                } else if (jTabbedPane1.getSelectedIndex() == 3 && btnFinalizar != null && btnFinalizar.isShowing() && btnFinalizar.isEnabled()) {
+                } else if (jTabbedPane1.getSelectedIndex() == jTabbedPane1.indexOfTab("Finalizar Pedido")
+                        && btnFinalizar != null && btnFinalizar.isEnabled()) {
                     btnFinalizar.doClick();
                 } else if (btnCobrarHistorialModal != null && btnCobrarHistorialModal.isShowing() && btnCobrarHistorialModal.isEnabled()) {
                     btnCobrarHistorialModal.doClick();
@@ -8111,6 +8143,7 @@ public final class Sistema extends javax.swing.JFrame {
 
         for (int i = 0; i < favoritos.size(); i++) {
             Platos p = favoritos.get(i);
+            if (p.isOculto()) continue;
             String moneda = (p.getMonedaBase() != null) ? p.getMonedaBase().toUpperCase() : "USD";
             BigDecimal precio = "VES".equals(moneda) && p.getPrecioVes() != null
                     ? p.getPrecioVes()
@@ -9739,6 +9772,9 @@ public final class Sistema extends javax.swing.JFrame {
                         .append(String.format(java.util.Locale.US, "%.2f", stats.getVentasHoyBs()))
                         .append("</span><br><span style='color:#555555;font-size:11px;'>")
                         .append(stats.getPedidosHoy()).append(" pedidos cerrados hoy</span>")
+                        .append("<br>")
+                        .append(ResumenKpiDashboard.detalleCortesias(
+                                stats.getVentasHoyDolares(), stats.getCortesiasHoyUsd()))
                         .append("</td>");
 
                 htmlVentas.append("<td width='54%' align='center' valign='middle' style='padding-left:8px;'>")
@@ -9794,7 +9830,9 @@ public final class Sistema extends javax.swing.JFrame {
                         + String.format(java.util.Locale.US, "%.2f", stats.getVentasHistoricasDolares())
                         + "</b><br><span style='font-size:12px;font-weight:bold;color:#003366;'>Bs. "
                         + String.format(java.util.Locale.US, "%.2f", stats.getVentasHistoricasBs())
-                        + "</span><br><span style='color:#666666;font-size:10px;'>Facturación total</span>"
+                        + "</span><br><span style='color:#666666;font-size:10px;'>Consumo facturado</span>"
+                        + ResumenKpiDashboard.detalleCortesias(
+                                stats.getVentasHistoricasDolares(), stats.getCortesiasHistoricasUsd())
                         + "</td>"
                         + "<td width='50%' align='center' valign='middle' style='padding-left:8px;'>"
                         + "<span style='color:#555555;font-size:10px;font-weight:bold;'>VOLUMEN OPERATIVO</span><br>"
@@ -12561,6 +12599,9 @@ public final class Sistema extends javax.swing.JFrame {
         if (chkFavoritoFicha != null) {
             chkFavoritoFicha.setSelected(false);
         }
+        if (chkOcultoFicha != null) {
+            chkOcultoFicha.setSelected(false);
+        }
         sincronizarCamposInventarioEnFormulario(null);
         aplicarDestinoCocinaPlatoEnFormulario(null);
         if (TablePlatos != null) {
@@ -12804,6 +12845,10 @@ public final class Sistema extends javax.swing.JFrame {
 
     public javax.swing.JCheckBox getChkFavoritoFicha() {
         return chkFavoritoFicha;
+    }
+
+    public javax.swing.JCheckBox getChkOcultoFicha() {
+        return chkOcultoFicha;
     }
 
     public javax.swing.JPanel getPnlDesgloseFiscalPlato() {
@@ -13133,7 +13178,16 @@ public final class Sistema extends javax.swing.JFrame {
             chkPrecioIncluyeIvaPlato.setFocusable(false);
             chkPrecioIncluyeIvaPlato.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
             chkPrecioIncluyeIvaPlato.setToolTipText("Indica si el precio ingresado ya incluye el porcentaje de IVA");
-            jPanel11.add(chkPrecioIncluyeIvaPlato, new org.netbeans.lib.awtextra.AbsoluteConstraints(165, 221, 155, 25));
+            jPanel11.add(chkPrecioIncluyeIvaPlato, new org.netbeans.lib.awtextra.AbsoluteConstraints(165, 221, 110, 25));
+
+            chkOcultoFicha = new javax.swing.JCheckBox("Oculto", false);
+            chkOcultoFicha.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 11));
+            chkOcultoFicha.setBackground(new java.awt.Color(204, 204, 204));
+            chkOcultoFicha.setOpaque(false);
+            chkOcultoFicha.setFocusable(false);
+            chkOcultoFicha.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+            chkOcultoFicha.setToolTipText("Marcar para ocultar este plato del catálogo de pedido y del popup de favoritos");
+            jPanel11.add(chkOcultoFicha, new org.netbeans.lib.awtextra.AbsoluteConstraints(280, 221, 60, 25));
 
             chkAplicaIvaPlato.addActionListener(e -> {
                 boolean gravado = chkAplicaIvaPlato.isSelected();
@@ -13745,6 +13799,30 @@ public final class Sistema extends javax.swing.JFrame {
         }
 
         panelHeader.add(panelAcciones, java.awt.BorderLayout.EAST);
+        panelHeader.addComponentListener(new java.awt.event.ComponentAdapter() {
+            private void ajustarDistribucion() {
+                java.awt.LayoutManager layout = panelHeader.getLayout();
+                if (!(layout instanceof java.awt.BorderLayout)) return;
+                int anchoNecesario = lblTituloSalaMesas.getPreferredSize().width
+                        + panelAcciones.getPreferredSize().width + 10;
+                boolean apilado = panelHeader.getWidth() < anchoNecesario;
+                panelHeader.remove(lblTituloSalaMesas);
+                panelHeader.remove(panelAcciones);
+                if (apilado) {
+                    panelHeader.add(lblTituloSalaMesas, java.awt.BorderLayout.NORTH);
+                    panelHeader.add(panelAcciones, java.awt.BorderLayout.SOUTH);
+                } else {
+                    panelHeader.add(lblTituloSalaMesas, java.awt.BorderLayout.WEST);
+                    panelHeader.add(panelAcciones, java.awt.BorderLayout.EAST);
+                }
+                panelHeader.revalidate();
+            }
+
+            @Override
+            public void componentResized(java.awt.event.ComponentEvent e) {
+                ajustarDistribucion();
+            }
+        });
         panelNorteContenedor.add(panelHeader, java.awt.BorderLayout.SOUTH);
 
         jPanel22.add(panelNorteContenedor, java.awt.BorderLayout.NORTH);
@@ -14546,7 +14624,7 @@ public final class Sistema extends javax.swing.JFrame {
         return "Sistema";
     }
 
-    private final Servicio.GestorBloqueoCobro gestorBloqueoCobro = new Servicio.GestorBloqueoCobro();
+    private final Servicio.GestorBloqueoCobro gestorBloqueoCobro;
 
     public Servicio.GestorBloqueoCobro getGestorBloqueoCobro() {
         return gestorBloqueoCobro;
@@ -14601,13 +14679,15 @@ public final class Sistema extends javax.swing.JFrame {
                                 if (alFinalizarExitoso != null) {
                                     alFinalizarExitoso.run();
                                 }
-                                ListarPedidos();
-                                RefrescoVistas.notificar(RefrescoVistas.PEDIDOS);
-                                RefrescoVistas.notificar(RefrescoVistas.HISTORIAL);
-                                RefrescoVistas.notificar(RefrescoVistas.DASHBOARD);
                                 mostrarAvisoEnBanda("Pedido #" + idPedido + " finalizado exitosamente.");
                             }
-                        }, repositorioClientesActivo());
+                            ListarPedidos();
+                            RefrescoVistas.notificar(RefrescoVistas.PEDIDOS);
+                            RefrescoVistas.notificar(RefrescoVistas.HISTORIAL);
+                            RefrescoVistas.notificar(RefrescoVistas.DASHBOARD);
+                        }, repositorioClientesActivo(),
+                                () -> configServicio.getDecimal(Modelo.ConfigClaves.FISCAL_ALICUOTA_IGTF,
+                                        java.math.BigDecimal.ZERO));
 
                         // Apertura asíncrona no bloqueante
                         javax.swing.SwingUtilities.invokeLater(() -> {
@@ -16120,17 +16200,16 @@ public final class Sistema extends javax.swing.JFrame {
             if (btnAnularFuga != null) btnAnularFuga.setEnabled(false);
             lblAlertaPagosFac.setText("Pedido ya cobrado y finalizado (" + formatearMetodoPagoUI(ped) + ").");
         } else {
-            modeloPagosFac.addRow(new Object[]{"EFECTIVO_BS", "VES",
-                    totalBs2Dec == null ? "" : totalBs2Dec.toPlainString()});
-            if (tablaPagosFac != null) tablaPagosFac.setEnabled(true);
-            if (btnAgregarPagoFac != null) btnAgregarPagoFac.setEnabled(true);
-            if (btnQuitarPagoFac != null) btnQuitarPagoFac.setEnabled(true);
+            modeloPagosFac.addRow(new Object[]{"Se define al cobrar", "—", "—"});
+            if (tablaPagosFac != null) tablaPagosFac.setEnabled(false);
+            if (btnAgregarPagoFac != null) btnAgregarPagoFac.setEnabled(false);
+            if (btnQuitarPagoFac != null) btnQuitarPagoFac.setEnabled(false);
             if (btnCortesiaPedido != null) btnCortesiaPedido.setEnabled(true);
             if (btnAnularFuga != null) btnAnularFuga.setEnabled(true);
             if (!tasaValida || totalBs2Dec == null) {
                 lblAlertaPagosFac.setText("No se puede cobrar: el pedido no tiene tasa/total Bs. válidos guardados en BD.");
             } else {
-                lblAlertaPagosFac.setText(" ");
+                lblAlertaPagosFac.setText("Configure los métodos y montos en el diálogo de cobro al pulsar Finalizar.");
             }
         }
         if (btnPreFacturaPedido != null) {
@@ -16273,9 +16352,13 @@ public final class Sistema extends javax.swing.JFrame {
                 Modelo.EstadisticasDashboard stats = new Modelo.EstadisticasDashboard();
                 stats.setVentasHoyDolares(dto.ventasHoyDolares());
                 stats.setVentasHoyBs(dto.ventasHoyBs());
+                stats.setCortesiasHoyUsd(dto.cortesiasHoyUsd());
+                stats.setCortesiasHoyBs(dto.cortesiasHoyBs());
                 stats.setPedidosHoy(dto.pedidosHoy());
                 stats.setVentasHistoricasDolares(dto.ventasHistoricasDolares());
                 stats.setVentasHistoricasBs(dto.ventasHistoricasBs());
+                stats.setCortesiasHistoricasUsd(dto.cortesiasHistoricasUsd());
+                stats.setCortesiasHistoricasBs(dto.cortesiasHistoricasBs());
                 stats.setPedidosHistoricos(dto.pedidosHistoricos());
                 stats.setTotalClientes(dto.totalClientes());
                 stats.setMesasOcupadasActuales(dto.mesasOcupadasActuales());

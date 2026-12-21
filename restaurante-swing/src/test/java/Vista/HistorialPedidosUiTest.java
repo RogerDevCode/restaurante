@@ -17,6 +17,7 @@ import java.lang.reflect.Method;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import javax.swing.JButton;
 import javax.swing.JTable;
 import javax.swing.JTextField;
@@ -138,6 +139,37 @@ class HistorialPedidosUiTest extends UiTestBase {
         PoliticaAcceso admin = new PoliticaAcceso(new Usuario(1, "Admin", "admin", "x", "Administrador"));
         assertThat(cocinero.permite(PoliticaAcceso.Accion.CONSULTAR_HISTORIAL)).isFalse();
         assertThat(admin.permite(PoliticaAcceso.Accion.CONSULTAR_HISTORIAL)).isTrue();
+    }
+
+    @Test
+    void pagosInlineIndicanQueLaCapturaSeHaceEnDialogoDeCobro() throws Exception {
+        Sistema sistema = crearSistema("Administrador");
+
+        assertThat(ejecutarEnEdt(() -> campo(sistema, "btnAgregarPagoFac", JButton.class).isEnabled())).isFalse();
+        assertThat(ejecutarEnEdt(() -> campo(sistema, "btnQuitarPagoFac", JButton.class).isEnabled())).isFalse();
+        assertThat(ejecutarEnEdt(() -> campo(sistema, "lblAlertaPagosFac", javax.swing.JLabel.class).getText()))
+                .contains("diálogo de cobro");
+    }
+
+    @Test
+    void f12ActivaFinalizarPorTituloDePestana() throws Exception {
+        Sistema sistema = crearSistema("Administrador");
+        AtomicInteger clics = new AtomicInteger();
+        JButton finalizar = campo(sistema, "btnFinalizar", JButton.class);
+
+        enEdt(() -> {
+            sistema.getJTabbedPane1().setSelectedIndex(
+                    sistema.getJTabbedPane1().indexOfTab("Finalizar Pedido"));
+            finalizar.setEnabled(true);
+            for (java.awt.event.ActionListener listener : finalizar.getActionListeners()) {
+                finalizar.removeActionListener(listener);
+            }
+            finalizar.addActionListener(e -> clics.incrementAndGet());
+            sistema.getRootPane().getActionMap().get("ux.cobrar")
+                    .actionPerformed(new java.awt.event.ActionEvent(sistema, 0, "F12"));
+        });
+
+        assertThat(clics.get()).isEqualTo(1);
     }
 
     // ---------- helpers ----------

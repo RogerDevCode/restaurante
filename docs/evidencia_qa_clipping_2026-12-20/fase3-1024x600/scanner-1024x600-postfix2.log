@@ -1,0 +1,228 @@
+ Network qa-resp-1024-198968-1797780164_default  Creating
+ Network qa-resp-1024-198968-1797780164_default  Created
+ Volume qa-resp-1024-198968-1797780164_qa_resp_mysql_data  Creating
+ Volume qa-resp-1024-198968-1797780164_qa_resp_mysql_data  Created
+ Container qa-resp-1024-198968-1797780164-db-1  Creating
+ Container qa-resp-1024-198968-1797780164-db-1  Created
+ Container qa-resp-1024-198968-1797780164-db-1  Starting
+ Container qa-resp-1024-198968-1797780164-db-1  Started
+ Container qa-resp-1024-198968-1797780164-db-1  Waiting
+ Container qa-resp-1024-198968-1797780164-db-1  Healthy
+== Compilando tests ==
+Trying to override old definition of task http://www.netbeans.org/ns/j2se-project/3:test-impl
+
+BUILD SUCCESSFUL
+Total time: 15 seconds
+== Xvfb :99 (1366x711x24) ==
+1366 711
+== E2E: Vista.BootstrapInicialE2EVirtual (DISPLAY=:99) ==
+BOOTSTRAP_E2E_OK: instalación limpia, validaciones, demo bloqueada y login nuevo por UI
+== Compilando tests ==
+Trying to override old definition of task http://www.netbeans.org/ns/j2se-project/3:test-impl
+
+BUILD SUCCESSFUL
+Total time: 7 seconds
+== Xvfb :99 (1366x711x24) ==
+1366 711
+== E2E: Vista.SeedBaseE2EVirtual (DISPLAY=:99) ==
+Dec 20, 2026 3:23:52 PM com.restaurante.shared.seguridad.SoporteCifradoLicencia cargarDesdeSistema
+INFO: No se encontró archivo 'licencia.lic'. Operando en modo predeterminado.
+Dec 20, 2026 3:23:58 PM infraestructura.MigradorEsquemaJdbc migrarSiEsNecesario
+INFO: Esquema de base de datos verificado y sincronizado correctamente.
+Dec 20, 2026 3:23:58 PM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 20, 2026 3:23:58 PM Modelo.MesoneroDao listarTodos
+INFO: [CARGA_DATOS] Carga de todos los mesoneros retornó 0 items.
+Dec 20, 2026 3:23:58 PM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 20, 2026 3:23:58 PM Modelo.PlatosDao listarPlatosParaVenta
+INFO: [CARGA_DATOS] Carga de platos para venta retornó 0 items (filtro: '').
+Dec 20, 2026 3:23:59 PM Modelo.ErrorAplicacionException <init>
+WARNING: No existe la configuración de la empresa.
+java.lang.IllegalStateException: La tabla config no contiene un registro.
+	at Modelo.ErrorAplicacionException.configuracionNoEncontrada(ErrorAplicacionException.java:25)
+	at Modelo.LoginDao.consultarEmpresaActualOCompatibles(LoginDao.java:1012)
+	at Modelo.LoginDao.datosEmpresa(LoginDao.java:971)
+	at Vista.Sistema.obtenerEmpresaOffEdt(Sistema.java:8244)
+	at Vista.Sistema.cargarConfigEnFondo(Sistema.java:8275)
+	at Servicio.ConcurrenciaServicio.lambda$ejecutarAsync$2(ConcurrenciaServicio.java:41)
+	at java.base/java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:572)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.lang.VirtualThread.run(VirtualThread.java:329)
+
+Dec 20, 2026 3:23:59 PM Modelo.ErrorAplicacionException <init>
+WARNING: No existe la configuración de la empresa.
+java.lang.IllegalStateException: La tabla config no contiene un registro.
+	at Modelo.ErrorAplicacionException.configuracionNoEncontrada(ErrorAplicacionException.java:25)
+	at Modelo.LoginDao.consultarEmpresaActualOCompatibles(LoginDao.java:1012)
+	at Modelo.LoginDao.datosEmpresa(LoginDao.java:971)
+	at Servicio.CierreCajaServicio.obtenerResumenVentas(CierreCajaServicio.java:187)
+	at Vista.Sistema.lambda$cargarResumenVentas$186(Sistema.java:9533)
+	at Vista.ResumenVentasSwingWorker.doInBackground(ResumenVentasSwingWorker.java:35)
+	at Vista.ResumenVentasSwingWorker.doInBackground(ResumenVentasSwingWorker.java:14)
+	at java.desktop/javax.swing.SwingWorker$1.call(SwingWorker.java:305)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.desktop/javax.swing.SwingWorker.run(SwingWorker.java:342)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+Dec 20, 2026 3:23:59 PM Vista.Sistema cargarConfigEnFondo
+WARNING: No se pudo cargar configuración de empresa: No existe la configuración de la empresa.
+Dec 20, 2026 3:23:59 PM Modelo.SalasDao listar
+INFO: [CARGA_DATOS] Carga de salas retornó 0 items.
+Dec 20, 2026 3:23:59 PM Modelo.ClienteDao obtenerEstadisticasDashboard
+INFO: [CARGA_DATOS] Carga de Top Platos en Dashboard retornó 0 items.
+Dec 20, 2026 3:23:59 PM Modelo.ClienteDao obtenerEstadisticasDashboard
+INFO: [CARGA_DATOS] Carga de estadísticas de Mesoneros en Dashboard retornó 0 items.
+Dec 20, 2026 3:23:59 PM Modelo.PlatosDao listarPorFecha
+INFO: [CARGA_DATOS] Carga de platos para fecha '2026-12-20' retornó 0 items.
+Dec 20, 2026 3:23:59 PM Modelo.PlatosDao listarPlatosParaVenta
+INFO: [CARGA_DATOS] Carga de platos para venta retornó 0 items (filtro: '').
+Dec 20, 2026 3:23:59 PM Modelo.PlatosDao listarPlatosParaVenta
+INFO: [CARGA_DATOS] Carga de platos para venta retornó 0 items (filtro: '').
+Dec 20, 2026 3:23:59 PM Vista.Sistema mostrarErrorResumenVentas
+WARNING: Fallo al cargar el resumen de ventas
+Modelo.ErrorAplicacionException: No existe la configuración de la empresa.
+	at Modelo.ErrorAplicacionException.configuracionNoEncontrada(ErrorAplicacionException.java:25)
+	at Modelo.LoginDao.consultarEmpresaActualOCompatibles(LoginDao.java:1012)
+	at Modelo.LoginDao.datosEmpresa(LoginDao.java:971)
+	at Servicio.CierreCajaServicio.obtenerResumenVentas(CierreCajaServicio.java:187)
+	at Vista.Sistema.lambda$cargarResumenVentas$186(Sistema.java:9533)
+	at Vista.ResumenVentasSwingWorker.doInBackground(ResumenVentasSwingWorker.java:35)
+	at Vista.ResumenVentasSwingWorker.doInBackground(ResumenVentasSwingWorker.java:14)
+	at java.desktop/javax.swing.SwingWorker$1.call(SwingWorker.java:305)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.desktop/javax.swing.SwingWorker.run(SwingWorker.java:342)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+Caused by: java.lang.IllegalStateException: La tabla config no contiene un registro.
+	... 13 more
+
+Dec 20, 2026 3:23:59 PM Modelo.ErrorAplicacionException <init>
+WARNING: No existe la configuración de la empresa.
+java.lang.IllegalStateException: La tabla config no contiene un registro.
+	at Modelo.ErrorAplicacionException.configuracionNoEncontrada(ErrorAplicacionException.java:25)
+	at Modelo.LoginDao.consultarEmpresaActualOCompatibles(LoginDao.java:1012)
+	at Modelo.LoginDao.datosEmpresa(LoginDao.java:971)
+	at Vista.Sistema.obtenerEmpresaOffEdt(Sistema.java:8244)
+	at Vista.Sistema.cargarConfigEnFondo(Sistema.java:8275)
+	at Servicio.ConcurrenciaServicio.lambda$ejecutarAsync$2(ConcurrenciaServicio.java:41)
+	at java.base/java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:572)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.lang.VirtualThread.run(VirtualThread.java:329)
+
+Dec 20, 2026 3:23:59 PM Vista.Sistema cargarConfigEnFondo
+WARNING: No se pudo cargar configuración de empresa: No existe la configuración de la empresa.
+Dec 20, 2026 3:24:17 PM Vista.Sistema nuevoConfigPorDefecto
+WARNING: nuevoConfigPorDefecto: Instanciando configuración referencial por defecto para arranque UI.
+SEED_BASE_OK  configuracion visible: tasa 40.0000 IVA 16.00
+Dec 20, 2026 3:24:18 PM Modelo.PlatosDao listarPlatosParaVenta
+INFO: [CARGA_DATOS] Carga de platos para venta retornó 0 items (filtro: '').
+Dec 20, 2026 3:24:18 PM Modelo.PedidosDao listarPedidos
+INFO: [CARGA_DATOS] Carga general de pedidos retornó 0 items.
+Dec 20, 2026 3:24:18 PM Modelo.PlatosDao listarPlatosParaVenta
+INFO: [CARGA_DATOS] Carga de platos para venta retornó 0 items (filtro: '').
+Dec 20, 2026 3:24:18 PM Modelo.SalasDao listar
+INFO: [CARGA_DATOS] Carga de salas retornó 0 items.
+SEED_BASE_OK  salas: Sala Principal, Terraza, Barra con 2 mesas/puestos cada una
+Dec 20, 2026 3:24:34 PM Modelo.PlatosDao listarPorFecha
+INFO: [CARGA_DATOS] Carga de platos para fecha '2026-12-20' retornó 0 items.
+Dec 20, 2026 3:24:46 PM Modelo.PlatosDao listarPlatosParaVenta
+INFO: [CARGA_DATOS] Carga de platos para venta retornó 0 items (filtro: '').
+Dec 20, 2026 3:24:46 PM Modelo.PlatosDao listarPlatosParaVenta
+INFO: [CARGA_DATOS] Carga de platos para venta retornó 0 items (filtro: '').
+Dec 20, 2026 3:24:46 PM Modelo.PlatosDao listarPlatosParaVenta
+INFO: [CARGA_DATOS] Carga de platos para venta retornó 0 items (filtro: '').
+Dec 20, 2026 3:24:47 PM Modelo.PlatosDao listarPorFecha
+INFO: [CARGA_DATOS] Carga de platos para fecha '2026-12-20' retornó 0 items.
+SEED_BASE_OK: sala, mesas, categoria y plato base creados por UI
+== AuditoriaUiUxPantallasE2EVirtual en Xvfb real 1024x600 ==
+1024 600
+Dec 20, 2026 3:24:58 PM com.restaurante.shared.seguridad.SoporteCifradoLicencia cargarDesdeSistema
+INFO: No se encontró archivo 'licencia.lic'. Operando en modo predeterminado.
+Dec 20, 2026 3:25:05 PM infraestructura.MigradorEsquemaJdbc migrarSiEsNecesario
+INFO: Esquema de base de datos verificado y sincronizado correctamente.
+Dec 20, 2026 3:25:05 PM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 20, 2026 3:25:05 PM Modelo.MesoneroDao listarTodos
+INFO: [CARGA_DATOS] Carga de todos los mesoneros retornó 0 items.
+Dec 20, 2026 3:25:05 PM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 20, 2026 3:25:05 PM Modelo.ClienteDao obtenerEstadisticasDashboard
+INFO: [CARGA_DATOS] Carga de Top Platos en Dashboard retornó 0 items.
+Dec 20, 2026 3:25:05 PM Modelo.ClienteDao obtenerEstadisticasDashboard
+INFO: [CARGA_DATOS] Carga de estadísticas de Mesoneros en Dashboard retornó 0 items.
+[CAPTURA] /home/manager/Sync/java_proyects/RETAURANTE2026/Restaurante/docs/evidencia_qa_clipping_2026-12-20/fase3-1024x600/mesas-1024x600.png
+[CAPTURA] /home/manager/Sync/java_proyects/RETAURANTE2026/Restaurante/docs/evidencia_qa_clipping_2026-12-20/fase3-1024x600/finalizar-1024x600.png
+Dec 20, 2026 3:25:09 PM Modelo.PedidosDao listarPedidos
+INFO: [CARGA_DATOS] Carga general de pedidos retornó 0 items.
+[CAPTURA] /home/manager/Sync/java_proyects/RETAURANTE2026/Restaurante/docs/evidencia_qa_clipping_2026-12-20/fase3-1024x600/split-1024x600.png
+Dec 20, 2026 3:25:15 PM Modelo.ClienteDao obtenerEstadisticasDashboard
+INFO: [CARGA_DATOS] Carga de Top Platos en Dashboard retornó 0 items.
+Dec 20, 2026 3:25:15 PM Modelo.ClienteDao obtenerEstadisticasDashboard
+INFO: [CARGA_DATOS] Carga de estadísticas de Mesoneros en Dashboard retornó 0 items.
+Dec 20, 2026 3:25:22 PM Modelo.PedidosDao listarPedidos
+INFO: [CARGA_DATOS] Carga general de pedidos retornó 0 items.
+=== RESUMEN_AUDITORIA_UI_UX (59 hallazgos) ===
+[VIEWPORT_OVERFLOW] Tab[Panel] | PanelScrollable view=852x540 > viewport=852x392
+[VIEWPORT_OVERFLOW] Tab[Salas] | PanelScrollable view=852x474 > viewport=852x392
+[VIEWPORT_OVERFLOW] Tab[Salas] | JTableHeader view=686x21 > viewport=462x21
+[VIEWPORT_OVERFLOW] Tab[Mesas] | PanelScrollable view=901x375 > viewport=869x375
+[VIEWPORT_OVERFLOW] Tab[Platos] | PanelScrollable view=1221x467 > viewport=852x370
+[ZERO_SIZE] Tab[Platos] | JTable en JViewport bounds=java.awt.Rectangle[x=0,y=0,width=567,height=0]
+[TEXT_CLIP] Tab[Platos] | JButton('+') '+' size=51x32 < pref=51x45
+[VIEWPORT_OVERFLOW] Tab[Finalizar Pedido] | PanelScrollable view=980x504 > viewport=852x371
+[ZERO_SIZE] Tab[Finalizar Pedido] | JButton('Previsualizar') en JPanel bounds=java.awt.Rectangle[x=0,y=0,width=0,height=0]
+[ZERO_SIZE] Tab[Finalizar Pedido] | JLabel('Salida:') en JPanel bounds=java.awt.Rectangle[x=0,y=0,width=0,height=0]
+[ZERO_SIZE] Tab[Finalizar Pedido] | JComboBox en JPanel bounds=java.awt.Rectangle[x=0,y=0,width=0,height=0]
+[ZERO_SIZE] Tab[Finalizar Pedido] | JTable en JViewport bounds=java.awt.Rectangle[x=0,y=0,width=917,height=0]
+[VIEWPORT_OVERFLOW] Tab[Finalizar Pedido] | JTableHeader view=990x21 > viewport=917x21
+[VIEWPORT_OVERFLOW] Tab[Historial Pedidos] | PanelScrollable view=1620x591 > viewport=852x375
+[ZERO_SIZE] Tab[Historial Pedidos] | JTable en JViewport bounds=java.awt.Rectangle[x=0,y=0,width=1537,height=0]
+[VIEWPORT_OVERFLOW] Tab[Datos de la Empresa] | PanelScrollable view=1030x570 > viewport=852x375
+[VIEWPORT_OVERFLOW] Tab[Datos de la Empresa] | JPanel view=558x565 > viewport=558x441
+[VIEWPORT_OVERFLOW] Datos de la Empresa -> SubTab[Impresión y Cocina] | JPanel view=558x565 > viewport=558x441
+[ZERO_SIZE] Datos de la Empresa -> SubTab[Mesoneros] | JTable en JViewport bounds=java.awt.Rectangle[x=0,y=0,width=542,height=0]
+[VIEWPORT_OVERFLOW] Datos de la Empresa -> SubTab[Roles y accesos] | JPanel view=533x620 > viewport=533x324
+[VIEWPORT_OVERFLOW] Tab[Usuarios] | PanelScrollable view=888x535 > viewport=852x375
+[VIEWPORT_OVERFLOW] Tab[Usuarios] | JTableHeader view=637x21 > viewport=450x21
+[VIEWPORT_OVERFLOW] Tab[Catálogo de Platos] | PanelScrollable view=853x685 > viewport=852x375
+[VIEWPORT_OVERFLOW] Tab[Catálogo de Platos] | JTableHeader view=659x21 > viewport=450x21
+[VIEWPORT_OVERFLOW] Tab[Catálogo de Platos + Variantes visibles] | PanelScrollable view=853x685 > viewport=852x375
+[VIEWPORT_OVERFLOW] Tab[Catálogo de Platos + Variantes visibles] | JTableHeader view=659x21 > viewport=450x21
+[ZERO_SIZE] DialogoConfigurarVariantes | JTable#tblModalGruposVariante en JViewport bounds=java.awt.Rectangle[x=0,y=0,width=358,height=0]
+[ZERO_SIZE] DialogoConfigurarVariantes | JTable#tblModalOpcionesVariante en JViewport bounds=java.awt.Rectangle[x=0,y=0,width=438,height=0]
+[TEXT_CLIP] Tab[Atención Directa (Split)] | JLabel('MAPA DE MESAS (1 Clic)') 'MAPA DE MESAS (1 Clic)' size=123x18 < pref=150x18
+[VIEWPORT_OVERFLOW] Tab[Atención Directa (Split)] | JPanel view=402x34 > viewport=123x27
+[VIEWPORT_OVERFLOW] Tab[Atención Directa (Split)] | JPanel view=136x244 > viewport=121x244
+[PARENT_CLIP] Tab[Atención Directa (Split)] | JPanel bounds=(0,0,190,14) excede padre JPanel (123x14)
+[PARENT_CLIP] Tab[Atención Directa (Split)] | JButton('Actualizar [F5]') bounds=(-7,0,137,26) excede padre JPanel (123x26)
+[ZERO_SIZE] Tab[Atención Directa (Split)] | JPanel en JSplitPane bounds=java.awt.Rectangle[x=0,y=155,width=716,height=0]
+[VIEWPORT_OVERFLOW] Tab[Atención Directa (Split)] | JTableHeader view=835x20 > viewport=706x20
+[VIEWPORT_OVERFLOW] Tab[Dashboard] | PanelScrollable view=1041x1125 > viewport=852x375
+[VIEWPORT_OVERFLOW] Tab[Dashboard] | JTableHeader view=654x21 > viewport=637x21
+[VIEWPORT_OVERFLOW] Dashboard -> SubTab[Ventas y Métricas] | JTableHeader view=654x21 > viewport=637x21
+[VIEWPORT_OVERFLOW] Dashboard -> SubTab[Directorio de Clientes] | JTableHeader view=1012x21 > viewport=985x21
+[ZERO_SIZE] Dashboard -> SubTab[Directorio de Clientes] | JTable en JViewport bounds=java.awt.Rectangle[x=0,y=0,width=985,height=0]
+[VIEWPORT_OVERFLOW] Dashboard -> SubTab[Directorio de Clientes] | JTableHeader view=1012x21 > viewport=985x21
+[ZERO_SIZE] Dashboard -> SubTab[Rendimiento] | JTable en JViewport bounds=java.awt.Rectangle[x=0,y=0,width=652,height=0]
+[VIEWPORT_OVERFLOW] Dashboard -> SubTab[Rendimiento] | JTableHeader view=668x21 > viewport=652x21
+[VIEWPORT_OVERFLOW] Tab[Acerca de] | JPanel view=984x912 > viewport=852x438
+[ZERO_SIZE] Tab[Acerca de] | Filler en JPanel bounds=java.awt.Rectangle[x=492,y=157,width=0,height=16]
+[ZERO_SIZE] Tab[Acerca de] | Filler en JPanel bounds=java.awt.Rectangle[x=492,y=373,width=0,height=16]
+[ZERO_SIZE] Tab[Acerca de] | Filler en JPanel bounds=java.awt.Rectangle[x=492,y=559,width=0,height=16]
+[ZERO_SIZE] Tab[Acerca de] | Filler en JPanel bounds=java.awt.Rectangle[x=0,y=31,width=0,height=4]
+[ZERO_SIZE] Tab[Acerca de] | Filler en JPanel bounds=java.awt.Rectangle[x=0,y=53,width=0,height=8]
+[ZERO_SIZE] Tab[Acerca de] | Filler en JPanel bounds=java.awt.Rectangle[x=0,y=17,width=0,height=6]
+[ZERO_SIZE] Tab[Acerca de] | Filler en JPanel bounds=java.awt.Rectangle[x=0,y=40,width=0,height=6]
+[ZERO_SIZE] Tab[Acerca de] | Filler en JPanel bounds=java.awt.Rectangle[x=0,y=63,width=0,height=8]
+[ZERO_SIZE] Tab[Acerca de] | Filler en JPanel bounds=java.awt.Rectangle[x=0,y=20,width=0,height=4]
+[ZERO_SIZE] Tab[Acerca de] | Filler en JPanel bounds=java.awt.Rectangle[x=0,y=61,width=0,height=6]
+[VIEWPORT_OVERFLOW] Tab[Categorías] | PanelScrollable view=1027x523 > viewport=852x375
+[ZERO_SIZE] DialogoInventario(Inventario de Productos) | JTable en JViewport bounds=java.awt.Rectangle[x=0,y=0,width=872,height=0]
+[ZERO_SIZE] btnReporteAnulados(Reporte Ejecutivo de Auditoría: Tickets y Facturas Anuladas) | JSeparator en JPanel bounds=java.awt.Rectangle[x=317,y=16,width=2,height=0]
+[ZERO_SIZE] btnReporteAnulados(Reporte Ejecutivo de Auditoría: Tickets y Facturas Anuladas) | JTable en JViewport bounds=java.awt.Rectangle[x=0,y=0,width=906,height=0]
+[VIEWPORT_OVERFLOW] btnReporteAnulados(Reporte Ejecutivo de Auditoría: Tickets y Facturas Anuladas) | JTableHeader view=1100x21 > viewport=906x21
+AUDITORIA_UI_UX_OK

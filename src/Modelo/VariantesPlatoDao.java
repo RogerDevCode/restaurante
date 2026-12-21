@@ -150,7 +150,7 @@ public class VariantesPlatoDao {
         }
         try (Connection conexion = conexiones.getConnection();
              PreparedStatement sentencia = conexion.prepareStatement(
-                     "DELETE FROM plato_grupo_variantes WHERE id = ?")) {
+                     "UPDATE plato_grupo_variantes SET activo = 0 WHERE id = ? AND activo = 1")) {
             sentencia.setInt(1, idGrupo);
             return sentencia.executeUpdate() > 0;
         } catch (SQLException ex) {
@@ -208,7 +208,7 @@ public class VariantesPlatoDao {
         }
         try (Connection conexion = conexiones.getConnection();
              PreparedStatement sentencia = conexion.prepareStatement(
-                     "DELETE FROM plato_variante_opcion WHERE id = ?")) {
+                     "UPDATE plato_variante_opcion SET activo = 0 WHERE id = ? AND activo = 1")) {
             sentencia.setInt(1, idOpcion);
             return sentencia.executeUpdate() > 0;
         } catch (SQLException ex) {

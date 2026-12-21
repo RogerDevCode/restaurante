@@ -27,7 +27,7 @@ import java.util.logging.Logger;
 public final class MigradorEsquemaJdbc {
 
     private static final Logger LOGGER = Logger.getLogger(MigradorEsquemaJdbc.class.getName());
-    private static final int VERSION_ESQUEMA = 26;
+    private static final int VERSION_ESQUEMA = 27;
     private static final String DEFINICION_MIGRACION_V1 = "v1:clients,pedidos,config,platos,indices,config-kv,auditoria,cierres,generated-pending,unique-email,config-ruc30-phone30-userpass255";
     private static final String CHECKSUM_MIGRACION_V1 = calcularChecksum(DEFINICION_MIGRACION_V1);
     private static final String DEFINICION_MIGRACION_V2 = "v2:mesoneros,pedidos_mesonero";
@@ -76,7 +76,9 @@ public final class MigradorEsquemaJdbc {
     private static final String CHECKSUM_MIGRACION_V25 = calcularChecksum(DEFINICION_MIGRACION_V25);
     private static final String DEFINICION_MIGRACION_V26 = "v26:categorias_va_a_cocina,platos_enviar_cocina_nullable_hereda,seed_bebidas_jugos_cocteles_vinos_cafeteria_no_cocina";
     private static final String CHECKSUM_MIGRACION_V26 = calcularChecksum(DEFINICION_MIGRACION_V26);
-    private static final String NOMBRE_MIGRACION = "sincronizacion_esquema_v26";
+    private static final String DEFINICION_MIGRACION_V27 = "v27:pedido_pagos_referencia_cuotas,platos_oculto";
+    private static final String CHECKSUM_MIGRACION_V27 = calcularChecksum(DEFINICION_MIGRACION_V27);
+    private static final String NOMBRE_MIGRACION = "sincronizacion_esquema_v27";
     private static final String LOCK_MIGRACION = "restaurante_schema_migration";
 
     public static int versionEsquemaActual() { return VERSION_ESQUEMA; }
@@ -214,7 +216,7 @@ public final class MigradorEsquemaJdbc {
             if (!rs.next()) return false;
             String checksum = rs.getString("checksum");
             String estado = rs.getString("estado");
-            if (!CHECKSUM_MIGRACION_V26.equals(checksum)) {
+            if (!CHECKSUM_MIGRACION_V27.equals(checksum)) {
                 throw new SQLException("El checksum de la migración aplicada no coincide. No se modificará el historial; se requiere una nueva migración.");
             }
             return "APLICADA".equalsIgnoreCase(estado);
@@ -251,7 +253,7 @@ public final class MigradorEsquemaJdbc {
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8
                 """);
             st.executeUpdate("INSERT INTO schema_migrations (version,nombre,checksum,estado,paso_actual) VALUES ("
-                    + VERSION_ESQUEMA + ", '" + NOMBRE_MIGRACION + "', '" + CHECKSUM_MIGRACION_V26 + "', 'EN_CURSO', 'asegurar_esquema') "
+                    + VERSION_ESQUEMA + ", '" + NOMBRE_MIGRACION + "', '" + CHECKSUM_MIGRACION_V27 + "', 'EN_CURSO', 'asegurar_esquema') "
                     + "ON DUPLICATE KEY UPDATE checksum=VALUES(checksum), estado='EN_CURSO', paso_actual='asegurar_esquema', iniciada_en=CURRENT_TIMESTAMP");
         }
     }
@@ -294,6 +296,7 @@ public final class MigradorEsquemaJdbc {
                 {"pedidos", "cerrada_en"}, {"pedidos", "version_precio"},
                 {"pedido_pagos", "monto_recibido"}, {"pedido_pagos", "monto_aplicado"},
                 {"pedido_pagos", "cambio_devuelto"}, {"pedido_pagos", "es_legado"},
+                {"pedido_pagos", "referencia"}, {"pedido_pagos", "cuotas"},
                 {"comandas_marchas", "idempotency_key"}, {"comandas_marchas", "payload_sha256"},
                 {"usuarios", "nombre_unico"},
                 {"login_intentos", "usuario_id"},
@@ -611,6 +614,7 @@ public final class MigradorEsquemaJdbc {
         asegurarColumna(con, meta, catalogo, "pedido_pagos", "igtf_porcentaje", "DECIMAL(5,2) NOT NULL DEFAULT 0.00");
         asegurarColumna(con, meta, catalogo, "pedido_pagos", "igtf_monto_usd", "DECIMAL(18,2) NOT NULL DEFAULT 0.00");
         asegurarColumna(con, meta, catalogo, "pedido_pagos", "igtf_monto_bs", "DECIMAL(18,2) NOT NULL DEFAULT 0.00");
+        asegurarColumna(con, meta, catalogo, "platos", "oculto", "TINYINT(1) NOT NULL DEFAULT 0");
     }
 
     private static void asegurarCifradoDatosEmpresa(Connection con) throws SQLException {
@@ -713,6 +717,14 @@ public final class MigradorEsquemaJdbc {
         asegurarColumna(con, meta, catalogo, "comandas_marchas_detalle", "variantes", "VARCHAR(500) NULL DEFAULT NULL");
         asegurarTablasVariantesPlato(con);
         asegurarDestinoCocinaV26(con, meta, catalogo);
+        asegurarColumnasReferenciaCuotasPago(con, meta, catalogo);
+    }
+
+    /** V27: conserva referencias de conciliación y cuotas de Cashea en cada pago. */
+    private static void asegurarColumnasReferenciaCuotasPago(Connection con, DatabaseMetaData meta, String catalogo)
+            throws SQLException {
+        asegurarColumna(con, meta, catalogo, "pedido_pagos", "referencia", "VARCHAR(100) NULL DEFAULT NULL");
+        asegurarColumna(con, meta, catalogo, "pedido_pagos", "cuotas", "TINYINT UNSIGNED NOT NULL DEFAULT 1");
     }
 
     /**

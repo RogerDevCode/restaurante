@@ -10,6 +10,9 @@ import com.restaurante.shared.dto.SolicitudAjustarComandaDto;
 import com.restaurante.shared.dto.SolicitudCobroDto;
 import com.restaurante.shared.dto.SolicitudAnularFacturaDto;
 import com.restaurante.shared.dto.SolicitudCierreCajaDto;
+import com.restaurante.shared.dto.BloqueoCobroDto;
+import com.restaurante.shared.dto.SolicitudMutarBloqueoCobroDto;
+import com.restaurante.shared.dto.ResultadoMutacionBloqueoCobroDto;
 import com.restaurante.shared.error.CodigoErrorApi;
 import com.restaurante.shared.error.ExcepcionApi;
 import io.javalin.http.Context;
@@ -38,6 +41,8 @@ public final class ControladorPedidosHttp {
         routes.post("/api/v1/comandas", this::registrarComanda, RolRuta.PEDIDOS_HIBRIDO, RolRuta.REGISTRAR_PEDIDOS);
         routes.post("/api/v1/pedidos/{id}/anular-fuga", this::anularFuga, RolRuta.CANCELAR_CUENTA_PENDIENTE);
         routes.post("/api/v1/pedidos/{id}/cobrar", this::cobrar, RolRuta.COBRAR_PEDIDOS);
+        routes.get("/api/v1/pedidos/{id}/bloqueo-cobro", this::obtenerBloqueoCobro, RolRuta.COBRAR_PEDIDOS);
+        routes.put("/api/v1/pedidos/{id}/bloqueo-cobro", this::mutarBloqueoCobro, RolRuta.COBRAR_PEDIDOS);
         routes.post("/api/v1/pedidos/{id}/anular-factura", this::anularFactura, RolRuta.ANULAR_FACTURA_COBRADA);
         routes.get("/api/v1/caja/arqueo", this::consultarArqueo, RolRuta.GESTIONAR_CIERRE_CAJA);
         routes.post("/api/v1/caja/cierres", this::cerrarCaja, RolRuta.GESTIONAR_CIERRE_CAJA);
@@ -82,6 +87,21 @@ public final class ControladorPedidosHttp {
         requerirServicio();
         int id = enteroRequerido(ctx.pathParam("id"), "id");
         ctx.status(200).json(servicio.obtenerDocumento(id));
+    }
+
+    private void obtenerBloqueoCobro(Context ctx) {
+        requerirServicio();
+        int id = enteroRequerido(ctx.pathParam("id"), "id");
+        ctx.status(200).json(new BloqueoCobroDto(servicio.obtenerBloqueoCobro(id)));
+    }
+
+    private void mutarBloqueoCobro(Context ctx) {
+        requerirServicio();
+        int id = enteroRequerido(ctx.pathParam("id"), "id");
+        SolicitudMutarBloqueoCobroDto solicitud = ctx.bodyAsClass(SolicitudMutarBloqueoCobroDto.class);
+        boolean aplicado = servicio.compararYMutarBloqueoCobro(
+                id, solicitud.valorEsperado(), solicitud.valorNuevo());
+        ctx.status(200).json(new ResultadoMutacionBloqueoCobroDto(aplicado));
     }
 
     private void listarComandas(Context ctx) {

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QA de cobros — Restaurante 2026</title>
+<style>
+:root{color-scheme:light;--ink:#172b43;--muted:#52657b;--line:#d8e1eb;--bg:#f3f6fa;--card:#fff;--blue:#145da0;--green:#137653;--amber:#8b5a00}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:linear-gradient(125deg,#102c4b,#1769aa);color:white;padding:42px max(22px,calc((100% - 1100px)/2)) 36px}
+header p{color:#d9eafa;margin:.4rem 0}h1{font-size:clamp(1.8rem,4vw,2.7rem);line-height:1.15;margin:8px 0}main{max-width:1100px;margin:24px auto;padding:0 18px 44px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin:20px 0}.card,section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:0 4px 18px #152d4510}
+.metric b{display:block;font-size:1.8rem;color:var(--blue)}.metric span,.muted{color:var(--muted)}h2{font-size:1.25rem;margin:0 0 12px}section{margin:16px 0}table{width:100%;border-collapse:collapse}th,td{text-align:left;vertical-align:top;border-bottom:1px solid var(--line);padding:10px 9px}th{color:var(--muted);font-size:.88rem}tr:last-child td{border-bottom:0}.pass{color:var(--green);font-weight:700}.pending{color:var(--amber);font-weight:700}.pill{display:inline-block;border-radius:99px;padding:2px 9px;background:#e5f4ed;color:var(--green);font-weight:700;font-size:.82rem}code{background:#eef3f8;padding:2px 5px;border-radius:4px;font-size:.92em}a{color:var(--blue)}.callout{border-left:4px solid #c28a20;background:#fff8e8;padding:12px 15px;border-radius:0 8px 8px 0}
+@media(max-width:650px){header{padding:30px 20px}main{padding:0 12px 28px}section{padding:15px;overflow-wrap:anywhere}table{font-size:.92rem}th,td{padding:8px 5px}}
+</style>
+</head>
+<body>
+<header><p>Restaurante 2026 · snapshot 20/12/2026 16:04</p><h1>Verificación final del flujo de cobros</h1><p>Persistencia V27, diálogo de cobro, cliente monolítico y cliente HTTP separado.</p></header>
+<main>
+<div class="grid">
+<div class="card metric"><b>60/60</b><span>combinaciones E2E de cobro: 30 monolítico + 30 remoto</span></div>
+<div class="card metric"><b>509/509</b><span>pruebas Maven; cero fallos y errores</span></div>
+<div class="card metric"><b>64</b><span>pruebas de integración Ant sobre BD efímera</span></div>
+<div class="card metric"><b>0</b><span>clases <code>com/mysql/</code> en el JAR Swing comprobado</span></div>
+</div>
+<section><h2>Gates ejecutados</h2>
+<table><thead><tr><th>Área</th><th>Comando / evidencia</th><th>Resultado</th></tr></thead><tbody>
+<tr><td>Integración monolítica y backend</td><td><code>ant -q integration-test</code>; <code>CierreMesaYPagosCongeladosIT</code> y <code>RepositorioPedidosJdbcIT</code> verifican Cashea, referencia y seis cuotas en columnas V27. La prueba de lease comprueba CAS, reemplazo y liberación condicional.</td><td><span class="pass">PASS</span> · BD efímera Compose con proyecto explícito y limpieza final</td></tr>
+<tr><td>Matriz UI monolítica</td><td><a href="../evidencias/produccion/2026-12-20/e2e_mono_cobros_abc.log">Log de 30 combinaciones A/B/C</a>, incluidos efectivo, vuelto, tarjeta, pago móvil, transferencia, Cashea, mixtos y cortesía.</td><td><span class="pass">PASS</span> · <code>COBROS_TODOS_MODOS_ABC_OK</code></td></tr>
+<tr><td>Matriz UI remota</td><td><a href="../evidencias/produccion/2026-12-20/e2e_remoto_Vista.CobrosTodosModosABCE2EVirtual.log">Log de 30 combinaciones A/B/C</a>; cliente ejecutado en modo estricto sin MySQL ni <code>DB_URL</code>.</td><td><span class="pass">PASS</span> · <code>COBROS_TODOS_MODOS_ABC_OK</code></td></tr>
+<tr><td>Vista previa IGTF</td><td>Prueba de matriz UI verifica estimado USD/Bs y lectura de alícuota fuera del EDT; preview recalcula a partir de pagos aplicados en efectivo USD.</td><td><span class="pass">PASS</span></td></tr>
+<tr><td>Suite + cobertura</td><td><code>./mvnw -Djacoco.append=false test</code>; <code>BUILD SUCCESS</code>. Reporte regenerado en <a href="../restaurante-swing/target/site/jacoco/index.html">JaCoCo Swing</a>.</td><td><span class="pass">PASS</span> · 509 pruebas</td></tr>
+<tr><td>Empaquetado y sincronía SQL</td><td><code>./mvnw -q -DskipTests package</code>; inspección del JAR Swing y comparación de los dos <code>actualizar_bd.sql</code>.</td><td><span class="pass">PASS</span> · sin <code>com/mysql/</code>; SQL idénticos</td></tr>
+</tbody></table></section>
+<section><h2>Lectura de JaCoCo</h2><table><thead><tr><th>Alcance</th><th>Líneas</th><th>Ramas</th><th>Meta documentada</th></tr></thead><tbody>
+<tr><td>Paquete <code>Vista</code></td><td>50,01%</td><td>20,75%</td><td>70% / 60%</td></tr>
+<tr><td><code>DialogoCobroPedido</code> y clases internas</td><td>84,64%</td><td>59,40%</td><td>90% / 80% (P0)</td></tr>
+</tbody></table><p class="callout"><span class="pending">Pendiente:</span> aumentar cobertura hasta las metas y contrastar con el baseline antes de cerrar Fase 3. El gate JaCoCo se ejecutó y no reportó desajustes; estos porcentajes no alcanzan las metas.</p></section>
+<section><h2>Alcance de la siembra de platos</h2><p>Las seis combinaciones categóricas son moneda USD/VES × exento/gravado sin IVA incluido/gravado con IVA incluido. El seed de 108 crea 18 precios para cada caso y se activa solo al solicitar <code>E2E_SEED_PLATOS=108</code>. Las E2E de cobros no activan ese seed: crean seis productos por UI.</p></section>
+<section><h2>Archivos de evidencia</h2><ul><li><a href="../evidencias/produccion/2026-12-20/e2e_mono_cobros_abc.log">E2E monolítico</a></li><li><a href="../evidencias/produccion/2026-12-20/e2e_remoto_Vista.CobrosTodosModosABCE2EVirtual.log">E2E remoto</a></li><li><a href="../bitacora-contexto-produccion.md">Bitácora de continuidad</a></li><li><a href="../AGENTS.md">Plan y registro del proyecto</a></li></ul></section>
+</main></body></html>

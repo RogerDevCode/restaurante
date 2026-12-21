@@ -280,6 +280,16 @@ def main():
         else:
             pagina.locator(".mesa-card").first.click()
 
+        fase = 3
+        frecuentes = pagina.locator("#frecuentesWrap")
+        pagina.wait_for_function("document.getElementById('frecuentesWrap').style.display === 'flex'", timeout=15000)
+        pagina.locator(".cat-chip", has_text="E2ESEED-CAT").click()
+        pagina.wait_for_function("document.getElementById('frecuentesWrap').style.display === 'none'", timeout=5000)
+        exigir(frecuentes.locator(".frecuente-pill").count() == 0,
+               "una categoría sin frecuencias no debe conservar platos frecuentes globales")
+        pagina.locator(".cat-chip", has_text="Todos").click()
+        pagina.wait_for_function("document.getElementById('frecuentesWrap').style.display === 'flex'", timeout=5000)
+
         def agregar(nombre_plato):
             pagina.locator("#txtBuscar").fill(nombre_plato)
             tarjeta = pagina.locator(".plato-card", has_text=nombre_plato).first
@@ -364,6 +374,8 @@ def main():
         texto_vista = pagina.locator("#comandasEnviadas").inner_text(timeout=15000)
         exigir(NOMBRE_PLATO_CON_COCINA in texto_vista,
                f"la vista de comandas no muestra el plato enviado: {texto_vista!r}")
+        exigir(NOMBRE_OPCION in texto_vista,
+               f"la comanda enviada no muestra el detalle de variante/contorno: {texto_vista!r}")
         # Reimprimir NO debe crear una comanda nueva: reenvia solo el
         # incremento persistido de la ronda #1.
         fase = 10
@@ -389,12 +401,34 @@ def main():
         exigir(esperar_notificacion(pagina, "ya fue reenviada"),
                f"el segundo reenvio debio ser repetido sin duplicar: {alertas}")
         print("TABLET_REENVIO_OK: marcha #2 creada una sola vez", flush=True)
+        pagina.locator("#modalCarrito button[onclick=\"cerrarModal('modalCarrito')\"]").click()
+        pagina.locator("#modalCarrito.open").wait_for(state="hidden", timeout=5000)
 
         fase = 12
+        # Segunda ronda real: la selección de variantes debe seguir disponible
+        # después de cerrar la primera ronda y de reenviar su marcha.
+        agregar(NOMBRE_PLATO_CON_COCINA)
+        pagina.get_by_role("button", name="Ver Ronda").click()
+        pagina.locator("#modalCarrito.open").wait_for(timeout=15000)
+        segunda_ronda = pagina.locator(f'[data-item-id="{id_con_cocina}"]').last
+        chip_segunda = segunda_ronda.locator(".variantes-wrap .chip[data-opcion-id]").first
+        chip_segunda.wait_for(timeout=15000)
+        exigir(NOMBRE_OPCION in chip_segunda.inner_text(),
+               "la segunda ronda debe volver a mostrar el contorno/variante disponible")
+        chip_segunda.click()
+        pagina.get_by_role("button", name="Confirmar y Despachar a Cocina").click()
+        exigir(esperar_notificacion(pagina, "enviada a cocina"),
+               f"la segunda ronda real no se confirmó: {alertas}")
+        pagina.locator("#modalCarrito.open").wait_for(state="hidden", timeout=15000)
+
+        fase = 13
         comandas_final = comandas_de_mesa1(token)
-        exigir(len(comandas_final) == 2,
-               f"debian existir exactamente 2 comandas (inicial + reenvio): "
+        exigir(len(comandas_final) == 3,
+               f"debian existir 3 comandas (primera, reenvio idempotente y segunda ronda): "
                f"{len(comandas_final)}")
+        movimientos_finales = [m for c in comandas_final for m in (c.get("movimientos") or c.get("items") or [])]
+        exigir(any(NOMBRE_OPCION in (m.get("variantes") or "") for m in movimientos_finales),
+               f"la segunda ronda no persistió su contorno: {movimientos_finales}")
         contexto.close()
         navegador.close()
 

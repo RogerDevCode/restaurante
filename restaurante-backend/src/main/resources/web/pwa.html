@@ -658,6 +658,7 @@
       state.categoriaActual = c;
       construirChipsCategorias();
       filtrarPlatos();
+      renderPlatosFrecuentes();
     }
 
     function limpiarBusquedaPlatos() {
@@ -690,18 +691,24 @@
       const wrap = document.getElementById('frecuentesWrap');
       if (!wrap) return;
       if (!state.platos || state.platos.length === 0) {
+        wrap.innerHTML = '';
         wrap.style.display = 'none';
         return;
       }
+      const base = state.categoriaActual === 'TODOS'
+        ? state.platos
+        : state.platos.filter(p => p.categoria === state.categoriaActual);
       const freq = leerFrecuenciasPlatos();
-      const conPeso = state.platos
+      const conPeso = base
         .map(p => ({ p, peso: Number(freq[String(p.id)] || 0) }))
         .filter(x => x.peso > 0)
         .sort((a, b) => b.peso - a.peso)
         .slice(0, 6)
         .map(x => x.p);
-      const lista = conPeso.length > 0 ? conPeso : (state.platos.length > 8 ? state.platos.slice(0, 6) : []);
+      const lista = conPeso.length > 0 ? conPeso
+        : (state.categoriaActual === 'TODOS' && base.length > 8 ? base.slice(0, 6) : []);
       if (lista.length === 0) {
+        wrap.innerHTML = '';
         wrap.style.display = 'none';
         return;
       }

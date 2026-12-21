@@ -1213,9 +1213,12 @@ public class LoginDao implements AutenticacionRepositorio {
             java.util.Map<String, String> ajustes = configuracionRepo.obtenerTodos();
             if (ajustes != null && !ajustes.isEmpty()) {
                 if (ajustes.containsKey(ConfigClaves.TASA_DOLAR)) {
-                    try {
-                        configuracion.setTasaDolar(new java.math.BigDecimal(ajustes.get(ConfigClaves.TASA_DOLAR).trim()));
-                    } catch (Exception ignored) {
+                    // SSOT: el KV manda solo si es una tasa positiva; un KV en cero o
+                    // inválido nunca anula la tasa del espejo config.tasa_dolar.
+                    java.math.BigDecimal tasaKv = com.restaurante.shared.config.CatalogoConfiguracionOperativa
+                            .parsearTasaDolar(ajustes.get(ConfigClaves.TASA_DOLAR));
+                    if (tasaKv != null) {
+                        configuracion.setTasaDolar(tasaKv);
                     }
                 }
                 if (ajustes.containsKey(ConfigClaves.IVA_PORCENTAJE)) {

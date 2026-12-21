@@ -368,12 +368,18 @@ public final class RepositorioOperacionJdbc implements RepositorioOperacionBacke
         try (Connection con = dataSource.getConnection()) {
             BigDecimal ventasHoyUsd = BigDecimal.ZERO;
             BigDecimal ventasHoyBs = BigDecimal.ZERO;
+            BigDecimal cortesiasHoyUsd = BigDecimal.ZERO;
+            BigDecimal cortesiasHoyBs = BigDecimal.ZERO;
             int pedidosHoy = 0;
             String sqlHoy = """
                     SELECT COALESCE(SUM(total), 0) AS total_usd,
                            COALESCE(SUM(COALESCE(NULLIF(total_bs, 0),
                                CASE WHEN tasa_cambio IS NOT NULL AND tasa_cambio > 0
                                     THEN ROUND(total * tasa_cambio, 2) ELSE 0.00 END)), 0) AS total_bs,
+                           COALESCE(SUM((SELECT COALESCE(SUM(pg.monto_usd), 0) FROM pedido_pagos pg
+                               WHERE pg.id_pedido = pedidos.id AND pg.metodo_pago = 'CORTESIA')), 0) AS cortesia_usd,
+                           COALESCE(SUM((SELECT COALESCE(SUM(pg.monto_bs), 0) FROM pedido_pagos pg
+                               WHERE pg.id_pedido = pedidos.id AND pg.metodo_pago = 'CORTESIA')), 0) AS cortesia_bs,
                            COUNT(id) AS cant
                     FROM pedidos
                     WHERE estado = 'FINALIZADO'
@@ -385,18 +391,26 @@ public final class RepositorioOperacionJdbc implements RepositorioOperacionBacke
                 if (rs.next()) {
                     ventasHoyUsd = rs.getBigDecimal("total_usd");
                     ventasHoyBs = rs.getBigDecimal("total_bs");
+                    cortesiasHoyUsd = rs.getBigDecimal("cortesia_usd");
+                    cortesiasHoyBs = rs.getBigDecimal("cortesia_bs");
                     pedidosHoy = rs.getInt("cant");
                 }
             }
 
             BigDecimal ventasHistUsd = BigDecimal.ZERO;
             BigDecimal ventasHistBs = BigDecimal.ZERO;
+            BigDecimal cortesiasHistUsd = BigDecimal.ZERO;
+            BigDecimal cortesiasHistBs = BigDecimal.ZERO;
             int pedidosHist = 0;
             String sqlHist = """
                     SELECT COALESCE(SUM(total), 0) AS total_usd,
                            COALESCE(SUM(COALESCE(NULLIF(total_bs, 0),
                                CASE WHEN tasa_cambio IS NOT NULL AND tasa_cambio > 0
                                     THEN ROUND(total * tasa_cambio, 2) ELSE 0.00 END)), 0) AS total_bs,
+                           COALESCE(SUM((SELECT COALESCE(SUM(pg.monto_usd), 0) FROM pedido_pagos pg
+                               WHERE pg.id_pedido = pedidos.id AND pg.metodo_pago = 'CORTESIA')), 0) AS cortesia_usd,
+                           COALESCE(SUM((SELECT COALESCE(SUM(pg.monto_bs), 0) FROM pedido_pagos pg
+                               WHERE pg.id_pedido = pedidos.id AND pg.metodo_pago = 'CORTESIA')), 0) AS cortesia_bs,
                            COUNT(id) AS cant
                     FROM pedidos
                     WHERE estado = 'FINALIZADO'
@@ -406,6 +420,8 @@ public final class RepositorioOperacionJdbc implements RepositorioOperacionBacke
                 if (rs.next()) {
                     ventasHistUsd = rs.getBigDecimal("total_usd");
                     ventasHistBs = rs.getBigDecimal("total_bs");
+                    cortesiasHistUsd = rs.getBigDecimal("cortesia_usd");
+                    cortesiasHistBs = rs.getBigDecimal("cortesia_bs");
                     pedidosHist = rs.getInt("cant");
                 }
             }
@@ -466,8 +482,8 @@ public final class RepositorioOperacionJdbc implements RepositorioOperacionBacke
                     """);
 
             return new DashboardGerencialDto(
-                    ventasHoyUsd, ventasHoyBs, pedidosHoy,
-                    ventasHistUsd, ventasHistBs, pedidosHist,
+                    ventasHoyUsd, ventasHoyBs, cortesiasHoyUsd, cortesiasHoyBs, pedidosHoy,
+                    ventasHistUsd, ventasHistBs, cortesiasHistUsd, cortesiasHistBs, pedidosHist,
                     totalClientes, mesasOcupadas,
                     topPlatos, topSalas, mesoneros, pagosHoy
             );

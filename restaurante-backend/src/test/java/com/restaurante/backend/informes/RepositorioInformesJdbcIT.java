@@ -10,6 +10,7 @@ import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.Statement;
+import java.util.List;
 import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -62,7 +63,8 @@ class RepositorioInformesJdbcIT {
                 assertThat(fila).contains("30.00", "1095.00", "Cliente IT");
                 assertThat(fila.get(fila.size() - 1)).contains("EFECTIVO 30.00");
             });
-            assertThat(tabla.pie().get(0)).contains("USD 30.00").contains("Bs 1095.00");
+            assertThat(tabla.pie()).anySatisfy(linea -> assertThat(linea)
+                    .contains("TOTALES:").contains("USD 30.00").contains("Bs 1095.00"));
             assertThat(tabla.pie()).anySatisfy(linea -> assertThat(linea)
                     .contains("Método EFECTIVO").contains("USD 30.00"));
         } finally {
@@ -78,6 +80,70 @@ class RepositorioInformesJdbcIT {
             }
         }
     }
+
+    @Test
+    void dashboardDistingueConsumoFacturadoCortesiaEIngresoReal() throws Exception {
+        DataSource ds = dataSourceIntegracion();
+        RepositorioInformesJdbc repositorio = new RepositorioInformesJdbc(ds);
+        SolicitudInformeDto solicitud = new SolicitudInformeDto(
+                TipoInforme.DASHBOARD, LocalDate.of(2026, 12, 20), LocalDate.of(2026, 12, 20), FormatoInforme.CSV);
+        InformeTabla antes = repositorio.obtener(solicitud);
+        int idPedido = 0;
+        try (Connection con = ds.getConnection()) {
+            idPedido = insertarPedido(con, """
+                    INSERT INTO pedidos (usuario, estado, fecha, total, subtotal, iva_monto, total_bs, tasa_cambio,
+                                         metodo_pago, cerrada_en, cliente_nombre, cliente_documento)
+                    VALUES ('it-cortesia', 'FINALIZADO', '2026-12-20 12:00:00', 30.00, 25.00, 5.00, 1095.00, 36.5000,
+                            'CORTESIA', '2026-12-20 12:00:00', 'Cliente Cortesia IT', 'V-22222222')
+                    """);
+            try (PreparedStatement ps = con.prepareStatement("""
+                    INSERT INTO pedido_pagos (id_pedido, metodo_pago, moneda, monto, tasa_cambio, monto_bs, monto_usd)
+                    VALUES (?, 'CORTESIA', 'USD', 30.00, 36.5000, 1095.00, 30.00)
+                    """)) {
+                ps.setInt(1, idPedido);
+                ps.executeUpdate();
+            }
+        }
+        try {
+            InformeTabla despues = repositorio.obtener(solicitud);
+            assertDelta(antes, despues, "Consumo facturado", 1, "30.00", "1095.00");
+            assertDelta(antes, despues, "Cortesías", 1, "30.00", "1095.00");
+            assertDelta(antes, despues, "Ingreso por ventas", null, "0.00", "0.00");
+        } finally {
+            if (idPedido != 0) {
+                try (Connection con = ds.getConnection();
+                     PreparedStatement ps = con.prepareStatement("DELETE FROM pedido_pagos WHERE id_pedido=?")) {
+                    ps.setInt(1, idPedido);
+                    ps.executeUpdate();
+                }
+                try (Connection con = ds.getConnection();
+                     PreparedStatement ps = con.prepareStatement("DELETE FROM pedidos WHERE id=?")) {
+                    ps.setInt(1, idPedido);
+                    ps.executeUpdate();
+                }
+            }
+        }
+    }
+
+    private static void assertDelta(InformeTabla antes, InformeTabla despues, String concepto,
+                                    Integer deltaCantidad, String deltaUsd, String deltaBs) {
+        List<String> filaAntes = antes.filas().stream()
+                .filter(fila -> fila.size() > 1 && concepto.equals(fila.get(1))).findFirst().orElseThrow();
+        List<String> filaDespues = despues.filas().stream()
+                .filter(fila -> fila.size() > 1 && concepto.equals(fila.get(1))).findFirst().orElseThrow();
+        if (deltaCantidad != null) {
+            assertThat(Integer.parseInt(filaDespues.get(2)) - Integer.parseInt(filaAntes.get(2)))
+                    .isEqualTo(deltaCantidad);
+        } else {
+            assertThat(filaAntes.get(2)).isEmpty();
+            assertThat(filaDespues.get(2)).isEmpty();
+        }
+        assertThat(new java.math.BigDecimal(filaDespues.get(3)).subtract(new java.math.BigDecimal(filaAntes.get(3))))
+                .isEqualByComparingTo(deltaUsd);
+        assertThat(new java.math.BigDecimal(filaDespues.get(4)).subtract(new java.math.BigDecimal(filaAntes.get(4))))
+                .isEqualByComparingTo(deltaBs);
+    }
+
     @Test
     void restoDeInformesCuadranConLaSiembra() throws Exception {
         DataSource ds = dataSourceIntegracion();
@@ -173,7 +239,7 @@ class RepositorioInformesJdbcIT {
 
             InformeTabla dashboard = repo.obtener(new SolicitudInformeDto(TipoInforme.DASHBOARD, fecha, fecha, FormatoInforme.CSV));
             assertThat(dashboard.filas()).anySatisfy(f -> assertThat(f)
-                    .contains("Resumen", "Ventas del período", "1", "30.00", "1095.00"));
+                    .contains("Resumen", "Consumo facturado", "1", "30.00", "1095.00"));
             assertThat(dashboard.filas()).anySatisfy(f -> assertThat(f).contains("Pagos por método", "EFECTIVO"));
             assertThat(dashboard.filas()).anySatisfy(f -> assertThat(f).contains("Top platos", "Plato IT XYZ"));
             assertThat(dashboard.pie()).anySatisfy(l -> assertThat(l).contains("TOTAL Pagos por método"));
