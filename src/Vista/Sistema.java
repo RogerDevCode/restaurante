@@ -1723,15 +1723,27 @@ public final class Sistema extends javax.swing.JFrame {
             return;
         }
         TablePedidos.setAutoResizeMode(javax.swing.JTable.AUTO_RESIZE_ALL_COLUMNS);
-        int cols = TablePedidos.getColumnModel().getColumnCount();
-        int[] minimos = {100, 110, 70, 120, 95, 85, 105};
-        int[] preferidos = {130, 140, 75, 135, 105, 95, 120};
-        for (int i = 0; i < cols && i < minimos.length; i++) {
-            TablePedidos.getColumnModel().getColumn(i).setMinWidth(minimos[i]);
-            TablePedidos.getColumnModel().getColumn(i).setPreferredWidth(preferidos[i]);
-            TablePedidos.getColumnModel().getColumn(i).setMaxWidth(Integer.MAX_VALUE);
+        // Anchos por encabezado (no por índice): la columna Id se oculta removiéndola
+        // de la vista, y «Método de Pago» debe quedar visible —sin su ancho explícito
+        // AUTO_RESIZE la empujaba fuera de la ventana y Cortesía no se veía.
+        java.util.Map<String, int[]> anchos = java.util.Map.of(
+                "Id", new int[]{40, 60},
+                "Sala", new int[]{110, 140},
+                "Atendido", new int[]{120, 135},
+                "N° Mesa", new int[]{70, 80},
+                "Fecha", new int[]{130, 140},
+                "Total", new int[]{105, 110},
+                "Estado", new int[]{90, 100},
+                "Método de Pago", new int[]{120, 135});
+        for (int i = 0; i < TablePedidos.getColumnModel().getColumnCount(); i++) {
+            javax.swing.table.TableColumn columna = TablePedidos.getColumnModel().getColumn(i);
+            int[] par = anchos.get(String.valueOf(columna.getHeaderValue()));
+            if (par == null) continue;
+            columna.setMinWidth(par[0]);
+            columna.setPreferredWidth(par[1]);
+            // Tope acotado: AUTO_RESIZE no debe empujar Estado/Método fuera de la ventana.
+            columna.setMaxWidth("N° Mesa".equals(columna.getHeaderValue()) ? 80 : par[1] + 40);
         }
-        if (cols > 2) TablePedidos.getColumnModel().getColumn(2).setMaxWidth(80);
     }
 
     /** El scroll del historial llena el panel con margenes fijos (proporcional al tamano de ventana). */

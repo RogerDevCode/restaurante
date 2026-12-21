@@ -111,6 +111,25 @@ class HistorialPedidosUiTest extends UiTestBase {
     }
 
     @Test
+    void historialExhibeColumnaMetodoConAnchoVisible() throws Exception {
+        Sistema sistema = crearSistema("Administrador");
+        invocar(sistema, "configurarTablaHistorialProporcional");
+        JTable tabla = campo(sistema, "TablePedidos", JTable.class);
+
+        // Vista sin la columna Id (oculta al construir): 7 visibles, Método al final.
+        assertThat(ejecutarEnEdt(() -> tabla.getColumnModel().getColumnCount())).isEqualTo(7);
+        assertThat(ejecutarEnEdt(() -> tabla.getColumnModel().getColumn(6).getHeaderValue()))
+                .isEqualTo("Método de Pago");
+        // La cortesía se lee en esa columna: debe tener piso/preferido para no nacer oculta.
+        assertThat(ejecutarEnEdt(() -> tabla.getColumnModel().getColumn(6).getMinWidth()))
+                .isGreaterThanOrEqualTo(120);
+        assertThat(ejecutarEnEdt(() -> tabla.getColumnModel().getColumn(6).getPreferredWidth()))
+                .isGreaterThanOrEqualTo(135);
+        assertThat(ejecutarEnEdt(() -> tabla.getColumnModel().getColumn(5).getHeaderValue()))
+                .isEqualTo("Estado");
+    }
+
+    @Test
     void permisoConsultarHistorialDenegadoParaCocinero() {
         PoliticaAcceso cocinero = new PoliticaAcceso(new Usuario(5, "Chef", "chef", "x", "Cocinero"));
         PoliticaAcceso admin = new PoliticaAcceso(new Usuario(1, "Admin", "admin", "x", "Administrador"));
