@@ -45,6 +45,29 @@ public record MovimientoComanda(
         precio = precio == null ? BigDecimal.ZERO.setScale(2) : precio.setScale(2, java.math.RoundingMode.HALF_UP);
     }
 
+    /**
+     * Descripción para ticket impreso: nombre + variantes sin el rótulo del grupo
+     * «Contornos» (ahorro de papel en tickera de 80 mm). El snapshot completo,
+     * con rótulos, se conserva en pantalla, cuenta e historial.
+     */
+    public String descripcionImprimible() {
+        String limpias = variantesImprimibles();
+        return limpias.isBlank() ? nombre : nombre + " (" + limpias + ")";
+    }
+
+    /** Variantes para papel: sin el rótulo «Contornos:», segmentos unidos por «; ». */
+    public String variantesImprimibles() {
+        return variantesPorSegmentos().stream()
+                .map(s -> s.replaceFirst("(?i)^contornos?:\\s*", ""))
+                .reduce((a, b) -> a + "; " + b)
+                .orElse("");
+    }
+
+    private java.util.List<String> variantesPorSegmentos() {
+        if (variantes == null || variantes.isBlank()) return java.util.List.of();
+        return java.util.List.of(variantes.trim().split("; "));
+    }
+
     public static MovimientoComanda desde(Accion accion, DetallePedido detalle, int cantidad) {
         if (detalle == null) {
             throw ErrorAplicacionException.validacion("La línea de comanda es obligatoria.");

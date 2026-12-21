@@ -73,6 +73,7 @@ public final class ServicioComandaCocina {
         // Calcular altura estimada del ticket
         int totalLineas = marcha.movimientos().size();
         int totalComentarios = 0;
+        int totalVariantes = 0;
         int totalPreparar = 0;
         int totalRetirar = 0;
         for (MovimientoComanda d : marcha.movimientos()) {
@@ -81,10 +82,13 @@ public final class ServicioComandaCocina {
             if (d.comentario() != null && !d.comentario().trim().isEmpty()) {
                 totalComentarios++;
             }
+            if (!d.variantesImprimibles().isBlank()) {
+                totalVariantes++;
+            }
         }
 
-        float alto = 160f + (totalLineas * 24f) + (totalComentarios * 18f);
-        alto = Math.max(alto, 200f);
+        float alto = 120f + (totalLineas * 18f) + (totalComentarios * 14f) + (totalVariantes * 14f);
+        alto = Math.max(alto, 160f);
 
         Rectangle tamanoTicket = new Rectangle(ANCHO_80MM, alto);
         Document doc = new Document(tamanoTicket, 8f, 8f, 10f, 12f);
@@ -98,8 +102,8 @@ public final class ServicioComandaCocina {
             Font fEncabezadoMesa = new Font(Font.FontFamily.HELVETICA, 13, Font.BOLD);
             Font fTexto = new Font(Font.FontFamily.HELVETICA, 8, Font.NORMAL);
             Font fTextoBold = new Font(Font.FontFamily.HELVETICA, 8, Font.BOLD);
-            Font fItemCant = new Font(Font.FontFamily.HELVETICA, 9, Font.BOLD);
-            Font fItemDesc = new Font(Font.FontFamily.HELVETICA, 10, Font.BOLD);
+            Font fItemCant = new Font(Font.FontFamily.HELVETICA, 8, Font.BOLD);
+            Font fItemDesc = new Font(Font.FontFamily.HELVETICA, 9, Font.BOLD);
             Font fNota = new Font(Font.FontFamily.HELVETICA, 8, Font.BOLD | Font.ITALIC);
 
             // 1. Título principal
@@ -132,11 +136,10 @@ public final class ServicioComandaCocina {
             String mesoneroTexto = (nombreMesonero != null && !nombreMesonero.isBlank()) ? nombreMesonero : "N/D";
             doc.add(new Paragraph("Mesonero/Atiende: " + mesoneroTexto, fTextoBold));
 
-            // Separador
+            // Separador (solo el de cierre, antes de los totales)
             Paragraph sep = new Paragraph("----------------------------------------------------------------", fTexto);
             sep.setSpacingBefore(2f);
             sep.setSpacingAfter(2f);
-            doc.add(sep);
 
             // 4. Cabecera de ítems
             // Reservar ancho suficiente para "PREPARAR [cantidad]" sin salir del papel de 80 mm.
@@ -158,19 +161,24 @@ public final class ServicioComandaCocina {
                 PdfPCell cCant = new PdfPCell(new Phrase(accion + " [" + det.cantidad() + "]", fItemCant));
                 cCant.setBorder(Rectangle.NO_BORDER);
                 cCant.setHorizontalAlignment(Element.ALIGN_CENTER);
-                cCant.setPaddingTop(3f);
+                cCant.setPaddingTop(1f);
                 tablaItems.addCell(cCant);
 
-                String descripcion = det.nombre();
-                String variantes = det.variantes() != null ? det.variantes().trim() : "";
-                if (!variantes.isBlank()) {
-                    descripcion = descripcion + " (" + variantes + ")";
-                }
-
-                PdfPCell cDesc = new PdfPCell(new Phrase(descripcion, fItemDesc));
+                PdfPCell cDesc = new PdfPCell(new Phrase(det.nombre(), fItemDesc));
                 cDesc.setBorder(Rectangle.NO_BORDER);
-                cDesc.setPaddingTop(3f);
+                cDesc.setPaddingTop(1f);
                 tablaItems.addCell(cDesc);
+
+                String variantesImp = det.variantesImprimibles();
+                if (!variantesImp.isBlank()) {
+                    PdfPCell cEspacioVar = new PdfPCell(new Phrase(""));
+                    cEspacioVar.setBorder(Rectangle.NO_BORDER);
+                    tablaItems.addCell(cEspacioVar);
+
+                    PdfPCell cVariantes = new PdfPCell(new Phrase("(" + variantesImp + ")", fTextoBold));
+                    cVariantes.setBorder(Rectangle.NO_BORDER);
+                    tablaItems.addCell(cVariantes);
+                }
 
                 // Si tiene comentario de preparación, agregar fila con nota indentada
                 if (det.comentario() != null && !det.comentario().trim().isEmpty()) {
@@ -180,7 +188,7 @@ public final class ServicioComandaCocina {
 
                     PdfPCell cNota = new PdfPCell(new Phrase(">> NOTA: " + det.comentario().trim(), fNota));
                     cNota.setBorder(Rectangle.NO_BORDER);
-                    cNota.setPaddingBottom(3f);
+                    cNota.setPaddingBottom(1f);
                     tablaItems.addCell(cNota);
                 }
             }

@@ -110,14 +110,10 @@ public final class GeneradorEscPosComanda {
         escribirLinea(out, "Atiende: " + mesonero);
         out.write(CMD_BOLD_OFF);
 
-        // Separador
-        escribirSeparador(out);
-
         // 6. Cabecera de Columnas
         out.write(CMD_BOLD_ON);
         escribirLinea(out, String.format("%-14s %s", "ACCION / CANT", "DESCRIPCION"));
         out.write(CMD_BOLD_OFF);
-        escribirSeparador(out);
 
         // 7. Lista de Ítems
         int totalPreparar = 0;
@@ -133,16 +129,12 @@ public final class GeneradorEscPosComanda {
             String etiquetaAccion = (m.accion() == MovimientoComanda.Accion.PREPARAR ? "PREPARAR" : "RETIRAR")
                     + " [" + m.cantidad() + "]";
 
-            String descripcion = m.nombre();
-            String variantes = m.variantes() != null ? m.variantes().trim() : "";
-            if (!variantes.isBlank()) {
-                descripcion = descripcion + " (" + variantes + ")";
-            }
-
             out.write(CMD_BOLD_ON);
-            out.write(CMD_DOUBLE_HEIGHT);
-            escribirLinea(out, String.format("%-14s %s", etiquetaAccion, limpiarTexto(descripcion)));
-            out.write(CMD_NORMAL_SIZE);
+            escribirLinea(out, String.format("%-14s %s", etiquetaAccion, limpiarTexto(m.nombre())));
+            String variantesImp = m.variantesImprimibles();
+            if (!variantesImp.isBlank()) {
+                escribirLinea(out, "  (" + limpiarTexto(variantesImp) + ")");
+            }
             out.write(CMD_BOLD_OFF);
 
             // Nota de preparación indentada si existe
@@ -161,15 +153,8 @@ public final class GeneradorEscPosComanda {
         escribirLinea(out, "Preparar: " + totalPreparar + "   Retirar: " + totalRetirar);
         out.write(CMD_BOLD_OFF);
 
-        // Pie
-        out.write(CMD_ALIGN_CENTER);
-        out.write(CMD_BOLD_ON);
-        out.write(new byte[]{0x0A});
-        escribirLinea(out, "*** ENVIADO A COCINA ***");
-        out.write(CMD_BOLD_OFF);
-
         // 9. Alimentar papel (Feed lines)
-        out.write(new byte[]{0x0A, 0x0A, 0x0A, 0x0A});
+        out.write(new byte[]{0x0A, 0x0A});
 
         // 10. Buzzer si solicitado
         if (activarBuzzer) {
