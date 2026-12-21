@@ -318,6 +318,15 @@ public class PanelAtencionMesasSplit extends JPanel {
         splitDerecho.setResizeWeight(0.35);
         splitDerecho.setContinuousLayout(true);
         splitDerecho.setBorder(null);
+        // El divisor por defecto (180) deja la comanda en una franja al redimensionar:
+        // se reajusta para que la tabla del pedido conserve altura util (solo empuja
+        // cuando falta espacio; respeta el arrastre manual del usuario).
+        splitDerecho.addComponentListener(new java.awt.event.ComponentAdapter() {
+            @Override
+            public void componentResized(java.awt.event.ComponentEvent e) {
+                ajustarDivisorComanda(splitDerecho);
+            }
+        });
 
         // Parte superior: Buscador y catálogo de platos
         JPanel pnlCatalogo = new JPanel(new BorderLayout(0, 4));
@@ -1261,6 +1270,50 @@ public class PanelAtencionMesasSplit extends JPanel {
         if (panelGrillaMesas.getLayout() instanceof java.awt.GridLayout rejilla && rejilla.getColumns() != cols) {
             rejilla.setColumns(cols);
             panelGrillaMesas.revalidate();
+        }
+    }
+
+    /**
+     * Altura minima util de la comanda: 6 filas visibles del pedido mas cabecera
+     * de tabla, barra de ajuste de cantidad y margen.
+     */
+    static int alturaMinimaComanda(int altoFila) {
+        return 6 * Math.max(24, altoFila) + 72;
+    }
+
+    /**
+     * Divisor del panel derecho: si hay espacio, la comanda conserva su altura
+     * minima util (6 filas) sin bajar el catalogo de 3 filas; si no alcanza para
+     * ambos, se reparte equilibrado (45% catalogo / 55% comanda).
+     */
+    static int calcularDivisorComanda(int altoDisponible, int altoFila) {
+        if (altoDisponible <= 0) {
+            return 180;
+        }
+        int fila = Math.max(24, altoFila);
+        int minimoComanda = alturaMinimaComanda(fila);
+        int minimoCatalogo = 32 + 24 + 22 + 3 * fila;
+        if (altoDisponible >= minimoComanda + minimoCatalogo) {
+            return Math.min(180, altoDisponible - minimoComanda);
+        }
+        return Math.max(90, Math.min(180, (int) Math.round(altoDisponible * 0.45)));
+    }
+
+    private void ajustarDivisorComanda(JSplitPane splitDerecho) {
+        if (splitDerecho == null || tblCarrito == null) {
+            return;
+        }
+        int alto = splitDerecho.getHeight();
+        if (alto <= 0) {
+            return;
+        }
+        int minimo = alturaMinimaComanda(tblCarrito.getRowHeight());
+        if (alto - splitDerecho.getDividerLocation() >= minimo) {
+            return; // Ya hay espacio suficiente: no pisa el ajuste manual del usuario.
+        }
+        int divisor = calcularDivisorComanda(alto, tblCarrito.getRowHeight());
+        if (divisor != splitDerecho.getDividerLocation()) {
+            splitDerecho.setDividerLocation(divisor);
         }
     }
 
