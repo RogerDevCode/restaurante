@@ -53,6 +53,22 @@ class DialogoCobroPedidoUxTddTest {
                 "Falta txtBuscarPlato.requestFocusInWindow() en PanelAtencionMesasSplit.java");
     }
 
+    @Test
+    void desgloseDePagosNoSeColapsaEnTamanoPorDefecto() throws IOException {
+        String fuente = leerFuente("src/Vista/DialogoCobroPedido.java");
+
+        assertTrue(fuente.contains("scrollLineas.setMinimumSize(new Dimension(380, 118))"),
+                "El scroll de desglose debe tener alto mínimo para no colapsarse a ~0px");
+        assertTrue(fuente.contains("Math.min(672, Math.max(360, pantalla.height - 16))"),
+                "El diálogo debe abrir con alto suficiente para totales + desglose, limitado a la pantalla");
+        assertTrue(fuente.contains("Math.min(1180, pantalla.width - 16)"),
+                "El tamaño por defecto debe limitarse al área útil de la pantalla");
+        assertTrue(fuente.contains("scrollRectToVisible"),
+                "La línea recién aplicada debe quedar visible en el desglose");
+        assertTrue(fuente.contains("VERTICAL_SCROLLBAR_AS_NEEDED"),
+                "La barra del desglose solo debe aparecer si falta espacio");
+    }
+
     private static String leerFuente(String rutaRelativa) throws IOException {
         Path directa = Path.of(rutaRelativa);
         if (Files.exists(directa)) {

@@ -224,8 +224,11 @@ public class DialogoCobroPedido extends JDialog {
     // ================================================================= construcción de la UI
 
     private void construirUi() {
-        setSize(960, 560);
-        setMinimumSize(new Dimension(900, 525));
+        Dimension pantalla = Toolkit.getDefaultToolkit().getScreenSize();
+        setMinimumSize(new Dimension(
+                Math.min(1024, Math.max(360, pantalla.width - 16)),
+                Math.min(672, Math.max(360, pantalla.height - 16))));
+        setSize(Math.min(1180, pantalla.width - 16), Math.min(700, pantalla.height - 16));
         setResizable(true);
         setLocationRelativeTo(getOwner());
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
@@ -254,8 +257,8 @@ public class DialogoCobroPedido extends JDialog {
         centro.setOpaque(false);
         JPanel pnlMetodos = crearPanelMetodos();
         pnlMetodos.setAlignmentX(Component.LEFT_ALIGNMENT);
-        pnlMetodos.setMaximumSize(new Dimension(Short.MAX_VALUE, 196));
-        pnlMetodos.setPreferredSize(new Dimension(900, 196));
+        pnlMetodos.setMaximumSize(new Dimension(Short.MAX_VALUE, 180));
+        pnlMetodos.setPreferredSize(new Dimension(900, 180));
         centro.add(pnlMetodos);
         centro.add(Box.createVerticalStrut(8));
         JPanel inferior = new JPanel(new GridLayout(1, 2, 10, 0));
@@ -553,9 +556,11 @@ public class DialogoCobroPedido extends JDialog {
         scrollLineas.setName("scrollCobroLineas");
         scrollLineas.setBorder(BorderFactory.createCompoundBorder(
                 new LineBorder(COLOR_BORDE, 1, true), new EmptyBorder(2, 4, 2, 4)));
-        scrollLineas.setMaximumSize(new Dimension(Short.MAX_VALUE, 75));
-        scrollLineas.setPreferredSize(new Dimension(380, 75));
+        scrollLineas.setMinimumSize(new Dimension(380, 118));
+        scrollLineas.setMaximumSize(new Dimension(Short.MAX_VALUE, 224));
+        scrollLineas.setPreferredSize(new Dimension(380, 124));
         scrollLineas.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        scrollLineas.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED);
         alinear(scrollLineas);
         pnl.add(scrollLineas);
         pnl.add(Box.createVerticalStrut(4));
@@ -1272,12 +1277,16 @@ public class DialogoCobroPedido extends JDialog {
         }
         pnlLineas.revalidate();
         pnlLineas.repaint();
+        if (!lineas.isEmpty()) {
+            Component ultima = pnlLineas.getComponent(pnlLineas.getComponentCount() - 1);
+            javax.swing.SwingUtilities.invokeLater(() -> pnlLineas.scrollRectToVisible(ultima.getBounds()));
+        }
     }
 
     private JComponent crearFilaLinea(int indice, Linea l) {
         JPanel fila = new JPanel(new BorderLayout(4, 0));
         fila.setOpaque(false);
-        fila.setMaximumSize(new Dimension(Short.MAX_VALUE, 24));
+        fila.setMaximumSize(new Dimension(Short.MAX_VALUE, 40));
         fila.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         JLabel texto = etiqueta(describirLinea(l), 11, Font.PLAIN, COLOR_TEXTO);
