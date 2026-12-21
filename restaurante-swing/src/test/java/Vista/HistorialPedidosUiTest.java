@@ -127,6 +127,9 @@ class HistorialPedidosUiTest extends UiTestBase {
                 .isGreaterThanOrEqualTo(135);
         assertThat(ejecutarEnEdt(() -> tabla.getColumnModel().getColumn(5).getHeaderValue()))
                 .isEqualTo("Estado");
+        // Redimensionables por el usuario: sin AUTO_RESIZE el arrastre del encabezado manda.
+        assertThat(ejecutarEnEdt(tabla::getAutoResizeMode))
+                .isEqualTo(JTable.AUTO_RESIZE_OFF);
     }
 
     @Test

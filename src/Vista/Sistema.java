@@ -1717,22 +1717,24 @@ public final class Sistema extends javax.swing.JFrame {
         }
     }
 
-    /** Tabla de historial: columnas proporcionales que absorben el 100 % del ancho libre. */
+    /** Tabla de historial: anchos por encabezado redimensionables por el usuario. */
     private void configurarTablaHistorialProporcional() {
         if (TablePedidos == null || TablePedidos.getColumnModel().getColumnCount() < 6) {
             return;
         }
-        TablePedidos.setAutoResizeMode(javax.swing.JTable.AUTO_RESIZE_ALL_COLUMNS);
+        // Sin AUTO_RESIZE_ALL_COLUMNS: ese modo pelea con el redimensionado manual
+        // por arrastre y, con topes, dejaba una columna fantasma a la derecha.
+        TablePedidos.setAutoResizeMode(javax.swing.JTable.AUTO_RESIZE_OFF);
         // Anchos por encabezado (no por índice): la columna Id se oculta removiéndola
         // de la vista, y «Método de Pago» debe quedar visible —sin su ancho explícito
-        // AUTO_RESIZE la empujaba fuera de la ventana y Cortesía no se veía.
+        // nacía empujada fuera de la ventana y Cortesía no se veía.
         java.util.Map<String, int[]> anchos = java.util.Map.of(
                 "Id", new int[]{40, 60},
                 "Sala", new int[]{110, 140},
                 "Atendido", new int[]{120, 135},
                 "N° Mesa", new int[]{70, 80},
                 "Fecha", new int[]{130, 140},
-                "Total", new int[]{105, 110},
+                "Total", new int[]{110, 135},
                 "Estado", new int[]{90, 100},
                 "Método de Pago", new int[]{120, 135});
         for (int i = 0; i < TablePedidos.getColumnModel().getColumnCount(); i++) {
@@ -1766,10 +1768,19 @@ public final class Sistema extends javax.swing.JFrame {
         if (w <= 0 || h <= 0) {
             return;
         }
+        // El scroll se dimensiona a la tabla (suma de anchos visibles + bordes/barra):
+        // sin espacio fantasma a la derecha ni columnas estiradas por AUTO_RESIZE.
+        int anchoTabla = 0;
+        if (TablePedidos != null && TablePedidos.getColumnModel() != null) {
+            for (int i = 0; i < TablePedidos.getColumnModel().getColumnCount(); i++) {
+                anchoTabla += TablePedidos.getColumnModel().getColumn(i).getPreferredWidth();
+            }
+        }
+        int anchoScroll = Math.max(300, Math.min(w - 80, anchoTabla + 32));
         if (jPanel6.getLayout() instanceof org.netbeans.lib.awtextra.AbsoluteLayout al) {
-            al.addLayoutComponent(jScrollPane5, new org.netbeans.lib.awtextra.AbsoluteConstraints(40, 90, Math.max(300, w - 80), Math.max(200, h - 120)));
+            al.addLayoutComponent(jScrollPane5, new org.netbeans.lib.awtextra.AbsoluteConstraints(40, 90, anchoScroll, Math.max(200, h - 120)));
         } else {
-            jScrollPane5.setBounds(40, 90, Math.max(300, w - 80), Math.max(200, h - 120));
+            jScrollPane5.setBounds(40, 90, anchoScroll, Math.max(200, h - 120));
         }
         // El toolbar superior llega a x=1325 (botones en layout absoluto): el ancho
         // preferido nunca puede bajar de ahí o la pestaña no genera scroll horizontal
