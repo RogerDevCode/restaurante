@@ -184,6 +184,9 @@ public final class Sistema extends javax.swing.JFrame {
     private String nombreMesoneroEdicionOriginal = null;
     private boolean quitarMesoneroEdicion = false;
     private javax.swing.JButton btnQuitarMesoneroPedido;
+    /** Paneles de la toma de pedido reutilizados por la redistribución responsiva. */
+    private javax.swing.JPanel pnlMesoneroPedido;
+    private javax.swing.JPanel pnlBotonesCantidad;
     private String ultimoTextoIngresado = "";
     private boolean isUpdatingUI = false;
     private Servicio.CierreCajaServicio cierreCajaServicio;
@@ -1302,10 +1305,6 @@ public final class Sistema extends javax.swing.JFrame {
                 new int[]{120, 50, 110, 100, 100, 60},
                 new int[]{220, 50, 110, 100, 160, 60},
                 new int[]{-1, 50, -1, -1, -1, 60});
-        alinearCarritoConComentario();
-        // Scroll horizontal de la tabla del pedido: las columnas conservan su
-        // ancho configurable y el viewport desplaza cuando no caben.
-        tableMenu.setAutoResizeMode(javax.swing.JTable.AUTO_RESIZE_OFF);
         configurarColumnasProporcionales(tblTemPlatos,
                 new int[]{150, 175},
                 new int[]{200, 175},
@@ -1370,7 +1369,126 @@ public final class Sistema extends javax.swing.JFrame {
         if (panelSplitScreen != null) {
             panelSplitScreen.refrescarPlatos(null);
         }
+        reorganizarTomaDePedido();
         aplicarAccesosInterfaz();
+    }
+
+    /**
+     * Redistribuye la pestaña "Platos" (TOMA DE PEDIDO) en dos paneles
+     * independientes con BorderLayout dentro de un JSplitPane horizontal:
+     * izquierda (45%) la comanda de la mesa y derecha (55%) el catálogo con la
+     * captura rápida. Los componentes conservan sus listeners; solo cambia su
+     * contenedor, y el redimensionado lo calcula Swing (sin bounds manuales).
+     */
+    private void reorganizarTomaDePedido() {
+        if (jPanel23 == null || jPanel24 == null || tableMenu == null
+                || jScrollPane11 == null || jScrollPane10 == null) {
+            return;
+        }
+        jPanel23.removeAll();
+        jPanel24.removeAll();
+
+        // ── Columna izquierda: COMANDA DE LA MESA ──────────────────────────
+        javax.swing.JPanel comanda = new javax.swing.JPanel(new java.awt.BorderLayout(0, 6));
+        comanda.setOpaque(false);
+        comanda.setBorder(javax.swing.BorderFactory.createEmptyBorder(6, 8, 6, 4));
+
+        javax.swing.JPanel comandaNorte = new javax.swing.JPanel();
+        comandaNorte.setOpaque(false);
+        comandaNorte.setLayout(new javax.swing.BoxLayout(comandaNorte, javax.swing.BoxLayout.Y_AXIS));
+
+        javax.swing.JPanel filaMesonero = new javax.swing.JPanel(new java.awt.BorderLayout());
+        filaMesonero.setOpaque(false);
+        filaMesonero.add(pnlMesoneroPedido, java.awt.BorderLayout.WEST);
+        comandaNorte.add(filaMesonero);
+
+        javax.swing.JPanel filaComentario = new javax.swing.JPanel(new java.awt.BorderLayout(6, 0));
+        filaComentario.setOpaque(false);
+        filaComentario.add(jLabel6, java.awt.BorderLayout.WEST);
+        jScrollPane12.setPreferredSize(new java.awt.Dimension(10, 48)); // comentario compacto de 2 líneas
+        filaComentario.add(jScrollPane12, java.awt.BorderLayout.CENTER);
+        comandaNorte.add(filaComentario);
+        comanda.add(comandaNorte, java.awt.BorderLayout.NORTH);
+
+        comanda.add(jScrollPane11, java.awt.BorderLayout.CENTER);
+
+        javax.swing.JPanel comandaSur = new javax.swing.JPanel(new java.awt.BorderLayout(8, 4));
+        comandaSur.setOpaque(false);
+        javax.swing.JPanel filaQuitar = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 4, 0));
+        filaQuitar.setOpaque(false);
+        filaQuitar.add(btnEliminarTempPlato);
+        comandaSur.add(filaQuitar, java.awt.BorderLayout.WEST);
+        javax.swing.JPanel bloqueTotal = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 8, 0));
+        bloqueTotal.setOpaque(false);
+        bloqueTotal.add(jLabel11);
+        bloqueTotal.add(totalMenu);
+        bloqueTotal.add(btnGenerarPedido);
+        comandaSur.add(bloqueTotal, java.awt.BorderLayout.EAST);
+        comanda.add(comandaSur, java.awt.BorderLayout.SOUTH);
+
+        // ── Columna derecha: CATÁLOGO Y CAPTURA ────────────────────────────
+        javax.swing.JPanel catalogo = new javax.swing.JPanel(new java.awt.BorderLayout(0, 6));
+        catalogo.setOpaque(false);
+        catalogo.setBorder(javax.swing.BorderFactory.createEmptyBorder(6, 4, 6, 8));
+
+        javax.swing.JPanel catalogoNorte = new javax.swing.JPanel(new java.awt.BorderLayout(6, 0));
+        catalogoNorte.setOpaque(false);
+        catalogoNorte.add(new javax.swing.JLabel(" Buscar:"), java.awt.BorderLayout.WEST);
+        catalogoNorte.add(txtBuscarPlato, java.awt.BorderLayout.CENTER);
+        javax.swing.JPanel accionesBuscar = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 4, 0));
+        accionesBuscar.setOpaque(false);
+        accionesBuscar.add(btnLimpiarBuscar);
+        accionesBuscar.add(chkFiltroRapido);
+        catalogoNorte.add(accionesBuscar, java.awt.BorderLayout.EAST);
+        catalogo.add(catalogoNorte, java.awt.BorderLayout.NORTH);
+
+        jPanel24.setLayout(new java.awt.BorderLayout());
+        jPanel24.add(jScrollPane10, java.awt.BorderLayout.CENTER);
+        catalogo.add(jPanel24, java.awt.BorderLayout.CENTER);
+
+        javax.swing.JPanel catalogoSur = new javax.swing.JPanel(new java.awt.BorderLayout(8, 0));
+        catalogoSur.setOpaque(false);
+        javax.swing.JPanel filaCantidades = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 4, 0));
+        filaCantidades.setOpaque(false);
+        filaCantidades.add(pnlBotonesCantidad);
+        catalogoSur.add(filaCantidades, java.awt.BorderLayout.WEST);
+        javax.swing.JPanel filaAgregar = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 4, 0));
+        filaAgregar.setOpaque(false);
+        filaAgregar.add(btnAddPlato);
+        filaAgregar.add(jButton2);
+        catalogoSur.add(filaAgregar, java.awt.BorderLayout.EAST);
+        catalogo.add(catalogoSur, java.awt.BorderLayout.SOUTH);
+
+        // ── División horizontal responsiva 45/55 ────────────────────────────
+        javax.swing.JSplitPane division = new javax.swing.JSplitPane(
+                javax.swing.JSplitPane.HORIZONTAL_SPLIT, comanda, catalogo);
+        division.setResizeWeight(0.45);
+        division.setContinuousLayout(true);
+        division.setBorder(null);
+        division.setDividerSize(8);
+
+        jPanel23.setLayout(new java.awt.BorderLayout());
+        jPanel23.add(division, java.awt.BorderLayout.CENTER);
+
+        // Campos de mesa internos: siguen en la jerarquía sin ocupar espacio.
+        javax.swing.JPanel camposOcultos = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 0, 0));
+        camposOcultos.setOpaque(false);
+        camposOcultos.setPreferredSize(new java.awt.Dimension(0, 0));
+        camposOcultos.add(txtTempIdSala);
+        camposOcultos.add(txtTempNumMesa);
+        jPanel23.add(camposOcultos, java.awt.BorderLayout.SOUTH);
+
+        // Alturas y anchos de la tabla del pedido según la propuesta.
+        tableMenu.setRowHeight(30);
+        tableMenu.setAutoResizeMode(javax.swing.JTable.AUTO_RESIZE_SUBSEQUENT_COLUMNS);
+        // Preferidas acotadas: el JTabbedPane entrega a la página su alto preferido
+        // cuando excede el área visible; con estas el Split cabe y los SOUTH se ven.
+        jScrollPane11.setPreferredSize(new java.awt.Dimension(420, 200));
+        jScrollPane10.setPreferredSize(new java.awt.Dimension(420, 240));
+
+        jPanel23.revalidate();
+        jPanel23.repaint();
+        javax.swing.SwingUtilities.invokeLater(() -> division.setDividerLocation(0.45));
     }
 
     /**
@@ -2049,7 +2167,6 @@ public final class Sistema extends javax.swing.JFrame {
 
     /** Columna M (U/B) junto al precio unitario; sin efecto en el modelo. */
     private void configurarColumnasMoneda() {
-        Tables.agregarColumnaMoneda(tableMenu, 3, mf -> monedaUbFila(tableMenu, mf));
         Tables.agregarColumnaMoneda(tableFinalizar, 3, mf -> monedaFilaFinalizar.getOrDefault(mf, ""));
         Tables.agregarColumnaMoneda(tblTemPlatos, 2, mf -> monedaUbFila(tblTemPlatos, mf));
         Tables.agregarColumnaMoneda(TablePlatos, 2, mf -> monedaUbFila(TablePlatos, mf));
@@ -2595,40 +2712,6 @@ public final class Sistema extends javax.swing.JFrame {
      * Abre la aplicacion maximizada y hace que la barra lateral y el area de
      * pestañas se redimensionen con la ventana para aprovechar todo el espacio.
      */
-    /**
-     * El borde derecho de la tabla del pedido coincide con el del area de
-     * comentario de la toma de pedido, recalculado con cada redimensionado
-     * (no es un ancho fijo: depende del tamano real de la ventana).
-     */
-    private void alinearCarritoConComentario() {
-        if (jScrollPane11 == null || jScrollPane12 == null || jPanel23 == null) {
-            return;
-        }
-        java.awt.event.ComponentAdapter ajuste = new java.awt.event.ComponentAdapter() {
-            @Override
-            public void componentResized(java.awt.event.ComponentEvent e) {
-                // Después del layout vigente: medir posiciones ya asentadas.
-                javax.swing.SwingUtilities.invokeLater(Sistema.this::ajustarAnchoCarritoAComentario);
-            }
-        };
-        jPanel23.addComponentListener(ajuste);
-        jScrollPane12.addComponentListener(ajuste);
-    }
-
-    /** Ancho de la tabla del pedido = distancia desde su x hasta el borde derecho del comentario. */
-    private void ajustarAnchoCarritoAComentario() {
-        if (jScrollPane11 == null || jScrollPane12 == null || jPanel23 == null) {
-            return;
-        }
-        java.awt.Point comentario = javax.swing.SwingUtilities.convertPoint(jScrollPane12, 0, 0, jPanel23);
-        java.awt.Point carrito = javax.swing.SwingUtilities.convertPoint(jScrollPane11, 0, 0, jPanel23);
-        int ancho = (comentario.x + jScrollPane12.getWidth()) - carrito.x;
-        if (ancho > 120 && ancho != jScrollPane11.getPreferredSize().width) {
-            jScrollPane11.setPreferredSize(new java.awt.Dimension(ancho, jScrollPane11.getPreferredSize().height));
-            jScrollPane11.revalidate();
-        }
-    }
-
     private void configurarVentanaResponsiva() {
         setResizable(true);
         setMinimumSize(new java.awt.Dimension(960, 600));
@@ -4212,7 +4295,7 @@ public final class Sistema extends javax.swing.JFrame {
             }
         });
 
-        javax.swing.JPanel pnlBotonesCantidad = new javax.swing.JPanel(new java.awt.BorderLayout(0, 4));
+        pnlBotonesCantidad = new javax.swing.JPanel(new java.awt.BorderLayout(0, 4));
         pnlBotonesCantidad.setOpaque(false);
 
         javax.swing.JPanel pnlControl = new javax.swing.JPanel(new java.awt.BorderLayout(4, 0));
@@ -4242,7 +4325,7 @@ public final class Sistema extends javax.swing.JFrame {
         pnlBotonesCantidad.add(pnlGrilla, java.awt.BorderLayout.CENTER);
 
 
-        javax.swing.JPanel pnlMesoneroPedido = new javax.swing.JPanel(new java.awt.BorderLayout(0, 3));
+        pnlMesoneroPedido = new javax.swing.JPanel(new java.awt.BorderLayout(0, 3));
         pnlMesoneroPedido.setOpaque(false);
         javax.swing.JLabel lblMesoneroPedido = new javax.swing.JLabel("Mesonero asignado (opcional):");
         lblMesoneroPedido.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
@@ -4277,7 +4360,7 @@ public final class Sistema extends javax.swing.JFrame {
         jPanel23.setLayout(jPanel23Layout);
         jPanel23Layout.setHorizontalGroup(
             jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(jPanel23Layout.createSequentialGroup()
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel23Layout.createSequentialGroup()
                 .addContainerGap()
                 .addGroup(jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addGroup(jPanel23Layout.createSequentialGroup()
@@ -4289,56 +4372,60 @@ public final class Sistema extends javax.swing.JFrame {
                             .addComponent(jButton2, javax.swing.GroupLayout.DEFAULT_SIZE, 80, Short.MAX_VALUE)
                             .addComponent(pnlBotonesCantidad, javax.swing.GroupLayout.DEFAULT_SIZE, 180, Short.MAX_VALUE)
                             .addComponent(btnEliminarTempPlato, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)))
-                    .addGroup(jPanel23Layout.createSequentialGroup()
-                        .addComponent(jScrollPane11, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                        .addComponent(jPanel24, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                    .addGroup(jPanel23Layout.createSequentialGroup()
-                        .addGroup(jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(pnlMesoneroPedido, javax.swing.GroupLayout.PREFERRED_SIZE, 260, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel23Layout.createSequentialGroup()
+                        .addGap(0, 3, Short.MAX_VALUE)
+                        .addGroup(jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
+                            .addComponent(jScrollPane11, javax.swing.GroupLayout.PREFERRED_SIZE, 570, javax.swing.GroupLayout.PREFERRED_SIZE)
                             .addGroup(jPanel23Layout.createSequentialGroup()
-                                .addComponent(txtTempIdSala, javax.swing.GroupLayout.PREFERRED_SIZE, 0, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addComponent(txtTempNumMesa, javax.swing.GroupLayout.PREFERRED_SIZE, 0, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 180, Short.MAX_VALUE)
-                        .addGroup(jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                                .addComponent(jLabel11)
-                                .addGroup(jPanel23Layout.createSequentialGroup()
-                                    .addGap(10, 10, 10)
-                                    .addComponent(totalMenu, javax.swing.GroupLayout.PREFERRED_SIZE, 260, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                            .addComponent(btnGenerarPedido, javax.swing.GroupLayout.Alignment.TRAILING))))
+                                .addGroup(jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                                    .addComponent(pnlMesoneroPedido, javax.swing.GroupLayout.PREFERRED_SIZE, 260, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                    .addGroup(jPanel23Layout.createSequentialGroup()
+                                        .addComponent(txtTempIdSala, javax.swing.GroupLayout.PREFERRED_SIZE, 0, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                        .addComponent(txtTempNumMesa, javax.swing.GroupLayout.PREFERRED_SIZE, 0, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 180, Short.MAX_VALUE)
+                                .addGroup(jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                                    .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                                        .addComponent(jLabel11)
+                                        .addGroup(jPanel23Layout.createSequentialGroup()
+                                            .addGap(10, 10, 10)
+                                            .addComponent(totalMenu, javax.swing.GroupLayout.PREFERRED_SIZE, 260, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                                    .addComponent(btnGenerarPedido, javax.swing.GroupLayout.Alignment.TRAILING))))))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(jPanel24, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addContainerGap())
         );
         jPanel23Layout.setVerticalGroup(
             jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel23Layout.createSequentialGroup()
-                .addContainerGap(8, 8)
+                .addContainerGap(27, 27)
                 .addGroup(jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(jLabel6)
                     .addGroup(jPanel23Layout.createSequentialGroup()
-                        .addComponent(jButton2, javax.swing.GroupLayout.PREFERRED_SIZE, 38, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(pnlBotonesCantidad, javax.swing.GroupLayout.PREFERRED_SIZE, 105, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(btnEliminarTempPlato, javax.swing.GroupLayout.PREFERRED_SIZE, 34, javax.swing.GroupLayout.PREFERRED_SIZE))
-                    .addComponent(jScrollPane12, javax.swing.GroupLayout.PREFERRED_SIZE, 83, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addGap(8, 8, 8)
-                .addGroup(jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(jScrollPane11, 0, 150, Short.MAX_VALUE)
-                    .addComponent(jPanel24, 0, 150, Short.MAX_VALUE))
-                .addGap(8, 8, 8)
-                .addGroup(jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(pnlMesoneroPedido, javax.swing.GroupLayout.PREFERRED_SIZE, 58, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addGroup(jPanel23Layout.createSequentialGroup()
-                        .addComponent(txtTempIdSala, javax.swing.GroupLayout.PREFERRED_SIZE, 0, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addComponent(txtTempNumMesa, javax.swing.GroupLayout.PREFERRED_SIZE, 0, javax.swing.GroupLayout.PREFERRED_SIZE))
-                    .addGroup(jPanel23Layout.createSequentialGroup()
-                        .addComponent(jLabel11)
-                        .addGap(14, 14, 14)
-                        .addComponent(totalMenu)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                        .addComponent(btnGenerarPedido, javax.swing.GroupLayout.PREFERRED_SIZE, 40, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                .addContainerGap(4, 4))
+                        .addGroup(jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(jLabel6)
+                            .addGroup(jPanel23Layout.createSequentialGroup()
+                                .addComponent(jButton2, javax.swing.GroupLayout.PREFERRED_SIZE, 38, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                .addComponent(pnlBotonesCantidad, javax.swing.GroupLayout.PREFERRED_SIZE, 105, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                .addComponent(btnEliminarTempPlato, javax.swing.GroupLayout.PREFERRED_SIZE, 34, javax.swing.GroupLayout.PREFERRED_SIZE))
+                            .addComponent(jScrollPane12, javax.swing.GroupLayout.PREFERRED_SIZE, 83, javax.swing.GroupLayout.PREFERRED_SIZE))
+                        .addGap(18, 18, 18)
+                        .addComponent(jScrollPane11, javax.swing.GroupLayout.DEFAULT_SIZE, 260, Short.MAX_VALUE)
+                        .addGap(18, 18, 18)
+                        .addGroup(jPanel23Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(pnlMesoneroPedido, javax.swing.GroupLayout.PREFERRED_SIZE, 58, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addGroup(jPanel23Layout.createSequentialGroup()
+                                .addComponent(txtTempIdSala, javax.swing.GroupLayout.PREFERRED_SIZE, 0, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addComponent(txtTempNumMesa, javax.swing.GroupLayout.PREFERRED_SIZE, 0, javax.swing.GroupLayout.PREFERRED_SIZE))
+                            .addGroup(jPanel23Layout.createSequentialGroup()
+                                .addComponent(jLabel11)
+                                .addGap(14, 14, 14)
+                                .addComponent(totalMenu)
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                                .addComponent(btnGenerarPedido, javax.swing.GroupLayout.PREFERRED_SIZE, 40, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                        .addGap(39, 39, 39))
+                    .addComponent(jPanel24, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE))
         );
 
         jTabbedPane1.addTab("Platos", jPanel23);
@@ -6287,7 +6374,6 @@ public final class Sistema extends javax.swing.JFrame {
             tableMenu.setModel(tmp);
             Tables.ocultarColumnaModelo(tableMenu, 0); // ID interno oculto tras reconstruir columnas
             Tables.ocultarColumnaModelo(tableMenu, 7); // CocinaOculta
-            Tables.agregarColumnaMoneda(tableMenu, 3, mf -> monedaUbFila(tableMenu, mf));
             TotalPagar(tableMenu, totalMenu);
             actualizarEstadoBotonesCarrito();
             autoLimpiarFiltroPlatosTrasAgregar(id);
@@ -8302,7 +8388,6 @@ public final class Sistema extends javax.swing.JFrame {
         tableMenu.setModel(tmp);
         Tables.ocultarColumnaModelo(tableMenu, 0);
         Tables.ocultarColumnaModelo(tableMenu, 7);
-        Tables.agregarColumnaMoneda(tableMenu, 3, mf -> monedaUbFila(tableMenu, mf));
         TotalPagar(tableMenu, totalMenu);
         actualizarEstadoBotonesCarrito();
         int nuevaFila = tableMenu.getRowCount() - 1;
