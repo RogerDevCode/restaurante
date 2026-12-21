@@ -3846,7 +3846,7 @@ public final class Sistema extends javax.swing.JFrame {
 
         jTabbedPane1.addTab("Salas", jPanel4);
 
-        PanelMesas.setLayout(new java.awt.GridLayout(0, 5));
+        PanelMesas.setLayout(new java.awt.GridLayout(0, 5, 8, 8));
         jScrollPane9.setViewportView(PanelMesas);
 
         javax.swing.GroupLayout jPanel22Layout = new javax.swing.GroupLayout(jPanel22);
@@ -13987,6 +13987,11 @@ public final class Sistema extends javax.swing.JFrame {
                 boton.setToolTipText((esBarra ? "Puesto " : "Mesa ") + i + " (" + codigoMesa + ") Disponible");
             }
             boton.setForeground(Color.WHITE);
+            // Borde visible por estado (el fondo aclara/oscurece el contorno) y margen
+            // interno para que el texto no toque el borde.
+            boton.setBorder(javax.swing.BorderFactory.createCompoundBorder(
+                    javax.swing.BorderFactory.createLineBorder(boton.getBackground().darker(), 2),
+                    javax.swing.BorderFactory.createEmptyBorder(4, 6, 4, 6)));
             boton.setFocusable(false);
             boton.setCursor(new Cursor(Cursor.HAND_CURSOR));
             botonesMesa.add(boton);

@@ -148,6 +148,20 @@
   <div class="nota">Nada de esto se implementa hasta que apruebes este plan. Alcance estimado: cambio pequeño-medio (1 helper central, 2 archivos de producción, 1 prueba UI y 1 E2E).</div>
 </section>
 
+<section>
+  <h2>9. Post-implementación y alcance ampliado (21/12/2026)</h2>
+  <table>
+    <tr><th>Entregable</th><th>Estado</th></tr>
+    <tr><td>Regla centralizada (<code>DestinoTrasCobro</code>, <code>volverAInicioTrasCobro()</code>) + ajustes de Historial, Finalizar y Split</td><td><span class="ok">En <code>main</code> (commit 6454d04)</span></td></tr>
+    <tr><td>Prueba UI <code>Vista.VolverInicioTrasCobroUiTest</code> (rojo → verde)</td><td><span class="ok">2/2 verde</span></td></tr>
+    <tr><td>E2E real <code>Vista.VolverInicioTrasCobroE2EVirtual</code> (mesa→Inicio, Historial→se queda, cancelar→sin navegación)</td><td><span class="ok">3/3 verde</span></td></tr>
+    <tr><td>Suite Maven completa + JaCoCo (paquete <code>Vista</code> 50,93 % líneas / 21,58 % ramas, sube desde 50,01/20,75)</td><td><span class="ok">525/525 verde</span></td></tr>
+    <tr><td>Build limpio + regeneración de <code>Restaurante_Ejecutable</code> (sin <code>com/mysql</code>, <code>ARTEFACTOS.sha256</code> OK, zip reproducible)</td><td><span class="ok">Verificado</span></td></tr>
+    <tr><td>Reinicio de la instancia en vivo (<code>restaurante-app</code>) para cargar el código nuevo</td><td><span class="ok">Activa (puerto 49200)</span></td></tr>
+    <tr><td>Rectángulos de mesas con borde visible y separación mínima (misma sesión, petición posterior): <code>GridLayout(0, 5, 8, 8)</code> + borde compuesto por estado; prueba <code>Vista.MesasBordeUiTest</code> y capturas E2E a 1366 y 1024 sin solapamientos</td><td><span class="ok">Implementado y verificado visualmente</span></td></tr>
+  </table>
+</section>
+
 </main>
 </body>
 </html>
