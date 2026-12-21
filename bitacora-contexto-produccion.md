@@ -1,5 +1,14 @@
 # Bitácora de continuidad — preparación para producción
 
+snapshot 21/12/2026 19:50
+
+## Atención Directa (Split): selector de salas y scroll horizontal de tablas
+
+- `ant -q clean compile jar && cp -f dist/Restaurante.jar Restaurante_Ejecutable/Restaurante.jar` → `Restaurante_Ejecutable/Restaurante.jar` → BUILD SUCCESSFUL (clean build y despliegue local).
+- Bootstrap + semilla por UI en MySQL Compose efímero `restaurante-split-shot-1861-764457` y harness `Vista.SplitScreenshotE2E` en Xvfb `:99`, 1366×711 → `evidencias/produccion/2026-12-21/atencion-directa-split-1366x711.png` → PASS; BD eliminada con `down --volumes`.
+- Capturador amplio `Vista.CapturadorUiUxHtmlE2EVirtual` → PASS en captura `01-atencion-split` (1230×711), después FAIL en el paso posterior al intentar abrir Mesa 2 (`DiaE2ERobot.clic`, componente no visible); no se toma como gate E2E completo.
+- Commit local `f156eee` cubre el código UI; sin push.
+
 snapshot 20/12/2026 18:31
 
 ## Revalidación tras #9 (cortesía neta en dashboard/informes) y #10 (baja lógica de variantes)

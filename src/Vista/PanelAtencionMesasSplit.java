@@ -190,8 +190,9 @@ public class PanelAtencionMesasSplit extends JPanel {
         setBackground(Color.WHITE);
 
         JSplitPane splitPane = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT);
-        splitPane.setDividerLocation(0.38);
-        splitPane.setResizeWeight(0.38);
+        // El mapa necesita espacio suficiente para mostrar cómodamente sus salas y mesas.
+        splitPane.setDividerLocation(0.42);
+        splitPane.setResizeWeight(0.42);
         splitPane.setContinuousLayout(true);
         splitPane.setBorder(null);
 
@@ -199,9 +200,10 @@ public class PanelAtencionMesasSplit extends JPanel {
         JPanel pnlIzquierdo = new JPanel(new BorderLayout(0, 6));
         pnlIzquierdo.setBackground(new Color(245, 247, 250));
         pnlIzquierdo.setBorder(BorderFactory.createEmptyBorder(6, 6, 6, 4));
-        pnlIzquierdo.setMinimumSize(new Dimension(205, 200));
+        pnlIzquierdo.setMinimumSize(new Dimension(290, 200));
 
-        // Barra superior de salas (Pestañas de sala rápidas)
+        // Selector de salas en dos columnas: mantiene los nombres visibles sin
+        // obligar a recorrer una tira horizontal de pestañas.
         JPanel pnlNorteSalas = new JPanel(new BorderLayout());
         pnlNorteSalas.setOpaque(false);
 
@@ -210,14 +212,14 @@ public class PanelAtencionMesasSplit extends JPanel {
         lblTituloSeccion.setForeground(new Color(0, 102, 102));
         pnlNorteSalas.add(lblTituloSeccion, BorderLayout.NORTH);
 
-        panelTabsSalas = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 4));
+        panelTabsSalas = new JPanel(new GridLayout(0, 2, 6, 4));
         panelTabsSalas.setOpaque(false);
         JScrollPane scrollTabs = new JScrollPane(panelTabsSalas,
-                JScrollPane.VERTICAL_SCROLLBAR_NEVER, JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+                JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         scrollTabs.setBorder(null);
         scrollTabs.setOpaque(false);
         scrollTabs.getViewport().setOpaque(false);
-        scrollTabs.setPreferredSize(new Dimension(440, 44));
+        scrollTabs.setPreferredSize(new Dimension(440, 68));
         pnlNorteSalas.add(scrollTabs, BorderLayout.CENTER);
 
         pnlIzquierdo.add(pnlNorteSalas, BorderLayout.NORTH);
@@ -432,7 +434,7 @@ public class PanelAtencionMesasSplit extends JPanel {
             }
         };
         tblCatalogoPlatos = new JTable(modeloCatalogoPlatos);
-        tblCatalogoPlatos.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
+        tblCatalogoPlatos.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
         tblCatalogoPlatos.setRowHeight(Tables.ALTURA_FILA_DEFECTO);
         tblCatalogoPlatos.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         tblCatalogoPlatos.setToolTipText("Catálogo de platos: doble clic o Enter para agregar a la comanda (F4: Favoritos)");
@@ -443,7 +445,7 @@ public class PanelAtencionMesasSplit extends JPanel {
             tblCatalogoPlatos.getColumnModel().getColumn(i).setMinWidth(30);
         }
         tblCatalogoPlatos.getColumnModel().getColumn(1).setPreferredWidth(300);
-        tblCatalogoPlatos.getColumnModel().getColumn(2).setPreferredWidth(160);
+        tblCatalogoPlatos.getColumnModel().getColumn(2).setPreferredWidth(140);
         Tables.ocultarColumnaModelo(tblCatalogoPlatos, 0); // ID interno: oculto, sigue en el modelo
         Tables.agregarColumnaMoneda(tblCatalogoPlatos, 2, this::monedaUbFilaCatalogo);
         tblCatalogoPlatos.addMouseListener(new MouseAdapter() {
@@ -476,6 +478,8 @@ public class PanelAtencionMesasSplit extends JPanel {
         });
 
         JScrollPane scrollCatalogo = new JScrollPane(tblCatalogoPlatos);
+        scrollCatalogo.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+        scrollCatalogo.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
         scrollCatalogo.setBorder(BorderFactory.createEmptyBorder());
         pnlCatalogo.add(scrollCatalogo, BorderLayout.CENTER);
 
@@ -503,13 +507,13 @@ public class PanelAtencionMesasSplit extends JPanel {
             }
         };
         tblCarrito = new JTable(modeloCarrito);
-        tblCarrito.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
+        tblCarrito.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
         tblCarrito.setRowHeight(Tables.ALTURA_FILA_DEFECTO);
         tblCarrito.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         tblCarrito.setToolTipText("Comanda actual: detalle de platos consumidos por la mesa seleccionada");
         tblCarrito.getTableHeader().setFont(new Font("Segoe UI", Font.BOLD, 11));
-        // Ancho proporcional igualitario: sin topes, AUTO_RESIZE reparte según
-        // preferredWidth, así cada columna ocupa 1/6 del viewport y crece pareja.
+        // Anchos legibles estables; el JScrollPane permite desplazamiento horizontal
+        // en ventanas estrechas en vez de comprimir las columnas hasta volverlas ilegibles.
         for (int i = 0; i < tblCarrito.getColumnModel().getColumnCount(); i++) {
             tblCarrito.getColumnModel().getColumn(i).setPreferredWidth(100);
             tblCarrito.getColumnModel().getColumn(i).setMaxWidth(Integer.MAX_VALUE);
@@ -522,6 +526,16 @@ public class PanelAtencionMesasSplit extends JPanel {
                 tblCarrito.getColumnModel().getColumn(v).setMinWidth(110);
                 tblCarrito.getColumnModel().getColumn(v).setPreferredWidth(110);
             }
+        }
+        int vistaPlatoCarrito = tblCarrito.convertColumnIndexToView(1);
+        if (vistaPlatoCarrito >= 0) {
+            tblCarrito.getColumnModel().getColumn(vistaPlatoCarrito).setMinWidth(220);
+            tblCarrito.getColumnModel().getColumn(vistaPlatoCarrito).setPreferredWidth(260);
+        }
+        int vistaCantidadCarrito = tblCarrito.convertColumnIndexToView(2);
+        if (vistaCantidadCarrito >= 0) {
+            tblCarrito.getColumnModel().getColumn(vistaCantidadCarrito).setMinWidth(58);
+            tblCarrito.getColumnModel().getColumn(vistaCantidadCarrito).setPreferredWidth(64);
         }
         // ID, Comentario y VariantesIds fuera de la vista (siguen en el modelo para guardar correctamente).
         Tables.ocultarColumnaModelo(tblCarrito, 0);
@@ -569,6 +583,8 @@ public class PanelAtencionMesasSplit extends JPanel {
         });
 
         JScrollPane scrollCarrito = new JScrollPane(tblCarrito);
+        scrollCarrito.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+        scrollCarrito.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
         scrollCarrito.setBorder(BorderFactory.createEmptyBorder());
         pnlComanda.add(scrollCarrito, BorderLayout.CENTER);
 
@@ -839,8 +855,8 @@ public class PanelAtencionMesasSplit extends JPanel {
         splitPane.addComponentListener(new java.awt.event.ComponentAdapter() {
             @Override
             public void componentResized(java.awt.event.ComponentEvent e) {
-                if (splitPane.getWidth() >= 500 && splitPane.getDividerLocation() < 210) {
-                    splitPane.setDividerLocation(210);
+                if (splitPane.getWidth() >= 590 && splitPane.getDividerLocation() < 290) {
+                    splitPane.setDividerLocation(290);
                 }
             }
         });
@@ -987,11 +1003,12 @@ public class PanelAtencionMesasSplit extends JPanel {
             String prefijo = prefijosPorSala.getOrDefault(id, ServicioMesa.sugerirPrefijoBase(s.getNombre(), s.esBarra()));
             int cantMesas = s.getMesas();
 
-            JButton btnTab = new JButton(s.getNombre() + " (" + prefijo + ") [0/" + cantMesas + "]");
+            JButton btnTab = new JButton(s.getNombre() + " (" + prefijo + ")");
             btnTab.setFont(new Font("Segoe UI", Font.BOLD, 11));
+            btnTab.setPreferredSize(new Dimension(132, 30));
             btnTab.setCursor(new Cursor(Cursor.HAND_CURSOR));
             btnTab.setFocusable(false);
-            btnTab.setToolTipText("Ver mesas de " + s.getNombre());
+            btnTab.setToolTipText("Ver mesas de " + s.getNombre() + " · 0/" + cantMesas + " ocupadas");
 
             boolean esActiva = (id == idSalaSeleccionada);
             if (esActiva) {
@@ -1029,7 +1046,9 @@ public class PanelAtencionMesasSplit extends JPanel {
                         if (btnTab == null) continue;
                         String prefijo = prefijosPorSala.getOrDefault(s.getId(), ServicioMesa.sugerirPrefijoBase(s.getNombre(), s.esBarra()));
                         int cantOcupadas = ocupadas.getOrDefault(s.getId(), 0);
-                        btnTab.setText(s.getNombre() + " (" + prefijo + ") [" + cantOcupadas + "/" + s.getMesas() + "]");
+                        btnTab.setText(s.getNombre() + " (" + prefijo + ")");
+                        btnTab.setToolTipText("Ver mesas de " + s.getNombre() + " · "
+                                + cantOcupadas + "/" + s.getMesas() + " ocupadas");
                     }
                     panelTabsSalas.revalidate();
                     panelTabsSalas.repaint();
