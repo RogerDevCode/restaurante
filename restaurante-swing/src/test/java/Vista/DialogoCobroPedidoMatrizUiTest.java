@@ -428,6 +428,25 @@ class DialogoCobroPedidoMatrizUiTest extends UiTestBase {
     }
 
     @Test
+    void pagoParcialMantieneCobrarHabilitadoYAlPulsarAvisaSaldoPendiente() throws Exception {
+        DialogoCobroPedido dialogo = crearCobro(true, true);
+        quitarPrecarga(dialogo);
+        JTextField txtMonto = campo(dialogo, "txtMonto", JTextField.class);
+
+        enEdt(() -> txtMonto.setText("1460.00"));
+        enEdt(() -> exigirPorNombre(dialogo, JButton.class, "btnCobroTarjeta").doClick());
+
+        assertThat(plan(dialogo).cubierto()).isFalse();
+        assertThat(habilitado(dialogo, "btnConfirmarCobro")).isTrue();
+
+        enEdt(() -> exigirPorNombre(dialogo, JButton.class, "btnConfirmarCobro").doClick());
+
+        assertThat(ejecutarEnEdt(() -> campo(dialogo, "lblEstado", JLabel.class).getText()))
+                .contains("saldo pendiente");
+        assertThat(callbacks).isEmpty();
+    }
+
+    @Test
     void pagoMixtoDosMetodosSumaLaCabeceraExacta() throws Exception {
         DialogoCobroPedido dialogo = crearCobro(true, true);
         quitarPrecarga(dialogo);

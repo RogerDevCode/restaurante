@@ -1446,7 +1446,8 @@ public class DialogoCobroPedido extends JDialog {
             btnClienteDefecto.setEnabled(libre);
         }
 
-        btnConfirmarCobro.setEnabled(libre && cubierto && centinelaVigente);
+        // No apagar COBRAR con saldo pendiente (pago mixto/parcial): el clic valida el saldo en ejecutarCobro().
+        btnConfirmarCobro.setEnabled(libre && centinelaVigente && totalUsd.signum() > 0);
         btnCancelar.setEnabled(libre);
         btnPreFactura.setEnabled(libre);
         btnMas.setEnabled(libre);

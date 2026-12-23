@@ -609,8 +609,8 @@ public final class DiaCompletoFiscalE2EVirtual {
 
     private static void rechazarMontosIncorrectos(Sistema sistema, DiaE2ERobot robot,
             PedidoUi pedido) throws Exception {
-        // El cobro va por el modal fiscal: pago corto deja Confirmar
-        // deshabilitado con saldo visible; el excedido se ajusta al saldo.
+        // El cobro va por el modal fiscal: pago corto mantiene Confirmar visible y avisa
+        // el saldo pendiente al pulsarlo; el excedido se ajusta al saldo.
         robot.abrirPedidoEnHistorial(sistema, Integer.parseInt(pedido.id()), Integer.parseInt(pedido.mesa()));
         robot.clic((Component) sistema.getBtnFinalizar());
         DialogoCobroPedido modal = esperarModalCobro(robot);
@@ -622,9 +622,14 @@ public final class DiaCompletoFiscalE2EVirtual {
 
         robot.reemplazarTexto(txtMonto, "11.59");
         robot.clic(btnUsd);
-        robot.esperar(() -> !btnConfirmar.isEnabled(), "confirmar deshabilitado con pago corto");
+        robot.esperar(btnConfirmar::isEnabled, "confirmar permanece habilitado con pago corto");
         exigir(String.valueOf(robot.texto(lblSaldo)).contains("0.01"),
                 "el modal señala el saldo restante de 0.01 tras el pago corto");
+        JLabel lblEstadoCobro = buscarComponentePorNombre(modal, "lblCobroEstado", JLabel.class);
+        robot.clic(btnConfirmar);
+        robot.esperar(() -> btnConfirmar.isEnabled() && modal.isShowing(), "pago corto no cierra el modal");
+        exigir(String.valueOf(robot.texto(lblEstadoCobro)).toLowerCase().contains("saldo pendiente"),
+                "pulsar COBRAR con pago corto avisa que falta saldo");
 
         JButton btnQuitar = buscarBotonPorNombre(modal, "btnCobroQuitarPago0");
         robot.clic(btnQuitar);
