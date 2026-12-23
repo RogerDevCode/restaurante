@@ -101,7 +101,7 @@ public final class BotonMetodoPago extends JButton {
             }
             g2.draw(new RoundRectangle2D.Double(1.5, 1.5, w - 3, h - 3, 13, 13));
 
-            int tamIcono = Math.max(24, Math.min(52, h - 34));
+            int tamIcono = Math.max(20, Math.min(EscalaTexto.tamano(52), h - EscalaTexto.tamano(34) - 4));
             Graphics2D iconoG = (Graphics2D) g2.create();
             try {
                 iconoG.translate((w - tamIcono) / 2.0, 3);
@@ -111,14 +111,15 @@ public final class BotonMetodoPago extends JButton {
                 iconoG.dispose();
             }
 
-            g2.setFont(new Font("Segoe UI", Font.BOLD, 14));
+            g2.setFont(new Font("Segoe UI", Font.BOLD, EscalaTexto.tamano(14)));
             g2.setColor(COLOR_TEXTO);
-            dibujarCentrado(g2, getText(), w / 2.0, h - (subtitulo.isBlank() ? 10 : 24));
+            dibujarCentrado(g2, getText(), w / 2.0,
+                    h - (subtitulo.isBlank() ? EscalaTexto.tamano(10) : EscalaTexto.tamano(24)));
 
             if (!subtitulo.isBlank()) {
-                g2.setFont(new Font("Segoe UI", Font.PLAIN, 10));
+                g2.setFont(new Font("Segoe UI", Font.PLAIN, EscalaTexto.tamano(10)));
                 g2.setColor(COLOR_SUBTITULO);
-                dibujarCentrado(g2, subtitulo, w / 2.0, h - 8);
+                dibujarCentrado(g2, subtitulo, w / 2.0, h - EscalaTexto.tamano(8));
             }
 
             if (!teclaTexto.isBlank()) {
@@ -137,7 +138,7 @@ public final class BotonMetodoPago extends JButton {
     }
 
     private void dibujarDistintivoTecla(Graphics2D g2, int anchoTotal) {
-        g2.setFont(new Font("Segoe UI", Font.BOLD, 9));
+        g2.setFont(new Font("Segoe UI", Font.BOLD, EscalaTexto.tamano(9)));
         int anchoTexto = g2.getFontMetrics().stringWidth(teclaTexto);
         int anchoBadge = anchoTexto + 10;
         int x = anchoTotal - anchoBadge - 7;
@@ -149,9 +150,9 @@ public final class BotonMetodoPago extends JButton {
             fondoBadge = fondoBadge.darker();
         }
         g2.setColor(fondoBadge);
-        g2.fill(new RoundRectangle2D.Double(x, y, anchoBadge, 15, 5, 5));
+        g2.fill(new RoundRectangle2D.Double(x, y, anchoBadge, EscalaTexto.tamano(15), 5, 5));
         g2.setColor(Color.WHITE);
-        dibujarCentrado(g2, teclaTexto, x + anchoBadge / 2.0, y + 12);
+        dibujarCentrado(g2, teclaTexto, x + anchoBadge / 2.0, y + EscalaTexto.tamano(12));
     }
 
     private static void dibujarCentrado(Graphics2D g2, String texto, double cx, double lineaBaseY) {

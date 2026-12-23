@@ -840,6 +840,39 @@ class DialogoCobroPedidoMatrizUiTest extends UiTestBase {
     }
 
     @Test
+    void modoLetraGrandeEscalaFuentesEnCobroYSePersiste() throws Exception {
+        int original = EscalaTexto.nivel();
+        EscalaTexto.fijarNivelParaPruebas(100);
+        try {
+            DialogoCobroPedido dialogo = crearCobro(true, true);
+            JButton mas = exigirPorNombre(dialogo, JButton.class, "btnEscalaTextoMas");
+            JButton menos = exigirPorNombre(dialogo, JButton.class, "btnEscalaTextoMenos");
+            JLabel nivel = exigirPorNombre(dialogo, JLabel.class, "lblEscalaTexto");
+            JLabel total = campo(dialogo, "lblTotalUsd", JLabel.class);
+            int baseTotal = ejecutarEnEdt(() -> total.getFont().getSize());
+
+            enEdt((Runnable) mas::doClick);
+            assertThat(EscalaTexto.nivel()).isEqualTo(125);
+            assertThat(ejecutarEnEdt(nivel::getText)).isEqualTo("125%");
+            assertThat(ejecutarEnEdt(() -> total.getFont().getSize())).isGreaterThan(baseTotal);
+            verificarLayoutSinRecortes(dialogo, 1366, 711);
+
+            enEdt((Runnable) mas::doClick);
+            assertThat(EscalaTexto.nivel()).isEqualTo(150);
+            assertThat(ejecutarEnEdt(nivel::getText)).isEqualTo("150%");
+            assertThat(ejecutarEnEdt(() -> total.getFont().getSize())).isGreaterThan(baseTotal);
+            verificarLayoutSinRecortes(dialogo, 1366, 711);
+            verificarLayoutSinRecortes(dialogo, 1024, 600);
+
+            enEdt((Runnable) menos::doClick);
+            assertThat(EscalaTexto.nivel()).isEqualTo(125);
+            assertThat(ejecutarEnEdt(() -> menos.isEnabled())).isTrue();
+        } finally {
+            EscalaTexto.fijarNivel(original);
+        }
+    }
+
+    @Test
     void layoutDualSinRecortes1024Y1366() throws Exception {
         DialogoCobroPedido dialogo = crearCobro(true, true);
         verificarLayoutSinRecortes(dialogo, 1024, 600);

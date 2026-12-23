@@ -154,6 +154,13 @@ public class PanelAtencionMesasSplit extends JPanel {
     private boolean carritoDesdePersistido;
     /** Ancho objetivo por tarjeta (botón 120 + gaps): la grilla ajusta columnas al viewport. */
     private static final int ANCHO_TARJETA_MESA_OBJETIVO = 135;
+    private ControlEscalaTexto controlEscala;
+    private final List<JPanel> wrappersBotonesEscala = new ArrayList<>();
+    private Map<Integer, Integer> ultimosEstadosMesas;
+    private Map<Integer, String> ultimosMesonerosMesas;
+    private Map<Integer, Modelo.PedidosRepositorio.InfoMesaResumen> ultimosDetallesMesas;
+    private final Runnable escalaListener = this::aplicarEscalaTexto;
+    private boolean escalaListenerRegistrado;
 
     public PanelAtencionMesasSplit(
             Sistema sistema,
@@ -310,7 +317,12 @@ public class PanelAtencionMesasSplit extends JPanel {
         btnAtajosSplit.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnAtajosSplit.setToolTipText("Ver mapa completo de atajos de teclado (F11 / Shift+F1)");
         btnAtajosSplit.addActionListener(e -> new DialogoAtajosTeclado(sistema).setVisible(true));
-        pnlCabecera.add(btnAtajosSplit, BorderLayout.EAST);
+        controlEscala = new ControlEscalaTexto(new Color(0, 70, 70), Color.WHITE);
+        JPanel pnlCabeceraEste = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
+        pnlCabeceraEste.setOpaque(false);
+        pnlCabeceraEste.add(controlEscala);
+        pnlCabeceraEste.add(btnAtajosSplit);
+        pnlCabecera.add(pnlCabeceraEste, BorderLayout.EAST);
 
         pnlDerecho.add(pnlCabecera, BorderLayout.NORTH);
 
@@ -781,7 +793,8 @@ public class PanelAtencionMesasSplit extends JPanel {
                 int w = getParent() != null ? getParent().getWidth() : 0;
                 if (w > 0 && d.width > w) {
                     int filas = (int) Math.ceil((double) d.width / w);
-                    return new Dimension(w, Math.max(d.height, filas * 44 + 8));
+                    int altoFila = Math.max(40, EscalaTexto.tamano(40));
+                    return new Dimension(w, Math.max(d.height, filas * (altoFila + 4) + 8));
                 }
                 return d;
             }
@@ -869,6 +882,28 @@ public class PanelAtencionMesasSplit extends JPanel {
         RefrescoVistas.suscribir(RefrescoVistas.PLATOS, this::refrescarPlatos);
         RefrescoVistas.suscribir(RefrescoVistas.PEDIDOS, this::refrescarPedidos);
         registrarPersistenciaAnchos();
+        EscalaTexto.addListener(escalaListener);
+        escalaListenerRegistrado = true;
+        aplicarEscalaTexto();
+    }
+
+    @Override
+    public void addNotify() {
+        super.addNotify();
+        if (!escalaListenerRegistrado) {
+            EscalaTexto.addListener(escalaListener);
+            escalaListenerRegistrado = true;
+        }
+        aplicarEscalaTexto();
+    }
+
+    @Override
+    public void removeNotify() {
+        if (escalaListenerRegistrado) {
+            EscalaTexto.removeListener(escalaListener);
+            escalaListenerRegistrado = false;
+        }
+        super.removeNotify();
     }
 
     /** Persiste los anchos del catálogo y carrito por usuario (claves split_*). */
@@ -1174,6 +1209,9 @@ public class PanelAtencionMesasSplit extends JPanel {
             Map<Integer, Integer> estados,
             Map<Integer, String> mesoneros,
             Map<Integer, Modelo.PedidosRepositorio.InfoMesaResumen> detalles) {
+        ultimosEstadosMesas = estados != null ? new HashMap<>(estados) : new HashMap<>();
+        ultimosMesonerosMesas = mesoneros != null ? new HashMap<>(mesoneros) : new HashMap<>();
+        ultimosDetallesMesas = detalles != null ? new HashMap<>(detalles) : new HashMap<>();
         panelGrillaMesas.removeAll();
         String prefijoSala = prefijosPorSala.getOrDefault(idSalaSeleccionada,
                 ServicioMesa.sugerirPrefijoBase(nombreSalaSeleccionada, salaSeleccionadaEsBarra));
@@ -1199,8 +1237,8 @@ public class PanelAtencionMesasSplit extends JPanel {
             String totalFmt = String.format(java.util.Locale.US, "%.2f", totalUsd);
 
             JButton btnMesa = new JButton();
-            btnMesa.setPreferredSize(new Dimension(120, 128));
-            btnMesa.setMinimumSize(new Dimension(100, 114));
+            btnMesa.setPreferredSize(new Dimension(EscalaTexto.tamano(120), EscalaTexto.tamano(128)));
+            btnMesa.setMinimumSize(new Dimension(EscalaTexto.tamano(100), EscalaTexto.tamano(114)));
             btnMesa.putClientProperty("numMesa", numMesa);
             btnMesa.setFocusable(false);
             btnMesa.setCursor(new Cursor(Cursor.HAND_CURSOR));
@@ -1215,34 +1253,38 @@ public class PanelAtencionMesasSplit extends JPanel {
             String escTiempo = escapeHtml(tiempo);
             String escVisualMesonero = visualMesonero != null ? escapeHtml(visualMesonero) : null;
             String escTotalFmt = escapeHtml(totalFmt);
+            int pxCodigo = EscalaTexto.tamano(18);
+            int pxSec = EscalaTexto.tamano(11);
+            int pxSmall = EscalaTexto.tamano(10);
+            int pxLibre = EscalaTexto.tamano(12);
 
             if (prefactura) {
                 btnMesa.setBackground(ServicioMesa.FONDO_MESA_PREFACTURA);
                 btnMesa.setForeground(Color.WHITE);
-                btnMesa.setText("<html><center><font size='+2'><b>" + escCodigoMesa + "</b></font><br>"
-                        + "<span style='font-size:11px;'><b>" + (salaSeleccionadaEsBarra ? "Puesto " : "Mesa ") + numMesa + "</b>"
+                btnMesa.setText("<html><center><span style='font-size:" + pxCodigo + "px;'><b>" + escCodigoMesa + "</b></span><br>"
+                        + "<span style='font-size:" + pxSec + "px;'><b>" + (salaSeleccionadaEsBarra ? "Puesto " : "Mesa ") + numMesa + "</b>"
                         + (!escTiempo.isEmpty() ? " • <b>" + escTiempo + "</b>" : "") + "</span><br>"
-                        + "<span style='font-size:10px; background-color:#0D47A1; color:#FFFFFF; padding:1px 3px;'><b>[CUENTA]</b></span> "
-                        + "<span style='font-size:11px; color:#FFF176;'><b>$" + escTotalFmt + "</b></span>"
-                        + (escVisualMesonero != null ? "<br><span style='font-size:10px;'>" + escVisualMesonero + "</span>" : "")
+                        + "<span style='font-size:" + pxSmall + "px; background-color:#0D47A1; color:#FFFFFF; padding:1px 3px;'><b>[CUENTA]</b></span> "
+                        + "<span style='font-size:" + pxSec + "px; color:#FFF176;'><b>$" + escTotalFmt + "</b></span>"
+                        + (escVisualMesonero != null ? "<br><span style='font-size:" + pxSmall + "px;'>" + escVisualMesonero + "</span>" : "")
                         + "</center></html>");
                 btnMesa.setToolTipText("Cuenta pedida (" + codigoMesa + ") - Pedido #" + idPed + " - $" + totalFmt + (nombreMesonero != null ? " (" + nombreMesonero + ")" : ""));
             } else if (ocupada) {
                 btnMesa.setBackground(ServicioMesa.FONDO_MESA_OCUPADA);
                 btnMesa.setForeground(Color.WHITE);
-                btnMesa.setText("<html><center><font size='+2'><b>" + escCodigoMesa + "</b></font><br>"
-                        + "<span style='font-size:11px;'><b>" + (salaSeleccionadaEsBarra ? "Puesto " : "Mesa ") + numMesa + "</b>"
+                btnMesa.setText("<html><center><span style='font-size:" + pxCodigo + "px;'><b>" + escCodigoMesa + "</b></span><br>"
+                        + "<span style='font-size:" + pxSec + "px;'><b>" + (salaSeleccionadaEsBarra ? "Puesto " : "Mesa ") + numMesa + "</b>"
                         + (!escTiempo.isEmpty() ? " • <b>" + escTiempo + "</b>" : "") + "</span><br>"
-                        + (totalUsd.compareTo(BigDecimal.ZERO) > 0 ? "<span style='font-size:11px; color:#FFF176;'><b>$" + escTotalFmt + "</b></span><br>" : "")
-                        + (escVisualMesonero != null ? "<span style='font-size:11px;'><b>" + escVisualMesonero + "</b></span>" : "<span style='font-size:10px;'>Activa</span>")
+                        + (totalUsd.compareTo(BigDecimal.ZERO) > 0 ? "<span style='font-size:" + pxSec + "px; color:#FFF176;'><b>$" + escTotalFmt + "</b></span><br>" : "")
+                        + (escVisualMesonero != null ? "<span style='font-size:" + pxSec + "px;'><b>" + escVisualMesonero + "</b></span>" : "<span style='font-size:" + pxSmall + "px;'>Activa</span>")
                         + "</center></html>");
                 btnMesa.setToolTipText("Ocupada (" + codigoMesa + ") - Pedido #" + idPed + (totalUsd.compareTo(BigDecimal.ZERO) > 0 ? " - $" + totalFmt : "") + (nombreMesonero != null ? " (" + nombreMesonero + ")" : ""));
             } else {
                 btnMesa.setBackground(ServicioMesa.FONDO_MESA_LIBRE);
                 btnMesa.setForeground(Color.WHITE);
-                btnMesa.setText("<html><center><font size='+2'><b>" + escCodigoMesa + "</b></font><br>"
-                        + "<span style='font-size:12px;'><b>" + (salaSeleccionadaEsBarra ? "Puesto " : "Mesa ") + numMesa + "</b></span><br>"
-                        + "<span style='font-size:12px;'><b>LIBRE</b></span></center></html>");
+                btnMesa.setText("<html><center><span style='font-size:" + pxCodigo + "px;'><b>" + escCodigoMesa + "</b></span><br>"
+                        + "<span style='font-size:" + pxLibre + "px;'><b>" + (salaSeleccionadaEsBarra ? "Puesto " : "Mesa ") + numMesa + "</b></span><br>"
+                        + "<span style='font-size:" + pxLibre + "px;'><b>LIBRE</b></span></center></html>");
                 btnMesa.setToolTipText("Disponible (" + codigoMesa + ")");
             }
 
@@ -1284,7 +1326,8 @@ public class PanelAtencionMesasSplit extends JPanel {
         if (n == 0) {
             return;
         }
-        int cols = Math.max(1, (ancho - 16) / ANCHO_TARJETA_MESA_OBJETIVO);
+        int anchoObjetivo = Math.max(ANCHO_TARJETA_MESA_OBJETIVO, EscalaTexto.tamano(ANCHO_TARJETA_MESA_OBJETIVO));
+        int cols = Math.max(1, (ancho - 16) / anchoObjetivo);
         cols = Math.min(cols, n);
         if (panelGrillaMesas.getLayout() instanceof java.awt.GridLayout rejilla && rejilla.getColumns() != cols) {
             rejilla.setColumns(cols);
@@ -1425,14 +1468,39 @@ public class PanelAtencionMesasSplit extends JPanel {
         actualizarTooltipsBotonesDeshabilitados();
     }
 
+    private void aplicarEscalaTexto() {
+        if (controlEscala != null) {
+            controlEscala.actualizar();
+        }
+        EscalaTexto.aplicar(this);
+        for (JPanel wrapper : wrappersBotonesEscala) {
+            Object baseObj = wrapper.getClientProperty("escala.baseSize");
+            if (baseObj instanceof Dimension base) {
+                Dimension escalada = new Dimension(EscalaTexto.tamano(base.width), EscalaTexto.tamano(base.height));
+                wrapper.setPreferredSize(escalada);
+                wrapper.setMinimumSize(escalada);
+                if (wrapper.getComponentCount() > 0 && wrapper.getComponent(0) instanceof JButton boton) {
+                    boton.setPreferredSize(escalada);
+                }
+            }
+        }
+        if (ultimosEstadosMesas != null && cantMesasSalaSeleccionada > 0) {
+            mostrarMesasEnGrilla(ultimosEstadosMesas, ultimosMesonerosMesas, ultimosDetallesMesas);
+        }
+        revalidate();
+        repaint();
+    }
+
     private JPanel envolverBotonConTamano(JButton btn, int anchoMin, int altoMin) {
         JPanel wrapper = new JPanel(new BorderLayout());
         wrapper.setOpaque(false);
         int w = Math.max(anchoMin, btn.getPreferredSize().width);
         int h = Math.max(altoMin, btn.getPreferredSize().height);
+        wrapper.putClientProperty("escala.baseSize", new Dimension(w, h));
         wrapper.setPreferredSize(new Dimension(w, h));
         btn.setPreferredSize(new Dimension(w, h));
         wrapper.add(btn, BorderLayout.CENTER);
+        wrappersBotonesEscala.add(wrapper);
         return wrapper;
     }
 

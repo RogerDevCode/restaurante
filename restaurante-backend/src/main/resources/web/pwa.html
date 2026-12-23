@@ -19,6 +19,13 @@
       --amber: #f59e0b;
       --border: #334155;
     }
+    html { font-size: calc(100% * var(--escala-texto, 1)); }
+    .escala-texto { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .btn-escala { min-width: 42px; min-height: 42px; padding: 4px 10px; border-radius: 8px; background: #1e293b; border: 1px solid #475569; color: #f8fafc; font-weight: 800; font-size: 0.82rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+    .btn-escala:active { background: #0369a1; }
+    .btn-escala:disabled { opacity: 0.4; cursor: not-allowed; }
+    .escala-label { min-width: 3.2em; text-align: center; font-size: 0.78rem; font-weight: 800; color: #e2e8f0; font-variant-numeric: tabular-nums; }
+
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; touch-action: manipulation; }
     body { background: var(--bg); color: var(--text); padding-bottom: 95px; -webkit-tap-highlight-color: transparent; }
     header { background: #0b1120; border-bottom: 1px solid var(--border); padding: 10px 16px; position: sticky; top: 0; z-index: 50; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 10px; }
@@ -127,7 +134,12 @@
 <body>
   <header>
     <div class="brand">🍽️ <span>Comandera</span></div>
-    <div style="display: flex; gap: 8px; align-items: center;">
+    <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end;">
+      <div class="escala-texto" role="group" aria-label="Tamaño de letra">
+        <button type="button" id="btnEscalaTextoMenos" class="btn-escala" onclick="cambiarEscalaTexto(-1)" aria-label="Disminuir tamaño de letra" title="Letra más pequeña">A−</button>
+        <span id="lblEscalaTexto" class="escala-label" aria-live="polite">100%</span>
+        <button type="button" id="btnEscalaTextoMas" class="btn-escala" onclick="cambiarEscalaTexto(1)" aria-label="Aumentar tamaño de letra" title="Letra más grande">A+</button>
+      </div>
       <span id="badgeNet" class="status-badge status-online">🟢 Online</span>
       <button class="btn-user" onclick="abrirPinPad()">
         <span id="txtMesonero">Mesonero</span> 🔑
@@ -352,7 +364,43 @@
       }
     });
 
+    const ESCALA_TEXTO_KEY = 'restaurante_escala_texto';
+    const ESCALA_TEXTO_NIVELES = [1, 1.25, 1.5];
+    function indiceEscalaTextoActual() {
+      let crudo = 1;
+      try { crudo = parseFloat(localStorage.getItem(ESCALA_TEXTO_KEY) || '1'); } catch (e) {}
+      if (!isFinite(crudo) || crudo <= 0) crudo = 1;
+      let mejor = 0;
+      let menorDistancia = Infinity;
+      ESCALA_TEXTO_NIVELES.forEach((nivel, indice) => {
+        const distancia = Math.abs(nivel - crudo);
+        if (distancia < menorDistancia) { menorDistancia = distancia; mejor = indice; }
+      });
+      return mejor;
+    }
+    function aplicarEscalaTexto(indice) {
+      const i = Math.max(0, Math.min(ESCALA_TEXTO_NIVELES.length - 1, indice));
+      const nivel = ESCALA_TEXTO_NIVELES[i];
+      document.documentElement.style.setProperty('--escala-texto', String(nivel));
+      const lbl = document.getElementById('lblEscalaTexto');
+      if (lbl) lbl.textContent = Math.round(nivel * 100) + '%';
+      const btnMenos = document.getElementById('btnEscalaTextoMenos');
+      const btnMas = document.getElementById('btnEscalaTextoMas');
+      if (btnMenos) btnMenos.disabled = i === 0;
+      if (btnMas) btnMas.disabled = i === ESCALA_TEXTO_NIVELES.length - 1;
+    }
+    function cambiarEscalaTexto(delta) {
+      const i = indiceEscalaTextoActual();
+      const nuevo = Math.max(0, Math.min(ESCALA_TEXTO_NIVELES.length - 1, i + delta));
+      try { localStorage.setItem(ESCALA_TEXTO_KEY, String(ESCALA_TEXTO_NIVELES[nuevo])); } catch (e) {}
+      aplicarEscalaTexto(nuevo);
+    }
+    function inicializarEscalaTexto() {
+      aplicarEscalaTexto(indiceEscalaTextoActual());
+    }
+
     async function init() {
+      inicializarEscalaTexto();
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('/service-worker.js').catch(console.error);
       }

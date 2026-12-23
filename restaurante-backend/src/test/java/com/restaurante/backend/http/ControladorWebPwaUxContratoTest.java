@@ -205,6 +205,26 @@ class ControladorWebPwaUxContratoTest {
                 .containsPattern(Pattern.compile("\\.plato-nombre\\s*\\{[^}]*overflow-wrap:\\s*anywhere", Pattern.DOTALL));
     }
 
+    @Test
+    void pwaYkdsPermitenZoomYOfrecenControlLetraGrande() throws IOException {
+        String cocinaHtml = cargarRecurso("web/cocina.html");
+        for (String html : new String[]{pwaHtml, cocinaHtml}) {
+            assertThat(html)
+                    .as("viewport no debe bloquear zoom")
+                    .contains("width=device-width, initial-scale=1.0")
+                    .doesNotContain("user-scalable=no")
+                    .doesNotContain("maximum-scale=1.0")
+                    .as("debe ofrecer control A−/A+ persistente")
+                    .contains("id=\"btnEscalaTextoMenos\"")
+                    .contains("id=\"btnEscalaTextoMas\"")
+                    .contains("id=\"lblEscalaTexto\"")
+                    .contains("--escala-texto")
+                    .contains("restaurante_escala_texto")
+                    .contains("function cambiarEscalaTexto")
+                    .contains("function inicializarEscalaTexto");
+        }
+    }
+
     private static String cargarRecurso(String recurso) throws IOException {
         try (InputStream is = ControladorWebPwaHttp.class.getClassLoader().getResourceAsStream(recurso)) {
             assertThat(is).as(recurso + " debe existir en el classpath").isNotNull();

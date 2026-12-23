@@ -44,6 +44,7 @@ public abstract class UiTestBase {
 
     @BeforeEach
     void prepararUiBase() {
+        EscalaTexto.fijarNivelParaPruebas(100);
         assertThat(SwingUtilities.isEventDispatchThread())
                 .as("los tests de UI arrancan fuera del EDT; todo acceso va por enEdt(...)")
                 .isFalse();

@@ -32,6 +32,25 @@ class ServidorRestTabletsPwaContratoTest {
     }
 
     @Test
+    void pwaYKdsMonoliticosPermitenZoomYOfrecenControlLetraGrande() {
+        for (String html : new String[]{pwaHtml, ServidorRestTablets.generarCocinaKdsHtml()}) {
+            assertThat(html)
+                    .as("viewport no debe bloquear zoom en el monolito")
+                    .contains("width=device-width, initial-scale=1.0")
+                    .doesNotContain("user-scalable=no")
+                    .doesNotContain("maximum-scale=1.0")
+                    .as("debe ofrecer control A−/A+ persistente en el monolito")
+                    .contains("id=\"btnEscalaTextoMenos\"")
+                    .contains("id=\"btnEscalaTextoMas\"")
+                    .contains("id=\"lblEscalaTexto\"")
+                    .contains("--escala-texto")
+                    .contains("restaurante_escala_texto")
+                    .contains("function cambiarEscalaTexto")
+                    .contains("function inicializarEscalaTexto");
+        }
+    }
+
+    @Test
     void frecuentesSeActualizanYRespetanLaCategoriaActiva() {
         assertThat(pwaHtml)
                 .as("cambiar categoría debe volver a renderizar la fila de frecuentes")

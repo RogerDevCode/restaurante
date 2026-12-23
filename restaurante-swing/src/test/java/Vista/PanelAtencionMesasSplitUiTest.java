@@ -18,6 +18,7 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
 import javax.swing.JButton;
+import javax.swing.JLabel;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.table.DefaultTableModel;
@@ -57,6 +58,46 @@ class PanelAtencionMesasSplitUiTest extends UiTestBase {
 
         verificarSplitEnVentana(split, 1024, 600);
         verificarSplitEnVentana(split, 1366, 711);
+    }
+
+    @Test
+    void modoLetraGrandeEscalaTextosYTablasEnSplit() throws Exception {
+        int original = EscalaTexto.nivel();
+        EscalaTexto.fijarNivelParaPruebas(100);
+        try {
+            Sistema sistema = crearSistema(false);
+            PanelAtencionMesasSplit split = sistema.getPanelSplitScreen();
+            poblarCatalogoYSalas(split, pedidosPendientesMesa2());
+            JButton mas = exigirPorNombre(split, JButton.class, "btnEscalaTextoMas");
+            JButton menos = exigirPorNombre(split, JButton.class, "btnEscalaTextoMenos");
+            JLabel nivel = exigirPorNombre(split, JLabel.class, "lblEscalaTexto");
+            JTable catalogo = split.getTablaCatalogo();
+            JLabel total = campo(split, "lblTotalUsd", JLabel.class);
+            int baseTabla = ejecutarEnEdt(() -> catalogo.getFont().getSize());
+            int baseFila = ejecutarEnEdt(catalogo::getRowHeight);
+            int baseTotal = ejecutarEnEdt(() -> total.getFont().getSize());
+
+            enEdt((Runnable) mas::doClick);
+            assertThat(EscalaTexto.nivel()).isEqualTo(125);
+            assertThat(ejecutarEnEdt(nivel::getText)).isEqualTo("125%");
+            assertThat(ejecutarEnEdt(() -> catalogo.getFont().getSize())).isGreaterThan(baseTabla);
+            int filaGrande = ejecutarEnEdt(catalogo::getRowHeight);
+            assertThat(filaGrande).isGreaterThan(baseFila);
+            assertThat(ejecutarEnEdt(() -> total.getFont().getSize())).isGreaterThan(baseTotal);
+            verificarSplitEnVentana(split, 1366, 711);
+
+            enEdt((Runnable) mas::doClick);
+            assertThat(EscalaTexto.nivel()).isEqualTo(150);
+            assertThat(ejecutarEnEdt(nivel::getText)).isEqualTo("150%");
+            verificarSplitEnVentana(split, 1366, 711);
+            verificarSplitEnVentana(split, 1024, 600);
+
+            enEdt((Runnable) menos::doClick);
+            assertThat(EscalaTexto.nivel()).isEqualTo(125);
+            assertThat(ejecutarEnEdt(() -> menos.isEnabled())).isTrue();
+        } finally {
+            EscalaTexto.fijarNivel(original);
+        }
     }
 
     @Test

@@ -150,6 +150,16 @@ public class DialogoCobroPedido extends JDialog {
     private JTextField txtReferenciaPago;
     private javax.swing.JSpinner spnCuotasCashea;
     private JPanel cardVuelto;
+    private JPanel cardTotal;
+    private JPanel panelMetodos;
+    private JPanel gridMetodos;
+    private JPanel datosPagoPanel;
+    private JPanel chipsPanel;
+    private JPanel filaFijosPanel;
+    private JPanel panelCliente;
+    private javax.swing.JScrollPane scrollLineas;
+    private ControlEscalaTexto controlEscala;
+    private final Runnable escalaListener = this::aplicarEscalaTexto;
 
     private JButton btnPreFactura;
     private JButton btnMas;
@@ -227,7 +237,9 @@ public class DialogoCobroPedido extends JDialog {
 
         construirUi();
         configurarAtajosTeclado();
+        EscalaTexto.addListener(escalaListener);
         refrescar();
+        aplicarEscalaTexto();
         if (this.totalUsd.signum() <= 0) {
             estado("No se puede cobrar un pedido sin total positivo.", Nivel.ERROR);
         } else {
@@ -280,22 +292,27 @@ public class DialogoCobroPedido extends JDialog {
 
         principal.add(crearPanelCabecera(), BorderLayout.NORTH);
 
-        JPanel centro = new JPanel();
+        JPanel centro = new PanelScrollableVertical();
         centro.setLayout(new BoxLayout(centro, BoxLayout.Y_AXIS));
         centro.setOpaque(false);
         JPanel pnlMetodos = crearPanelMetodos();
         pnlMetodos.setAlignmentX(Component.LEFT_ALIGNMENT);
-        pnlMetodos.setMaximumSize(new Dimension(Short.MAX_VALUE, 180));
-        pnlMetodos.setPreferredSize(new Dimension(900, 180));
         centro.add(pnlMetodos);
-        centro.add(Box.createVerticalStrut(8));
+        centro.add(Box.createVerticalStrut(EscalaTexto.tamano(8)));
         JPanel inferior = new JPanel(new GridLayout(1, 2, 10, 0));
         inferior.setOpaque(false);
         inferior.setAlignmentX(Component.LEFT_ALIGNMENT);
         inferior.add(crearPanelIzquierdo());
         inferior.add(crearPanelDerecho());
         centro.add(inferior);
-        principal.add(centro, BorderLayout.CENTER);
+        JScrollPane scrollCentro = new JScrollPane(centro,
+                ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
+                ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        scrollCentro.setBorder(null);
+        scrollCentro.setOpaque(false);
+        scrollCentro.getViewport().setOpaque(false);
+        scrollCentro.getVerticalScrollBar().setUnitIncrement(16);
+        principal.add(scrollCentro, BorderLayout.CENTER);
 
         JPanel sur = new JPanel(new BorderLayout(0, 4));
         sur.setOpaque(false);
@@ -324,7 +341,12 @@ public class DialogoCobroPedido extends JDialog {
                 ? "Tasa: Bs " + tasaCambio.toPlainString() + " / $"
                 : "⚠ Sin tasa de cambio (solo Efectivo $)";
         JLabel lblTasa = etiqueta(infoTasa, 12, Font.PLAIN, tasaValida ? new Color(208, 236, 231) : new Color(245, 183, 177));
-        cab.add(lblTasa, BorderLayout.EAST);
+        controlEscala = new ControlEscalaTexto(Color.WHITE, new Color(52, 73, 94));
+        JPanel pnlEste = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        pnlEste.setOpaque(false);
+        pnlEste.add(controlEscala);
+        pnlEste.add(lblTasa);
+        cab.add(pnlEste, BorderLayout.EAST);
 
         return cab;
     }
@@ -339,10 +361,8 @@ public class DialogoCobroPedido extends JDialog {
         pnl.add(titMetodos);
         pnl.add(Box.createVerticalStrut(4));
 
-        JPanel gridMetodos = new JPanel(new GridLayout(2, 4, 8, 8));
+        gridMetodos = new JPanel(new GridLayout(2, 4, 8, 8));
         gridMetodos.setOpaque(false);
-        gridMetodos.setMaximumSize(new Dimension(Short.MAX_VALUE, 164));
-        gridMetodos.setPreferredSize(new Dimension(900, 164));
         alinear(gridMetodos);
         for (Metodo m : Metodo.values()) {
             JButton b = crearBotonMetodo(m);
@@ -353,6 +373,7 @@ public class DialogoCobroPedido extends JDialog {
         }
         gridMetodos.add(crearCeldaPagoMixto());
         pnl.add(gridMetodos);
+        panelMetodos = pnl;
         return pnl;
     }
 
@@ -364,7 +385,7 @@ public class DialogoCobroPedido extends JDialog {
                 BorderFactory.createDashedBorder(new Color(160, 172, 184), 6f, 4f),
                 new EmptyBorder(6, 10, 6, 10)));
         JLabel txt = etiqueta("<html><center><b>Pago mixto</b><br>"
-                + "<span style='color:#607080;'>Combine varios métodos y pulse COBRAR</span></center></html>",
+                + "<span style='color:#4a5563;'>Combine varios métodos y pulse COBRAR</span></center></html>",
                 11, Font.PLAIN, COLOR_TEXTO);
         txt.setHorizontalAlignment(SwingConstants.CENTER);
         celda.add(txt, BorderLayout.CENTER);
@@ -402,7 +423,6 @@ public class DialogoCobroPedido extends JDialog {
 
         JPanel datosPago = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 6, 0));
         datosPago.setOpaque(false);
-        datosPago.setMaximumSize(new Dimension(Short.MAX_VALUE, 34));
         datosPago.setAlignmentX(Component.LEFT_ALIGNMENT);
         JLabel lblReferencia = etiqueta("Referencia", 10, Font.BOLD, COLOR_TEXTO);
         txtReferenciaPago = new JTextField(13);
@@ -422,9 +442,10 @@ public class DialogoCobroPedido extends JDialog {
         datosPago.add(spnCuotasCashea);
         pnl.add(Box.createVerticalStrut(3));
         pnl.add(datosPago);
+        datosPagoPanel = datosPago;
 
-        JLabel hint = etiqueta("<html><span style='font-size:10px; color:#788490;'>Vacío = paga el saldo completo. "
-                + "Se interpreta en <b>$</b> para Efectivo $ y en <b>Bs</b> para otros métodos.</span></html>", 10, Font.PLAIN, new Color(120, 130, 140));
+        JLabel hint = etiqueta("<html><span style='color:#5c6773;'>Vacío = paga el saldo completo. "
+                + "Se interpreta en <b>$</b> para Efectivo $ y en <b>Bs</b> para otros métodos.</span></html>", 10, Font.PLAIN, new Color(100, 112, 125));
         alinear(hint);
         pnl.add(Box.createVerticalStrut(2));
         pnl.add(hint);
@@ -437,8 +458,6 @@ public class DialogoCobroPedido extends JDialog {
 
         JPanel chips = new JPanel(new GridLayout(1, 5, 4, 0));
         chips.setOpaque(false);
-        chips.setMaximumSize(new Dimension(Short.MAX_VALUE, 34));
-        chips.setPreferredSize(new Dimension(400, 34));
         alinear(chips);
         for (int i = 0; i < chipsSugeridos.length; i++) {
             final int idx = i;
@@ -466,12 +485,11 @@ public class DialogoCobroPedido extends JDialog {
         btnChipExactoUsd.addActionListener(e -> aplicarBilleteUsd(null));
         chips.add(btnChipExactoUsd);
         pnl.add(chips);
+        chipsPanel = chips;
         pnl.add(Box.createVerticalStrut(5));
 
         JPanel filaFijos = new JPanel(new GridLayout(1, 6, 4, 0));
         filaFijos.setOpaque(false);
-        filaFijos.setMaximumSize(new Dimension(Short.MAX_VALUE, 30));
-        filaFijos.setPreferredSize(new Dimension(400, 30));
         alinear(filaFijos);
         int[] billetesFijos = {5, 10, 20, 50, 100};
         for (int i = 0; i < billetesFijos.length; i++) {
@@ -499,6 +517,7 @@ public class DialogoCobroPedido extends JDialog {
         btnPrellenarSaldo.addActionListener(e -> prellenarSaldoEnCampo());
         filaFijos.add(btnPrellenarSaldo);
         pnl.add(filaFijos);
+        filaFijosPanel = filaFijos;
 
         pnl.add(Box.createVerticalGlue());
         return pnl;
@@ -525,7 +544,6 @@ public class DialogoCobroPedido extends JDialog {
         // 1. Cliente (compacto y plegable)
         JPanel pnlCliente = new JPanel(new BorderLayout(6, 0));
         pnlCliente.setOpaque(false);
-        pnlCliente.setMaximumSize(new Dimension(Short.MAX_VALUE, 26));
         alinear(pnlCliente);
 
         String nomIni = pedido != null && pedido.getClienteNombre() != null && !pedido.getClienteNombre().isBlank()
@@ -556,6 +574,7 @@ public class DialogoCobroPedido extends JDialog {
         pnlAccCli.add(btnCambiarCliente);
         pnlCliente.add(pnlAccCli, BorderLayout.EAST);
         pnl.add(pnlCliente);
+        panelCliente = pnlCliente;
 
         pnlClienteEdicion = crearPanelClienteEdicion();
         pnlClienteEdicion.setVisible(false);
@@ -564,11 +583,10 @@ public class DialogoCobroPedido extends JDialog {
         pnl.add(Box.createVerticalStrut(4));
 
         // 2. Tarjeta Total
-        JPanel cardTotal = new JPanel(new GridLayout(3, 1, 0, 1));
+        cardTotal = new JPanel(new GridLayout(3, 1, 0, 1));
         cardTotal.setBackground(new Color(235, 245, 251));
         cardTotal.setBorder(BorderFactory.createCompoundBorder(
                 new LineBorder(new Color(174, 214, 241), 1, true), new EmptyBorder(4, 10, 4, 10)));
-        cardTotal.setMaximumSize(new Dimension(Short.MAX_VALUE, 96));
         alinear(cardTotal);
 
         lblTotalUsd = etiqueta("TOTAL:  $ " + totalUsd.toPlainString(), 24, Font.BOLD, new Color(21, 67, 96));
@@ -591,7 +609,6 @@ public class DialogoCobroPedido extends JDialog {
 
         // 3. Tarjeta Saldo
         cardSaldo = new JPanel(new BorderLayout());
-        cardSaldo.setMaximumSize(new Dimension(Short.MAX_VALUE, 38));
         alinear(cardSaldo);
 
         lblSaldo = etiqueta("SALDO: —", 14, Font.BOLD, COLOR_TEXTO);
@@ -612,7 +629,7 @@ public class DialogoCobroPedido extends JDialog {
         pnlLineas.setLayout(new BoxLayout(pnlLineas, BoxLayout.Y_AXIS));
         pnlLineas.setOpaque(false);
 
-        JScrollPane scrollLineas = new JScrollPane(pnlLineas);
+        scrollLineas = new JScrollPane(pnlLineas);
         scrollLineas.setName("scrollCobroLineas");
         scrollLineas.setBorder(BorderFactory.createCompoundBorder(
                 new LineBorder(COLOR_BORDE, 1, true), new EmptyBorder(2, 4, 2, 4)));
@@ -630,7 +647,6 @@ public class DialogoCobroPedido extends JDialog {
         cardVuelto.setBackground(new Color(254, 249, 231));
         cardVuelto.setBorder(BorderFactory.createCompoundBorder(
                 new LineBorder(new Color(249, 231, 159), 1, true), new EmptyBorder(4, 8, 4, 8)));
-        cardVuelto.setMaximumSize(new Dimension(Short.MAX_VALUE, 38));
         alinear(cardVuelto);
 
         lblVueltoValor = etiqueta("VUELTO: —", 15, Font.BOLD, new Color(125, 102, 8));
@@ -646,7 +662,6 @@ public class DialogoCobroPedido extends JDialog {
     private JPanel crearPanelClienteEdicion() {
         JPanel p = new JPanel(new GridLayout(2, 2, 6, 2));
         p.setOpaque(false);
-        p.setMaximumSize(new Dimension(Short.MAX_VALUE, 44));
         p.setBorder(new EmptyBorder(2, 0, 2, 0));
 
         p.add(etiqueta("C.I. / RIF (Enter busca):", 10, Font.PLAIN, COLOR_TEXTO));
@@ -1456,6 +1471,88 @@ public class DialogoCobroPedido extends JDialog {
         }
     }
 
+    private void aplicarEscalaTexto() {
+        if (getContentPane() == null) {
+            return;
+        }
+        if (controlEscala != null) {
+            controlEscala.actualizar();
+        }
+        EscalaTexto.aplicar(getContentPane());
+        aplicarDimensionesEscala();
+        Dimension pantalla = Toolkit.getDefaultToolkit().getScreenSize();
+        int ancho = Math.min(EscalaTexto.tamano(1180), pantalla.width - 16);
+        int alto = Math.min(EscalaTexto.tamano(700), pantalla.height - 16);
+        setMinimumSize(new Dimension(
+                Math.min(EscalaTexto.tamano(1024), Math.max(360, pantalla.width - 16)),
+                Math.min(EscalaTexto.tamano(672), Math.max(360, pantalla.height - 16))));
+        setSize(ancho, alto);
+        reconstruirLineas();
+        validate();
+        repaint();
+    }
+
+    private void aplicarDimensionesEscala() {
+        if (panelMetodos != null) {
+            panelMetodos.setMaximumSize(new Dimension(Short.MAX_VALUE, EscalaTexto.tamano(180)));
+            panelMetodos.setPreferredSize(new Dimension(900, EscalaTexto.tamano(180)));
+        }
+        if (gridMetodos != null) {
+            gridMetodos.setMaximumSize(new Dimension(Short.MAX_VALUE, EscalaTexto.tamano(164)));
+            gridMetodos.setPreferredSize(new Dimension(900, EscalaTexto.tamano(164)));
+        }
+        for (JButton b : botonesMetodo.values()) {
+            b.setPreferredSize(new Dimension(200, EscalaTexto.tamano(78)));
+        }
+        if (txtMonto != null) {
+            txtMonto.setMaximumSize(new Dimension(Short.MAX_VALUE, EscalaTexto.tamano(36)));
+            txtMonto.setPreferredSize(new Dimension(300, EscalaTexto.tamano(36)));
+        }
+        escalarAlturaMaxima(datosPagoPanel, 34);
+        escalarAlturaMaxima(chipsPanel, 34, 400);
+        escalarAlturaMaxima(filaFijosPanel, 30, 400);
+        escalarAlturaMaxima(panelCliente, 26);
+        escalarAlturaMaxima(pnlClienteEdicion, 44);
+        escalarAlturaMaxima(cardTotal, 96);
+        escalarAlturaMaxima(cardSaldo, 38);
+        escalarAlturaMaxima(cardVuelto, 38);
+        if (scrollLineas != null) {
+            scrollLineas.setMinimumSize(new Dimension(380, EscalaTexto.tamano(118)));
+            scrollLineas.setMaximumSize(new Dimension(Short.MAX_VALUE, EscalaTexto.tamano(224)));
+            scrollLineas.setPreferredSize(new Dimension(380, EscalaTexto.tamano(124)));
+        }
+        escalarBoton(btnPreFactura, 160, 42);
+        escalarBoton(btnMas, 92, 42);
+        escalarBoton(btnAyuda, 130, 42);
+        escalarBoton(btnCancelar, 150, 42);
+        escalarBoton(btnConfirmarCobro, 185, 42);
+    }
+
+    private static void escalarAlturaMaxima(JComponent componente, int alturaBase) {
+        if (componente != null) {
+            componente.setMaximumSize(new Dimension(Short.MAX_VALUE, EscalaTexto.tamano(alturaBase)));
+        }
+    }
+
+    private static void escalarAlturaMaxima(JComponent componente, int alturaBase, int anchoBase) {
+        if (componente != null) {
+            componente.setMaximumSize(new Dimension(Short.MAX_VALUE, EscalaTexto.tamano(alturaBase)));
+            componente.setPreferredSize(new Dimension(EscalaTexto.tamano(anchoBase), EscalaTexto.tamano(alturaBase)));
+        }
+    }
+
+    private static void escalarBoton(JButton boton, int anchoBase, int altoBase) {
+        if (boton != null) {
+            boton.setPreferredSize(new Dimension(EscalaTexto.tamano(anchoBase), EscalaTexto.tamano(altoBase)));
+        }
+    }
+
+    @Override
+    public void dispose() {
+        EscalaTexto.removeListener(escalaListener);
+        super.dispose();
+    }
+
     private void cargarAlicuotaIgtfAsync() {
         new SwingWorker<BigDecimal, Void>() {
             @Override
@@ -1527,6 +1624,7 @@ public class DialogoCobroPedido extends JDialog {
         for (int i = 0; i < lineas.size(); i++) {
             pnlLineas.add(crearFilaLinea(i, lineas.get(i)));
         }
+        EscalaTexto.aplicar(pnlLineas);
         pnlLineas.revalidate();
         pnlLineas.repaint();
         if (!lineas.isEmpty()) {
@@ -1538,7 +1636,7 @@ public class DialogoCobroPedido extends JDialog {
     private JComponent crearFilaLinea(int indice, Linea l) {
         JPanel fila = new JPanel(new BorderLayout(4, 0));
         fila.setOpaque(false);
-        fila.setMaximumSize(new Dimension(Short.MAX_VALUE, 40));
+        fila.setMaximumSize(new Dimension(Short.MAX_VALUE, EscalaTexto.tamano(40)));
         fila.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         JLabel texto = etiqueta(describirLinea(l), 11, Font.PLAIN, COLOR_TEXTO);
@@ -1549,8 +1647,8 @@ public class DialogoCobroPedido extends JDialog {
         quitar.getAccessibleContext().setAccessibleName("Quitar pago " + l.metodo().nombreCorto());
         quitar.setToolTipText("Quitar este pago");
         quitar.setFont(new Font("Segoe UI", Font.BOLD, 14));
-        quitar.setPreferredSize(new Dimension(36, 36));
-        quitar.setMinimumSize(new Dimension(36, 36));
+        quitar.setPreferredSize(new Dimension(EscalaTexto.tamano(36), EscalaTexto.tamano(36)));
+        quitar.setMinimumSize(new Dimension(EscalaTexto.tamano(36), EscalaTexto.tamano(36)));
         quitar.setMargin(new Insets(2, 6, 2, 6));
         quitar.setFocusable(false);
         quitar.setEnabled(!enProcesamiento);
@@ -1616,5 +1714,32 @@ public class DialogoCobroPedido extends JDialog {
     private static <T extends JComponent> T alinear(T c) {
         c.setAlignmentX(Component.LEFT_ALIGNMENT);
         return c;
+    }
+
+    private static final class PanelScrollableVertical extends JPanel implements javax.swing.Scrollable {
+        @Override
+        public Dimension getPreferredScrollableViewportSize() {
+            return getPreferredSize();
+        }
+
+        @Override
+        public int getScrollableUnitIncrement(Rectangle visibleRect, int orientation, int direction) {
+            return 16;
+        }
+
+        @Override
+        public int getScrollableBlockIncrement(Rectangle visibleRect, int orientation, int direction) {
+            return 96;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportWidth() {
+            return true;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportHeight() {
+            return false;
+        }
     }
 }
