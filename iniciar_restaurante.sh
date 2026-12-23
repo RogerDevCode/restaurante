@@ -1,6 +1,10 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Linux arranque directo; no abre el menu UAC de Windows. Para instalar use
+# la guia Linux y ./generar_restaurante_ejecutable.sh.
 DIR="$(cd "$(dirname "$0")" && pwd)"
-cd "$DIR"
+cd "$DIR" || exit 1
 
 echo "========================================================"
 echo " Iniciando Sistema de Restaurante 2026"
@@ -8,7 +12,7 @@ echo "========================================================"
 
 if ! command -v java &> /dev/null; then
     echo "[ERROR] No se encontró Java instalado o en el PATH."
-    echo "Instale Java 21 LTS (o superior) para ejecutar la aplicación."
+    echo "Instale Java 21 LTS (o superior) y vuelva a ejecutar este script."
     exit 1
 fi
 

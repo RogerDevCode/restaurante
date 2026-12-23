@@ -32,8 +32,8 @@ BIBLIOTECAS=(
     "jackson-annotations-2.23.jar"
 )
 FILES=(
-    "BD.sql" "actualizar_bd.sql"
-    "limpiar_para_comenzar_hoy.sql" "limpiar_para_comenzar_hoy.bat" "limpiar_para_comenzar_hoy.sh"
+    "BD.sql" "BD-con-platos.sql" "actualizar_bd.sql"
+    "limpiar_para_comenzar_hoy.sql" "limpiar_total_desde_cero.sql" "clean-db.bat" "clean-db.sh"
     "demo_7dias_windows.bat" "demo_7dias_windows.ps1"
     "eliminar_ventas_y_tickets.sql" "eliminar_ventas_y_tickets.bat" "eliminar_ventas_y_tickets.sh"
     "limpiar_sql_ventas.py"
@@ -111,7 +111,8 @@ done
 if [ ! -f "$OUTPUT_DIR/licencia.lic" ] && [ -f "$OUTPUT_DIR/licencia_demo.lic" ]; then
     cp -f "$OUTPUT_DIR/licencia_demo.lic" "$OUTPUT_DIR/licencia.lic"
 fi
-chmod +x "$OUTPUT_DIR/limpiar_para_comenzar_hoy.sh" 2>/dev/null || true
+chmod +x "$OUTPUT_DIR/clean-db.sh" 2>/dev/null || true
+chmod +x "$OUTPUT_DIR/eliminar_ventas_y_tickets.sh" 2>/dev/null || true
 chmod +x "$OUTPUT_DIR/iniciar_restaurante.sh" 2>/dev/null || true
 chmod +x "$OUTPUT_DIR/iniciar_backend.sh" 2>/dev/null || true
 chmod +x "$OUTPUT_DIR/iniciar_cliente.sh" 2>/dev/null || true

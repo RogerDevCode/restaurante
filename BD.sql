@@ -1,3 +1,6 @@
+-- BD.sql LIMPIA (desarrollo / arranque inmediato: 0 platos/salas/categorias/mesoneros, solo usuario admin/admin)
+-- Catalogo demo completo preservado en: BD-con-platos.sql
+-- AVISO: la cuenta admin/admin nace activa (bootstrap_inicial_completado='1'). Rotar clave en produccion.
 -- MariaDB dump 10.19  Distrib 10.4.24-MariaDB, for Win64 (AMD64)
 --
 -- Host: localhost    Database: restaurante
@@ -218,10 +221,6 @@ CREATE TABLE `pedido_pagos` (
 -- Dumping data for table `pedidos`
 --
 
-LOCK TABLES `pedidos` WRITE;
-/*!40000 ALTER TABLE `pedidos` DISABLE KEYS */;
-/*!40000 ALTER TABLE `pedidos` ENABLE KEYS */;
-UNLOCK TABLES;
 
 --
 -- Table structure for table `clientes`
@@ -283,114 +282,13 @@ CREATE TABLE `platos` (
   KEY `idx_platos_controla_stock` (`controla_stock`,`activo`),
   CONSTRAINT chk_platos_precio_clasificado CHECK (precio_clasificado = 0 OR (moneda_base IS NOT NULL AND moneda_base IN ('USD','VES') AND ((moneda_base='USD' AND precio_usd>0) OR (moneda_base='VES' AND precio_ves>0)) AND precio_incluye_iva IS NOT NULL AND precio_incluye_iva IN (0,1))),
   CONSTRAINT chk_platos_precio_iva_coherente CHECK (aplica_iva = 1 OR precio_incluye_iva IS NULL OR precio_incluye_iva = 0)
-) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8 COLLATE=utf8_spanish_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8 COLLATE=utf8_spanish_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
 -- Dumping data for table `platos`
 --
 
-LOCK TABLES `platos` WRITE;
-/*!40000 ALTER TABLE `platos` DISABLE KEYS */;
-INSERT INTO `platos` (`id`, `nombre`, `precio`, `moneda_base`, `precio_usd`, `precio_ves`, `precio_clasificado`, `precio_incluye_iva`, `fecha`, `activo`, `desactivado_en`, `aplica_iva`) VALUES 
-(1,'POLLO ASADO',45.00,'USD',45.00,45630.00,1,0,CURRENT_DATE(),1,NULL,1),
-(2,'LOMO SALTADO',32.50,'USD',32.50,32955.00,1,0,CURRENT_DATE(),1,NULL,1),
-(3,'PARRILLA MIXTA',55.00,'USD',55.00,55770.00,1,0,CURRENT_DATE(),1,NULL,1),
-(4,'ARROZ CON POLLO',10.00,'USD',10.00,10140.00,1,0,CURRENT_DATE(),1,NULL,1),
-(5,'CHAUFA',20.00,'USD',20.00,20280.00,1,0,CURRENT_DATE(),1,NULL,1),
-(6,'PABELLON CRIOLLO',16.00,'USD',16.00,16224.00,1,0,CURRENT_DATE(),1,NULL,1),
-(7,'AREPA REINA PEPIADA',12.00,'USD',12.00,12168.00,1,0,CURRENT_DATE(),1,NULL,1),
-(8,'CACHAPA CON QUESO',15.00,'USD',15.00,15210.00,1,0,CURRENT_DATE(),1,NULL,1),
-(9,'EMPANADAS (3 UND)',9.00,'USD',9.00,9126.00,1,0,CURRENT_DATE(),1,NULL,1),
-(10,'ENSALADA CESAR',14.00,'USD',14.00,14196.00,1,0,CURRENT_DATE(),1,NULL,0),
-(11,'SOPA DEL DIA',8.00,'USD',8.00,8112.00,1,0,CURRENT_DATE(),1,NULL,0),
-(12,'GASEOSA COCA COLA 1.5 LITROS',8.00,'USD',8.00,8112.00,1,0,CURRENT_DATE(),1,NULL,1),
-(13,'CERVEZA',8.00,'USD',8.00,8112.00,1,0,CURRENT_DATE(),1,NULL,1),
-(14,'CAFE NEGRO',3.00,'USD',3.00,3042.00,1,0,CURRENT_DATE(),1,NULL,0),
-(15,'CAFE CON LECHE',5.00,'USD',5.00,5070.00,1,0,CURRENT_DATE(),1,NULL,0),
-(16,'JUGO DE NARANJA',6.00,'USD',6.00,6084.00,1,0,CURRENT_DATE(),1,NULL,0),
-(17,'JUGO DE MARACUYA',8.00,'USD',8.00,8112.00,1,0,CURRENT_DATE(),1,NULL,0),
-(18,'PAPELON CON LIMON',7.00,'USD',7.00,7098.00,1,0,CURRENT_DATE(),1,NULL,0),
-(19,'TORTA DE CHOCOLATE',10.00,'USD',10.00,10140.00,1,0,CURRENT_DATE(),1,NULL,1),
-(20,'QUESILLO',8.00,'USD',8.00,8112.00,1,0,CURRENT_DATE(),1,NULL,1),
-(21,'Pizza Margarita',3.50,'USD',3.50,3549.00,1,0,CURRENT_DATE(),1,NULL,1),
-(22,'Pizza Pepperoni',4.99,'USD',4.99,5059.86,1,1,CURRENT_DATE(),1,NULL,1),
-(23,'Pizza Cuatro Quesos',6844.50,'VES',6.75,6844.50,1,0,CURRENT_DATE(),1,NULL,1),
-(24,'Pizza Vegetariana',5.25,'USD',5.25,5323.50,0,NULL,CURRENT_DATE(),1,NULL,1),
-(25,'Pizza Prosciutto e Funghi',7605.00,'VES',7.50,7605.00,1,1,CURRENT_DATE(),1,NULL,1),
-(26,'Espagueti a la Bolonesa',6.00,'USD',6.00,6084.00,1,0,CURRENT_DATE(),1,NULL,0),
-(27,'Fettuccine Alfredo',6591.00,'VES',6.50,6591.00,1,0,CURRENT_DATE(),1,NULL,0),
-(28,'Lasagna de Carne',8.25,'USD',8.25,8365.50,1,0,CURRENT_DATE(),1,NULL,1),
-(29,'Penne Arrabbiata',5.75,'USD',5.75,5830.50,1,1,CURRENT_DATE(),1,NULL,1),
-(30,'Ravioles de Ricotta',7098.00,'VES',7.00,7098.00,1,0,CURRENT_DATE(),1,NULL,1),
-(31,'Hamburguesa Clasica',5577.00,'VES',5.50,5577.00,1,1,CURRENT_DATE(),1,NULL,1),
-(32,'Hamburguesa Doble Queso',7.25,'USD',7.25,7351.50,1,0,CURRENT_DATE(),1,NULL,0),
-(33,'Hamburguesa BBQ Bacon',8112.00,'VES',8.00,8112.00,1,0,CURRENT_DATE(),1,NULL,0),
-(34,'Hamburguesa de Pollo Crispy',6.25,'USD',6.25,6337.50,1,0,CURRENT_DATE(),1,NULL,1),
-(35,'Hamburguesa Vegana de Lentejas',6.75,'USD',6.75,6844.50,1,1,CURRENT_DATE(),1,NULL,1),
-(36,'Filete de Salmon a la Plancha',12675.00,'VES',12.50,12675.00,0,NULL,CURRENT_DATE(),1,NULL,1),
-(37,'Camarones al Ajillo',11154.00,'VES',11.00,11154.00,1,0,CURRENT_DATE(),1,NULL,1),
-(38,'Pargo Frito Entero',14196.00,'VES',14.00,14196.00,1,1,CURRENT_DATE(),1,NULL,1),
-(39,'Ceviche de Camaron',9.50,'USD',9.50,9633.00,1,0,CURRENT_DATE(),1,NULL,0),
-(40,'Pulpo a la Gallega',13942.50,'VES',13.75,13942.50,1,0,CURRENT_DATE(),1,NULL,0),
-(41,'Crema de Auyama',4.25,'USD',4.25,4309.50,1,0,CURRENT_DATE(),1,NULL,1),
-(42,'Sopa de Pollo con Fideos',4.00,'USD',4.00,4056.00,1,1,CURRENT_DATE(),1,NULL,1),
-(43,'Crema de Champinones',4816.50,'VES',4.75,4816.50,1,0,CURRENT_DATE(),1,NULL,1),
-(44,'Sopa de Lentejas',3802.50,'VES',3.75,3802.50,1,1,CURRENT_DATE(),1,NULL,1),
-(45,'Caldo de Res',5.00,'USD',5.00,5070.00,1,0,CURRENT_DATE(),1,NULL,0),
-(46,'Ensalada Cesar con Pollo',6591.00,'VES',6.50,6591.00,1,0,CURRENT_DATE(),1,NULL,0),
-(47,'Ensalada Caprese',5.75,'USD',5.75,5830.50,0,NULL,CURRENT_DATE(),1,NULL,0),
-(48,'Ensalada de Quinoa',6.25,'USD',6.25,6337.50,1,0,CURRENT_DATE(),1,NULL,1),
-(49,'Ensalada Griega',6.00,'USD',6.00,6084.00,1,1,CURRENT_DATE(),1,NULL,1),
-(50,'Ensalada de Atun',5577.00,'VES',5.50,5577.00,1,0,CURRENT_DATE(),1,NULL,1),
-(51,'Desayuno Criollo',5323.50,'VES',5.25,5323.50,1,1,CURRENT_DATE(),1,NULL,1),
-(52,'Huevos Rancheros',4.75,'USD',4.75,4816.50,1,0,CURRENT_DATE(),1,NULL,0),
-(53,'Pancakes con Miel',4563.00,'VES',4.50,4563.00,1,0,CURRENT_DATE(),1,NULL,0),
-(54,'Arepa con Perico',3.50,'USD',3.50,3549.00,1,0,CURRENT_DATE(),1,NULL,1),
-(55,'Tostadas Francesas',4.25,'USD',4.25,4309.50,1,1,CURRENT_DATE(),1,NULL,1),
-(56,'Croissant de Mantequilla',2788.50,'VES',2.75,2788.50,1,0,CURRENT_DATE(),1,NULL,1),
-(57,'Torta Tres Leches',4563.00,'VES',4.50,4563.00,1,1,CURRENT_DATE(),1,NULL,1),
-(58,'Cheesecake de Frutos Rojos',4.75,'USD',4.75,4816.50,1,0,CURRENT_DATE(),1,NULL,0),
-(59,'Brownie con Helado',4056.00,'VES',4.00,4056.00,1,0,CURRENT_DATE(),1,NULL,0),
-(60,'Milhojas de Crema',3.75,'USD',3.75,3802.50,1,0,CURRENT_DATE(),1,NULL,1),
-(61,'Capuchino',2535.00,'VES',2.50,2535.00,0,NULL,CURRENT_DATE(),1,NULL,0),
-(62,'Latte Vainilla',3.00,'USD',3.00,3042.00,1,1,CURRENT_DATE(),1,NULL,1),
-(63,'Espresso Doble',2281.50,'VES',2.25,2281.50,1,0,CURRENT_DATE(),1,NULL,1),
-(64,'Mocha Frappe',3802.50,'VES',3.75,3802.50,1,1,CURRENT_DATE(),1,NULL,1),
-(65,'Te Chai Latte',3.25,'USD',3.25,3295.50,1,0,CURRENT_DATE(),1,NULL,0),
-(66,'Mojito Sin Alcohol',3549.00,'VES',3.50,3549.00,1,0,CURRENT_DATE(),1,NULL,0),
-(67,'Pina Colada',4.25,'USD',4.25,4309.50,1,0,CURRENT_DATE(),1,NULL,1),
-(68,'Daiquiri de Fresa',4.00,'USD',4.00,4056.00,1,1,CURRENT_DATE(),1,NULL,1),
-(69,'Limonada Frozen',3042.00,'VES',3.00,3042.00,1,0,CURRENT_DATE(),1,NULL,1),
-(70,'Sangria Sin Alcohol',3802.50,'VES',3.75,3802.50,1,1,CURRENT_DATE(),1,NULL,1),
-(71,'Copa de Vino Tinto',5.00,'USD',5.00,5070.00,1,0,CURRENT_DATE(),1,NULL,0),
-(72,'Copa de Vino Blanco',5070.00,'VES',5.00,5070.00,1,0,CURRENT_DATE(),1,NULL,0),
-(73,'Cerveza Artesanal IPA',4.50,'USD',4.50,4563.00,1,0,CURRENT_DATE(),1,NULL,1),
-(74,'Whisky Etiqueta Negra (shot)',6.50,'USD',6.50,6591.00,1,1,CURRENT_DATE(),1,NULL,1),
-(75,'Ron Aniejo (shot)',5577.00,'VES',5.50,5577.00,1,0,CURRENT_DATE(),1,NULL,1),
-(76,'Bowl Vegano de Quinoa',7.50,'USD',7.50,7605.00,0,NULL,CURRENT_DATE(),1,NULL,1),
-(77,'Curry de Garbanzos',6844.50,'VES',6.75,6844.50,1,1,CURRENT_DATE(),1,NULL,1),
-(78,'Tacos de Jackfruit',6.25,'USD',6.25,6337.50,1,0,CURRENT_DATE(),1,NULL,0),
-(79,'Lasagna Vegana',8112.00,'VES',8.00,8112.00,1,0,CURRENT_DATE(),1,NULL,0),
-(80,'Salteado de Tofu y Verduras',7.25,'USD',7.25,7351.50,1,0,CURRENT_DATE(),1,NULL,1),
-(81,'Mini Hamburguesa con Papas',4.50,'USD',4.50,4563.00,1,1,CURRENT_DATE(),1,NULL,1),
-(82,'Nuggets de Pollo',4056.00,'VES',4.00,4056.00,1,0,CURRENT_DATE(),1,NULL,1),
-(83,'Dedos de Queso',3802.50,'VES',3.75,3802.50,1,1,CURRENT_DATE(),1,NULL,1),
-(84,'Helado de Chocolate (Infantil)',2.50,'USD',2.50,2535.00,1,0,CURRENT_DATE(),1,NULL,0),
-(85,'Roll California',6591.00,'VES',6.50,6591.00,1,0,CURRENT_DATE(),1,NULL,0),
-(86,'Roll Filadelfia',7.00,'USD',7.00,7098.00,1,0,CURRENT_DATE(),1,NULL,1),
-(87,'Nigiri de Salmon',5.50,'USD',5.50,5577.00,1,1,CURRENT_DATE(),1,NULL,1),
-(88,'Sashimi de Atun',8619.00,'VES',8.50,8619.00,1,0,CURRENT_DATE(),1,NULL,1),
-(89,'Roll Vegetariano',5830.50,'VES',5.75,5830.50,0,NULL,CURRENT_DATE(),1,NULL,0),
-(90,'Gyoza de Cerdo',5323.50,'VES',5.25,5323.50,1,1,CURRENT_DATE(),1,NULL,1);
-UPDATE `platos` SET `controla_stock`=1, `stock_actual`=24, `stock_minimo`=6 WHERE `id`=12;
-UPDATE `platos` SET `controla_stock`=1, `stock_actual`=36, `stock_minimo`=10 WHERE `id`=13;
-UPDATE `platos` SET `controla_stock`=1, `stock_actual`=10, `stock_minimo`=3 WHERE `id`=19;
-UPDATE `platos` SET `controla_stock`=1, `stock_actual`=4, `stock_minimo`=5 WHERE `id`=20;
-UPDATE `platos` SET `controla_stock`=1, `stock_actual`=8, `stock_minimo`=4 WHERE `id`=57;
-UPDATE `platos` SET `controla_stock`=1, `stock_actual`=18, `stock_minimo`=6 WHERE `id`=73;
-/*!40000 ALTER TABLE `platos` ENABLE KEYS */;
-UNLOCK TABLES;
 
 --
 -- Table structure for table `salas`
@@ -405,22 +303,13 @@ CREATE TABLE `salas` (
   `mesas` int(11) NOT NULL,
   `tipo` varchar(20) COLLATE utf8_spanish_ci NOT NULL DEFAULT 'SALON',
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8 COLLATE=utf8_spanish_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8 COLLATE=utf8_spanish_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
 -- Dumping data for table `salas`
 --
 
-LOCK TABLES `salas` WRITE;
-/*!40000 ALTER TABLE `salas` DISABLE KEYS */;
-INSERT INTO `salas` (`id`, `nombre`, `mesas`, `tipo`) VALUES 
-(1,'SALON PRINCIPAL',15,'SALON'),
-(2,'TERRAZA',10,'SALON'),
-(3,'SALON VIP',6,'SALON'),
-(4,'BARRA',8,'BARRA');
-/*!40000 ALTER TABLE `salas` ENABLE KEYS */;
-UNLOCK TABLES;
 
 --
 -- Table structure for table `usuarios`
@@ -441,7 +330,7 @@ CREATE TABLE `usuarios` (
   UNIQUE KEY `uq_usuarios_correo` (`correo`),
   UNIQUE KEY `uq_usuarios_nombre` (`nombre_unico`),
   CONSTRAINT `chk_usuarios_nombre_formato` CHECK ((char_length(`nombre`) between 3 and 60) and (lower(trim(`nombre`)) <> 'admin') and regexp_like(`nombre`, '^[[:alnum:]][[:alnum:] ._-]{1,58}[[:alnum:]]$'))
-) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8 COLLATE=utf8_spanish_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8 COLLATE=utf8_spanish_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 -- Estado de intentos de autenticación; está limitado a cuentas existentes y se limpia al eliminarlas.
@@ -501,7 +390,7 @@ CREATE TABLE `detalle_pedidos` (
   CONSTRAINT chk_detalle_precio_iva_coherente CHECK (aplica_iva = 1 OR precio_incluye_iva IS NULL OR precio_incluye_iva = 0),
   CONSTRAINT `detalle_pedidos_ibfk_1` FOREIGN KEY (`id_pedido`) REFERENCES `pedidos` (`id`),
   CONSTRAINT `fk_detalle_pedidos_plato` FOREIGN KEY (`id_plato`) REFERENCES `platos` (`id`) ON DELETE SET NULL
-) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8 COLLATE=utf8_spanish_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8 COLLATE=utf8_spanish_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 -- Marchas de cocina inmutables y snapshots de líneas.
@@ -543,20 +432,8 @@ CREATE TABLE `comandas_marchas_detalle` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_spanish_ci;
 
 -- Dumping data for table `detalle_pedidos`
-LOCK TABLES `detalle_pedidos` WRITE;
-/*!40000 ALTER TABLE `detalle_pedidos` DISABLE KEYS */;
-/*!40000 ALTER TABLE `detalle_pedidos` ENABLE KEYS */;
-UNLOCK TABLES;
 
-LOCK TABLES `comandas_marchas` WRITE;
-/*!40000 ALTER TABLE `comandas_marchas` DISABLE KEYS */;
-/*!40000 ALTER TABLE `comandas_marchas` ENABLE KEYS */;
-UNLOCK TABLES;
 
-LOCK TABLES `comandas_marchas_detalle` WRITE;
-/*!40000 ALTER TABLE `comandas_marchas_detalle` DISABLE KEYS */;
-/*!40000 ALTER TABLE `comandas_marchas_detalle` ENABLE KEYS */;
-UNLOCK TABLES;
 
 --
 -- Dumping data for table `usuarios`
@@ -564,7 +441,7 @@ UNLOCK TABLES;
 
 LOCK TABLES `usuarios` WRITE;
 /*!40000 ALTER TABLE `usuarios` DISABLE KEYS */;
-INSERT INTO `usuarios` (`id`, `nombre`, `correo`, `pass`, `rol`, `activo`) VALUES (1,'Administrador','admin','!BLOQUEADO_BOOTSTRAP_PENDIENTE!','Administrador',0);
+INSERT INTO `usuarios` (`id`, `nombre`, `correo`, `pass`, `rol`, `activo`) VALUES (1,'Administrador','admin','pbkdf2-sha256$600000$fqcEvQzE/wqqJ9J6SsCh9w$3TMYaRKYYvAo86sKCx/cgQ7h8IUdX4olw8FugGH+eY8','Administrador',1);
 /*!40000 ALTER TABLE `usuarios` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -600,7 +477,7 @@ INSERT INTO `configuracion_sistema` (`clave`, `valor`, `descripcion`) VALUES
 ('cliente_predeterminado_documento', 'V-00000000', 'Cédula/RIF de cliente por defecto en facturación'),
 ('meses_retencion_pedidos', '24', 'Meses de retención de pedidos'),
 ('modo_atencion', 'OPCION_C', 'Modo predeterminado de atención de mesas'),
-('bootstrap_inicial_completado', '0', 'Indica si se ha completado el asistente de bootstrap inicial'),
+('bootstrap_inicial_completado', '1', 'Indica si se ha completado el asistente de bootstrap inicial'),
 ('indicaciones_cocina', 'Término medio\nBien cocido\nSin cebolla\nBien fría\nSalsa aparte\nHielo aparte\nPara llevar', 'Indicaciones rápidas de cocina (una por línea)');
 /*!40000 ALTER TABLE `configuracion_sistema` ENABLE KEYS */;
 UNLOCK TABLES;
@@ -704,17 +581,6 @@ CREATE TABLE `mesoneros` (
 -- Dumping data for table `mesoneros`
 --
 
-LOCK TABLES `mesoneros` WRITE;
-/*!40000 ALTER TABLE `mesoneros` DISABLE KEYS */;
-INSERT INTO `mesoneros` (`id`, `nombre_completo`, `cedula`, `telefono`, `activo`, `eliminado`) VALUES 
-(1,'Juan Pérez','V-20111222','0414-1112233',1,0),
-(2,'Luis García','V-21555666','0412-7778899',1,0),
-(3,'Pedro Sánchez','V-18777888','0424-5556677',1,0),
-(4,'Ana Martínez','V-18987654','0424-4445566',1,0),
-(5,'Carmen Ruiz','V-17666777','0416-0001122',1,0),
-(6,'Lucía Fernández','V-19888777','0414-3334455',1,0);
-/*!40000 ALTER TABLE `mesoneros` ENABLE KEYS */;
-UNLOCK TABLES;
 
 --
 -- Table structure for table `categorias`
@@ -733,26 +599,13 @@ CREATE TABLE `categorias` (
   `creado_en` timestamp NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_categorias_nombre` (`nombre`)
-) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8 COLLATE=utf8_spanish_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8 COLLATE=utf8_spanish_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
 -- Dumping data for table `categorias`
 --
 
-LOCK TABLES `categorias` WRITE;
-/*!40000 ALTER TABLE `categorias` DISABLE KEYS */;
-INSERT INTO `categorias` (`id`, `nombre`, `color`, `orden`, `va_a_cocina`) VALUES 
-(1,'Entradas','#E9B10C',1,1),
-(2,'Platos Fuertes','#E56F1A',2,1),
-(3,'Parrilla','#E45A4E',3,1),
-(4,'Bebidas','#558EDD',4,0),
-(5,'Jugos Naturales','#2E9E4F',5,0),
-(6,'Postres','#A270DB',6,1),
-(7,'General','#6B7280',7,1),
-(8,'Pizzas','#C0392B',1,1),(9,'Pastas','#E67E22',2,1),(10,'Hamburguesas','#8E44AD',3,1),(11,'Pescados y Mariscos','#1ABC9C',4,1),(12,'Sopas y Cremas','#F1C40F',5,1),(13,'Ensaladas','#27AE60',6,1),(14,'Desayunos','#D35400',7,1),(15,'Panaderia y Reposteria','#B9770E',8,1),(16,'Cafeteria','#6E2C00',9,0),(17,'Cocteles y Mocktails','#7D3C98',10,0),(18,'Vinos y Licores','#922B21',11,0),(19,'Comida Vegana','#229954',12,1),(20,'Menu Infantil','#2E86C1',13,1),(21,'Sushi y Rolls','#884EA0',14,1);
-/*!40000 ALTER TABLE `categorias` ENABLE KEYS */;
-UNLOCK TABLES;
 
 --
 -- Table structure for table `plato_categoria`
@@ -774,87 +627,6 @@ CREATE TABLE `plato_categoria` (
 -- Dumping data for table `plato_categoria`
 --
 
-LOCK TABLES `plato_categoria` WRITE;
-/*!40000 ALTER TABLE `plato_categoria` DISABLE KEYS */;
-INSERT INTO `plato_categoria` (`nombre_clave`, `id_categoria`) VALUES 
-('pollo asado',3),('lomo saltado',3),('parrilla mixta',3),
-('arroz con pollo',2),('chaufa',2),('pabellon criollo',2),
-('arepa reina pepiada',1),('cachapa con queso',1),('empanadas (3 und)',1),('ensalada cesar',1),('sopa del dia',1),
-('gaseosa coca cola 1.5 litros',4),('cerveza',4),('cafe negro',4),('cafe con leche',4),
-('jugo de naranja',5),('jugo de maracuya',5),('papelon con limon',5),
-('torta de chocolate',6),('quesillo',6),
-('pizza margarita',8),
-('pizza pepperoni',8),
-('pizza cuatro quesos',8),
-('pizza vegetariana',8),
-('pizza prosciutto e funghi',8),
-('espagueti a la bolonesa',9),
-('fettuccine alfredo',9),
-('lasagna de carne',9),
-('penne arrabbiata',9),
-('ravioles de ricotta',9),
-('hamburguesa clasica',10),
-('hamburguesa doble queso',10),
-('hamburguesa bbq bacon',10),
-('hamburguesa de pollo crispy',10),
-('hamburguesa vegana de lentejas',10),
-('filete de salmon a la plancha',11),
-('camarones al ajillo',11),
-('pargo frito entero',11),
-('ceviche de camaron',11),
-('pulpo a la gallega',11),
-('crema de auyama',12),
-('sopa de pollo con fideos',12),
-('crema de champinones',12),
-('sopa de lentejas',12),
-('caldo de res',12),
-('ensalada cesar con pollo',13),
-('ensalada caprese',13),
-('ensalada de quinoa',13),
-('ensalada griega',13),
-('ensalada de atun',13),
-('desayuno criollo',14),
-('huevos rancheros',14),
-('pancakes con miel',14),
-('arepa con perico',14),
-('tostadas francesas',14),
-('croissant de mantequilla',15),
-('torta tres leches',15),
-('cheesecake de frutos rojos',15),
-('brownie con helado',15),
-('milhojas de crema',15),
-('capuchino',16),
-('latte vainilla',16),
-('espresso doble',16),
-('mocha frappe',16),
-('te chai latte',16),
-('mojito sin alcohol',17),
-('pina colada',17),
-('daiquiri de fresa',17),
-('limonada frozen',17),
-('sangria sin alcohol',17),
-('copa de vino tinto',18),
-('copa de vino blanco',18),
-('cerveza artesanal ipa',18),
-('whisky etiqueta negra (shot)',18),
-('ron aniejo (shot)',18),
-('bowl vegano de quinoa',19),
-('curry de garbanzos',19),
-('tacos de jackfruit',19),
-('lasagna vegana',19),
-('salteado de tofu y verduras',19),
-('mini hamburguesa con papas',20),
-('nuggets de pollo',20),
-('dedos de queso',20),
-('helado de chocolate (infantil)',20),
-('roll california',21),
-('roll filadelfia',21),
-('nigiri de salmon',21),
-('sashimi de atun',21),
-('roll vegetariano',21),
-('gyoza de cerdo',21);
-/*!40000 ALTER TABLE `plato_categoria` ENABLE KEYS */;
-UNLOCK TABLES;
 
 --
 -- Table structure for table `plato_favorito`
@@ -874,12 +646,6 @@ CREATE TABLE `plato_favorito` (
 -- Dumping data for table `plato_favorito`
 --
 
-LOCK TABLES `plato_favorito` WRITE;
-/*!40000 ALTER TABLE `plato_favorito` DISABLE KEYS */;
-INSERT INTO `plato_favorito` (`nombre_clave`) VALUES 
-('pollo asado'),('parrilla mixta'),('arepa reina pepiada'),('cafe con leche'),('torta de chocolate');
-/*!40000 ALTER TABLE `plato_favorito` ENABLE KEYS */;
-UNLOCK TABLES;
 
 --
 -- Table structure for table `restaurante_control`

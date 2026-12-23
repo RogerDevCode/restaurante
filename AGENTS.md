@@ -27,13 +27,13 @@
 ## Base de datos
 
 - Esquema oficial `VERSION_ESQUEMA = 27` (`src/infraestructura/MigradorEsquemaJdbc.java`): **29 tablas** (`inventario_movimientos` V23; `plato_grupo_variantes`/`plato_variante_opcion` V24; destino cocina V26; referencia/cuotas por pago V27). Validar `CHECKSUM_MIGRACION_V27`.
-- `./inicio_fresco.sh [--forzar]` **destructivo**: backup → vacía 25 tablas → siembra (probar con `MYSQL_DB=restaurante_prueba ... --forzar`). `./limpiar_para_comenzar_hoy.sh`/`.bat`: limpia pedidos/pagos/cierres con backup previo, preserva maestros.
-- `BD.sql` + `actualizar_bd.sql` + `db/migrations/actualizar_bd.sql`: los dos últimos **byte-idénticos** (`InstaladoresSeguridadTest`). Todo cambio de esquema se refleja además en `inicio_fresco.sh`, `limpiar_para_comenzar_hoy.sql`, `eliminar_ventas_y_tickets.sql` y el fixture `BD-test.sql`/`db/e2e/`.
+- `./inicio_fresco.sh [--forzar]` **destructivo**: backup → vacía 25 tablas → siembra (probar con `MYSQL_DB=restaurante_prueba ... --forzar`). `./clean-db.sh` / `clean-db.bat`: modo `[1]` (`--operativo`, `limpiar_para_comenzar_hoy.sql`, conserva maestros), `[2]` (`--total`, `limpiar_total_desde_cero.sql`, vacía todo y deja solo `admin`/`admin`), o `[3]` (`--profundo`, `DROP DATABASE` + `CREATE DATABASE` + importa `BD.sql` limpio + `--migrate-db`), todos con backup previo verificado y reintento interactivo ante errores `1045`/`1044`/`1142`.
+- `BD.sql` (limpio: 0 platos/salas/categorías/mesoneros, solo `admin`/`admin` activo + `bootstrap_inicial_completado='1'` para dev/arranque inmediato) + `BD-con-platos.sql` (respaldo del catálogo demo original, montado por `docker-compose*.yml` y drills) + `actualizar_bd.sql` + `db/migrations/actualizar_bd.sql`: los dos últimos **byte-idénticos** (`InstaladoresSeguridadTest`). Todo cambio de esquema se refleja además en `inicio_fresco.sh`, `limpiar_para_comenzar_hoy.sql`, `limpiar_total_desde_cero.sql`, `eliminar_ventas_y_tickets.sql` y el fixture `BD-test.sql`/`db/e2e/`.
 - **Sincronización BD ↔ Java (redteam obligatoria):** ante cualquier cambio de BD (tablas/columnas/índices/constraints/triggers/migraciones) o de Java asociado (DAOs, repos JDBC, SQL, DTOs persistidos), auditar adversarialmente la sincronización BD viva/esquema ↔ código antes de cerrar.
 
 ## Instaladores Windows (1-clic, requieren Admin)
 
-Vigente: `instalacion_completa_un_clic.bat` + `instalador_inteligente_1clic.ps1`. Utilidades: `configurar_mysql.ps1`, `iniciar_restaurante.bat`, `iniciar_backend.bat`, `iniciar_cliente.bat`, `generar_restaurante_ejecutable.bat`, `listar_impresoras.bat`, `demo_7dias_windows.bat/.ps1`, `limpiar_para_comenzar_hoy.bat`, `eliminar_ventas_y_tickets.bat`; en `Restaurante_Ejecutable/` además `instalacion_completa_un_clic_vzla.bat` (offline estricto).
+Vigente: `instalacion_completa_un_clic.bat` + `instalador_inteligente_1clic.ps1`. Utilidades: `configurar_mysql.ps1`, `iniciar_restaurante.bat`, `iniciar_backend.bat`, `iniciar_cliente.bat`, `generar_restaurante_ejecutable.bat`, `listar_impresoras.bat`, `demo_7dias_windows.bat/.ps1`, `clean-db.bat`, `eliminar_ventas_y_tickets.bat`; en `Restaurante_Ejecutable/` además `instalacion_completa_un_clic_vzla.bat` (offline estricto).
 
 ## Vocabulario de dominio (sin excepciones)
 

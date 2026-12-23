@@ -38,13 +38,7 @@ if not defined JAVA_CMD goto :sin_java
 if %errorlevel% equ 0 goto :verificar_env
 
 :sin_java
-if exist "%~dp0instalacion_completa_un_clic.bat" (
-    echo [INFO] Configurando entorno por primera vez con el Instalador Inteligente 1-Clic...
-    call "%~dp0instalacion_completa_un_clic.bat"
-    set "EXIT_INST=%errorlevel%"
-    popd >nul 2>&1
-    exit /b %EXIT_INST%
-)
+if exist "%~dp0instalacion_completa_un_clic.bat" goto :menu_entorno
 echo [ERROR] Java no esta instalado o no se encuentra en el PATH ni JAVA_HOME.
 echo Por favor ejecute 'instalacion_completa_un_clic.bat' para configurar el sistema automaticamente.
 echo.
@@ -60,15 +54,63 @@ if exist ".env" (
     if not errorlevel 1 set "NEED_MYSQL_SETUP=1"
 )
 if "%NEED_MYSQL_SETUP%"=="1" (
-    echo [INFO] Credenciales de MySQL aun no configuradas en .env.
-    if exist "%~dp0instalador_inteligente_1clic.ps1" (
-        echo [INFO] Ejecutando Instalador Inteligente 1-Clic para auto-configurar el sistema...
-        call "%~dp0instalacion_completa_un_clic.bat"
+    if exist "%~dp0instalacion_completa_un_clic.bat" goto :menu_entorno
+)
+goto :arrancar_app
+
+:menu_entorno
+echo ========================================================================
+echo           RESTAURANTE 2026  -  ASISTENTE DE ARRANQUE
+echo ========================================================================
+echo   El entorno aun no esta configurado (falta Java 21 o .env).
+echo ------------------------------------------------------------------------
+echo.
+echo   [1] INSTALAR EN MODO PRODUCCION  (BD limpia, solo admin / admin)
+echo       Ejecuta instalacion_completa_un_clic.bat --produccion
+echo.
+echo   [2] INSTALAR EN MODO DEMO        (90 platos + 7 dias de ventas)
+echo       Ejecuta instalacion_completa_un_clic.bat --demo
+echo.
+echo   [3] LIMPIAR / REINICIAR BASE DE DATOS  (delegado a clean-db.bat)
+echo       Abre el menu unico de mantenimiento (operativa / total / DROP).
+echo.
+echo   [0] Cancelar y salir
+echo.
+echo ------------------------------------------------------------------------
+set "OPC_ARR="
+set /p "OPC_ARR=  Seleccione una opcion [1 / 2 / 3 / 0]: "
+if not defined OPC_ARR goto :salir_menu
+set "OPC_ARR=%OPC_ARR:"=%"
+if "%OPC_ARR%"=="1" (
+    call "%~dp0instalacion_completa_un_clic.bat" --produccion
+    set "EXIT_INST=%errorlevel%"
+    popd >nul 2>&1
+    exit /b %EXIT_INST%
+)
+if "%OPC_ARR%"=="2" (
+    call "%~dp0instalacion_completa_un_clic.bat" --demo
+    set "EXIT_INST=%errorlevel%"
+    popd >nul 2>&1
+    exit /b %EXIT_INST%
+)
+if "%OPC_ARR%"=="3" (
+    if exist "%~dp0clean-db.bat" (
+        call "%~dp0clean-db.bat"
         set "EXIT_INST=%errorlevel%"
         popd >nul 2>&1
         exit /b %EXIT_INST%
     )
+    echo [ERROR] No se encontro clean-db.bat en "%~dp0"
+    pause
+    popd >nul 2>&1
+    exit /b 1
 )
+:salir_menu
+echo Operacion cancelada por el usuario.
+popd >nul 2>&1
+exit /b 0
+
+:arrancar_app
 
 if exist "Restaurante.jar" (
     echo [INFO] Ejecutando Sistema desde Restaurante.jar...

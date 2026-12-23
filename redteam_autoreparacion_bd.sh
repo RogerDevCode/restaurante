@@ -3,7 +3,7 @@
 # BD degradada CON DATOS al esquema v15 sin destruir los datos existentes.
 #
 # Escenario:
-#   0. Fixture con datos de negocio (BD.sql + semilla de integración + datos extra).
+#   0. Fixture con datos de negocio (BD-con-platos.sql + semilla de integración + datos extra).
 #   1. Degradación controlada del esquema (tablas/columnas/índices/FKs/checks de
 #      migraciones v5..v15, marcador schema_migrations en v13 y basura intencional),
 #      exigiendo que cada objeto degradado esté vacío o en valores default.

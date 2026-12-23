@@ -11,7 +11,7 @@ services:
       - "127.0.0.1:${MYSQL_PORT:-3306}:3306"
     volumes:
       - restaurante_mysql_data:/var/lib/mysql
-      - ./BD.sql:/docker-entrypoint-initdb.d/001-restaurante.sql:ro
+      - ./BD-con-platos.sql:/docker-entrypoint-initdb.d/001-restaurante.sql:ro
     healthcheck:
       test:
         - CMD-SHELL

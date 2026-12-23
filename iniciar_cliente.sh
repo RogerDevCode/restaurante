@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Linux no inicia el backend en segundo plano. Si RESTAURANTE_API_URL apunta
+# a localhost, ejecute iniciar_backend.sh en otra terminal primero.
+
 DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "$DIR"
 

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-limpiar_sql_ventas.py — Elimina ventas, pedidos, tickets, pagos y cierres de un archivo .sql
-Preserva 100% de platos, categorias, salas, mesas, usuarios, clientes y configuracion.
-Reinicia los contadores AUTO_INCREMENT de pedidos y detalle a 1.
+"""Depura un dump SQL exportado con marcadores de tabla estilo mysqldump.
+
+Vacía los INSERT de las tablas transaccionales enumeradas en EMPTY_TABLES y
+reinicia sus AUTO_INCREMENT a 1. Conserva los bloques de datos de las demás
+tablas. No conecta a MySQL ni reemplaza clean-db para limpiar una base activa.
 """
 import sys
 import os

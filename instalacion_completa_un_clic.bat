@@ -3,11 +3,12 @@ setlocal EnableExtensions
 title Restaurante 2026 - Instalador Inteligente 1-Clic (Windows 10 / 11)
 pushd "%~dp0" >nul 2>&1
 
-:: Parsear parametros soportados (--produccion, --borrar-todo / --desinstalar, --forzar, --headless, --no-auto-launch)
+:: Parsear parametros soportados (--produccion, --demo, --clean-db, --borrar-todo / --desinstalar, --forzar, --headless, --no-auto-launch)
 set "IS_ELEVATED_CHILD=0"
 set "PS_NO_ELEVATE="
 set "FALLBACK_NO_ELEVATE="
 set "FLAG_PRODUCCION="
+set "FLAG_DEMO="
 set "FLAG_BORRAR_TODO="
 set "FLAG_FORZAR="
 set "FLAG_HEADLESS="
@@ -21,6 +22,9 @@ if /i "%~1"=="--no-elevate" set "PS_NO_ELEVATE=-NoElevate" & set "FALLBACK_NO_EL
 if /i "%~1"=="-NoElevate" set "PS_NO_ELEVATE=-NoElevate" & set "FALLBACK_NO_ELEVATE=-NoElevate" & shift & goto :parse_args
 if /i "%~1"=="--produccion" set "FLAG_PRODUCCION=-Produccion" & set "FORWARD_BAT_ARGS=%FORWARD_BAT_ARGS% --produccion" & shift & goto :parse_args
 if /i "%~1"=="-Produccion" set "FLAG_PRODUCCION=-Produccion" & set "FORWARD_BAT_ARGS=%FORWARD_BAT_ARGS% --produccion" & shift & goto :parse_args
+if /i "%~1"=="--demo" set "FLAG_DEMO=1" & set "FORWARD_BAT_ARGS=%FORWARD_BAT_ARGS% --demo" & shift & goto :parse_args
+if /i "%~1"=="-Demo" set "FLAG_DEMO=1" & set "FORWARD_BAT_ARGS=%FORWARD_BAT_ARGS% --demo" & shift & goto :parse_args
+if /i "%~1"=="--clean-db" goto :delegar_clean_db
 if /i "%~1"=="--borrar-todo" set "FLAG_BORRAR_TODO=-BorrarTodo" & set "FORWARD_BAT_ARGS=%FORWARD_BAT_ARGS% --borrar-todo" & shift & goto :parse_args
 if /i "%~1"=="--desinstalar" set "FLAG_BORRAR_TODO=-BorrarTodo" & set "FORWARD_BAT_ARGS=%FORWARD_BAT_ARGS% --borrar-todo" & shift & goto :parse_args
 if /i "%~1"=="-BorrarTodo" set "FLAG_BORRAR_TODO=-BorrarTodo" & set "FORWARD_BAT_ARGS=%FORWARD_BAT_ARGS% --borrar-todo" & shift & goto :parse_args
@@ -73,6 +77,69 @@ exit /b 1
 
 :jar_verificado
 echo [OK] Carpeta extraida verificada. >> "%BOOT_LOG%"
+
+:: 1b. Menu unificado (solo cuando no se indico modo explicito ni es hijo elevado ni headless/forzar)
+if "%IS_ELEVATED_CHILD%"=="1" goto :menu_listo
+if defined FLAG_PRODUCCION goto :menu_listo
+if defined FLAG_DEMO goto :menu_listo
+if defined FLAG_BORRAR_TODO goto :menu_listo
+if defined FLAG_HEADLESS goto :menu_listo
+if defined FLAG_FORZAR goto :menu_listo
+
+echo.
+echo ========================================================================
+echo           RESTAURANTE 2026  -  INSTALADOR / MANTENIMIENTO
+echo ========================================================================
+echo ------------------------------------------------------------------------
+echo.
+echo   [1] INSTALAR / ACTUALIZAR EN PRODUCCION  (BD limpia, admin / admin)
+echo       Importa BD.sql limpio (0 platos/salas/ventas; sin datos demo).
+echo.
+echo   [2] INSTALAR / ACTUALIZAR EN MODO DEMO   (90 platos + 7 dias)
+echo       Importa BD-con-platos.sql y siembra entorno de pruebas.
+echo.
+echo   [3] LIMPIAR / REINICIAR BASE DE DATOS    (delegado a clean-db.bat)
+echo       Abre el menu unico de mantenimiento (operativa / total / DROP).
+echo.
+echo   [4] DESINSTALAR / BORRAR TODO            (conserva carpeta y JARs)
+echo       Ejecuta modo --borrar-todo del instalador.
+echo.
+echo   [0] Cancelar y salir
+echo.
+echo ------------------------------------------------------------------------
+set "OPC_INST="
+set /p "OPC_INST=  Seleccione una opcion [1 / 2 / 3 / 4 / 0]: "
+if not defined OPC_INST goto :menu_cancelar
+set "OPC_INST=%OPC_INST:"=%"
+if "%OPC_INST%"=="1" set "FLAG_PRODUCCION=-Produccion" & set "FORWARD_BAT_ARGS=%FORWARD_BAT_ARGS% --produccion" & goto :menu_listo
+if "%OPC_INST%"=="2" set "FLAG_DEMO=1" & set "FORWARD_BAT_ARGS=%FORWARD_BAT_ARGS% --demo" & goto :menu_listo
+if "%OPC_INST%"=="3" goto :delegar_clean_db
+if "%OPC_INST%"=="4" set "FLAG_BORRAR_TODO=-BorrarTodo" & set "FORWARD_BAT_ARGS=%FORWARD_BAT_ARGS% --borrar-todo" & goto :menu_listo
+
+:menu_cancelar
+echo Operacion cancelada por el usuario.
+popd >nul 2>&1
+exit /b 0
+
+:delegar_clean_db
+if exist "%~dp0clean-db.bat" (
+    call "%~dp0clean-db.bat"
+    set "CLEAN_EXIT=%errorlevel%"
+    popd >nul 2>&1
+    exit /b %CLEAN_EXIT%
+)
+if exist "%~dp0Restaurante_Ejecutable\clean-db.bat" (
+    call "%~dp0Restaurante_Ejecutable\clean-db.bat"
+    set "CLEAN_EXIT=%errorlevel%"
+    popd >nul 2>&1
+    exit /b %CLEAN_EXIT%
+)
+echo [ERROR] No se encontro clean-db.bat junto al instalador.
+pause
+popd >nul 2>&1
+exit /b 1
+
+:menu_listo
 
 :: 2. Verificar privilegios de Administrador (whoami sin depender de LanmanServer, fallback net session)
 set "IS_ADMIN=0"

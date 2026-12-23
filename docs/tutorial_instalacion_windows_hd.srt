@@ -28,4 +28,4 @@ Opciones disponibles: estándar (demo), --produccion, --headless, --no-auto-laun
 
 8
 00:02:22,718 --> 00:02:50,918
-Limpieza total con --borrar-todo (conserva el proyecto) y paso a producción con limpiar_para_comenzar_hoy.bat.
+Limpieza total con --borrar-todo (conserva el proyecto) y paso a producción con clean-db.bat.

@@ -83,8 +83,8 @@ for library in AbsoluteLayout.jar itextpdf-5.5.13.4.jar mysql-connector-j-8.0.31
     fi
 done
 FILES=(
-    "BD.sql" "actualizar_bd.sql"
-    "limpiar_para_comenzar_hoy.sql" "limpiar_para_comenzar_hoy.bat" "limpiar_para_comenzar_hoy.sh"
+    "BD.sql" "BD-con-platos.sql" "actualizar_bd.sql"
+    "limpiar_para_comenzar_hoy.sql" "limpiar_total_desde_cero.sql" "clean-db.bat" "clean-db.sh"
     "demo_7dias_windows.bat" "demo_7dias_windows.ps1"
     "eliminar_ventas_y_tickets.sql" "eliminar_ventas_y_tickets.bat" "eliminar_ventas_y_tickets.sh"
     "limpiar_sql_ventas.py"

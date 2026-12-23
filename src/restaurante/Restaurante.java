@@ -244,6 +244,14 @@ public class Restaurante {
         }
         boolean modoApiRemoto = com.restaurante.swing.cliente.EnsambladorLoginSwing.hayApiConfiguradaEnEntorno();
         if (!modoApiRemoto) {
+            if (!java.awt.GraphicsEnvironment.isHeadless() && !"true".equals(System.getProperty("modo.automatizado"))) {
+                boolean conexionOk = Vista.DialogoCredencialesMysql.asegurarConexionInteractiva(
+                        new infraestructura.ProveedorConexionJdbc());
+                if (!conexionOk) {
+                    System.exit(2);
+                    return;
+                }
+            }
             new Servicio.ServicioRespaldoBaseDatos().recuperarOperacionInterrumpida();
             infraestructura.MigradorEsquemaJdbc.migrarSiEsNecesario(new infraestructura.ProveedorConexionJdbc());
             new Servicio.ConfiguracionAccesosServicio().asegurarMatrizPredeterminada();

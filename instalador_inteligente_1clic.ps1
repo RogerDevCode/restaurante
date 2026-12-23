@@ -421,7 +421,7 @@ function Invoke-SystemDiagnosticAudit {
     # Inventario de archivos esenciales en $AppDir
     $essentialFiles = @(
         "Restaurante.jar", "RestauranteBackend.jar", "RestauranteCliente.jar",
-        "BD.sql", "actualizar_bd.sql", ".env.example", ".env", "licencia.lic",
+        "BD.sql", "BD-con-platos.sql", "actualizar_bd.sql", ".env.example", ".env", "licencia.lic",
         "iniciar_backend.bat", "iniciar_cliente.bat",
         "lib\mysql-connector-j-8.0.31.jar", "lib\itextpdf-5.5.13.4.jar", "lib\pdfbox-2.0.31.jar"
     )
@@ -1848,20 +1848,47 @@ FLUSH PRIVILEGES;
             $coreTablas = 0
             if ($coreRes.Code -eq 0) { [void][int]::TryParse($coreRes.Output.Trim(), [ref]$coreTablas) }
 
-            if ($numTablas -eq 0 -or $coreTablas -lt 4) {
-                if ($numTablas -gt 0) {
-                    Write-DiagLog -Message "Esquema incompleto detectado ($numTablas tablas totales, $coreTablas tablas núcleo); se re-importará BD.sql." -Level "WARN"
+            $debeImportarDemo = $false
+            if (-not $Produccion -and $numTablas -gt 0 -and $coreTablas -ge 4) {
+                $demoCntRes = Invoke-MySqlCli $mysqlExe $rootCnf @("-N", "-B", "-e", "SELECT (SELECT COUNT(*) FROM restaurante.platos), (SELECT COUNT(*) FROM restaurante.salas), (SELECT COUNT(*) FROM restaurante.pedidos)")
+                if ($demoCntRes.Code -eq 0) {
+                    $partes = $demoCntRes.Output.Trim() -split '\s+'
+                    if ($partes.Count -ge 3) {
+                        $cPlatos = 0; $cSalas = 0; $cPedidos = 0
+                        [void][int]::TryParse($partes[0], [ref]$cPlatos)
+                        [void][int]::TryParse($partes[1], [ref]$cSalas)
+                        [void][int]::TryParse($partes[2], [ref]$cPedidos)
+                        if (($cPlatos -eq 0 -or $cSalas -eq 0) -and $cPedidos -eq 0) {
+                            $debeImportarDemo = $true
+                            Write-DiagLog -Message "Modo DEMO sobre BD sin catalogo (platos=$cPlatos, salas=$cSalas, pedidos=$cPedidos); se importara BD-con-platos.sql." -Level "INFO"
+                        }
+                    }
                 }
-                $installModeLabel = "Instalación limpia desde cero"
-                Set-InstallProgress 84 "[4/6] Importando catálogo y tablas iniciales (BD.sql)..." "Base nueva detectada automáticamente"
-                $sqlPath = Join-Path $AppDir "BD.sql"
+            }
+
+            if ($numTablas -eq 0 -or $coreTablas -lt 4 -or $debeImportarDemo) {
+                if ($numTablas -gt 0 -and -not $debeImportarDemo) {
+                    Write-DiagLog -Message "Esquema incompleto detectado ($numTablas tablas totales, $coreTablas tablas núcleo); se re-importará el esquema base." -Level "WARN"
+                }
+                $sqlBaseName = "BD.sql"
+                if (-not $Produccion) {
+                    $candDemo = Join-Path $AppDir "BD-con-platos.sql"
+                    if (Test-Path -LiteralPath $candDemo) {
+                        $sqlBaseName = "BD-con-platos.sql"
+                    } else {
+                        Write-DiagLog -Message "No se encontró 'BD-con-platos.sql' para modo DEMO; usando 'BD.sql'." -Level "WARN"
+                    }
+                }
+                $installModeLabel = if ($debeImportarDemo) { "Catálogo Demo importado en BD vacía" } else { "Instalación limpia desde cero" }
+                Set-InstallProgress 84 "[4/6] Importando catálogo y tablas iniciales ($sqlBaseName)..." "Base nueva detectada automáticamente"
+                $sqlPath = Join-Path $AppDir $sqlBaseName
                 if (-not (Test-Path -LiteralPath $sqlPath)) {
                     throw "No se encontró el archivo esencial '$sqlPath'."
                 }
                 $rawSql = [System.IO.File]::ReadAllText($sqlPath, [System.Text.Encoding]::UTF8)
                 $impRes = Invoke-MySqlCli $mysqlExe $rootCnf @("restaurante") $rawSql
                 if ($impRes.Code -ne 0) {
-                    throw "Error importando BD.sql (ExitCode=$($impRes.Code)): $($impRes.Output)"
+                    throw "Error importando $sqlBaseName (ExitCode=$($impRes.Code)): $($impRes.Output)"
                 }
             } else {
                 Write-DiagLog -Message "Base 'restaurante' existente con $numTablas tablas; se conservarán todos los datos y solo se aplicarán migraciones." -Level "INFO"

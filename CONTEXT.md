@@ -220,9 +220,17 @@ Pruebas: `ant test` (unitarias Ant, usan la BD del `.env`), `./mvnw test`,
 Compose efímero se levanta con proyecto explícito (`-p <proyecto>`).
 
 Scripts de apoyo: `inicio_fresco.sh` (destructivo; backup → vacía 25 tablas → siembra),
-`limpiar_para_comenzar_hoy.sh`, `eliminar_ventas_y_tickets.sh`, `generar_bd_test.sh`,
+`clean-db.sh`, `eliminar_ventas_y_tickets.sh`, `generar_bd_test.sh`,
 `cargar_bd_test.sh`, `inicializar_bd_test.sh`, `verificar_bd_test.sh`,
 `empaquetar_produccion.sh`, drills de respaldo/restauración/autoreparación/corte.
+
+Los lanzadores Windows pueden abrir el instalador UAC si falta configuración; los
+lanzadores Linux requieren Java/JAR listos y no abren ese asistente. En modo separado,
+`iniciar_cliente.bat` puede iniciar el backend local si está disponible; en Linux hay
+que iniciar `iniciar_backend.sh` en otra terminal. `clean-db.bat` y `clean-db.sh`
+aceptan `--no-prompt`, `--no-pause` y `--batch`; `--docker` solo aplica al script Linux.
+`eliminar_ventas_y_tickets.*` conserva además la depuración de dumps SQL, que no forma
+parte de `clean-db`.
 
 ---
 

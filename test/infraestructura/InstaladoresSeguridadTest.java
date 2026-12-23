@@ -41,7 +41,8 @@ public class InstaladoresSeguridadTest {
             "demo_7dias_windows.bat",
             "demo_7dias_windows.ps1",
             "actualizar_bd.bat",
-            "limpiar_para_comenzar_hoy.bat",
+            "limpiar_total_desde_cero.sql",
+            "clean-db.bat",
             "eliminar_ventas_y_tickets.bat",
             "listar_impresoras.bat",
             "iniciar_restaurante.bat",
@@ -116,7 +117,7 @@ public class InstaladoresSeguridadTest {
             "actualizar_bd.bat", "demo_7dias_windows.bat",
             "eliminar_ventas_y_tickets.bat", "iniciar_backend.bat", "iniciar_cliente.bat",
             "iniciar_restaurante.bat", "iniciar_restaurante_silencioso.vbs",
-            "instalacion_completa_un_clic.bat", "limpiar_para_comenzar_hoy.bat", "listar_impresoras.bat"
+            "instalacion_completa_un_clic.bat", "clean-db.bat", "listar_impresoras.bat"
         };
         for (String script : batVbs) {
             byte[] bytes = Files.readAllBytes(Path.of(script));
@@ -155,7 +156,7 @@ public class InstaladoresSeguridadTest {
         String[] sh = {
             "empaquetar_produccion.sh", "generar_restaurante_ejecutable.sh", "preparar_runtime_offline.sh",
             "iniciar_backend.sh", "iniciar_cliente.sh", "iniciar_restaurante.sh",
-            "limpiar_para_comenzar_hoy.sh", "eliminar_ventas_y_tickets.sh"
+            "clean-db.sh", "eliminar_ventas_y_tickets.sh"
         };
         for (String script : sh) {
             byte[] bytes = Files.readAllBytes(Path.of(script));
@@ -177,8 +178,15 @@ public class InstaladoresSeguridadTest {
         assertTrue(bat1Clic.contains("S-1-16-12288"));
         assertTrue(bat1Clic.contains("REST2026_DIAG_STARTED_FLAG"));
         assertTrue(bat1Clic.contains("--produccion"));
+        assertTrue(bat1Clic.contains("--demo"));
+        assertTrue(bat1Clic.contains("clean-db.bat"));
         assertTrue(bat1Clic.contains("--borrar-todo"));
         assertTrue(bat1Clic.contains("goto :parse_elevated"));
+
+        String iniciarBat = Files.readString(Path.of("iniciar_restaurante.bat"));
+        assertTrue(iniciarBat.contains("clean-db.bat"));
+        assertTrue(iniciarBat.contains("--produccion"));
+        assertTrue(iniciarBat.contains("--demo"));
 
         String ps1 = Files.readString(Path.of("instalador_inteligente_1clic.ps1"));
         assertTrue(ps1.contains("[switch]$NoElevate"));
@@ -204,27 +212,55 @@ public class InstaladoresSeguridadTest {
         assertFalse("configurar_mysql.ps1 no debe otorgar DROP a restaurante_app", configMysql.contains("DELETE, DROP,") || configMysql.contains("GRANT ALL PRIVILEGES ON restaurante"));
         assertTrue("configurar_mysql.ps1 debe purgar ACL", configMysql.contains("RemoveAccessRule") && configMysql.contains("SetAccessRuleProtection($true, $false)"));
 
-        for (String sqlMantenimiento : new String[]{"limpiar_para_comenzar_hoy.sql", "eliminar_ventas_y_tickets.sql"}) {
+        for (String sqlMantenimiento : new String[]{"limpiar_para_comenzar_hoy.sql", "limpiar_total_desde_cero.sql", "eliminar_ventas_y_tickets.sql"}) {
             String sqlTxt = Files.readString(Path.of(sqlMantenimiento));
             assertFalse(sqlMantenimiento + " no debe usar TRUNCATE TABLE (requiere privilegio DROP)",
                     sqlTxt.toUpperCase(java.util.Locale.ROOT).contains("TRUNCATE TABLE"));
         }
+        String sqlTotal = Files.readString(Path.of("limpiar_total_desde_cero.sql"));
+        assertTrue(sqlTotal.contains("'Administrador', 'admin', 'pbkdf2-sha256$600000$"));
+        assertTrue(sqlTotal.contains("''bootstrap_inicial_completado'', ''1''"));
     }
 
     @Test
     public void lanzadoresYMantenimientoNoUsanJarSinClasspathNiExponenClaves() throws Exception {
         for (String s : new String[]{
             "iniciar_restaurante.bat", "iniciar_restaurante_silencioso.vbs",
-            "limpiar_para_comenzar_hoy.bat", "eliminar_ventas_y_tickets.bat"
+            "limpiar_total_desde_cero.sql",
+            "clean-db.bat", "eliminar_ventas_y_tickets.bat"
         }) {
             String txt = Files.readString(Path.of(s));
             assertFalse(s + " no debe invocar java -jar Restaurante.jar sin driver en classpath",
                     txt.contains("-jar \"Restaurante.jar\"") || txt.contains("-jar Restaurante.jar") || txt.contains("-jar \"%~dp0Restaurante.jar\""));
         }
 
-        String limpiar = Files.readString(Path.of("limpiar_para_comenzar_hoy.bat"));
+        String limpiar = Files.readString(Path.of("clean-db.bat"));
         assertFalse(limpiar.contains("-p%DB_PASS%"));
         assertTrue(limpiar.contains("--defaults-extra-file="));
+        assertTrue(limpiar.contains("--no-tablespaces"));
+        assertTrue(limpiar.contains("-RedirectStandardInput"));
+        assertTrue(limpiar.contains("-AsSecureString"));
+        assertTrue(limpiar.contains("1045|Access denied"));
+        assertTrue(limpiar.contains("--operativo") && limpiar.contains("--total") && limpiar.contains("--profundo"));
+        assertTrue(limpiar.contains("BORRAR TODO"));
+        assertTrue(limpiar.contains("DESTRUIR BD"));
+        assertTrue(limpiar.contains("DROP DATABASE IF EXISTS"));
+        assertTrue(limpiar.contains("limpiar_total_desde_cero.sql"));
+        assertFalse(limpiar.contains("87 platos"));
+
+        String limpiarSh = Files.readString(Path.of("clean-db.sh"));
+        assertFalse(limpiarSh.contains("-p\"$DB_PASS\""));
+        assertTrue(limpiarSh.contains("--defaults-extra-file="));
+        assertTrue(limpiarSh.contains("--no-tablespaces"));
+        assertTrue(limpiarSh.contains("set -euo pipefail"));
+        assertTrue(limpiarSh.contains("pedir_credenciales"));
+        assertTrue(limpiarSh.contains("1045|Access denied"));
+        assertTrue(limpiarSh.contains("--operativo") && limpiarSh.contains("--total") && limpiarSh.contains("--profundo"));
+        assertTrue(limpiarSh.contains("BORRAR TODO"));
+        assertTrue(limpiarSh.contains("DESTRUIR BD"));
+        assertTrue(limpiarSh.contains("DROP DATABASE IF EXISTS"));
+        assertTrue(limpiarSh.contains("limpiar_total_desde_cero.sql"));
+        assertFalse(limpiarSh.contains("87 platos"));
 
         String eliminar = Files.readString(Path.of("eliminar_ventas_y_tickets.bat"));
         assertFalse(eliminar.contains("-p%DB_PASS%"));

@@ -91,20 +91,23 @@ vaciar_base_de_datos() {
     TIMESTAMP="$(date +%Y%m%d_%H%M%S)"
     BACKUP_FILE="$DIR/respaldo_antes_de_eliminar_ventas_${TIMESTAMP}.sql"
 
+    BACKUP_OK=false
     if [ "$USE_DOCKER" = true ]; then
-        docker exec "$CONTENEDOR" mysqldump -u"$DB_USER" -p"$DB_PASS" --single-transaction "$DB_NAME" > "$BACKUP_FILE" 2>/dev/null || true
-    else
-        if command -v mysqldump >/dev/null 2>&1; then
-            mysqldump -h "$DB_HOST" -P "$DB_PORT" -u"$DB_USER" -p"$DB_PASS" --single-transaction "$DB_NAME" > "$BACKUP_FILE" 2>/dev/null || true
+        if docker exec "$CONTENEDOR" mysqldump -u"$DB_USER" -p"$DB_PASS" --single-transaction "$DB_NAME" > "$BACKUP_FILE" 2>/dev/null && [ -s "$BACKUP_FILE" ]; then
+            BACKUP_OK=true
+        fi
+    elif command -v mysqldump >/dev/null 2>&1; then
+        if mysqldump -h "$DB_HOST" -P "$DB_PORT" -u"$DB_USER" -p"$DB_PASS" --single-transaction "$DB_NAME" > "$BACKUP_FILE" 2>/dev/null && [ -s "$BACKUP_FILE" ]; then
+            BACKUP_OK=true
         fi
     fi
 
-    if [ -s "$BACKUP_FILE" ]; then
-        echo "  - Respaldo guardado en: $BACKUP_FILE"
-    else
-        echo "  - [AVISO] No se pudo generar respaldo previo o la base aun no existia."
+    if [ "$BACKUP_OK" != true ]; then
         rm -f "$BACKUP_FILE"
+        echo "  - [ERROR] No se genero un respaldo valido; se cancela la limpieza para proteger los datos." >&2
+        return 1
     fi
+    echo "  - Respaldo guardado en: $BACKUP_FILE"
 
     echo "[2/3] Ejecutando eliminacion de ventas y reseteo de contadores a 1..."
     if [ "$USE_DOCKER" = true ]; then

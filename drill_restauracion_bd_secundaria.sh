@@ -64,7 +64,7 @@ services:
       - "127.0.0.1:3307:3306"
     volumes:
       - secundaria_drill_origen:/var/lib/mysql
-      - $ROOT/BD.sql:/docker-entrypoint-initdb.d/001-restaurante.sql:ro
+      - $ROOT/BD-con-platos.sql:/docker-entrypoint-initdb.d/001-restaurante.sql:ro
       - $WORKDIR/002-perms-origen.sql:/docker-entrypoint-initdb.d/002-perms.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping --host=127.0.0.1 --user=root --password=\$\${MYSQL_ROOT_PASSWORD} --silent"]
@@ -85,7 +85,7 @@ services:
       - "127.0.0.1:3308:3306"
     volumes:
       - secundaria_drill_secundaria:/var/lib/mysql
-      - $ROOT/BD.sql:/docker-entrypoint-initdb.d/001-restaurante.sql:ro
+      - $ROOT/BD-con-platos.sql:/docker-entrypoint-initdb.d/001-restaurante.sql:ro
       - $WORKDIR/002-perms-restaurar.sql:/docker-entrypoint-initdb.d/002-perms.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping --host=127.0.0.1 --user=root --password=\$\${MYSQL_ROOT_PASSWORD} --silent"]
@@ -105,7 +105,7 @@ services:
       - "127.0.0.1:3309:3306"
     volumes:
       - secundaria_drill_verificador:/var/lib/mysql
-      - $ROOT/BD.sql:/docker-entrypoint-initdb.d/001-restaurante.sql:ro
+      - $ROOT/BD-con-platos.sql:/docker-entrypoint-initdb.d/001-restaurante.sql:ro
       - $WORKDIR/002-perms-verificar.sql:/docker-entrypoint-initdb.d/002-perms.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping --host=127.0.0.1 --user=root --password=\$\${MYSQL_ROOT_PASSWORD} --silent"]
