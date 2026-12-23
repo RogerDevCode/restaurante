@@ -8,6 +8,7 @@ import Modelo.PagoPedido;
 import Modelo.Pedidos;
 import Servicio.CalculoMonetarioPedido;
 import Servicio.GestorBloqueoCobro;
+import Servicio.MotorCobroGrillaDirecta;
 import Servicio.PlanPagosCobro;
 import Servicio.PlanPagosCobro.Estado;
 import Servicio.PlanPagosCobro.Linea;
@@ -15,6 +16,7 @@ import Servicio.PlanPagosCobro.Metodo;
 import Servicio.PlanPagosCobro.Resultado;
 import Servicio.PlanPagosCobro.Saldo;
 import Servicio.PoliticaAcceso;
+import com.restaurante.shared.config.CatalogoConfiguracionOperativa;
 
 import javax.swing.*;
 import javax.swing.border.Border;
@@ -112,7 +114,11 @@ public class DialogoCobroPedido extends JDialog {
     // ---------------------------------------------------------------- estado del cobro
 
     private final PlanPagosCobro plan;
+    private String modoCobroActual;
+    private final Consumer<String> alCambiarModoCobro;
     private Metodo metodoActivo = Metodo.EFECTIVO_USD;
+    private boolean montoAutocompletado = false;
+    private boolean actualizandoMontoInterno = false;
     private boolean enProcesamiento = false;
     private boolean centinelaVigente = true;
     private boolean renovacionEnCurso = false;
@@ -152,7 +158,16 @@ public class DialogoCobroPedido extends JDialog {
     private JPanel cardVuelto;
     private JPanel cardTotal;
     private JPanel panelMetodos;
+    private Component espaciadorMetodos;
     private JPanel gridMetodos;
+    private CardLayout cardLayoutIzquierdo;
+    private JPanel panelIzquierdoCards;
+    private PanelCobroMultimetodo panelMultimetodo;
+    private PanelCobroGrillaDirecta panelGrillaDirecta;
+    private JButton btnModoCobroA;
+    private JButton btnModoCobroB;
+    private JButton btnModoCobroC;
+    private JLabel lblBannerSinTasa;
     private JPanel datosPagoPanel;
     private JPanel chipsPanel;
     private JPanel filaFijosPanel;
@@ -192,6 +207,19 @@ public class DialogoCobroPedido extends JDialog {
                               PoliticaAcceso politicaAcceso, Consumer<Boolean> callbackFinalizado,
                               Modelo.ClienteRepositorio clienteRepositorio,
                               java.util.function.Supplier<BigDecimal> proveedorAlicuotaIgtf) {
+        this(owner, controlador, idPedido, pedido, detalles, gestorBloqueo, idUsuario, nombreUsuario,
+                configEmpresa, politicaAcceso, callbackFinalizado, clienteRepositorio, proveedorAlicuotaIgtf,
+                CatalogoConfiguracionOperativa.MODO_COBRO_CLASICO, null);
+    }
+
+    public DialogoCobroPedido(Frame owner, PedidosControlador controlador, int idPedido,
+                              Pedidos pedido, List<DetallePedido> detalles, GestorBloqueoCobro gestorBloqueo,
+                              int idUsuario, String nombreUsuario, Config configEmpresa,
+                              PoliticaAcceso politicaAcceso, Consumer<Boolean> callbackFinalizado,
+                              Modelo.ClienteRepositorio clienteRepositorio,
+                              java.util.function.Supplier<BigDecimal> proveedorAlicuotaIgtf,
+                              String modoCobroInicial,
+                              Consumer<String> alCambiarModoCobro) {
         super(owner, "Cobro y Facturación · Pedido #" + idPedido, true);
         this.controlador = controlador;
         this.idPedido = idPedido;
@@ -205,6 +233,8 @@ public class DialogoCobroPedido extends JDialog {
         this.callbackFinalizado = callbackFinalizado;
         this.clienteRepositorio = clienteRepositorio;
         this.proveedorAlicuotaIgtf = proveedorAlicuotaIgtf;
+        this.modoCobroActual = CatalogoConfiguracionOperativa.normalizarModoCobro(modoCobroInicial, false);
+        this.alCambiarModoCobro = alCambiarModoCobro;
 
         BigDecimal tasaResuelta = resolverTasa(pedido, configEmpresa);
         this.tasaValida = tasaResuelta != null && tasaResuelta.signum() > 0;
@@ -238,12 +268,13 @@ public class DialogoCobroPedido extends JDialog {
         construirUi();
         configurarAtajosTeclado();
         EscalaTexto.addListener(escalaListener);
+        aplicarModoCobroEnUi(false);
         refrescar();
         aplicarEscalaTexto();
         if (this.totalUsd.signum() <= 0) {
             estado("No se puede cobrar un pedido sin total positivo.", Nivel.ERROR);
         } else {
-            estado("Efectivo $ está precargado. ENTER en Monto aplica; use COBRAR para emitir la factura.", Nivel.INFO);
+            estado(mensajeInicialSegunModo(), Nivel.INFO);
         }
         timerRenovacionCentinela = new javax.swing.Timer(
                 (int) Math.max(1_000L, Servicio.GestorBloqueoCobro.TTL_MS / 3), e -> renovarCentinelaAsync());
@@ -282,7 +313,7 @@ public class DialogoCobroPedido extends JDialog {
 
             @Override
             public void windowOpened(WindowEvent e) {
-                btnConfirmarCobro.requestFocusInWindow();
+                enfocarControlInicialSegunModo();
             }
         });
 
@@ -298,12 +329,41 @@ public class DialogoCobroPedido extends JDialog {
         JPanel pnlMetodos = crearPanelMetodos();
         pnlMetodos.setAlignmentX(Component.LEFT_ALIGNMENT);
         centro.add(pnlMetodos);
-        centro.add(Box.createVerticalStrut(EscalaTexto.tamano(8)));
-        JPanel inferior = new JPanel(new GridLayout(1, 2, 10, 0));
+        espaciadorMetodos = Box.createVerticalStrut(EscalaTexto.tamano(8));
+        centro.add(espaciadorMetodos);
+
+        JPanel inferior = new JPanel(new GridBagLayout());
         inferior.setOpaque(false);
         inferior.setAlignmentX(Component.LEFT_ALIGNMENT);
-        inferior.add(crearPanelIzquierdo());
-        inferior.add(crearPanelDerecho());
+
+        cardLayoutIzquierdo = new CardLayout();
+        panelIzquierdoCards = new JPanel(cardLayoutIzquierdo);
+        panelIzquierdoCards.setOpaque(false);
+        panelIzquierdoCards.add(crearPanelIzquierdo(), CatalogoConfiguracionOperativa.MODO_COBRO_CLASICO);
+        panelMultimetodo = new PanelCobroMultimetodo(totalUsd, totalBs, tasaCambio, tasaValida,
+                this::refrescar, this::ejecutarCobro, this::aplicarCortesiaConPermiso);
+        panelIzquierdoCards.add(panelMultimetodo, CatalogoConfiguracionOperativa.MODO_COBRO_MULTIMETODO);
+        panelGrillaDirecta = new PanelCobroGrillaDirecta(totalUsd, totalBs, tasaCambio, tasaValida,
+                this::refrescar, this::ejecutarCobro, this::aplicarCortesiaConPermiso);
+        panelIzquierdoCards.add(panelGrillaDirecta, CatalogoConfiguracionOperativa.MODO_COBRO_GRILLA_DIRECTA);
+
+        GridBagConstraints gcIzq = new GridBagConstraints();
+        gcIzq.gridx = 0;
+        gcIzq.gridy = 0;
+        gcIzq.weightx = 0.56;
+        gcIzq.weighty = 1.0;
+        gcIzq.fill = GridBagConstraints.BOTH;
+        gcIzq.insets = new Insets(0, 0, 0, 10);
+        inferior.add(panelIzquierdoCards, gcIzq);
+
+        GridBagConstraints gcDer = new GridBagConstraints();
+        gcDer.gridx = 1;
+        gcDer.gridy = 0;
+        gcDer.weightx = 0.44;
+        gcDer.weighty = 1.0;
+        gcDer.fill = GridBagConstraints.BOTH;
+        inferior.add(crearPanelDerecho(), gcDer);
+
         centro.add(inferior);
         JScrollPane scrollCentro = new JScrollPane(centro,
                 ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
@@ -329,6 +389,9 @@ public class DialogoCobroPedido extends JDialog {
     // ----------------------------------------------------------------- cabecera
 
     private JPanel crearPanelCabecera() {
+        JPanel contenedor = new JPanel(new BorderLayout(0, 4));
+        contenedor.setOpaque(false);
+
         JPanel cab = new JPanel(new BorderLayout(10, 0));
         cab.setBackground(new Color(33, 47, 61));
         cab.setBorder(new EmptyBorder(6, 12, 6, 12));
@@ -337,9 +400,23 @@ public class DialogoCobroPedido extends JDialog {
         JLabel tit = etiqueta("PEDIDO #" + idPedido + "  ·  MESA: " + numMesa, 14, Font.BOLD, Color.WHITE);
         cab.add(tit, BorderLayout.WEST);
 
+        // Selector rápido de pantalla de cobro (A / B / C)
+        JPanel pnlModos = new JPanel(new FlowLayout(FlowLayout.CENTER, 4, 0));
+        pnlModos.setOpaque(false);
+        btnModoCobroA = crearBotonModoCobro("A · Clásica", "btnModoCobroA",
+                "Pantalla A: botones rápidos (clásica)", CatalogoConfiguracionOperativa.MODO_COBRO_CLASICO);
+        btnModoCobroB = crearBotonModoCobro("B · Multimétodo", "btnModoCobroB",
+                "Pantalla B: planilla multimétodo $ ↔ Bs (por defecto)", CatalogoConfiguracionOperativa.MODO_COBRO_MULTIMETODO);
+        btnModoCobroC = crearBotonModoCobro("C · Grilla POS", "btnModoCobroC",
+                "Pantalla C: grilla directa POS con atajos F2–F9", CatalogoConfiguracionOperativa.MODO_COBRO_GRILLA_DIRECTA);
+        pnlModos.add(btnModoCobroA);
+        pnlModos.add(btnModoCobroB);
+        pnlModos.add(btnModoCobroC);
+        cab.add(pnlModos, BorderLayout.CENTER);
+
         String infoTasa = tasaValida
                 ? "Tasa: Bs " + tasaCambio.toPlainString() + " / $"
-                : "⚠ Sin tasa de cambio (solo Efectivo $)";
+                : "⚠ Sin tasa de cambio";
         JLabel lblTasa = etiqueta(infoTasa, 12, Font.PLAIN, tasaValida ? new Color(208, 236, 231) : new Color(245, 183, 177));
         controlEscala = new ControlEscalaTexto(Color.WHITE, new Color(52, 73, 94));
         JPanel pnlEste = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
@@ -348,7 +425,118 @@ public class DialogoCobroPedido extends JDialog {
         pnlEste.add(lblTasa);
         cab.add(pnlEste, BorderLayout.EAST);
 
-        return cab;
+        contenedor.add(cab, BorderLayout.CENTER);
+
+        if (!tasaValida) {
+            lblBannerSinTasa = etiqueta(
+                    "⚠ SIN TASA DE CAMBIO ACTIVA — Métodos en Bs (F3–F6, F9) bloqueados. Solo Efectivo $ (F2) disponible.",
+                    12, Font.BOLD, Color.WHITE);
+            lblBannerSinTasa.setName("lblCobroBannerSinTasa");
+            lblBannerSinTasa.setOpaque(true);
+            lblBannerSinTasa.setBackground(new Color(192, 57, 43));
+            lblBannerSinTasa.setBorder(new EmptyBorder(5, 12, 5, 12));
+            lblBannerSinTasa.setHorizontalAlignment(SwingConstants.CENTER);
+            contenedor.add(lblBannerSinTasa, BorderLayout.SOUTH);
+        }
+
+        return contenedor;
+    }
+
+    private JButton crearBotonModoCobro(String texto, String nombre, String tooltip, String codigoModo) {
+        JButton b = new JButton(texto);
+        b.setName(nombre);
+        b.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        b.setFocusable(false);
+        b.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        b.setMargin(new Insets(3, 8, 3, 8));
+        b.setToolTipText(tooltip);
+        b.addActionListener(e -> cambiarModoCobro(codigoModo));
+        return b;
+    }
+
+    public String getModoCobroActual() {
+        return modoCobroActual;
+    }
+
+    public void cambiarModoCobro(String nuevoModo) {
+        if (enProcesamiento) {
+            return;
+        }
+        String normalizado = CatalogoConfiguracionOperativa.normalizarModoCobro(nuevoModo, false);
+        if (normalizado.equals(modoCobroActual)) {
+            return;
+        }
+        modoCobroActual = normalizado;
+        aplicarModoCobroEnUi(true);
+        if (alCambiarModoCobro != null) {
+            alCambiarModoCobro.accept(modoCobroActual);
+        }
+        refrescar();
+        estado(mensajeInicialSegunModo(), Nivel.INFO);
+        enfocarControlInicialSegunModo();
+    }
+
+    private void aplicarModoCobroEnUi(boolean revalidar) {
+        boolean clasico = esModoClasico();
+        if (panelMetodos != null) {
+            panelMetodos.setVisible(clasico);
+        }
+        if (espaciadorMetodos != null) {
+            espaciadorMetodos.setVisible(clasico);
+        }
+        if (cardLayoutIzquierdo != null && panelIzquierdoCards != null) {
+            cardLayoutIzquierdo.show(panelIzquierdoCards, modoCobroActual);
+        }
+        estilizarBotonModoCobro(btnModoCobroA, CatalogoConfiguracionOperativa.MODO_COBRO_CLASICO.equals(modoCobroActual));
+        estilizarBotonModoCobro(btnModoCobroB, CatalogoConfiguracionOperativa.MODO_COBRO_MULTIMETODO.equals(modoCobroActual));
+        estilizarBotonModoCobro(btnModoCobroC, CatalogoConfiguracionOperativa.MODO_COBRO_GRILLA_DIRECTA.equals(modoCobroActual));
+        if (revalidar) {
+            revalidate();
+            repaint();
+        }
+    }
+
+    private static void estilizarBotonModoCobro(JButton boton, boolean activo) {
+        if (boton == null) {
+            return;
+        }
+        if (activo) {
+            Sistema.botonSolido(boton, new Color(241, 196, 15), new Color(33, 47, 61));
+        } else {
+            Sistema.botonSolido(boton, new Color(52, 73, 94), new Color(218, 227, 235));
+        }
+    }
+
+    private boolean esModoClasico() {
+        return CatalogoConfiguracionOperativa.MODO_COBRO_CLASICO.equals(modoCobroActual);
+    }
+
+    private boolean esModoMultimetodo() {
+        return CatalogoConfiguracionOperativa.MODO_COBRO_MULTIMETODO.equals(modoCobroActual);
+    }
+
+    private boolean esModoGrillaDirecta() {
+        return CatalogoConfiguracionOperativa.MODO_COBRO_GRILLA_DIRECTA.equals(modoCobroActual);
+    }
+
+    private String mensajeInicialSegunModo() {
+        if (esModoMultimetodo()) {
+            return "Pantalla B (Multimétodo): ingrese montos en $ o Bs y use '= Resto' para cerrar el saldo.";
+        }
+        if (esModoGrillaDirecta()) {
+            return "Pantalla C (Grilla POS): Efectivo $ precargado. Pulse ENTER para cobrar o F2–F6/F9 para cambiar método.";
+        }
+        return "Efectivo $ está precargado. ENTER en Monto aplica; use COBRAR para emitir la factura.";
+    }
+
+    private void enfocarControlInicialSegunModo() {
+        if (esModoMultimetodo() && panelMultimetodo != null) {
+            panelMultimetodo.enfocarInicial();
+        } else if (esModoGrillaDirecta() && panelGrillaDirecta != null) {
+            panelGrillaDirecta.enfocarInicial();
+        } else if (btnConfirmarCobro != null) {
+            btnConfirmarCobro.requestFocusInWindow();
+        }
     }
 
     // ----------------------------------------------------------------- panel superior: forma de pago (tiles)
@@ -412,6 +600,22 @@ public class DialogoCobroPedido extends JDialog {
         txtMonto.setPreferredSize(new Dimension(300, 36));
         txtMonto.setToolTipText("ENTER aplica el monto al método activo; F2–F7/F9 elige y aplica un método. Vacío = saldo completo.");
         txtMonto.addActionListener(e -> aplicarDesdeUi(metodoActivo));
+        txtMonto.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+            @Override
+            public void insertUpdate(javax.swing.event.DocumentEvent e) {
+                if (!actualizandoMontoInterno) montoAutocompletado = false;
+            }
+
+            @Override
+            public void removeUpdate(javax.swing.event.DocumentEvent e) {
+                if (!actualizandoMontoInterno) montoAutocompletado = false;
+            }
+
+            @Override
+            public void changedUpdate(javax.swing.event.DocumentEvent e) {
+                if (!actualizandoMontoInterno) montoAutocompletado = false;
+            }
+        });
         txtMonto.addFocusListener(new FocusAdapter() {
             @Override
             public void focusGained(FocusEvent e) {
@@ -429,6 +633,7 @@ public class DialogoCobroPedido extends JDialog {
         txtReferenciaPago.setName("txtCobroReferencia");
         txtReferenciaPago.setToolTipText("Referencia opcional de Tarjeta, Pago Móvil, Transferencia o Cashea");
         txtReferenciaPago.getAccessibleContext().setAccessibleName("Referencia del pago, opcional");
+        txtReferenciaPago.addActionListener(e -> aplicarDesdeUi(metodoActivo));
         lblReferencia.setLabelFor(txtReferenciaPago);
         JLabel lblCuotas = etiqueta("Cuotas Cashea", 10, Font.BOLD, COLOR_TEXTO);
         spnCuotasCashea = new javax.swing.JSpinner(new javax.swing.SpinnerNumberModel(1, 1, 36, 1));
@@ -893,22 +1098,34 @@ public class DialogoCobroPedido extends JDialog {
         mapearAccion(root, KeyEvent.VK_ENTER, "cobrarEnter", this::ejecutarCobro);
         mapearAccion(root, KeyEvent.VK_ESCAPE, "cancelarEsc", this::cancelarYCerrar);
         mapearAccion(root, KeyEvent.VK_F8, "prefacturaF8", this::emitirPreFactura);
-        mapearAccion(root, KeyEvent.VK_F10, "saldoMontoF10", this::prellenarSaldoEnCampo);
+        mapearAccion(root, KeyEvent.VK_F10, "saldoMontoF10", () -> {
+            if (esModoClasico()) prellenarSaldoEnCampo();
+        });
         mapearAccion(root, KeyEvent.VK_F1, "ayudaCobroF1", this::mostrarGuiaAyudaCobro);
 
         for (Metodo m : Metodo.values()) {
             EstiloMetodo e = ESTILOS.get(m);
-            mapearAccion(root, e.tecla(), "metodo" + m.name(), () -> aplicarDesdeMetodo(m));
+            mapearAccion(root, e.tecla(), "metodo" + m.name(), () -> despacharAtajoMetodo(m));
         }
 
         for (int i = 0; i < 4; i++) {
             final int idx = i;
             int tecla = KeyEvent.VK_1 + i;
             mapearAccion(root, tecla, "chip" + i, () -> {
-                if (montosChip[idx] != null && !enProcesamiento) {
+                if (esModoClasico() && montosChip[idx] != null && !enProcesamiento) {
                     aplicarBilleteUsd(montosChip[idx]);
                 }
             });
+        }
+    }
+
+    private void despacharAtajoMetodo(Metodo m) {
+        if (esModoMultimetodo() && panelMultimetodo != null) {
+            panelMultimetodo.manejarAtajoMetodo(m);
+        } else if (esModoGrillaDirecta() && panelGrillaDirecta != null) {
+            panelGrillaDirecta.manejarAtajoMetodo(m);
+        } else {
+            aplicarDesdeMetodo(m);
         }
     }
 
@@ -924,7 +1141,11 @@ public class DialogoCobroPedido extends JDialog {
                         ((JButton) focusOwner).doClick();
                         return;
                     }
-                    if (keyCode == KeyEvent.VK_ENTER && (focusOwner == txtClienteDoc || focusOwner == txtClienteNombre)) {
+                    if (keyCode == KeyEvent.VK_ENTER && (focusOwner == txtClienteDoc || focusOwner == txtClienteNombre
+                            || focusOwner == txtReferenciaPago)) {
+                        return;
+                    }
+                    if (keyCode == KeyEvent.VK_ENTER && !esModoClasico() && (focusOwner instanceof JTextComponent)) {
                         return;
                     }
                     boolean atajoMetodoEnTexto = (keyCode >= KeyEvent.VK_F2 && keyCode <= KeyEvent.VK_F7)
@@ -942,29 +1163,58 @@ public class DialogoCobroPedido extends JDialog {
 
     // ================================================================= lógica de interacción
 
+    private void establecerMonto(String valor, boolean autocompletado) {
+        actualizandoMontoInterno = true;
+        try {
+            txtMonto.setText(valor == null ? "" : valor);
+            montoAutocompletado = autocompletado && valor != null && !valor.isBlank();
+        } finally {
+            actualizandoMontoInterno = false;
+        }
+    }
+
+    private BigDecimal cargarSaldoPendienteEnCampo(Metodo metodo) {
+        BigDecimal sugerido = plan.montoSugeridoParaMetodo(metodo);
+        if (sugerido.signum() > 0) {
+            establecerMonto(sugerido.toPlainString(), true);
+        } else {
+            establecerMonto("", false);
+        }
+        return sugerido;
+    }
+
+    private boolean soloLineaAutomatica() {
+        List<Linea> lineas = plan.lineas();
+        return lineas.size() == 1 && lineas.get(0).automatica();
+    }
+
     private void prellenarSaldoEnCampo() {
         if (enProcesamiento) {
             return;
         }
-        BigDecimal sugerido = plan.montoSugeridoParaMetodo(metodoActivo);
-        if (sugerido.signum() > 0) {
-            txtMonto.setText(sugerido.toPlainString());
-        } else {
-            txtMonto.setText("");
-        }
+        BigDecimal sugerido = cargarSaldoPendienteEnCampo(metodoActivo);
         txtMonto.requestFocusInWindow();
         txtMonto.selectAll();
-        estado("Monto pre-rellenado para " + metodoActivo.nombreCorto() + ". Ajuste o pulse ENTER.", Nivel.INFO);
+        if (sugerido.signum() > 0) {
+            estado("Monto pre-rellenado para " + metodoActivo.nombreCorto() + ". Ajuste o pulse ENTER.", Nivel.INFO);
+        } else if (metodoActivo.enUsd() && plan.saldoDisponible().bs().signum() > 0) {
+            estado("El saldo restante (Bs " + plan.saldoDisponible().bs().toPlainString()
+                    + ") es menor a $0.01; complételo en Bolívares.", Nivel.AVISO);
+        } else {
+            estado("Monto pre-rellenado para " + metodoActivo.nombreCorto() + ". Ajuste o pulse ENTER.", Nivel.INFO);
+        }
     }
 
     private void aplicarBilleteUsd(BigDecimal monto) {
         metodoActivo = Metodo.EFECTIVO_USD;
-        aplicarPago(Metodo.EFECTIVO_USD, monto);
+        if (aplicarPago(Metodo.EFECTIVO_USD, monto)) {
+            establecerMonto("", false);
+        }
     }
 
-    private void aplicarDesdeUi(Metodo m) {
+    private boolean aplicarDesdeUi(Metodo m) {
         if (enProcesamiento) {
-            return;
+            return false;
         }
         metodoActivo = m;
         String texto = txtMonto.getText();
@@ -975,23 +1225,47 @@ public class DialogoCobroPedido extends JDialog {
             estado("Monto inválido: '" + texto + "'. Escriba un número positivo o borre para pagar el saldo.", Nivel.ERROR);
             txtMonto.requestFocusInWindow();
             txtMonto.selectAll();
-            return;
+            return false;
         }
 
         if (aplicarPago(m, montoIngresado)) {
-            txtMonto.setText("");
+            establecerMonto("", false);
+            return true;
         }
+        return false;
     }
 
     private void aplicarDesdeMetodo(Metodo m) {
         if (enProcesamiento) {
             return;
         }
+        if (m == Metodo.CORTESIA) {
+            metodoActivo = m;
+            aplicarDesdeUi(m);
+            return;
+        }
+        Metodo anterior = metodoActivo;
         metodoActivo = m;
-        if (txtMonto.getText().isBlank() && m != Metodo.CORTESIA) {
+        boolean textoVacio = txtMonto.getText().isBlank();
+        if (textoVacio || (montoAutocompletado && anterior != m)) {
+            BigDecimal sugerido = cargarSaldoPendienteEnCampo(m);
             refrescar();
-            estado(m.nombreCorto() + " seleccionado. Ingrese monto y presione ENTER; F10 carga el saldo completo.", Nivel.INFO);
             txtMonto.requestFocusInWindow();
+            txtMonto.selectAll();
+            if (plan.saldoDisponible().cubierto()) {
+                estado("La cuenta ya está cubierta. Presione COBRAR o ENTER.", Nivel.AVISO);
+            } else if (sugerido.signum() > 0) {
+                String sim = m.enUsd() ? "$ " : "Bs ";
+                estado(m.nombreCorto() + " seleccionado con saldo pendiente (" + sim + sugerido.toPlainString()
+                        + "). Ajuste el monto o pulse ENTER / " + m.nombreCorto() + " para aplicar.", Nivel.INFO);
+            } else if (!tasaValida && !m.enUsd()) {
+                estado("No hay tasa de cambio válida. Solo se permite Efectivo $.", Nivel.ERROR);
+            } else if (m.enUsd() && plan.saldoDisponible().bs().signum() > 0) {
+                estado("El saldo restante (Bs " + plan.saldoDisponible().bs().toPlainString()
+                        + ") es menor a $0.01; complételo en Bolívares.", Nivel.AVISO);
+            } else {
+                estado(m.nombreCorto() + " seleccionado. Ingrese monto y presione ENTER; F10 carga el saldo completo.", Nivel.INFO);
+            }
             return;
         }
         aplicarDesdeUi(m);
@@ -1027,6 +1301,11 @@ public class DialogoCobroPedido extends JDialog {
                 estado("El monto supera el saldo; no se registró. Corrija el importe para conciliar el pago.", Nivel.ERROR);
                 return false;
             }
+            case SALDO_SOLO_EN_BS -> {
+                estado("El saldo restante (Bs " + plan.saldoDisponible().bs().toPlainString()
+                        + ") es menor a $0.01; complételo en Bolívares.", Nivel.AVISO);
+                return false;
+            }
             case APLICADO -> {
                 estado(m.nombreCorto() + " aplicado. " + (plan.cubierto() ? "Listo para cobrar (ENTER)." : "Saldo restante visible."), Nivel.OK);
                 if (txtReferenciaPago != null) txtReferenciaPago.setText("");
@@ -1051,7 +1330,13 @@ public class DialogoCobroPedido extends JDialog {
             return;
         }
         try {
-            plan.aplicarCortesia(motivo.trim());
+            if (esModoMultimetodo() && panelMultimetodo != null) {
+                panelMultimetodo.aplicarCortesia(motivo.trim());
+            } else if (esModoGrillaDirecta() && panelGrillaDirecta != null) {
+                panelGrillaDirecta.aplicarCortesia(motivo.trim());
+            } else {
+                plan.aplicarCortesia(motivo.trim());
+            }
             estado("Cortesía de la casa aplicada por el total de la cuenta.", Nivel.OK);
             refrescar();
             ejecutarCobro();
@@ -1064,11 +1349,73 @@ public class DialogoCobroPedido extends JDialog {
         if (enProcesamiento) {
             return;
         }
+        if (esModoMultimetodo() && panelMultimetodo != null) {
+            panelMultimetodo.quitarLinea(indice);
+            return;
+        }
+        if (esModoGrillaDirecta() && panelGrillaDirecta != null) {
+            panelGrillaDirecta.quitarLinea(indice);
+            return;
+        }
         Linea quitada = plan.quitar(indice);
         if (quitada != null) {
+            if (montoAutocompletado) {
+                cargarSaldoPendienteEnCampo(metodoActivo);
+            }
             estado("Se quitó " + quitada.metodo().nombreCorto() + ". Saldo actualizado.", Nivel.INFO);
             refrescar();
         }
+    }
+
+    // ----------------------------------------------------------------- adaptador unificado de estado (A / B / C)
+
+    private MotorCobroGrillaDirecta.EstadoCobro estadoPanelModerno() {
+        if (esModoMultimetodo() && panelMultimetodo != null) {
+            return panelMultimetodo.estadoActual();
+        }
+        if (esModoGrillaDirecta() && panelGrillaDirecta != null) {
+            return panelGrillaDirecta.estadoActual();
+        }
+        return null;
+    }
+
+    private List<Linea> lineasActivas() {
+        MotorCobroGrillaDirecta.EstadoCobro est = estadoPanelModerno();
+        return est != null ? est.lineas() : plan.lineas();
+    }
+
+    private String motivoCortesiaActivo() {
+        MotorCobroGrillaDirecta.EstadoCobro est = estadoPanelModerno();
+        return est != null ? est.motivoCortesia() : plan.motivoCortesia();
+    }
+
+    private Saldo saldoActivo() {
+        MotorCobroGrillaDirecta.EstadoCobro est = estadoPanelModerno();
+        if (est != null) {
+            return new Saldo(est.pendienteUsd(), est.pendienteBs(), est.cubierto());
+        }
+        return plan.saldo();
+    }
+
+    private BigDecimal vueltoUsdActivo() {
+        MotorCobroGrillaDirecta.EstadoCobro est = estadoPanelModerno();
+        return est != null ? est.vueltoUsd() : plan.vueltoUsd();
+    }
+
+    private BigDecimal vueltoBsActivo() {
+        MotorCobroGrillaDirecta.EstadoCobro est = estadoPanelModerno();
+        return est != null ? est.vueltoBs() : plan.vueltoBs();
+    }
+
+    private boolean hayPagosManualesActivo() {
+        if (esModoMultimetodo() && panelMultimetodo != null) {
+            return panelMultimetodo.hayPagosManuales();
+        }
+        if (esModoGrillaDirecta() && panelGrillaDirecta != null) {
+            return panelGrillaDirecta.hayPagosManuales();
+        }
+        return plan.lineas().stream()
+                .anyMatch(linea -> !linea.automatica() && linea.aplicado().signum() > 0);
     }
 
     // ================================================================= ejecución del cobro
@@ -1085,12 +1432,35 @@ public class DialogoCobroPedido extends JDialog {
             estado("No se puede cobrar un pedido sin total positivo.", Nivel.ERROR);
             return;
         }
-        if (!plan.cubierto()) {
-            estado("Aún queda saldo pendiente. Elija un método de pago.", Nivel.AVISO);
-            return;
+        if (esModoClasico()) {
+            if (montoAutocompletado && !txtMonto.getText().isBlank() && metodoActivo != Metodo.CORTESIA
+                    && (!plan.cubierto() || soloLineaAutomatica())) {
+                if (!aplicarDesdeUi(metodoActivo)) {
+                    return;
+                }
+            } else if (soloLineaAutomatica() && !txtMonto.getText().isBlank()) {
+                estado("Pulse ENTER en Monto para aplicar el importe ingresado antes de cobrar.", Nivel.AVISO);
+                txtMonto.requestFocusInWindow();
+                return;
+            }
+            if (!plan.cubierto()) {
+                estado("Aún queda saldo pendiente. Elija un método de pago.", Nivel.AVISO);
+                return;
+            }
+        } else {
+            MotorCobroGrillaDirecta.EstadoCobro est = estadoPanelModerno();
+            if (est == null || !est.valido()) {
+                estado(est != null && est.errorValidacion() != null
+                        ? est.errorValidacion() : "Revise los montos ingresados antes de cobrar.", Nivel.ERROR);
+                return;
+            }
+            if (!est.puedeCobrar()) {
+                estado("Aún queda saldo pendiente. Complete los montos o pulse '= Resto'.", Nivel.AVISO);
+                return;
+            }
         }
 
-        List<Linea> lineas = plan.lineas();
+        List<Linea> lineas = lineasActivas();
         List<PagoPedido> pagos = lineas.stream().map(this::aPagoPedido).toList();
         String metodoFinal = lineas.size() == 1 ? lineas.get(0).metodo().codigo() : "MIXTO";
 
@@ -1155,7 +1525,7 @@ public class DialogoCobroPedido extends JDialog {
                             recibido, linea.aplicado(), linea.vuelto(), linea.referencia(), linea.cuotas());
                 }).toList();
                 var solicitud = new com.restaurante.shared.dto.SolicitudCobroDto(pedido.getVersionPrecio(),
-                        clienteNombre, clienteDocumento, pagos, plan.motivoCortesia());
+                        clienteNombre, clienteDocumento, pagos, motivoCortesiaActivo());
                 String huella = solicitud.toString();
                 String clave = clavesIdempotencia.clavePara("cobro:" + idPedido, huella);
                 var resultado = controlador.cobrarFiscalRemoto(idPedido, clave, solicitud);
@@ -1300,9 +1670,7 @@ public class DialogoCobroPedido extends JDialog {
 
     private void cancelarYCerrar() {
         if (enProcesamiento) return;
-        boolean hayPagosManuales = plan.lineas().stream()
-                .anyMatch(linea -> !linea.automatica() && linea.aplicado().signum() > 0);
-        if (hayPagosManuales) {
+        if (hayPagosManualesActivo()) {
             int respuesta = JOptionPane.showConfirmDialog(this,
                     "Hay pagos cargados. Si cancela, se descartarán y deberá volver a ingresarlos.\n¿Desea cerrar el cobro?",
                     "Cancelar cobro", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
@@ -1366,12 +1734,23 @@ public class DialogoCobroPedido extends JDialog {
         btnCambiarCliente.setEnabled(!valor);
         txtClienteNombre.setEnabled(!valor);
         txtClienteDoc.setEnabled(!valor);
+        if (panelMultimetodo != null) {
+            panelMultimetodo.setHabilitado(!valor);
+        }
+        if (panelGrillaDirecta != null) {
+            panelGrillaDirecta.setHabilitado(!valor);
+        }
+        if (btnModoCobroA != null) btnModoCobroA.setEnabled(!valor);
+        if (btnModoCobroB != null) btnModoCobroB.setEnabled(!valor);
+        if (btnModoCobroC != null) btnModoCobroC.setEnabled(!valor);
         refrescar();
     }
 
     private void refrescar() {
-        Saldo saldo = plan.saldo();
-        boolean cubierto = saldo.cubierto();
+        MotorCobroGrillaDirecta.EstadoCobro estadoModerno = estadoPanelModerno();
+        Saldo saldo = saldoActivo();
+        boolean validoModerno = estadoModerno == null || estadoModerno.valido();
+        boolean cubierto = saldo.cubierto() && validoModerno;
         boolean libre = !enProcesamiento;
         if (txtReferenciaPago != null) {
             boolean medioElectronico = metodoActivo == Metodo.TARJETA || metodoActivo == Metodo.PAGO_MOVIL
@@ -1382,18 +1761,30 @@ public class DialogoCobroPedido extends JDialog {
             spnCuotasCashea.setEnabled(libre && metodoActivo == Metodo.CASHEA);
         }
 
-        Color colorSaldo = cubierto ? Nivel.OK.color : Nivel.AVISO.color;
-        cardSaldo.setBackground(cubierto ? new Color(234, 250, 234) : new Color(253, 243, 227));
+        Color colorSaldo = !validoModerno ? Nivel.ERROR.color : (cubierto ? Nivel.OK.color : Nivel.AVISO.color);
+        cardSaldo.setBackground(!validoModerno ? new Color(253, 237, 236)
+                : (cubierto ? new Color(234, 250, 234) : new Color(253, 243, 227)));
         cardSaldo.setBorder(BorderFactory.createCompoundBorder(
                 new LineBorder(colorSaldo, 2, true), new EmptyBorder(4, 10, 4, 10)));
         lblSaldo.setForeground(colorSaldo);
-        lblSaldo.setText(cubierto ? "SALDO CUBIERTO  ✔" : "SALDO:  " + textoSaldo(saldo));
+        if (!validoModerno) {
+            lblSaldo.setText("REVISE MONTOS  ⚠");
+            if (estadoModerno.errorValidacion() != null) {
+                estado(estadoModerno.errorValidacion(), Nivel.ERROR);
+            }
+        } else {
+            lblSaldo.setText(cubierto ? "SALDO CUBIERTO  ✔" : "SALDO:  " + textoSaldo(saldo));
+            if (estadoModerno != null && lblEstado != null && lblEstado.getForeground().equals(Nivel.ERROR.color)) {
+                estado(cubierto ? "Saldo cubierto. Pulse COBRAR o ENTER para facturar."
+                        : mensajeInicialSegunModo(), cubierto ? Nivel.OK : Nivel.INFO);
+            }
+        }
 
         reconstruirLineas();
         refrescarIgtfEstimado();
 
-        BigDecimal vUsd = plan.vueltoUsd();
-        BigDecimal vBs = plan.vueltoBs();
+        BigDecimal vUsd = vueltoUsdActivo();
+        BigDecimal vBs = vueltoBsActivo();
         boolean hayVuelto = vUsd.signum() > 0 || vBs.signum() > 0;
         StringBuilder v = new StringBuilder("VUELTO: ");
         if (!hayVuelto) {
@@ -1447,8 +1838,9 @@ public class DialogoCobroPedido extends JDialog {
                 chipsSugeridos[i].setEnabled(false);
             }
         }
-        btnChipExactoUsd.setEnabled(libre && !plan.saldoDisponible().cubierto());
-        boolean puedeAbonarUsd = libre && !plan.saldoDisponible().cubierto();
+        boolean puedeAbonarUsd = libre && !plan.saldoDisponible().cubierto()
+                && plan.saldoDisponible().usd().signum() > 0;
+        btnChipExactoUsd.setEnabled(puedeAbonarUsd);
         for (JButton bFijo : botonesBilleteFijo) {
             if (bFijo != null) {
                 bFijo.setEnabled(puedeAbonarUsd);
@@ -1461,8 +1853,13 @@ public class DialogoCobroPedido extends JDialog {
             btnClienteDefecto.setEnabled(libre);
         }
 
-        // No apagar COBRAR con saldo pendiente (pago mixto/parcial): el clic valida el saldo en ejecutarCobro().
-        btnConfirmarCobro.setEnabled(libre && centinelaVigente && totalUsd.signum() > 0);
+        // En modo clásico mantener COBRAR habilitado con saldo pendiente (avisa al pulsar).
+        // En pantallas B y C bloquear COBRAR ante error de sobrepago no-efectivo o saldo incompleto.
+        if (estadoModerno != null) {
+            btnConfirmarCobro.setEnabled(libre && centinelaVigente && totalUsd.signum() > 0 && estadoModerno.puedeCobrar());
+        } else {
+            btnConfirmarCobro.setEnabled(libre && centinelaVigente && totalUsd.signum() > 0);
+        }
         btnCancelar.setEnabled(libre);
         btnPreFactura.setEnabled(libre);
         btnMas.setEnabled(libre);
@@ -1480,6 +1877,12 @@ public class DialogoCobroPedido extends JDialog {
         }
         EscalaTexto.aplicar(getContentPane());
         aplicarDimensionesEscala();
+        if (panelMultimetodo != null) {
+            panelMultimetodo.aplicarEscalaTexto();
+        }
+        if (panelGrillaDirecta != null) {
+            panelGrillaDirecta.aplicarEscalaTexto();
+        }
         Dimension pantalla = Toolkit.getDefaultToolkit().getScreenSize();
         int ancho = Math.min(EscalaTexto.tamano(1180), pantalla.width - 16);
         int alto = Math.min(EscalaTexto.tamano(700), pantalla.height - 16);
@@ -1599,7 +2002,7 @@ public class DialogoCobroPedido extends JDialog {
         }
         BigDecimal montoUsd = BigDecimal.ZERO.setScale(2);
         BigDecimal montoBs = BigDecimal.ZERO.setScale(2);
-        for (Linea linea : plan.lineas()) {
+        for (Linea linea : lineasActivas()) {
             if (linea.metodo() == Metodo.EFECTIVO_USD && linea.aplicado().signum() > 0) {
                 Modelo.IgtfRecord estimado = Modelo.IgtfRecord.calcular(linea.aplicado(), tasaCambio, alicuotaIgtf);
                 montoUsd = montoUsd.add(estimado.montoIgtfUsd());
@@ -1622,7 +2025,7 @@ public class DialogoCobroPedido extends JDialog {
 
     private void reconstruirLineas() {
         pnlLineas.removeAll();
-        List<Linea> lineas = plan.lineas();
+        List<Linea> lineas = lineasActivas();
         if (lineas.isEmpty()) {
             JLabel vacio = etiqueta("  Sin pagos aplicados. Elija un método.", 11, Font.ITALIC, new Color(120, 130, 140));
             vacio.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -1669,13 +2072,19 @@ public class DialogoCobroPedido extends JDialog {
     private String describirLinea(Linea l) {
         Metodo m = l.metodo();
         if (m == Metodo.CORTESIA) {
-            return "Cortesía — " + plan.motivoCortesia();
+            return "Cortesía — " + motivoCortesiaActivo();
         }
         String sim = m.enUsd() ? "$ " : "Bs ";
         StringBuilder sb = new StringBuilder(m.nombreCorto()).append("  —  ").append(sim).append(l.aplicado().toPlainString());
         if (l.vuelto().signum() > 0) {
             sb.append(" (rec. ").append(sim).append(l.recibido().toPlainString())
                     .append(" · vto. ").append(sim).append(l.vuelto().toPlainString()).append(')');
+        }
+        if (m == Metodo.CASHEA && l.cuotas() > 1) {
+            sb.append(" · ").append(l.cuotas()).append(" cuotas");
+        }
+        if (l.referencia() != null && !l.referencia().isBlank()) {
+            sb.append(" · Ref ").append(l.referencia());
         }
         if (l.automatica()) {
             sb.append(" · por defecto");

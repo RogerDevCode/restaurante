@@ -140,4 +140,46 @@ class PlanPagosCobroUxTddTest {
         assertThrows(IllegalArgumentException.class,
                 () -> plan.aplicar(Metodo.EFECTIVO_USD, new BigDecimal("10.00"), "REF-1", 1));
     }
+
+    @Test
+    void pagoMixtoBsYUsdAnclaPendienteUsdAlTotalBsOficialParaConciliar() {
+        // Caso real a tasa 947.40: totalUsd = 3.86, totalBs oficial = 3659.61 (diferencia de redondeo por línea).
+        // Tras abonar Bs 1000.00 en Pago Móvil quedan Bs 2659.61 -> 2659.61 / 947.40 = $2.81 (no $2.80).
+        BigDecimal tasa = new BigDecimal("947.4000");
+        PlanPagosCobro plan = new PlanPagosCobro(
+                new BigDecimal("3.86"), new BigDecimal("3659.61"), tasa, true);
+
+        plan.aplicar(Metodo.PAGO_MOVIL, new BigDecimal("1000.00"));
+
+        assertEquals(new BigDecimal("2659.61"), plan.saldo().bs());
+        assertEquals(new BigDecimal("2.81"), plan.saldo().usd());
+        assertEquals(new BigDecimal("2.81"), plan.montoSugeridoParaMetodo(Metodo.EFECTIVO_USD));
+
+        // $2.80 dejaría Bs 6.89 pendientes (> tolerancia 4.74 Bs): NO debe marcarse cubierto.
+        plan.aplicar(Metodo.EFECTIVO_USD, new BigDecimal("2.80"));
+        assertFalse(plan.cubierto());
+        assertEquals(new BigDecimal("0.01"), plan.saldo().usd());
+    }
+
+    @Test
+    void residuoMenorAUnCentavoUsdNoLanzaExcepcionNiMarcaCubiertoConLineaCero() {
+        BigDecimal tasa = new BigDecimal("947.4000");
+        PlanPagosCobro plan = new PlanPagosCobro(
+                new BigDecimal("10.00"), new BigDecimal("9474.00"), tasa, true);
+
+        plan.aplicar(Metodo.PAGO_MOVIL, new BigDecimal("9470.00"));
+        assertFalse(plan.cubierto());
+        assertEquals(new BigDecimal("4.00"), plan.saldo().bs());
+        assertEquals(new BigDecimal("0.00"), plan.saldo().usd());
+
+        PlanPagosCobro.Resultado exactoUsd = plan.aplicar(Metodo.EFECTIVO_USD, null);
+        assertFalse(exactoUsd.aplicado());
+        assertNull(exactoUsd.linea());
+
+        PlanPagosCobro.Resultado billeteUsd = plan.aplicar(Metodo.EFECTIVO_USD, new BigDecimal("5.00"));
+        assertFalse(billeteUsd.aplicado());
+        assertNull(billeteUsd.linea());
+        assertFalse(plan.cubierto());
+        assertEquals(1, plan.lineas().size());
+    }
 }

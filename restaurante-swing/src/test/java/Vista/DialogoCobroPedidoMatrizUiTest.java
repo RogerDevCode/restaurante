@@ -465,6 +465,105 @@ class DialogoCobroPedidoMatrizUiTest extends UiTestBase {
     }
 
     @Test
+    void pagoMixtoAlSeleccionarSegundoMetodoCargaSaldoPendienteEnSuMoneda() throws Exception {
+        DialogoCobroPedido dialogo = crearCobro(true, true);
+        quitarPrecarga(dialogo);
+        JTextField txtMonto = campo(dialogo, "txtMonto", JTextField.class);
+
+        // 1. Abono parcial de $40 en Efectivo $ (quedan $60 / Bs 2190.00)
+        enEdt(() -> txtMonto.setText("40.00"));
+        enEdt(() -> exigirPorNombre(dialogo, JButton.class, "btnCobroEfectivoUsd").doClick());
+        assertThat(textoActual(txtMonto)).isEmpty();
+
+        // 2. Seleccionar Pago Móvil debe cargar automáticamente Bs 2190.00 en Monto
+        enEdt(() -> exigirPorNombre(dialogo, JButton.class, "btnCobroPagoMovil").doClick());
+        assertThat(textoActual(txtMonto)).isEqualTo("2190.00");
+        assertThat(plan(dialogo).lineas()).hasSize(1);
+
+        // 3. Cambiar a Efectivo $ sin editar debe recalcular el saldo a USD 60.00 (no aplicar $2190)
+        enEdt(() -> exigirPorNombre(dialogo, JButton.class, "btnCobroEfectivoUsd").doClick());
+        assertThat(textoActual(txtMonto)).isEqualTo("60.00");
+        assertThat(plan(dialogo).lineas()).hasSize(1);
+
+        // 4. Volver a Pago Móvil recarga Bs 2190.00 y ENTER aplica el resto
+        enEdt(() -> exigirPorNombre(dialogo, JButton.class, "btnCobroPagoMovil").doClick());
+        assertThat(textoActual(txtMonto)).isEqualTo("2190.00");
+        enEdt(txtMonto::postActionEvent);
+
+        assertThat(plan(dialogo).cubierto()).isTrue();
+        assertThat(plan(dialogo).lineas()).extracting(l -> l.metodo().name())
+                .containsExactly("EFECTIVO_USD", "PAGO_MOVIL");
+        assertThat(plan(dialogo).lineas().get(1).aplicado()).isEqualByComparingTo("2190.00");
+    }
+
+    @Test
+    void pagoMixtoSaldoF10LuegoCambioDeMetodoConvierteMonedaEnVezDeAplicarMontoDeOtraMoneda() throws Exception {
+        DialogoCobroPedido dialogo = crearCobro(true, true);
+        quitarPrecarga(dialogo);
+        JTextField txtMonto = campo(dialogo, "txtMonto", JTextField.class);
+
+        // Abono parcial de $40 en Efectivo $ -> quedan $60 / Bs 2190.00 (metodoActivo sigue en EFECTIVO_USD)
+        enEdt(() -> txtMonto.setText("40.00"));
+        enEdt(() -> exigirPorNombre(dialogo, JButton.class, "btnCobroEfectivoUsd").doClick());
+
+        // Cajero pulsa Saldo (F10) -> carga 60.00 (USD)
+        enEdt(() -> exigirPorNombre(dialogo, JButton.class, "btnPrellenarSaldo").doClick());
+        assertThat(textoActual(txtMonto)).isEqualTo("60.00");
+
+        // Luego elige Pago Móvil -> debe convertir el saldo a Bs 2190.00, NO registrar Bs 60.00
+        enEdt(() -> exigirPorNombre(dialogo, JButton.class, "btnCobroPagoMovil").doClick());
+        assertThat(plan(dialogo).lineas()).hasSize(1);
+        assertThat(textoActual(txtMonto)).isEqualTo("2190.00");
+    }
+
+    @Test
+    void billeteRapidoLimpiaMontoAutocompletadoYQuitarLineaActualizaSaldoCargado() throws Exception {
+        DialogoCobroPedido dialogo = crearCobro(true, true);
+        quitarPrecarga(dialogo);
+        JTextField txtMonto = campo(dialogo, "txtMonto", JTextField.class);
+
+        // Seleccionar Pago Móvil carga Bs 3650.00
+        enEdt(() -> exigirPorNombre(dialogo, JButton.class, "btnCobroPagoMovil").doClick());
+        assertThat(textoActual(txtMonto)).isEqualTo("3650.00");
+
+        // Pulsar +$20 debe abonar $20 y limpiar el monto autocompletado obsoleto (no dejar 3650.00)
+        enEdt(() -> exigirPorNombre(dialogo, JButton.class, "btnBilleteFijo20").doClick());
+        assertThat(textoActual(txtMonto)).isEmpty();
+        assertThat(plan(dialogo).saldo().bs()).isEqualByComparingTo("2920.00");
+
+        // Seleccionar Pago Móvil ahora carga el saldo real pendiente: Bs 2920.00
+        enEdt(() -> exigirPorNombre(dialogo, JButton.class, "btnCobroPagoMovil").doClick());
+        assertThat(textoActual(txtMonto)).isEqualTo("2920.00");
+
+        // Si se quita la línea de $20, el monto autocompletado se actualiza al nuevo saldo (Bs 3650.00)
+        enEdt(() -> exigirPorNombre(dialogo, JButton.class, "btnCobroQuitarPago0").doClick());
+        assertThat(textoActual(txtMonto)).isEqualTo("3650.00");
+    }
+
+    @Test
+    void seleccionarMetodoConPrecargaAutomaticaYCobrarAplicaElMetodoElegido() throws Exception {
+        DialogoCobroPedido dialogo = crearCobro(true, true);
+        ArgumentCaptor<List<PagoPedido>> captorPagos = ArgumentCaptor.forClass(List.class);
+        when(controlador.finalizarPedidoConCliente(eq(7), anyString(), anyString(), eq("PAGO_MOVIL"), captorPagos.capture()))
+                .thenReturn(true);
+        when(controlador.generarPdfPedidoConResultado(7)).thenReturn(ResultadoSalidaTicket.spooler("TEST"));
+
+        // Sin quitar precarga automática: clic en Pago Móvil carga Bs 3650.00 y clic en COBRAR cobra por PAGO_MOVIL
+        enEdt(() -> exigirPorNombre(dialogo, JButton.class, "btnCobroPagoMovil").doClick());
+        assertThat(textoActual(campo(dialogo, "txtMonto", JTextField.class))).isEqualTo("3650.00");
+
+        enEdt(() -> SwingUtilities.invokeLater(
+                () -> campo(dialogo, "btnConfirmarCobro", JButton.class).doClick()));
+        esperarCondicionOfallar(() -> callbacks.contains(Boolean.TRUE), Duration.ofSeconds(5),
+                "cobro confirmado con Pago Móvil seleccionado");
+
+        assertThat(captorPagos.getValue()).singleElement().satisfies(pago -> {
+            assertThat(pago.metodo()).isEqualTo("PAGO_MOVIL");
+            assertThat(pago.montoAplicado()).isEqualByComparingTo("3650.00");
+        });
+    }
+
+    @Test
     void sobrepagoEnEfectivoGeneraVueltoUsd() throws Exception {
         DialogoCobroPedido dialogo = crearCobro(true, true);
         quitarPrecarga(dialogo);

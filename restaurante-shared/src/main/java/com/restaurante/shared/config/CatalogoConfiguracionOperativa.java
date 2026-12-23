@@ -30,6 +30,10 @@ public final class CatalogoConfiguracionOperativa {
     public static final String CLIENTE_DEFAULT_DOCUMENTO = "cliente_predeterminado_documento";
     public static final String MESES_RETENCION_PEDIDOS = "meses_retencion_pedidos";
     public static final String MODO_ATENCION = "modo_atencion";
+    public static final String MODO_COBRO = "modo_cobro";
+    public static final String MODO_COBRO_CLASICO = "CLASICO";
+    public static final String MODO_COBRO_MULTIMETODO = "MULTIMETODO";
+    public static final String MODO_COBRO_GRILLA_DIRECTA = "GRILLA_DIRECTA";
     public static final String FILTRO_RAPIDO_PLATOS = "filtro_rapido_platos";
     public static final String IMPRIMIR_COMANDA_COCINA = "imprimir_comanda_cocina";
     public static final String PANTALLA_COCINA_HABILITADA = "pantalla_cocina_habilitada";
@@ -47,12 +51,17 @@ public final class CatalogoConfiguracionOperativa {
             "OPCION_B", "OPCION_A", "OPCION_C", "CLASICO"
     );
 
+    public static final Set<String> MODOS_COBRO_VALIDOS = Set.of(
+            MODO_COBRO_CLASICO, MODO_COBRO_MULTIMETODO, MODO_COBRO_GRILLA_DIRECTA
+    );
+
     public static final Set<String> MODOS_SALIDA_VALIDOS = Set.of(
             "TERMICA_DIRECTA", "VISOR_PDF", "PDF24_CREATOR"
     );
 
     public static final Set<String> CLAVES_OPERATIVAS_PERMITIDAS = Set.of(
             MODO_ATENCION,
+            MODO_COBRO,
             FILTRO_RAPIDO_PLATOS,
             IMPRIMIR_COMANDA_COCINA,
             PANTALLA_COCINA_HABILITADA,
@@ -109,6 +118,7 @@ public final class CatalogoConfiguracionOperativa {
 
         return switch (clave) {
             case MODO_ATENCION -> normalizarModoAtencion(valorCrudo, true);
+            case MODO_COBRO -> normalizarModoCobro(valorCrudo, true);
             case MODO_SALIDA_TICKETS -> normalizarModoSalida(valorCrudo, true);
             case FILTRO_RAPIDO_PLATOS, IMPRIMIR_COMANDA_COCINA, PANTALLA_COCINA_HABILITADA ->
                     parsearBooleano(valorCrudo, clave) ? "1" : "0";
@@ -197,6 +207,23 @@ public final class CatalogoConfiguracionOperativa {
                 throw validacion("Modo de atención inválido: " + normalizado);
             }
             return "OPCION_B";
+        }
+        return normalizado;
+    }
+
+    public static String normalizarModoCobro(String raw, boolean estricto) {
+        if (raw == null || raw.isBlank()) {
+            if (estricto) {
+                throw validacion("El modo de pantalla de cobro es obligatorio.");
+            }
+            return MODO_COBRO_MULTIMETODO;
+        }
+        String normalizado = raw.trim().toUpperCase(Locale.ROOT);
+        if (!MODOS_COBRO_VALIDOS.contains(normalizado)) {
+            if (estricto) {
+                throw validacion("Modo de pantalla de cobro inválido: " + normalizado);
+            }
+            return MODO_COBRO_MULTIMETODO;
         }
         return normalizado;
     }

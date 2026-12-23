@@ -20,6 +20,7 @@ public final class ConfigClaves {
     public static final String CLIENTE_DEFAULT_DOCUMENTO = CatalogoConfiguracionOperativa.CLIENTE_DEFAULT_DOCUMENTO;
     public static final String MESES_RETENCION_PEDIDOS = CatalogoConfiguracionOperativa.MESES_RETENCION_PEDIDOS;
     public static final String MODO_ATENCION = CatalogoConfiguracionOperativa.MODO_ATENCION;
+    public static final String MODO_COBRO = CatalogoConfiguracionOperativa.MODO_COBRO;
     public static final String FILTRO_RAPIDO_PLATOS = CatalogoConfiguracionOperativa.FILTRO_RAPIDO_PLATOS;
     public static final String IMPRIMIR_COMANDA_COCINA = CatalogoConfiguracionOperativa.IMPRIMIR_COMANDA_COCINA;
     public static final String IMPRESORA_COCINA_IP = "impresora_cocina_ip";

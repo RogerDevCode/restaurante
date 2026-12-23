@@ -229,6 +229,13 @@ public final class Sistema extends javax.swing.JFrame {
     private javax.swing.JTextArea txtIndicacionesCocina;
     private javax.swing.JComboBox<String> cbImpresorasConfig;
     private javax.swing.JComboBox<Modelo.ModoSalidaTicket> cbModoSalidaConfig;
+    private javax.swing.JComboBox<String> cbModoCobroConfig;
+    private String modoCobroActual = com.restaurante.shared.config.CatalogoConfiguracionOperativa.MODO_COBRO_MULTIMETODO;
+    private static final String[] NOMBRES_MODOS_COBRO = {
+        "A · Clásica (botones rápidos)",
+        "B · Multimétodo (planilla $ ↔ Bs)",
+        "C · Grilla POS directa (atajos F2–F9)"
+    };
     private javax.swing.JComboBox<Modelo.ModoSalidaTicket> cbModoSalidaFinalizar;
     private javax.swing.JComboBox<Modelo.ModoSalidaTicket> cbModoSalidaHistorial;
     private javax.swing.JComboBox<Modelo.ModoSalidaTicket> cbModoSalidaClientes;
@@ -1177,7 +1184,21 @@ public final class Sistema extends javax.swing.JFrame {
                 + "Nota: Si 'PDF24' no está instalado en este equipo, el sistema abrirá automáticamente el visor PDF estándar.");
         txtInfoModos.setBounds(30, 440, 480, 110);
         panelImpresionConfig.add(txtInfoModos);
-        panelImpresionConfig.setPreferredSize(new java.awt.Dimension(540, 565));
+
+        javax.swing.JLabel lblModoCobroTit = new javax.swing.JLabel("Pantalla de cobro predeterminada (A / B / C):");
+        lblModoCobroTit.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
+        lblModoCobroTit.setBounds(30, 558, 480, 22);
+        panelImpresionConfig.add(lblModoCobroTit);
+
+        cbModoCobroConfig = new javax.swing.JComboBox<>(NOMBRES_MODOS_COBRO);
+        cbModoCobroConfig.setName("cbModoCobroConfig");
+        cbModoCobroConfig.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 12));
+        cbModoCobroConfig.setSelectedIndex(indiceModoCobro(modoCobroActual));
+        cbModoCobroConfig.setToolTipText("Elige la pantalla con la que abre el cobro: A Clásica, B Multimétodo (por defecto) o C Grilla POS");
+        cbModoCobroConfig.setBounds(30, 582, 420, 32);
+        panelImpresionConfig.add(cbModoCobroConfig);
+
+        panelImpresionConfig.setPreferredSize(new java.awt.Dimension(540, 630));
 
         javax.swing.JScrollPane scrollImpresionConfig = new javax.swing.JScrollPane(panelImpresionConfig,
                 javax.swing.JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
@@ -2455,6 +2476,14 @@ public final class Sistema extends javax.swing.JFrame {
         }
         if (cbModoSalidaConfig != null) {
             cbModoSalidaConfig.addActionListener(e -> marcarEdicion.run());
+        }
+        if (cbModoCobroConfig != null) {
+            cbModoCobroConfig.addActionListener(e -> {
+                if (!cargandoConfigProgramaticamente) {
+                    modoCobroActual = codigoModoCobroPorIndice(cbModoCobroConfig.getSelectedIndex());
+                    marcarEdicion.run();
+                }
+            });
         }
     }
 
@@ -5549,6 +5578,11 @@ public final class Sistema extends javax.swing.JFrame {
                 // Validación previa para feedback en UI; el backend también valida
                 throw ex;
             }
+        }
+        if (cbModoCobroConfig != null) {
+            String modoSel = codigoModoCobroPorIndice(cbModoCobroConfig.getSelectedIndex());
+            modoCobroActual = modoSel;
+            flags.put(Modelo.ConfigClaves.MODO_COBRO, modoSel);
         }
         return flags;
     }
@@ -8704,7 +8738,7 @@ public final class Sistema extends javax.swing.JFrame {
         Servicio.ConcurrenciaServicio.ejecutarAsync(
                 this::cargarConfigEnFondo,
                 carga -> { if (miVersion == versionCargaConfig) mostrarConfigEnPantalla(carga); },
-                ex -> { if (miVersion == versionCargaConfig) mostrarConfigEnPantalla(new CargaConfig(null, java.util.List.of(), true, true, null, true, null)); });
+                ex -> { if (miVersion == versionCargaConfig) mostrarConfigEnPantalla(new CargaConfig(null, java.util.List.of(), true, true, null, true, null, modoCobroActual)); });
     }
 
     private static Config nuevoConfigPorDefecto() {
@@ -8737,15 +8771,22 @@ public final class Sistema extends javax.swing.JFrame {
         }
         String valComanda = "1";
         String valKds = "1";
+        String valModoCobro = com.restaurante.shared.config.CatalogoConfiguracionOperativa.MODO_COBRO_MULTIMETODO;
         try {
             if (adaptadorConfigHttp != null) {
                 Map<String, String> ops = adaptadorConfigHttp.cargarOperativas().valores();
                 valComanda = ops.getOrDefault(Modelo.ConfigClaves.IMPRIMIR_COMANDA_COCINA, "1");
                 valKds = ops.getOrDefault(Modelo.ConfigClaves.PANTALLA_COCINA_HABILITADA, "1");
+                valModoCobro = com.restaurante.shared.config.CatalogoConfiguracionOperativa.normalizarModoCobro(
+                        ops.get(Modelo.ConfigClaves.MODO_COBRO), false);
             } else {
                 Modelo.ConfiguracionRepositorio repo = obtenerRepositorioConfiguracion();
                 valComanda = repo.obtener(Modelo.ConfigClaves.IMPRIMIR_COMANDA_COCINA, "1");
                 valKds = repo.obtener(Modelo.ConfigClaves.PANTALLA_COCINA_HABILITADA, "1");
+                valModoCobro = com.restaurante.shared.config.CatalogoConfiguracionOperativa.normalizarModoCobro(
+                        repo.obtener(Modelo.ConfigClaves.MODO_COBRO,
+                                com.restaurante.shared.config.CatalogoConfiguracionOperativa.MODO_COBRO_MULTIMETODO),
+                        false);
             }
         } catch (Exception ignored) {
         }
@@ -8767,7 +8808,7 @@ public final class Sistema extends javax.swing.JFrame {
         }
         boolean cmdCocina = !"0".equals(valComanda) && !"false".equalsIgnoreCase(valComanda);
         boolean kds = !"0".equals(valKds) && !"false".equalsIgnoreCase(valKds);
-        return new CargaConfig(c, impresoras, cmdCocina, kds, estadoTasa, errorCarga, valIndicaciones);
+        return new CargaConfig(c, impresoras, cmdCocina, kds, estadoTasa, errorCarga, valIndicaciones, valModoCobro);
     }
 
     private record CargaConfig(
@@ -8777,7 +8818,8 @@ public final class Sistema extends javax.swing.JFrame {
             boolean pantallaCocinaHabilitada,
             com.restaurante.shared.dto.EstadoTasaCambioDto estadoTasa,
             boolean errorCarga,
-            String indicacionesCocina) {}
+            String indicacionesCocina,
+            String modoCobro) {}
 
     private void mostrarConfigEnPantalla(CargaConfig carga) {
         if (carga.errorCarga() && this.conf != null) {
@@ -8844,6 +8886,11 @@ public final class Sistema extends javax.swing.JFrame {
             }
             if (conf.getModoAtencion() != null) {
                 sincronizarCombosModo(conf.getModoAtencion());
+            }
+            modoCobroActual = com.restaurante.shared.config.CatalogoConfiguracionOperativa
+                    .normalizarModoCobro(carga.modoCobro(), false);
+            if (cbModoCobroConfig != null) {
+                cbModoCobroConfig.setSelectedIndex(indiceModoCobro(modoCobroActual));
             }
         } finally {
             cargandoConfigProgramaticamente = false;
@@ -15127,7 +15174,9 @@ public final class Sistema extends javax.swing.JFrame {
                             }
                         }, repositorioClientesActivo(),
                                 () -> configServicio.getDecimal(Modelo.ConfigClaves.FISCAL_ALICUOTA_IGTF,
-                                        java.math.BigDecimal.ZERO));
+                                        java.math.BigDecimal.ZERO),
+                                modoCobroActual,
+                                this::guardarModoCobroDesdeDialogo);
 
                         // Apertura asíncrona no bloqueante
                         javax.swing.SwingUtilities.invokeLater(() -> {
@@ -15165,6 +15214,57 @@ public final class Sistema extends javax.swing.JFrame {
 
     public String getModoAtencionActual() {
         return modoAtencionActual;
+    }
+
+    public String getModoCobroActual() {
+        return modoCobroActual;
+    }
+
+    public javax.swing.JComboBox<String> getCbModoCobroConfig() {
+        return cbModoCobroConfig;
+    }
+
+    private static int indiceModoCobro(String modo) {
+        String norm = com.restaurante.shared.config.CatalogoConfiguracionOperativa.normalizarModoCobro(modo, false);
+        return switch (norm) {
+            case com.restaurante.shared.config.CatalogoConfiguracionOperativa.MODO_COBRO_CLASICO -> 0;
+            case com.restaurante.shared.config.CatalogoConfiguracionOperativa.MODO_COBRO_GRILLA_DIRECTA -> 2;
+            default -> 1;
+        };
+    }
+
+    private static String codigoModoCobroPorIndice(int indice) {
+        return switch (indice) {
+            case 0 -> com.restaurante.shared.config.CatalogoConfiguracionOperativa.MODO_COBRO_CLASICO;
+            case 2 -> com.restaurante.shared.config.CatalogoConfiguracionOperativa.MODO_COBRO_GRILLA_DIRECTA;
+            default -> com.restaurante.shared.config.CatalogoConfiguracionOperativa.MODO_COBRO_MULTIMETODO;
+        };
+    }
+
+    private void guardarModoCobroDesdeDialogo(String nuevoModo) {
+        String norm = com.restaurante.shared.config.CatalogoConfiguracionOperativa.normalizarModoCobro(nuevoModo, false);
+        modoCobroActual = norm;
+        if (cbModoCobroConfig != null) {
+            boolean prev = cargandoConfigProgramaticamente;
+            cargandoConfigProgramaticamente = true;
+            try {
+                cbModoCobroConfig.setSelectedIndex(indiceModoCobro(norm));
+            } finally {
+                cargandoConfigProgramaticamente = prev;
+            }
+        }
+        Servicio.ConcurrenciaServicio.ejecutarAsync(
+                () -> {
+                    if (adaptadorConfigHttp != null) {
+                        adaptadorConfigHttp.guardar(Modelo.ConfigClaves.MODO_COBRO, norm);
+                    } else if (configServicio != null) {
+                        configServicio.guardarVarios(Map.of(Modelo.ConfigClaves.MODO_COBRO, norm));
+                    }
+                    return true;
+                },
+                ok -> LOGGER.log(java.util.logging.Level.FINE, "Modo de cobro persistido: {0}", norm),
+                ex -> LOGGER.log(java.util.logging.Level.WARNING, "No se pudo persistir modo_cobro: " + mensajeError(ex))
+        );
     }
 
     public javax.swing.JButton getBtnAtencionDirecta() {

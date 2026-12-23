@@ -30,6 +30,8 @@ import java.util.TreeSet;
 public final class PlanPagosCobro {
 
     private static final BigDecimal CERO = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+    private static final BigDecimal MAXIMO_AJUSTE_BS = new BigDecimal("0.05");
+    private static final BigDecimal MEDIO_CENTAVO_USD = new BigDecimal("0.005");
 
     /** Métodos de pago. {@link #codigo()} coincide con los códigos históricos de {@code PagoPedido}. */
     public enum Metodo {
@@ -59,7 +61,7 @@ public final class PlanPagosCobro {
     }
 
     /** Resultado de intentar aplicar un pago. */
-    public enum Estado { APLICADO, MONTO_EXCEDE_SALDO, YA_CUBIERTO, SIN_TASA, SIN_TOTAL }
+    public enum Estado { APLICADO, MONTO_EXCEDE_SALDO, YA_CUBIERTO, SIN_TASA, SIN_TOTAL, SALDO_SOLO_EN_BS }
 
     /**
      * Una línea de pago. Todos los montos están en la moneda del método.
@@ -171,7 +173,13 @@ public final class PlanPagosCobro {
     /** Precarga Efectivo USD por el total (camino de 0 clics). Solo si no hay líneas. */
     public void precargarEfectivoUsd() {
         if (lineas.isEmpty() && totalUsd.signum() > 0) {
-            lineas.add(new Linea(Metodo.EFECTIVO_USD, totalUsd, totalUsd, CERO, true));
+            BigDecimal inicialUsd = (tasaValida && totalBs.signum() > 0)
+                    ? noNegativo(totalBs.divide(tasa, 2, RoundingMode.HALF_UP))
+                    : totalUsd;
+            if (inicialUsd.signum() <= 0) {
+                inicialUsd = totalUsd;
+            }
+            lineas.add(new Linea(Metodo.EFECTIVO_USD, inicialUsd, inicialUsd, CERO, true));
         }
     }
 
@@ -212,6 +220,9 @@ public final class PlanPagosCobro {
         }
 
         BigDecimal pendiente = metodo.enUsd() ? s.usd() : s.bs();
+        if (pendiente.signum() <= 0) {
+            return new Resultado(Estado.SALDO_SOLO_EN_BS, null);
+        }
         BigDecimal recibido = ingresado != null ? escala2(ingresado) : pendiente;
         if (recibido.signum() <= 0) {
             throw new IllegalArgumentException("El monto debe ser positivo");
@@ -358,16 +369,29 @@ public final class PlanPagosCobro {
                 cubiertoUsd = cubiertoUsd.add(l.aplicado().divide(tasa, 6, RoundingMode.HALF_UP));
             }
         }
-        BigDecimal pendienteUsd = noNegativo(totalUsd.subtract(cubiertoUsd));
         BigDecimal pendienteBs = tasaValida ? noNegativo(totalBs.subtract(cubiertoBs)) : CERO;
+        BigDecimal pendienteUsd;
+        if (tasaValida && totalBs.signum() > 0) {
+            // Anclado al totalBs oficial (como exige PedidosDao y CalculadoraCobroBackend):
+            // evita deriva cambiaria en pagos mixtos cuando totalBs != totalUsd * tasa.
+            pendienteUsd = noNegativo(pendienteBs.divide(tasa, 2, RoundingMode.HALF_UP));
+        } else {
+            pendienteUsd = noNegativo(totalUsd.subtract(cubiertoUsd));
+        }
 
         boolean cubierto;
         if (!tieneUsd) {
             // Pagos 100% en Bs: la cobertura DEBE ser estricta contra totalBs (exigido por PedidosDao ajusteCambioBs == 0)
             cubierto = !ls.isEmpty() && tasaValida && pendienteBs.signum() == 0;
+        } else if (tasaValida && totalBs.signum() > 0) {
+            // Con pagos en USD: cubierto si pendienteBs llega a 0 o si pendienteUsd llega a 0 dentro de la tolerancia FX oficial
+            BigDecimal toleranciaBs = MEDIO_CENTAVO_USD.multiply(tasa)
+                    .setScale(2, RoundingMode.HALF_UP).max(MAXIMO_AJUSTE_BS);
+            cubierto = !ls.isEmpty()
+                    && (pendienteBs.signum() == 0
+                    || (pendienteUsd.signum() == 0 && pendienteBs.compareTo(toleranciaBs) <= 0));
         } else {
-            // Con pagos en USD: cubierto si pendienteUsd llega a 0 o pendienteBs llega a 0
-            cubierto = !ls.isEmpty() && (pendienteUsd.signum() == 0 || (tasaValida && pendienteBs.signum() == 0));
+            cubierto = !ls.isEmpty() && pendienteUsd.signum() == 0;
         }
         return cubierto ? new Saldo(CERO, CERO, true) : new Saldo(pendienteUsd, pendienteBs, false);
     }
