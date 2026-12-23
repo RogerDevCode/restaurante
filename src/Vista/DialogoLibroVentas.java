@@ -82,6 +82,8 @@ public class DialogoLibroVentas extends JDialog {
         this.generadorPdf = new GeneradorPdfLibroVentas();
 
         inicializarComponentes();
+        EscalaTexto.vincularVentana(this, 940, 560, 820, 480);
+        setLocationRelativeTo(getOwner());
         cargarDatosAsincronos();
     }
 
@@ -102,6 +104,8 @@ public class DialogoLibroVentas extends JDialog {
         this.generadorPdf = new GeneradorPdfLibroVentas();
 
         inicializarComponentes();
+        EscalaTexto.vincularVentana(this, 940, 560, 820, 480);
+        setLocationRelativeTo(getOwner());
         cargarDatosAsincronos();
     }
 
@@ -183,7 +187,11 @@ public class DialogoLibroVentas extends JDialog {
         pnlFiltros.add(btnConsultar);
         inicializandoControles = false;
 
-        pnlNorte.add(pnlFiltros, BorderLayout.NORTH);
+        JPanel filaFiltros = new JPanel(new BorderLayout(8, 0));
+        filaFiltros.setOpaque(false);
+        filaFiltros.add(pnlFiltros, BorderLayout.CENTER);
+        filaFiltros.add(new ControlEscalaTexto(new Color(0, 70, 70), Color.WHITE), BorderLayout.EAST);
+        pnlNorte.add(filaFiltros, BorderLayout.NORTH);
 
         // 2. PANEL DE KPIS TRIBUTARIOS
         JPanel pnlKpis = new JPanel(new GridLayout(1, 5, 8, 0));

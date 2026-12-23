@@ -2017,7 +2017,7 @@ public final class ServidorRestTablets {
                   --rose: #f43f5e;
                   --sky: #0ea5e9;
                 }
-                html { font-size: calc(100% * var(--escala-texto, 1)); }
+                html { font-size: calc(100% * var(--escala-texto, 1.5)); }
                 .escala-texto { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
                 .btn-escala { min-width: 42px; min-height: 42px; padding: 4px 10px; border-radius: 8px; background: #1e293b; border: 1px solid #475569; color: #f8fafc; font-weight: 800; font-size: 0.82rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
                 .btn-escala:active { background: #0369a1; }
@@ -2103,7 +2103,7 @@ public final class ServidorRestTablets {
                 <div class="actions-nav">
                   <div class="escala-texto" role="group" aria-label="Tamaño de letra">
                     <button type="button" id="btnEscalaTextoMenos" class="btn-escala" onclick="cambiarEscalaTexto(-1)" aria-label="Disminuir tamaño de letra" title="Letra más pequeña">A−</button>
-                    <span id="lblEscalaTexto" class="escala-label" aria-live="polite">100%</span>
+                    <span id="lblEscalaTexto" class="escala-label" aria-live="polite">150%</span>
                     <button type="button" id="btnEscalaTextoMas" class="btn-escala" onclick="cambiarEscalaTexto(1)" aria-label="Aumentar tamaño de letra" title="Letra más grande">A+</button>
                   </div>
                   <button id="btn-sonido" class="btn-tool" onclick="toggleSonido()">🔕 Activar Sonido</button>
@@ -2131,9 +2131,9 @@ public final class ServidorRestTablets {
                 const ESCALA_TEXTO_KEY = 'restaurante_escala_texto';
                 const ESCALA_TEXTO_NIVELES = [1, 1.25, 1.5];
                 function indiceEscalaTextoActual() {
-                  let crudo = 1;
-                  try { crudo = parseFloat(localStorage.getItem(ESCALA_TEXTO_KEY) || '1'); } catch (e) {}
-                  if (!isFinite(crudo) || crudo <= 0) crudo = 1;
+                  let crudo = 1.5;
+                  try { crudo = parseFloat(localStorage.getItem(ESCALA_TEXTO_KEY) || '1.5'); } catch (e) {}
+                  if (!isFinite(crudo) || crudo <= 0) crudo = 1.5;
                   let mejor = 0;
                   let menorDistancia = Infinity;
                   ESCALA_TEXTO_NIVELES.forEach((nivel, indice) => {
@@ -2561,7 +2561,8 @@ public final class ServidorRestTablets {
     }
 
     static String generarPwaHtml() {
-        return """
+        StringBuilder html = new StringBuilder(65536);
+        html.append("""
             <!DOCTYPE html>
             <html lang="es">
             <head>
@@ -2583,7 +2584,7 @@ public final class ServidorRestTablets {
                   --amber: #f59e0b;
                   --border: #334155;
                 }
-                html { font-size: calc(100% * var(--escala-texto, 1)); }
+                html { font-size: calc(100% * var(--escala-texto, 1.5)); }
                 .escala-texto { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
                 .btn-escala { min-width: 42px; min-height: 42px; padding: 4px 10px; border-radius: 8px; background: #1e293b; border: 1px solid #475569; color: #f8fafc; font-weight: 800; font-size: 0.82rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
                 .btn-escala:active { background: #0369a1; }
@@ -2700,7 +2701,7 @@ public final class ServidorRestTablets {
                 <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end;">
                   <div class="escala-texto" role="group" aria-label="Tamaño de letra">
                     <button type="button" id="btnEscalaTextoMenos" class="btn-escala" onclick="cambiarEscalaTexto(-1)" aria-label="Disminuir tamaño de letra" title="Letra más pequeña">A−</button>
-                    <span id="lblEscalaTexto" class="escala-label" aria-live="polite">100%</span>
+                    <span id="lblEscalaTexto" class="escala-label" aria-live="polite">150%</span>
                     <button type="button" id="btnEscalaTextoMas" class="btn-escala" onclick="cambiarEscalaTexto(1)" aria-label="Aumentar tamaño de letra" title="Letra más grande">A+</button>
                   </div>
                   <span id="badgeNet" class="status-badge status-online">🟢 Online</span>
@@ -2828,6 +2829,7 @@ public final class ServidorRestTablets {
                   platosFiltrados: [],
                   categoriaActual: 'TODOS',
                   carrito: [],
+                  lineaSeq: 0,
                   idMesonero: 1,
                   nombreMesonero: 'Mesonero 1',
                   mesaOcupadaDetalle: null,
@@ -2853,9 +2855,9 @@ public final class ServidorRestTablets {
                 const ESCALA_TEXTO_KEY = 'restaurante_escala_texto';
                 const ESCALA_TEXTO_NIVELES = [1, 1.25, 1.5];
                 function indiceEscalaTextoActual() {
-                  let crudo = 1;
-                  try { crudo = parseFloat(localStorage.getItem(ESCALA_TEXTO_KEY) || '1'); } catch (e) {}
-                  if (!isFinite(crudo) || crudo <= 0) crudo = 1;
+                  let crudo = 1.5;
+                  try { crudo = parseFloat(localStorage.getItem(ESCALA_TEXTO_KEY) || '1.5'); } catch (e) {}
+                  if (!isFinite(crudo) || crudo <= 0) crudo = 1.5;
                   let mejor = 0;
                   let menorDistancia = Infinity;
                   ESCALA_TEXTO_NIVELES.forEach((nivel, indice) => {
@@ -3283,6 +3285,8 @@ public final class ServidorRestTablets {
                   `;
                   }).join('');
                 }
+            """);
+        html.append("""
 
                 // ---------------- VARIANTES (N2) ----------------
                 async function cargarVariantes(idPlato, forzarRefresco = false) {
@@ -3338,7 +3342,7 @@ public final class ServidorRestTablets {
                     if (grupos === null) {
                       wrap.innerHTML = `<div style="font-size:0.78rem; color:#fbbf24; display:flex; flex-wrap:wrap; align-items:center; gap:8px;">`
                         + `<span>⚠️ No se pudieron cargar variantes.</span>`
-                        + `<button type="button" style="background:#0f172a; border:1px solid #f59e0b; color:#fde68a; border-radius:6px; padding:3px 8px; font-size:0.75rem; cursor:pointer;" onclick="reintentarVariantes(${pid})">Reintentar</button>`
+                        + `<button type="button" style="background:#0f172a; border:1px solid #f59e0b; color:#fde68a; border-radius:6px; padding:3px 8px; font-size:0.75rem; cursor:pointer;" onclick="reintentarVariantes(${item.lineaId})">Reintentar</button>`
                         + `</div>`;
                       return;
                     }
@@ -3372,18 +3376,17 @@ public final class ServidorRestTablets {
                   });
                 }
 
-                function reintentarVariantes(idPlato) {
-                  const pid = Number(idPlato);
-                  const item = state.carrito.find(it => Number(it.id) === pid);
+                function reintentarVariantes(lineaId) {
+                  const item = buscarLinea(lineaId);
                   if (!item) return;
-                  const el = document.querySelector('#modalCartItems [data-item-id="' + pid + '"]');
+                  const el = document.querySelector('#modalCartItems [data-linea-id="' + lineaId + '"]');
                   if (el) construirChipsVariantes(item, el, true);
                 }
 
                 function actualizarResumenVariantes(item, container) {
                   const resumen = container.querySelector('.chips-summary');
                   if (!resumen) return;
-                  const grupos = state.variantesCache.get(item.id) || [];
+                  const grupos = state.variantesCache.get(Number(item.id)) || [];
                   if (!grupos.length) { resumen.textContent = ''; return; }
                   const sel = item.idsVariantes || [];
                   const textos = [];
@@ -3420,19 +3423,19 @@ public final class ServidorRestTablets {
                       const seleccion = grupoEl.dataset.seleccion;
                       const itemEl = variantChip.closest('[data-item-id]');
                       if (!itemEl) return;
-                      const itemId = parseInt(itemEl.dataset.itemId);
-                      const item = state.carrito.find(it => it.id === itemId);
+                      const lineaId = parseInt(itemEl.dataset.lineaId);
+                      const item = buscarLinea(lineaId);
                       if (!item) return;
                       if (!item.idsVariantes) item.idsVariantes = [];
 
                       if (seleccion === 'UNICA') {
+                        const yaEstaba = variantChip.classList.contains('active');
                         const chipsGrupo = grupoEl.querySelectorAll('.chip[data-grupo-id="' + grupoId + '"]');
                         chipsGrupo.forEach(c => c.classList.remove('active'));
-                        const idsDelGrupo = (state.variantesCache.get(item.id) || [])
+                        const idsDelGrupo = (state.variantesCache.get(Number(item.id)) || [])
                           .filter(g => g.id == grupoId)
                           .flatMap(g => g.opciones.map(o => o.id));
                         item.idsVariantes = item.idsVariantes.filter(id => !idsDelGrupo.includes(id));
-                        const yaEstaba = variantChip.classList.contains('active');
                         if (!yaEstaba) {
                           variantChip.classList.add('active');
                           item.idsVariantes.push(opcionId);
@@ -3457,8 +3460,8 @@ public final class ServidorRestTablets {
                       const indicacion = modChip.dataset.indicacion;
                       const itemEl = modChip.closest('[data-item-id]');
                       if (!itemEl) return;
-                      const itemId = parseInt(itemEl.dataset.itemId);
-                      const item = state.carrito.find(it => it.id === itemId);
+                      const lineaId = parseInt(itemEl.dataset.lineaId);
+                      const item = buscarLinea(lineaId);
                       if (!item) return;
                       if (item.notas) {
                         item.notas += ', ' + indicacion;
@@ -3472,6 +3475,19 @@ public final class ServidorRestTablets {
                 }
 
                 // ---------------- CARRITO Y COMANDA ----------------
+                function nuevaLineaId() {
+                  return ++state.lineaSeq;
+                }
+
+                function asegurarLineaId(it) {
+                  if (it.lineaId == null) it.lineaId = nuevaLineaId();
+                  return it.lineaId;
+                }
+
+                function buscarLinea(lineaId) {
+                  return state.carrito.find(it => it.lineaId === lineaId);
+                }
+
                 let toastTimerPwa = null;
                 function mostrarToastPwa(mensaje, tipo = 'ok') {
                   const el = document.getElementById('pwaToast');
@@ -3485,7 +3501,7 @@ public final class ServidorRestTablets {
                 function restarUnoPlato(idPlato) {
                   for (let i = state.carrito.length - 1; i >= 0; i--) {
                     if (state.carrito[i].id === idPlato) {
-                      cambiarCantidad(state.carrito[i].id, -1);
+                      cambiarCantidad(state.carrito[i].lineaId, -1);
                       return;
                     }
                   }
@@ -3499,27 +3515,47 @@ public final class ServidorRestTablets {
                   if (item) {
                     item.cantidad++;
                   } else {
-                    lineaObj = { id: plato.id, nombre: plato.nombre, precio: plato.precio_usd, precioVes: plato.precio_ves || 0, cantidad: 1, notas: '', idsVariantes: [], enviarCocina: plato.enviarCocina != null ? plato.enviarCocina : plato.categoriaVaACocina !== false };
+                    lineaObj = { lineaId: nuevaLineaId(), id: plato.id, nombre: plato.nombre, precio: plato.precio_usd, precioVes: plato.precio_ves || 0, cantidad: 1, notas: '', idsVariantes: [], enviarCocina: plato.enviarCocina != null ? plato.enviarCocina : plato.categoriaVaACocina !== false };
                     state.carrito.push(lineaObj);
                   }
                   actualizarCarritoUI();
-                  cargarVariantes(idPlato).then(grupos => {
-                    const reqs = (grupos || []).filter(g => g && g.obligatorio === true);
-                    if (!reqs.length || !state.mesaSeleccionada) return;
+                  cargarVariantes(idPlato, true).then(grupos => {
+                    const gruposConOpciones = (grupos || []).filter(g => g && Array.isArray(g.opciones) && g.opciones.some(o => o && o.activo !== false));
+                    if (!gruposConOpciones.length || !state.mesaSeleccionada) return;
                     const sel = lineaObj.idsVariantes || [];
-                    const faltaAlguno = reqs.some(g => !(g.opciones || []).some(o => sel.includes(o.id)));
-                    if (faltaAlguno) {
+                    const reqs = gruposConOpciones.filter(g => g.obligatorio === true);
+                    const faltaObligatorio = reqs.some(g => !(g.opciones || []).some(o => sel.includes(o.id)));
+                    const esNuevaSinSeleccion = !item && sel.length === 0;
+                    if (faltaObligatorio || esNuevaSinSeleccion) {
                       abrirModalCarrito();
                       setTimeout(() => {
-                        const el = document.querySelector('#modalCartItems [data-item-id="' + lineaObj.id + '"]');
+                        const el = document.querySelector('#modalCartItems [data-linea-id="' + lineaObj.lineaId + '"]');
                         if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
                       }, 80);
                     }
                   });
                 }
 
-                function cambiarCantidad(idPlato, delta) {
-                  const idx = state.carrito.findIndex(it => it.id === idPlato);
+                function duplicarLinea(lineaId) {
+                  const origen = buscarLinea(lineaId);
+                  if (!origen) return;
+                  state.carrito.push({
+                    lineaId: nuevaLineaId(),
+                    id: origen.id,
+                    nombre: origen.nombre,
+                    precio: origen.precio,
+                    precioVes: origen.precioVes || 0,
+                    cantidad: 1,
+                    notas: '',
+                    idsVariantes: [],
+                    enviarCocina: origen.enviarCocina !== false
+                  });
+                  actualizarCarritoUI();
+                  renderModalCarritoItems();
+                }
+
+                function cambiarCantidad(lineaId, delta) {
+                  const idx = state.carrito.findIndex(it => it.lineaId === lineaId);
                   if (idx < 0) return;
                   state.carrito[idx].cantidad += delta;
                   if (state.carrito[idx].cantidad <= 0) {
@@ -3677,18 +3713,20 @@ public final class ServidorRestTablets {
                     container.innerHTML = '<div style="color:var(--muted); text-align:center; padding:24px;">No hay ítems en la comanda.</div>';
                     return;
                   }
+                  state.carrito.forEach(asegurarLineaId);
                   container.innerHTML = state.carrito.map(it => `
-                    <div style="border-bottom:1px solid #1f2937; padding:10px 0;" data-item-id="${it.id}">
+                    <div style="border-bottom:1px solid #1f2937; padding:10px 0;" data-item-id="${it.id}" data-linea-id="${it.lineaId}">
                       <div style="display:flex; justify-content:space-between; align-items:center;">
                         <span style="font-weight:700; font-size:0.9rem;">${it.nombre}</span>
                         <div style="display:flex; align-items:center; gap:8px;">
-                          <button class="keypad-btn action" style="min-width:44px; min-height:44px; padding:8px 12px; font-size:0.95rem;" onclick="cambiarCantidad(${it.id}, -1)">-</button>
+                          <button class="keypad-btn action" style="min-width:44px; min-height:44px; padding:8px 12px; font-size:0.95rem;" onclick="cambiarCantidad(${it.lineaId}, -1)">-</button>
                           <span style="font-weight:800; min-width:22px; text-align:center;">${it.cantidad}</span>
-                          <button class="keypad-btn action" style="min-width:44px; min-height:44px; padding:8px 12px; font-size:0.95rem;" onclick="cambiarCantidad(${it.id}, 1)">+</button>
+                          <button class="keypad-btn action" style="min-width:44px; min-height:44px; padding:8px 12px; font-size:0.95rem;" onclick="cambiarCantidad(${it.lineaId}, 1)">+</button>
+                          <button class="keypad-btn action" style="min-height:44px; padding:8px 12px; font-size:0.85rem;" title="Agregar otra línea de este plato para elegir otra variante" onclick="duplicarLinea(${it.lineaId})">Otra variante</button>
                         </div>
                       </div>
                       <div style="margin-top:6px; font-size:0.8rem;">
-                        <label><input type="checkbox" onchange="actualizarEnviarCocina(${it.id}, this.checked)" ${it.enviarCocina === false ? '' : 'checked'}> Enviar a cocina</label>
+                        <label><input type="checkbox" onchange="actualizarEnviarCocina(${it.lineaId}, this.checked)" ${it.enviarCocina === false ? '' : 'checked'}> Enviar a cocina</label>
                       </div>
                       ${(() => {
                         const norm = (s) => String(s||'').trim().toLowerCase();
@@ -3704,15 +3742,15 @@ public final class ServidorRestTablets {
                         return '';
                       })()}
                       <input type="text" placeholder="Instrucción de cocina..." value="${(it.notas || '').replace(/"/g, '&quot;')}"
-                             oninput="actualizarNotas(${it.id}, this.value)"
+                             oninput="actualizarNotas(${it.lineaId}, this.value)"
                              style="background:none; border:none; border-bottom:1px dashed var(--muted); color:#38bdf8; font-size:0.8rem; width:100%; outline:none; margin-top:6px;">
                       <div class="variantes-wrap" style="margin-top:6px;"></div>
                       <div class="chips-summary"></div>
                     </div>
                   `).join('');
                   state.carrito.forEach(it => {
-                    const itemEl = container.querySelector('[data-item-id="' + it.id + '"]');
-                    if (itemEl) construirChipsVariantes(it, itemEl);
+                    const itemEl = container.querySelector('[data-linea-id="' + it.lineaId + '"]');
+                    if (itemEl) construirChipsVariantes(it, itemEl, true);
                   });
                 }
 
@@ -3720,13 +3758,13 @@ public final class ServidorRestTablets {
                   document.getElementById(id).classList.remove('open');
                 }
 
-                function actualizarNotas(id, notas) {
-                  const it = state.carrito.find(x => x.id === id);
+                function actualizarNotas(lineaId, notas) {
+                  const it = buscarLinea(lineaId);
                   if (it) it.notas = notas;
                 }
 
-                function actualizarEnviarCocina(id, checked) {
-                  const it = state.carrito.find(x => x.id === id);
+                function actualizarEnviarCocina(lineaId, checked) {
+                  const it = buscarLinea(lineaId);
                   if (it) it.enviarCocina = checked;
                 }
 
@@ -3753,7 +3791,7 @@ public final class ServidorRestTablets {
                       if (!tiene) {
                         abrirModalCarrito();
                         setTimeout(() => {
-                          const gEl = document.querySelector('#modalCartItems [data-item-id="' + it.id + '"] .chip-group[data-grupo-id="' + g.id + '"]');
+                          const gEl = document.querySelector('#modalCartItems [data-linea-id="' + it.lineaId + '"] .chip-group[data-grupo-id="' + g.id + '"]');
                           if (gEl) {
                             gEl.classList.add('falta-obligatorio');
                             if (gEl.scrollIntoView) gEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -3885,7 +3923,8 @@ public final class ServidorRestTablets {
               </script>
             </body>
             </html>
-            """;
+            """);
+        return html.toString();
     }
 
     // --------------------------------------------------------------------------

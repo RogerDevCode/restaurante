@@ -140,6 +140,43 @@ public class VariantesPlatoDao {
             }
             return solicitud.id();
         } catch (SQLException ex) {
+            if (esAlta && ex.getErrorCode() == 1062) {
+                Integer idReactivado = intentarReactivarGrupoInactivo(solicitud.idPlato(), nombre,
+                        solicitud.seleccion(), solicitud.orden(), solicitud.activo());
+                if (idReactivado != null) {
+                    return idReactivado;
+                }
+            }
+            throw traducirError(ex, "Ya existe un grupo de variantes con ese nombre para este plato.");
+        }
+    }
+
+    private Integer intentarReactivarGrupoInactivo(
+            int idPlato, String nombre, GrupoVarianteDto.Seleccion seleccion, int orden, boolean activo) {
+        String sqlBuscar = "SELECT id FROM plato_grupo_variantes WHERE id_plato = ? AND nombre_clave = ? AND activo = 0 LIMIT 1";
+        String sqlReactivar = "UPDATE plato_grupo_variantes SET nombre = ?, seleccion = ?, orden = ?, activo = ? WHERE id = ?";
+        try (Connection conexion = conexiones.getConnection();
+             PreparedStatement buscar = conexion.prepareStatement(sqlBuscar)) {
+            buscar.setInt(1, idPlato);
+            buscar.setString(2, nombre.toLowerCase(java.util.Locale.ROOT).trim());
+            try (ResultSet rs = buscar.executeQuery()) {
+                if (!rs.next()) {
+                    return null;
+                }
+                int idExistente = rs.getInt("id");
+                try (PreparedStatement actualizar = conexion.prepareStatement(sqlReactivar)) {
+                    actualizar.setString(1, nombre);
+                    actualizar.setString(2, seleccion.name());
+                    actualizar.setInt(3, orden);
+                    actualizar.setInt(4, activo ? 1 : 0);
+                    actualizar.setInt(5, idExistente);
+                    if (actualizar.executeUpdate() == 1) {
+                        return idExistente;
+                    }
+                }
+            }
+            return null;
+        } catch (SQLException ex) {
             throw traducirError(ex, "Ya existe un grupo de variantes con ese nombre para este plato.");
         }
     }
@@ -195,9 +232,44 @@ public class VariantesPlatoDao {
             }
             return solicitud.id();
         } catch (SQLException ex) {
+            if (esAlta && ex.getErrorCode() == 1062) {
+                Integer idReactivado = intentarReactivarOpcionInactiva(
+                        solicitud.idGrupo(), nombre, solicitud.orden(), solicitud.activo());
+                if (idReactivado != null) {
+                    return idReactivado;
+                }
+            }
             if (ex.getErrorCode() == 1452) {
                 throw ErrorAplicacionException.validacion("El grupo de variantes indicado no existe.");
             }
+            throw traducirError(ex, "Ya existe una opción de variante con ese nombre en este grupo.");
+        }
+    }
+
+    private Integer intentarReactivarOpcionInactiva(int idGrupo, String nombre, int orden, boolean activo) {
+        String sqlBuscar = "SELECT id FROM plato_variante_opcion WHERE id_grupo = ? AND nombre_clave = ? AND activo = 0 LIMIT 1";
+        String sqlReactivar = "UPDATE plato_variante_opcion SET nombre = ?, orden = ?, activo = ? WHERE id = ?";
+        try (Connection conexion = conexiones.getConnection();
+             PreparedStatement buscar = conexion.prepareStatement(sqlBuscar)) {
+            buscar.setInt(1, idGrupo);
+            buscar.setString(2, nombre.toLowerCase(java.util.Locale.ROOT).trim());
+            try (ResultSet rs = buscar.executeQuery()) {
+                if (!rs.next()) {
+                    return null;
+                }
+                int idExistente = rs.getInt("id");
+                try (PreparedStatement actualizar = conexion.prepareStatement(sqlReactivar)) {
+                    actualizar.setString(1, nombre);
+                    actualizar.setInt(2, orden);
+                    actualizar.setInt(3, activo ? 1 : 0);
+                    actualizar.setInt(4, idExistente);
+                    if (actualizar.executeUpdate() == 1) {
+                        return idExistente;
+                    }
+                }
+            }
+            return null;
+        } catch (SQLException ex) {
             throw traducirError(ex, "Ya existe una opción de variante con ese nombre en este grupo.");
         }
     }

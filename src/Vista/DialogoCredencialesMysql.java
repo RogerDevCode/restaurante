@@ -382,7 +382,11 @@ public final class DialogoCredencialesMysql {
                 + "<br>Ingrese el usuario y clave de MySQL para continuar.</body></html>");
         lblSub.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         lblSub.setForeground(new Color(224, 244, 244));
-        cabecera.add(lblTitulo, BorderLayout.NORTH);
+        JPanel filaCab = new JPanel(new BorderLayout(8, 0));
+        filaCab.setOpaque(false);
+        filaCab.add(lblTitulo, BorderLayout.WEST);
+        filaCab.add(new ControlEscalaTexto(Color.WHITE, new Color(0, 76, 76)), BorderLayout.EAST);
+        cabecera.add(filaCab, BorderLayout.NORTH);
         cabecera.add(lblSub, BorderLayout.CENTER);
         dialogo.add(cabecera, BorderLayout.NORTH);
 
@@ -429,8 +433,14 @@ public final class DialogoCredencialesMysql {
         dialogo.add(botones, BorderLayout.SOUTH);
 
         dialogo.getRootPane().setDefaultButton(btnConectar);
+        EscalaTexto.aplicar(dialogo);
         dialogo.pack();
-        dialogo.setResizable(false);
+        dialogo.setResizable(true);
+        java.awt.Dimension prefCred = dialogo.getPreferredSize();
+        EscalaTexto.ajustarTamanoVentana(dialogo,
+                Math.max(520, prefCred.width + 24),
+                Math.max(420, prefCred.height + 24),
+                460, 360);
         dialogo.setLocationRelativeTo(owner);
         dialogo.addWindowListener(new java.awt.event.WindowAdapter() {
             @Override

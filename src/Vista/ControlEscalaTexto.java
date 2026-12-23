@@ -18,6 +18,8 @@ public final class ControlEscalaTexto extends JPanel {
     private final JButton btnMenos;
     private final JButton btnMas;
     private final JLabel lblNivel;
+    private final Runnable listener = this::actualizar;
+    private boolean listenerRegistrado;
 
     public ControlEscalaTexto(Color colorTexto, Color colorFondo) {
         super(new FlowLayout(FlowLayout.RIGHT, 2, 0));
@@ -60,6 +62,25 @@ public final class ControlEscalaTexto extends JPanel {
         b.setMargin(new java.awt.Insets(1, 6, 1, 6));
         b.getAccessibleContext().setAccessibleName(accesible);
         return b;
+    }
+
+    @Override
+    public void addNotify() {
+        super.addNotify();
+        if (!listenerRegistrado) {
+            EscalaTexto.addListener(listener);
+            listenerRegistrado = true;
+        }
+        actualizar();
+    }
+
+    @Override
+    public void removeNotify() {
+        if (listenerRegistrado) {
+            EscalaTexto.removeListener(listener);
+            listenerRegistrado = false;
+        }
+        super.removeNotify();
     }
 
     public void actualizar() {

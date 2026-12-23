@@ -66,7 +66,11 @@ public class FrmBootstrapInicial extends JDialog {
         lblSubtitulo.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         lblSubtitulo.setForeground(new Color(70, 70, 70));
 
-        panelEncabezado.add(lblTitulo, BorderLayout.NORTH);
+        JPanel filaTitulo = new JPanel(new BorderLayout(8, 0));
+        filaTitulo.setOpaque(false);
+        filaTitulo.add(lblTitulo, BorderLayout.WEST);
+        filaTitulo.add(new ControlEscalaTexto(new Color(0, 70, 70), Color.WHITE), BorderLayout.EAST);
+        panelEncabezado.add(filaTitulo, BorderLayout.NORTH);
         panelEncabezado.add(lblSubtitulo, BorderLayout.CENTER);
         panelPrincipal.add(panelEncabezado, BorderLayout.NORTH);
 
@@ -137,8 +141,7 @@ public class FrmBootstrapInicial extends JDialog {
         panelPrincipal.add(panelBotones, BorderLayout.SOUTH);
 
         setContentPane(panelPrincipal);
-        pack();
-        setMinimumSize(new Dimension(480, 360));
+        EscalaTexto.vincularVentana(this, 560, 420, 480, 360);
         setLocationRelativeTo(parent);
     }
 

@@ -107,6 +107,8 @@ public class DialogoVentasPorProducto extends JDialog {
         this.usuarioActual = (usuarioActual == null || usuarioActual.isBlank())
                 ? "Sistema" : usuarioActual.trim();
         inicializarUi();
+        EscalaTexto.vincularVentana(this, 1020, 620, 840, 500);
+        setLocationRelativeTo(getOwner());
         aplicarPeriodoSeleccionado(false);
         cargarDatosAsync();
     }
@@ -139,8 +141,12 @@ public class DialogoVentasPorProducto extends JDialog {
         lblResumen.setForeground(new Color(248, 250, 252));
         lblResumen.setHorizontalAlignment(SwingConstants.RIGHT);
 
+        JPanel derechaHeader = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        derechaHeader.setOpaque(false);
+        derechaHeader.add(lblResumen);
+        derechaHeader.add(new ControlEscalaTexto(Color.WHITE, new Color(41, 60, 86)));
         header.add(titulos, BorderLayout.WEST);
-        header.add(lblResumen, BorderLayout.EAST);
+        header.add(derechaHeader, BorderLayout.EAST);
         add(header, BorderLayout.NORTH);
 
         // Cuerpo central

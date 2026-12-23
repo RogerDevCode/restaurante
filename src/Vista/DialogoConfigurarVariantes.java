@@ -71,6 +71,7 @@ public class DialogoConfigurarVariantes extends JDialog {
     private Integer idOpcionEnEdicion;
     private Integer idGrupoAReseleccionar;
     private boolean cargandoFormulario;
+    private boolean huboCambios;
 
     private JLabel lblEstado;
     private JTable tblGrupos;
@@ -117,6 +118,19 @@ public class DialogoConfigurarVariantes extends JDialog {
 
         construirUi();
         registrarAtajos();
+        EscalaTexto.vincularVentana(this, 900, 560, 760, 460);
+        setLocationRelativeTo(getOwner());
+        addWindowListener(new java.awt.event.WindowAdapter() {
+            @Override
+            public void windowClosed(java.awt.event.WindowEvent e) {
+                if (huboCambios) {
+                    if (onCambio != null) {
+                        onCambio.run();
+                    }
+                    RefrescoVistas.notificar(RefrescoVistas.PLATOS);
+                }
+            }
+        });
         cargarVariantesAsync(null);
     }
 
@@ -142,10 +156,14 @@ public class DialogoConfigurarVariantes extends JDialog {
         IconosSistema.aplicar(lblTitulo, IconosSistema.Tipo.LISTA, 20, Color.WHITE);
         barraTitulo.add(lblTitulo, BorderLayout.WEST);
 
+        JPanel derechaTitulo = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        derechaTitulo.setOpaque(false);
         JLabel lblSub = new JLabel("1) Elija una plantilla o cree un grupo  •  2) Escriba opciones separadas por coma");
         lblSub.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         lblSub.setForeground(new Color(203, 213, 225));
-        barraTitulo.add(lblSub, BorderLayout.EAST);
+        derechaTitulo.add(lblSub);
+        derechaTitulo.add(new ControlEscalaTexto(Color.WHITE, new Color(41, 60, 86)));
+        barraTitulo.add(derechaTitulo, BorderLayout.EAST);
         norte.add(barraTitulo, BorderLayout.NORTH);
 
         JPanel barraAsistente = new JPanel(new BorderLayout(8, 4));
@@ -657,8 +675,7 @@ public class DialogoConfigurarVariantes extends JDialog {
             protected void done() {
                 try {
                     int idGuardado = get();
-                    lblEstado.setText(esNuevo ? "Grupo '" + nombre + "' creado." : "Grupo actualizado.");
-                    cargarVariantesAsync(idGuardado);
+                    registrarCambioYRecargar(esNuevo ? "Grupo '" + nombre + "' creado." : "Grupo actualizado.", idGuardado);
                 } catch (Exception ex) {
                     setCargando(false, "Error al guardar grupo.");
                     mostrarError("No se pudo guardar el grupo", ex);
@@ -694,8 +711,7 @@ public class DialogoConfigurarVariantes extends JDialog {
             protected void done() {
                 try {
                     get();
-                    lblEstado.setText("Grupo eliminado.");
-                    cargarVariantesAsync(null);
+                    registrarCambioYRecargar("Grupo eliminado.", null);
                 } catch (Exception ex) {
                     setCargando(false, "Error al eliminar grupo.");
                     mostrarError("No se pudo eliminar el grupo", ex);
@@ -728,7 +744,7 @@ public class DialogoConfigurarVariantes extends JDialog {
             protected void done() {
                 try {
                     get();
-                    cargarVariantesAsync(actual.id());
+                    registrarCambioYRecargar("Orden de grupos actualizado.", actual.id());
                 } catch (Exception ex) {
                     setCargando(false, "Error al reordenar.");
                     mostrarError("No se pudo cambiar el orden", ex);
@@ -790,8 +806,7 @@ public class DialogoConfigurarVariantes extends JDialog {
                 try {
                     int n = get();
                     txtOpcionesRapidas.setText("");
-                    lblEstado.setText("Se agregaron " + n + " opción(es) en '" + g.nombre() + "'.");
-                    cargarVariantesAsync(g.id());
+                    registrarCambioYRecargar("Se agregaron " + n + " opción(es) en '" + g.nombre() + "'.", g.id());
                 } catch (Exception ex) {
                     setCargando(false, "Error al agregar opciones.");
                     mostrarError("No se pudieron agregar las opciones", ex);
@@ -829,8 +844,7 @@ public class DialogoConfigurarVariantes extends JDialog {
             protected void done() {
                 try {
                     get();
-                    lblEstado.setText("Opción '" + nombre + "' actualizada.");
-                    cargarVariantesAsync(g.id());
+                    registrarCambioYRecargar("Opción '" + nombre + "' actualizada.", g.id());
                 } catch (Exception ex) {
                     setCargando(false, "Error al actualizar opción.");
                     mostrarError("No se pudo actualizar la opción", ex);
@@ -867,8 +881,7 @@ public class DialogoConfigurarVariantes extends JDialog {
             protected void done() {
                 try {
                     get();
-                    lblEstado.setText("Opción eliminada.");
-                    cargarVariantesAsync(g.id());
+                    registrarCambioYRecargar("Opción eliminada.", g.id());
                 } catch (Exception ex) {
                     setCargando(false, "Error al eliminar opción.");
                     mostrarError("No se pudo eliminar la opción", ex);
@@ -906,7 +919,7 @@ public class DialogoConfigurarVariantes extends JDialog {
             protected void done() {
                 try {
                     get();
-                    cargarVariantesAsync(g.id());
+                    registrarCambioYRecargar("Orden de opciones actualizado.", g.id());
                 } catch (Exception ex) {
                     setCargando(false, "Error al reordenar opción.");
                     mostrarError("No se pudo reordenar la opción", ex);
@@ -942,9 +955,8 @@ public class DialogoConfigurarVariantes extends JDialog {
             protected void done() {
                 try {
                     int idGrupo = get();
-                    lblEstado.setText("Plantilla '" + plantilla.nombreGrupo() + "' agregada con "
-                            + plantilla.opciones().size() + " opciones.");
-                    cargarVariantesAsync(idGrupo);
+                    registrarCambioYRecargar("Plantilla '" + plantilla.nombreGrupo() + "' agregada con "
+                            + plantilla.opciones().size() + " opciones.", idGrupo);
                 } catch (Exception ex) {
                     setCargando(false, "Error aplicando plantilla.");
                     mostrarError("No se pudo aplicar la plantilla", ex);
@@ -984,8 +996,8 @@ public class DialogoConfigurarVariantes extends JDialog {
                         lblEstado.setText("No hubo grupos nuevos que copiar desde '" + origen.nombre() + "'.");
                         setCargando(false, lblEstado.getText());
                     } else {
-                        lblEstado.setText("Se copiaron " + copiados + " grupo(s) desde '" + origen.nombre() + "'.");
-                        cargarVariantesAsync(null);
+                        registrarCambioYRecargar(
+                                "Se copiaron " + copiados + " grupo(s) desde '" + origen.nombre() + "'.", null);
                     }
                 } catch (Exception ex) {
                     setCargando(false, "Error al copiar variantes.");
@@ -1068,6 +1080,15 @@ public class DialogoConfigurarVariantes extends JDialog {
         btnGuardarOpcion.setEnabled(!cargando);
         btnEliminarOpcion.setEnabled(!cargando);
         btnCopiarPlato.setEnabled(!cargando && !otrosPlatos.isEmpty());
+    }
+
+    private void registrarCambioYRecargar(String mensajeEstado, Integer grupoASeleccionar) {
+        huboCambios = true;
+        if (mensajeEstado != null) {
+            lblEstado.setText(mensajeEstado);
+        }
+        RefrescoVistas.notificar(RefrescoVistas.PLATOS);
+        cargarVariantesAsync(grupoASeleccionar);
     }
 
     private void mostrarError(String prefijo, Exception ex) {

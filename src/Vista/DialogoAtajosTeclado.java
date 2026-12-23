@@ -16,6 +16,8 @@ public class DialogoAtajosTeclado extends JDialog {
     public DialogoAtajosTeclado(Frame owner) {
         super(owner, "Atajos de Teclado del Sistema (Cheat Sheet)", true);
         construirUi();
+        EscalaTexto.vincularVentana(this, 780, 520, 680, 440);
+        setLocationRelativeTo(getOwner());
     }
 
     private void construirUi() {
@@ -37,7 +39,11 @@ public class DialogoAtajosTeclado extends JDialog {
         JLabel lblSub = new JLabel("Diseñado para agilizar la toma de pedidos, despacho a cocina y cobro en barra o caja.");
         lblSub.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         lblSub.setForeground(new Color(100, 105, 115));
-        pnlCabecera.add(lblTitulo, BorderLayout.NORTH);
+        JPanel filaCab = new JPanel(new BorderLayout(8, 0));
+        filaCab.setOpaque(false);
+        filaCab.add(lblTitulo, BorderLayout.WEST);
+        filaCab.add(new ControlEscalaTexto(new Color(0, 70, 70), Color.WHITE), BorderLayout.EAST);
+        pnlCabecera.add(filaCab, BorderLayout.NORTH);
         pnlCabecera.add(lblSub, BorderLayout.SOUTH);
         content.add(pnlCabecera, BorderLayout.NORTH);
 

@@ -242,7 +242,14 @@ class ControladorWebPwaUxContratoTest {
                 .as("Debe no cachear listas vacías para reflejar altas hechas en escritorio")
                 .contains("if (grupos.length > 0)")
                 .as("Debe ofrecer botón Reintentar si falla la carga de variantes")
-                .contains("reintentarVariantes(");
+                .contains("reintentarVariantes(")
+                .as("Debe forzar refresco de variantes al renderizar el modal de ronda")
+                .contains("construirChipsVariantes(it, itemEl, true)");
+
+        int idxYaEstaba = pwaHtml.indexOf("const yaEstaba = variantChip.classList.contains('active');");
+        int idxRemoveActive = pwaHtml.indexOf("chipsGrupo.forEach(c => c.classList.remove('active'));");
+        assertThat(idxYaEstaba).isGreaterThan(0);
+        assertThat(idxRemoveActive).isGreaterThan(idxYaEstaba);
 
         String swJs;
         try (InputStream is = ControladorWebPwaHttp.class.getClassLoader().getResourceAsStream("web/service-worker.js")) {
@@ -256,6 +263,22 @@ class ControladorWebPwaUxContratoTest {
                 .contains("status: 503")
                 .as("Service worker debe usar network-first para navegación HTML")
                 .contains("e.request.mode === 'navigate'");
+    }
+
+    @Test
+    void pwaCocinaYGerenciaArrancanEn150YExponenControlEscala() throws IOException {
+        String cocinaHtml = cargarRecurso("web/cocina.html");
+        String gerenciaHtml = cargarRecurso("web/gerencia.html");
+        for (String html : new String[]{pwaHtml, cocinaHtml, gerenciaHtml}) {
+            assertThat(html)
+                    .contains("id=\"btnEscalaTextoMenos\"")
+                    .contains("id=\"btnEscalaTextoMas\"")
+                    .contains("id=\"lblEscalaTexto\"")
+                    .contains(">150%<")
+                    .contains("localStorage.getItem(ESCALA_TEXTO_KEY) || '1.5'")
+                    .contains("function cambiarEscalaTexto")
+                    .contains("function inicializarEscalaTexto");
+        }
     }
 
     private static String extraerFuncion(String html, String nombreFuncion) {

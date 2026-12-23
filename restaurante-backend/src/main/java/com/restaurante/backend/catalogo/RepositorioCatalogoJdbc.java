@@ -1682,6 +1682,15 @@ public final class RepositorioCatalogoJdbc implements RepositorioCatalogoBackend
                         con.commit();
                         return buscarGrupoVariantePorId(id);
                     }
+                } catch (SQLException ex) {
+                    if (ErroresJdbcBackend.esDuplicadoUnique(ex)) {
+                        Integer idReactivado = reactivarGrupoInactivoTx(con, idPlato, nombre, seleccion, orden, activo);
+                        if (idReactivado != null) {
+                            con.commit();
+                            return buscarGrupoVariantePorId(idReactivado);
+                        }
+                    }
+                    throw ex;
                 }
             } catch (SQLException | RuntimeException ex) {
                 rollbackSeguro(con, ex);
@@ -1689,6 +1698,31 @@ public final class RepositorioCatalogoJdbc implements RepositorioCatalogoBackend
             }
         } catch (SQLException ex) {
             throw ErroresJdbcBackend.traducirErrorSql("Error insertando grupo de variantes para plato #" + idPlato, ex);
+        }
+    }
+
+    private Integer reactivarGrupoInactivoTx(
+            Connection con, int idPlato, String nombre, GrupoVarianteDto.Seleccion seleccion, int orden, boolean activo)
+            throws SQLException {
+        String sqlBuscar = "SELECT id FROM plato_grupo_variantes WHERE id_plato = ? AND nombre_clave = ? AND activo = 0 LIMIT 1";
+        String sqlReactivar = "UPDATE plato_grupo_variantes SET nombre = ?, seleccion = ?, orden = ?, activo = ? WHERE id = ?";
+        try (PreparedStatement psBuscar = con.prepareStatement(sqlBuscar)) {
+            psBuscar.setInt(1, idPlato);
+            psBuscar.setString(2, nombre.toLowerCase().trim());
+            try (ResultSet rs = psBuscar.executeQuery()) {
+                if (!rs.next()) {
+                    return null;
+                }
+                int idExistente = rs.getInt("id");
+                try (PreparedStatement psAct = con.prepareStatement(sqlReactivar)) {
+                    psAct.setString(1, nombre);
+                    psAct.setString(2, seleccion.name());
+                    psAct.setInt(3, orden);
+                    psAct.setInt(4, activo ? 1 : 0);
+                    psAct.setInt(5, idExistente);
+                    return psAct.executeUpdate() == 1 ? idExistente : null;
+                }
+            }
         }
     }
 
@@ -1797,6 +1831,15 @@ public final class RepositorioCatalogoJdbc implements RepositorioCatalogoBackend
                         con.commit();
                         return buscarOpcionVariantePorId(id);
                     }
+                } catch (SQLException ex) {
+                    if (ErroresJdbcBackend.esDuplicadoUnique(ex)) {
+                        Integer idReactivado = reactivarOpcionInactivaTx(con, idGrupo, nombre, orden, activo);
+                        if (idReactivado != null) {
+                            con.commit();
+                            return buscarOpcionVariantePorId(idReactivado);
+                        }
+                    }
+                    throw ex;
                 }
             } catch (SQLException | RuntimeException ex) {
                 rollbackSeguro(con, ex);
@@ -1804,6 +1847,29 @@ public final class RepositorioCatalogoJdbc implements RepositorioCatalogoBackend
             }
         } catch (SQLException ex) {
             throw ErroresJdbcBackend.traducirErrorSql("Error insertando opción de variante para grupo #" + idGrupo, ex);
+        }
+    }
+
+    private Integer reactivarOpcionInactivaTx(
+            Connection con, int idGrupo, String nombre, int orden, boolean activo) throws SQLException {
+        String sqlBuscar = "SELECT id FROM plato_variante_opcion WHERE id_grupo = ? AND nombre_clave = ? AND activo = 0 LIMIT 1";
+        String sqlReactivar = "UPDATE plato_variante_opcion SET nombre = ?, orden = ?, activo = ? WHERE id = ?";
+        try (PreparedStatement psBuscar = con.prepareStatement(sqlBuscar)) {
+            psBuscar.setInt(1, idGrupo);
+            psBuscar.setString(2, nombre.toLowerCase().trim());
+            try (ResultSet rs = psBuscar.executeQuery()) {
+                if (!rs.next()) {
+                    return null;
+                }
+                int idExistente = rs.getInt("id");
+                try (PreparedStatement psAct = con.prepareStatement(sqlReactivar)) {
+                    psAct.setString(1, nombre);
+                    psAct.setInt(2, orden);
+                    psAct.setInt(3, activo ? 1 : 0);
+                    psAct.setInt(4, idExistente);
+                    return psAct.executeUpdate() == 1 ? idExistente : null;
+                }
+            }
         }
     }
 

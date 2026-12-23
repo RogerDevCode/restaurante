@@ -17,7 +17,7 @@
       --rose: #f43f5e;
       --sky: #0ea5e9;
     }
-    html { font-size: calc(100% * var(--escala-texto, 1)); }
+    html { font-size: calc(100% * var(--escala-texto, 1.5)); }
     .escala-texto { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
     .btn-escala { min-width: 42px; min-height: 42px; padding: 4px 10px; border-radius: 8px; background: #1e293b; border: 1px solid #475569; color: #f8fafc; font-weight: 800; font-size: 0.82rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
     .btn-escala:active { background: #0369a1; }
@@ -104,7 +104,7 @@
     <div class="actions-nav">
       <div class="escala-texto" role="group" aria-label="Tamaño de letra">
         <button type="button" id="btnEscalaTextoMenos" class="btn-escala" onclick="cambiarEscalaTexto(-1)" aria-label="Disminuir tamaño de letra" title="Letra más pequeña">A−</button>
-        <span id="lblEscalaTexto" class="escala-label" aria-live="polite">100%</span>
+        <span id="lblEscalaTexto" class="escala-label" aria-live="polite">150%</span>
         <button type="button" id="btnEscalaTextoMas" class="btn-escala" onclick="cambiarEscalaTexto(1)" aria-label="Aumentar tamaño de letra" title="Letra más grande">A+</button>
       </div>
       <button id="btn-sonido" class="btn-tool" onclick="toggleSonido()">🔕 Activar Sonido</button>
@@ -132,9 +132,9 @@
     const ESCALA_TEXTO_KEY = 'restaurante_escala_texto';
     const ESCALA_TEXTO_NIVELES = [1, 1.25, 1.5];
     function indiceEscalaTextoActual() {
-      let crudo = 1;
-      try { crudo = parseFloat(localStorage.getItem(ESCALA_TEXTO_KEY) || '1'); } catch (e) {}
-      if (!isFinite(crudo) || crudo <= 0) crudo = 1;
+      let crudo = 1.5;
+      try { crudo = parseFloat(localStorage.getItem(ESCALA_TEXTO_KEY) || '1.5'); } catch (e) {}
+      if (!isFinite(crudo) || crudo <= 0) crudo = 1.5;
       let mejor = 0;
       let menorDistancia = Infinity;
       ESCALA_TEXTO_NIVELES.forEach((nivel, indice) => {

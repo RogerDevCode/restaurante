@@ -86,6 +86,8 @@ public class DialogoReporteAnulados extends JDialog {
         this.usuarioActual = (usuarioActual != null && !usuarioActual.isBlank()) ? usuarioActual.trim() : "Sistema";
 
         construirUi();
+        EscalaTexto.vincularVentana(this, 940, 560, 820, 480);
+        setLocationRelativeTo(getOwner());
         cargarUsuariosDisponiblesAsync();
         aplicarFiltroHoy();
     }
@@ -120,7 +122,11 @@ public class DialogoReporteAnulados extends JDialog {
         lblSub.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         lblSub.setForeground(new Color(100, 116, 139));
 
-        pnlCabecera.add(lblTitulo, BorderLayout.NORTH);
+        JPanel filaCab = new JPanel(new BorderLayout(8, 0));
+        filaCab.setOpaque(false);
+        filaCab.add(lblTitulo, BorderLayout.WEST);
+        filaCab.add(new ControlEscalaTexto(new Color(0, 70, 70), Color.WHITE), BorderLayout.EAST);
+        pnlCabecera.add(filaCab, BorderLayout.NORTH);
         pnlCabecera.add(lblSub, BorderLayout.SOUTH);
         content.add(pnlCabecera, BorderLayout.NORTH);
 

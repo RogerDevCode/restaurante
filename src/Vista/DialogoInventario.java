@@ -152,8 +152,7 @@ public class DialogoInventario extends JDialog {
         this.categoriaControlador = categoriaControlador;
         this.tasaCambioSupplier = tasaCambioSupplier;
         construirUi();
-        setSize(920, 560);
-        setMinimumSize(new Dimension(820, 500));
+        EscalaTexto.vincularVentana(this, 920, 560, 800, 480);
         setLocationRelativeTo(owner);
         cargarDatosAsync(null);
     }
@@ -182,6 +181,7 @@ public class DialogoInventario extends JDialog {
         textosHeader.add(Box.createVerticalStrut(3));
         textosHeader.add(lblSubtitulo);
         header.add(textosHeader, BorderLayout.CENTER);
+        header.add(new ControlEscalaTexto(Color.WHITE, new Color(41, 60, 86)), BorderLayout.EAST);
 
         lblResumen = new JLabel("Cargando...");
         lblResumen.setFont(new Font("Segoe UI", Font.BOLD, 12));

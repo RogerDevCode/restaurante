@@ -101,6 +101,33 @@ class PanelAtencionMesasSplitUiTest extends UiTestBase {
     }
 
     @Test
+    void catalogoPermaneceVisibleEnAlturaAjustadaConLetraGrande() throws Exception {
+        int original = EscalaTexto.nivel();
+        EscalaTexto.fijarNivelParaPruebas(150);
+        try {
+            Sistema sistema = crearSistema(false);
+            PanelAtencionMesasSplit split = sistema.getPanelSplitScreen();
+            poblarCatalogoYSalas(split, List.of());
+            JTable catalogo = split.getTablaCatalogo();
+            esperarCondicionOfallar(() -> catalogo.getRowCount() >= 1,
+                    Duration.ofSeconds(5), "catálogo con platos cargado");
+            javax.swing.JFrame marco = registrar(ejecutarEnEdt(() -> {
+                javax.swing.JFrame f = new javax.swing.JFrame("split-altura-real");
+                f.setUndecorated(true);
+                f.setContentPane(split);
+                f.setBounds(0, 0, 1366, 490);
+                f.setVisible(true);
+                return f;
+            }));
+            esperarCondicionOfallar(() -> catalogo.getVisibleRect().height >= catalogo.getRowHeight(),
+                    Duration.ofSeconds(3), "al menos una fila del catálogo visible a 150% en 490px");
+            assertThat(marco.isShowing()).isTrue();
+        } finally {
+            EscalaTexto.fijarNivel(original);
+        }
+    }
+
+    @Test
     void buscadorFiltraCatalogoYBotonLimpiarRestablece() throws Exception {
         Sistema sistema = crearSistema(false);
         PanelAtencionMesasSplit split = sistema.getPanelSplitScreen();

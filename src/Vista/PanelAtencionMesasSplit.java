@@ -155,6 +155,9 @@ public class PanelAtencionMesasSplit extends JPanel {
     /** Ancho objetivo por tarjeta (botón 120 + gaps): la grilla ajusta columnas al viewport. */
     private static final int ANCHO_TARJETA_MESA_OBJETIVO = 135;
     private ControlEscalaTexto controlEscala;
+    private JSplitPane splitDerecho;
+    private JPanel contenedorSplitDerecho;
+    private JScrollPane scrollSplitDerecho;
     private final List<JPanel> wrappersBotonesEscala = new ArrayList<>();
     private Map<Integer, Integer> ultimosEstadosMesas;
     private Map<Integer, String> ultimosMesonerosMesas;
@@ -327,7 +330,7 @@ public class PanelAtencionMesasSplit extends JPanel {
         pnlDerecho.add(pnlCabecera, BorderLayout.NORTH);
 
         // Centro derecho: Dividido en catálogo (arriba) y comanda/carrito (abajo)
-        JSplitPane splitDerecho = new JSplitPane(JSplitPane.VERTICAL_SPLIT);
+        splitDerecho = new JSplitPane(JSplitPane.VERTICAL_SPLIT);
         splitDerecho.setDividerLocation(180);
         splitDerecho.setResizeWeight(0.35);
         splitDerecho.setContinuousLayout(true);
@@ -507,7 +510,8 @@ public class PanelAtencionMesasSplit extends JPanel {
                 new Font("Segoe UI", Font.BOLD, 11), new Color(80, 80, 80)
         ));
 
-        modeloCarrito = new DefaultTableModel(new Object[]{"ID", "Plato", "Cant.", "Precio", "Sub-Total", "Comentario", "VariantesIds", "Cocina"}, 0) {
+        modeloCarrito = new DefaultTableModel(
+                new Object[]{"ID", "Plato", "Cant.", "Precio", "Sub-Total", "Comentario", "VariantesIds", "Cocina", "VariantesTexto"}, 0) {
             @Override
             public boolean isCellEditable(int row, int col) {
                 return col == 5 || col == 7; // Comentario editable directo; Cocina = enviar a cocina por ítem
@@ -549,10 +553,23 @@ public class PanelAtencionMesasSplit extends JPanel {
             tblCarrito.getColumnModel().getColumn(vistaCantidadCarrito).setMinWidth(58);
             tblCarrito.getColumnModel().getColumn(vistaCantidadCarrito).setPreferredWidth(64);
         }
-        // ID, Comentario y VariantesIds fuera de la vista (siguen en el modelo para guardar correctamente).
+        // ID, Comentario, VariantesIds y VariantesTexto fuera de la vista (siguen en el modelo para guardar correctamente).
         Tables.ocultarColumnaModelo(tblCarrito, 0);
         Tables.ocultarColumnaModelo(tblCarrito, 5);
         Tables.ocultarColumnaModelo(tblCarrito, 6);
+        Tables.ocultarColumnaModelo(tblCarrito, 8);
+        int vistaPlatoCarritoRend = tblCarrito.convertColumnIndexToView(1);
+        if (vistaPlatoCarritoRend >= 0) {
+            tblCarrito.getColumnModel().getColumn(vistaPlatoCarritoRend).setCellRenderer(
+                    DialogoSeleccionVariantes.crearRendererColumnaPlato(filaModelo -> {
+                        if (modeloCarrito.getColumnCount() <= 8
+                                || filaModelo < 0 || filaModelo >= modeloCarrito.getRowCount()) {
+                            return "";
+                        }
+                        Object val = modeloCarrito.getValueAt(filaModelo, 8);
+                        return val != null ? val.toString() : "";
+                    }));
+        }
         int vistaCocina = tblCarrito.convertColumnIndexToView(7);
         if (vistaCocina >= 0) {
             tblCarrito.getColumnModel().getColumn(vistaCocina).setPreferredWidth(58);
@@ -651,7 +668,18 @@ public class PanelAtencionMesasSplit extends JPanel {
 
         splitDerecho.setBottomComponent(pnlComanda);
 
-        pnlDerecho.add(splitDerecho, BorderLayout.CENTER);
+        contenedorSplitDerecho = new PanelScrollableVertical();
+        contenedorSplitDerecho.setLayout(new BorderLayout());
+        contenedorSplitDerecho.setOpaque(false);
+        contenedorSplitDerecho.add(splitDerecho, BorderLayout.CENTER);
+        scrollSplitDerecho = new JScrollPane(contenedorSplitDerecho,
+                JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+                JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        scrollSplitDerecho.setBorder(null);
+        scrollSplitDerecho.setOpaque(false);
+        scrollSplitDerecho.getViewport().setOpaque(false);
+        scrollSplitDerecho.getVerticalScrollBar().setUnitIncrement(16);
+        pnlDerecho.add(scrollSplitDerecho, BorderLayout.CENTER);
 
         // Sur derecho: Totales, Mesonero y Acciones de Comanda
         JPanel pnlAcciones = new JPanel();
@@ -803,61 +831,67 @@ public class PanelAtencionMesasSplit extends JPanel {
 
         btnLimpiar = new JButton("Limpiar");
         btnLimpiar.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        btnLimpiar.setMargin(new java.awt.Insets(4, 8, 4, 8));
         IconosSistema.aplicarAdaptativo(btnLimpiar, IconosSistema.Tipo.LIMPIAR, 17);
         btnLimpiar.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnLimpiar.setToolTipText("Vaciar la comanda actual sin guardar");
         btnLimpiar.addActionListener(e -> limpiarComanda());
-        wrapBtnLimpiar = envolverBotonConTamano(btnLimpiar, 118, 40);
+        wrapBtnLimpiar = envolverBotonConTamano(btnLimpiar, 102, 40);
         pnlBotones.add(wrapBtnLimpiar);
 
         btnEnviarCocina = new JButton("Enviar a Cocina [F2]");
         btnEnviarCocina.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        btnEnviarCocina.setMargin(new java.awt.Insets(4, 8, 4, 8));
         Sistema.botonSolido(btnEnviarCocina, IconosSistema.TEAL_MARCA, Color.WHITE);
         IconosSistema.aplicar(btnEnviarCocina, IconosSistema.Tipo.COCINA, 18, Color.WHITE);
         btnEnviarCocina.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnEnviarCocina.setToolTipText("Guardar la comanda y enviarla a cocina (Atajo: F2)");
         btnEnviarCocina.addActionListener(e -> enviarPedidoCocina());
-        wrapBtnEnviarCocina = envolverBotonConTamano(btnEnviarCocina, 178, 40);
+        wrapBtnEnviarCocina = envolverBotonConTamano(btnEnviarCocina, 162, 40);
         pnlBotones.add(wrapBtnEnviarCocina);
 
         btnPreFactura = new JButton("Pre-Factura [F3]");
         btnPreFactura.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        btnPreFactura.setMargin(new java.awt.Insets(4, 8, 4, 8));
         Sistema.botonSolido(btnPreFactura, IconosSistema.VERDE_PRIMARIO, Color.WHITE);
         IconosSistema.aplicar(btnPreFactura, IconosSistema.Tipo.FACTURA, 18, Color.WHITE);
         btnPreFactura.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnPreFactura.setToolTipText("Emitir la cuenta / pre-factura para el cliente sin cerrar la mesa (Atajo: F3)");
         btnPreFactura.addActionListener(e -> emitirPreFacturaDirecta());
-        wrapBtnPreFactura = envolverBotonConTamano(btnPreFactura, 152, 40);
+        wrapBtnPreFactura = envolverBotonConTamano(btnPreFactura, 140, 40);
         pnlBotones.add(wrapBtnPreFactura);
 
         btnCortesia = new JButton("Cortesía");
         btnCortesia.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        btnCortesia.setMargin(new java.awt.Insets(4, 8, 4, 8));
         Sistema.botonSolido(btnCortesia, IconosSistema.MORADO_CORTESIA, Color.WHITE);
         IconosSistema.aplicar(btnCortesia, IconosSistema.Tipo.CORTESIA, 17, Color.WHITE);
         btnCortesia.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnCortesia.setToolTipText("Registrar como consumo de la casa / cortesía autorizada");
         btnCortesia.addActionListener(e -> aplicarCortesiaDirecto());
-        wrapBtnCortesia = envolverBotonConTamano(btnCortesia, 112, 40);
+        wrapBtnCortesia = envolverBotonConTamano(btnCortesia, 100, 40);
         pnlBotones.add(wrapBtnCortesia);
 
         btnFuga = new JButton("No Pagó");
         btnFuga.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        btnFuga.setMargin(new java.awt.Insets(4, 8, 4, 8));
         Sistema.botonSolido(btnFuga, IconosSistema.ROJO_PELIGRO, Color.WHITE);
         IconosSistema.aplicar(btnFuga, IconosSistema.Tipo.FUGA, 17, Color.WHITE);
         btnFuga.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnFuga.setToolTipText("Liberar la mesa anulando el pedido por retiro sin pago (Fuga / Incobrable)");
         btnFuga.addActionListener(e -> anularPedidoPorFugaDirecto());
-        wrapBtnFuga = envolverBotonConTamano(btnFuga, 112, 40);
+        wrapBtnFuga = envolverBotonConTamano(btnFuga, 100, 40);
         pnlBotones.add(wrapBtnFuga);
 
         btnCobrar = new JButton("Cobrar [F12]");
         btnCobrar.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        btnCobrar.setMargin(new java.awt.Insets(4, 8, 4, 8));
         Sistema.botonSolido(btnCobrar, IconosSistema.AZUL_PRIMARIO, Color.WHITE);
         IconosSistema.aplicar(btnCobrar, IconosSistema.Tipo.CAJA, 18, Color.WHITE);
         btnCobrar.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnCobrar.setToolTipText("Cobrar y facturar la comanda de la mesa (Atajo: F12)");
         btnCobrar.addActionListener(e -> cobrarPedidoDirecto());
-        wrapBtnCobrar = envolverBotonConTamano(btnCobrar, 138, 40);
+        wrapBtnCobrar = envolverBotonConTamano(btnCobrar, 126, 40);
         pnlBotones.add(wrapBtnCobrar);
 
         pnlAcciones.add(pnlBotones);
@@ -1237,8 +1271,8 @@ public class PanelAtencionMesasSplit extends JPanel {
             String totalFmt = String.format(java.util.Locale.US, "%.2f", totalUsd);
 
             JButton btnMesa = new JButton();
-            btnMesa.setPreferredSize(new Dimension(EscalaTexto.tamano(120), EscalaTexto.tamano(128)));
-            btnMesa.setMinimumSize(new Dimension(EscalaTexto.tamano(100), EscalaTexto.tamano(114)));
+            btnMesa.setPreferredSize(new Dimension(EscalaTexto.tamano(116), Math.min(156, EscalaTexto.tamano(116))));
+            btnMesa.setMinimumSize(new Dimension(EscalaTexto.tamano(96), Math.min(140, EscalaTexto.tamano(104))));
             btnMesa.putClientProperty("numMesa", numMesa);
             btnMesa.setFocusable(false);
             btnMesa.setCursor(new Cursor(Cursor.HAND_CURSOR));
@@ -1374,6 +1408,13 @@ public class PanelAtencionMesasSplit extends JPanel {
             return; // Ya hay espacio suficiente: no pisa el ajuste manual del usuario.
         }
         int divisor = calcularDivisorComanda(alto, tblCarrito.getRowHeight());
+        int minimoCatalogo = alturaMinimaCatalogoVisible();
+        int minimoVisibleComanda = Math.max(90, alturaMinimaComandaVisible());
+        int maximoParaComanda = alto - minimoVisibleComanda;
+        if (maximoParaComanda > 0) {
+            divisor = Math.min(divisor, maximoParaComanda);
+            divisor = Math.max(divisor, Math.min(minimoCatalogo, maximoParaComanda));
+        }
         if (divisor != splitDerecho.getDividerLocation()) {
             splitDerecho.setDividerLocation(divisor);
         }
@@ -1468,27 +1509,118 @@ public class PanelAtencionMesasSplit extends JPanel {
         actualizarTooltipsBotonesDeshabilitados();
     }
 
+    private int alturaMinimaCatalogoVisible() {
+        int fila = tblCatalogoPlatos != null ? Math.max(24, tblCatalogoPlatos.getRowHeight()) : 28;
+        int cabeceraTabla = tblCatalogoPlatos != null && tblCatalogoPlatos.getTableHeader() != null
+                ? Math.max(24, tblCatalogoPlatos.getTableHeader().getPreferredSize().height) : 28;
+        return 18 + EscalaTexto.tamano(36) + cabeceraTabla + 2 * fila;
+    }
+
+    private int alturaMinimaComandaVisible() {
+        int fila = tblCarrito != null ? Math.max(24, tblCarrito.getRowHeight()) : 28;
+        int cabeceraTabla = tblCarrito != null && tblCarrito.getTableHeader() != null
+                ? Math.max(24, tblCarrito.getTableHeader().getPreferredSize().height) : 28;
+        return 24 + cabeceraTabla + 2 * fila + EscalaTexto.tamano(42);
+    }
+
+    private void actualizarAlturaMinimaSplitDerecho() {
+        if (contenedorSplitDerecho == null) {
+            return;
+        }
+        int minimo = alturaMinimaCatalogoVisible() + alturaMinimaComandaVisible() + 12;
+        contenedorSplitDerecho.setPreferredSize(new Dimension(100, minimo));
+        if (splitDerecho != null) {
+            splitDerecho.setMinimumSize(new Dimension(200, minimo));
+        }
+        contenedorSplitDerecho.revalidate();
+    }
+
     private void aplicarEscalaTexto() {
         if (controlEscala != null) {
             controlEscala.actualizar();
         }
         EscalaTexto.aplicar(this);
+        // Ajustar ancho de combo mesonero para evitar truncado ("— Sin mes...") a 150%
+        if (cbMesonero != null) {
+            cbMesonero.setPreferredSize(new Dimension(EscalaTexto.tamano(168), EscalaTexto.tamano(28)));
+        }
+        // Escalar columnas de catálogo y carrito para evitar truncados en Precio y Cocina a 150%
+        ajustarAnchosColumnasSplitPorEscala();
+        // Ajustar botones de acción al tamaño natural del texto escalado (sin wrap forzado en 1366px)
         for (JPanel wrapper : wrappersBotonesEscala) {
             Object baseObj = wrapper.getClientProperty("escala.baseSize");
             if (baseObj instanceof Dimension base) {
-                Dimension escalada = new Dimension(EscalaTexto.tamano(base.width), EscalaTexto.tamano(base.height));
-                wrapper.setPreferredSize(escalada);
-                wrapper.setMinimumSize(escalada);
+                int alto = Math.min(48, Math.max(base.height, EscalaTexto.tamano(34)));
+                int ancho = base.width;
                 if (wrapper.getComponentCount() > 0 && wrapper.getComponent(0) instanceof JButton boton) {
+                    boton.setPreferredSize(null);
+                    Dimension nat = boton.getPreferredSize();
+                    ancho = Math.max(base.width, (nat != null ? nat.width : base.width) + 4);
+                    alto = Math.max(alto, nat != null ? nat.height : alto);
+                    Dimension escalada = new Dimension(ancho, alto);
                     boton.setPreferredSize(escalada);
+                    wrapper.setPreferredSize(escalada);
+                    wrapper.setMinimumSize(escalada);
+                } else {
+                    Dimension escalada = new Dimension(EscalaTexto.tamano(ancho), alto);
+                    wrapper.setPreferredSize(escalada);
+                    wrapper.setMinimumSize(escalada);
                 }
             }
         }
+        actualizarAlturaMinimaSplitDerecho();
         if (ultimosEstadosMesas != null && cantMesasSalaSeleccionada > 0) {
             mostrarMesasEnGrilla(ultimosEstadosMesas, ultimosMesonerosMesas, ultimosDetallesMesas);
         }
+        if (splitDerecho != null) {
+            ajustarDivisorComanda(splitDerecho);
+        }
         revalidate();
         repaint();
+    }
+
+    private void ajustarAnchosColumnasSplitPorEscala() {
+        if (tblCatalogoPlatos != null) {
+            int colPlato = tblCatalogoPlatos.convertColumnIndexToView(1);
+            if (colPlato >= 0) {
+                tblCatalogoPlatos.getColumnModel().getColumn(colPlato).setMinWidth(EscalaTexto.tamano(140));
+                tblCatalogoPlatos.getColumnModel().getColumn(colPlato).setPreferredWidth(EscalaTexto.tamano(260));
+            }
+            int colPrecio = tblCatalogoPlatos.convertColumnIndexToView(2);
+            if (colPrecio >= 0) {
+                int anchoPrecio = EscalaTexto.tamano(165);
+                tblCatalogoPlatos.getColumnModel().getColumn(colPrecio).setMinWidth(anchoPrecio);
+                tblCatalogoPlatos.getColumnModel().getColumn(colPrecio).setPreferredWidth(anchoPrecio);
+            }
+        }
+        if (tblCarrito != null) {
+            int colPlato = tblCarrito.convertColumnIndexToView(1);
+            if (colPlato >= 0) {
+                tblCarrito.getColumnModel().getColumn(colPlato).setMinWidth(EscalaTexto.tamano(170));
+                tblCarrito.getColumnModel().getColumn(colPlato).setPreferredWidth(EscalaTexto.tamano(230));
+            }
+            int colCant = tblCarrito.convertColumnIndexToView(2);
+            if (colCant >= 0) {
+                int w = EscalaTexto.tamano(54);
+                tblCarrito.getColumnModel().getColumn(colCant).setMinWidth(w);
+                tblCarrito.getColumnModel().getColumn(colCant).setPreferredWidth(w);
+            }
+            for (int mc : new int[]{3, 4}) {
+                int v = tblCarrito.convertColumnIndexToView(mc);
+                if (v >= 0) {
+                    int w = EscalaTexto.tamano(115);
+                    tblCarrito.getColumnModel().getColumn(v).setMinWidth(w);
+                    tblCarrito.getColumnModel().getColumn(v).setPreferredWidth(w);
+                }
+            }
+            int colCocina = tblCarrito.convertColumnIndexToView(7);
+            if (colCocina >= 0) {
+                int w = EscalaTexto.tamano(62);
+                tblCarrito.getColumnModel().getColumn(colCocina).setMinWidth(EscalaTexto.tamano(54));
+                tblCarrito.getColumnModel().getColumn(colCocina).setPreferredWidth(w);
+                tblCarrito.getColumnModel().getColumn(colCocina).setMaxWidth(EscalaTexto.tamano(96));
+            }
+        }
     }
 
     private JPanel envolverBotonConTamano(JButton btn, int anchoMin, int altoMin) {
@@ -1668,7 +1800,8 @@ public class PanelAtencionMesasSplit extends JPanel {
                                 Sistema.formatearMontoCelda(sub, mBase, tasa),
                                 d.getComentario() != null ? d.getComentario() : "",
                                 unirIdsVariantes(d.getIdsOpcionesVariantes()),
-                                d.isEnviarCocina()
+                                d.isEnviarCocina(),
+                                d.getVariantes() != null ? d.getVariantes().trim() : ""
                         });
                     }
                     recalcularTotales();
@@ -1806,11 +1939,13 @@ public class PanelAtencionMesasSplit extends JPanel {
         }
 
         // N2: Verificar si el plato tiene variantes y mostrar diálogo de selección
-        List<Integer> idsOpcionesVariante = mostrarDialogoSeleccionVariantes(idPlato, platoObj);
-        if (idsOpcionesVariante == null) {
+        DialogoSeleccionVariantes.Seleccion seleccionVar = seleccionarVariantesParaPlato(idPlato, platoObj);
+        if (seleccionVar == null) {
             // Usuario canceló el diálogo
             return;
         }
+        String variantesStr = seleccionVar.idsComoTexto();
+        String variantesTexto = seleccionVar.textoResumen();
 
         // Feedback visual verde de confirmacion al agregar
         tblCatalogoPlatos.setSelectionBackground(new Color(144, 238, 144));
@@ -1821,6 +1956,11 @@ public class PanelAtencionMesasSplit extends JPanel {
         timerFeedback.start();
 
         String nombre = (String) Tables.valorModelo(tblCatalogoPlatos, fila, 1);
+        insertarFilaEnCarritoSplit(idPlato, nombre, platoObj, variantesStr, variantesTexto);
+    }
+
+    private void insertarFilaEnCarritoSplit(
+            int idPlato, String nombre, Platos platoObj, String variantesStr, String variantesTexto) {
         String moneda = (platoObj != null && platoObj.getMonedaBase() != null) ? platoObj.getMonedaBase().toUpperCase() : "USD";
         BigDecimal precio;
         if (platoObj != null) {
@@ -1833,18 +1973,26 @@ public class PanelAtencionMesasSplit extends JPanel {
         if (precio == null) precio = BigDecimal.ZERO;
         precio = precio.setScale(2, RoundingMode.HALF_UP);
 
+        String idsNuevos = variantesStr == null ? "" : variantesStr.trim();
+        String textoNuevo = variantesTexto == null ? "" : variantesTexto.trim();
         BigDecimal tasa = sistema.getTasaActual();
-        // Si ya existe en el carrito, sumar 1 (pero solo si las variantes coinciden)
+        // Si ya existe en el carrito, sumar 1 (pero solo si las variantes coinciden en IDs y texto)
         for (int i = 0; i < modeloCarrito.getRowCount(); i++) {
             int idFila = (int) modeloCarrito.getValueAt(i, 0);
             if (idFila == idPlato) {
-                // Verificar si las variantes coinciden (columna 6 oculta = idsOpcionesVariante)
-                String variantesExistentes = java.util.Objects.toString(modeloCarrito.getValueAt(i, 6), "");
-                String variantesNuevas = (idsOpcionesVariante != null && !idsOpcionesVariante.isEmpty())
-                        ? idsOpcionesVariante.toString().replace("[", "").replace("]", "").replace(" ", "")
+                String variantesExistentes = java.util.Objects.toString(modeloCarrito.getValueAt(i, 6), "").trim();
+                String textoExistente = modeloCarrito.getColumnCount() > 8
+                        ? java.util.Objects.toString(modeloCarrito.getValueAt(i, 8), "").trim()
                         : "";
-                if (variantesExistentes.equals(variantesNuevas)) {
+                boolean coincideVariante = (!variantesExistentes.isEmpty() || !idsNuevos.isEmpty())
+                        ? (variantesExistentes.equals(idsNuevos) && textoExistente.equalsIgnoreCase(textoNuevo))
+                        : textoExistente.equalsIgnoreCase(textoNuevo);
+                if (coincideVariante) {
                     int cantActual = (int) modeloCarrito.getValueAt(i, 2);
+                    if (cantActual >= Modelo.DetallePedido.CANTIDAD_MAXIMA_POR_PLATO) {
+                        sistema.mostrarAvisoEnBanda("La cantidad máxima por plato es " + Modelo.DetallePedido.CANTIDAD_MAXIMA_POR_PLATO);
+                        return;
+                    }
                     int nuevaCant = cantActual + 1;
                     modeloCarrito.setValueAt(nuevaCant, i, 2);
                     BigDecimal sub = precio.multiply(BigDecimal.valueOf(nuevaCant)).setScale(2, RoundingMode.HALF_UP);
@@ -1860,9 +2008,6 @@ public class PanelAtencionMesasSplit extends JPanel {
         }
 
         // Si no existe, agregar nueva fila con cantidad 1
-        String variantesStr = (idsOpcionesVariante != null && !idsOpcionesVariante.isEmpty())
-                ? idsOpcionesVariante.toString().replace("[", "").replace("]", "").replace(" ", "")
-                : "";
         modeloCarrito.addRow(new Object[]{
                 idPlato,
                 nombre,
@@ -1870,8 +2015,9 @@ public class PanelAtencionMesasSplit extends JPanel {
                 Sistema.formatearMontoCelda(precio, moneda, tasa),
                 Sistema.formatearMontoCelda(precio, moneda, tasa),
                 "",          // Columna 5: Comentario libre del ítem
-                variantesStr, // Columna 6 (oculta): IDs de opciones de variantes seleccionadas
-                platoObj != null ? platoObj.enviarCocinaEfectivo() : Boolean.TRUE  // Columna 7: enviar este ítem a cocina (resuelto plato/categoría)
+                idsNuevos,   // Columna 6 (oculta): IDs de opciones de variantes seleccionadas
+                platoObj != null ? platoObj.enviarCocinaEfectivo() : Boolean.TRUE, // Columna 7: enviar este ítem a cocina
+                textoNuevo   // Columna 8 (oculta): resumen textual de variantes (para vista y preservación)
         });
         int indexNuevo = modeloCarrito.getRowCount() - 1;
         tblCarrito.setRowSelectionInterval(indexNuevo, indexNuevo);
@@ -2055,144 +2201,15 @@ public class PanelAtencionMesasSplit extends JPanel {
         }.execute();
     }
 
-    private static List<GrupoVarianteDto> filtrarGruposYOpcionesActivos(List<GrupoVarianteDto> brutos) {
-        if (brutos == null || brutos.isEmpty()) {
-            return List.of();
-        }
-        List<GrupoVarianteDto> activos = new ArrayList<>();
-        for (GrupoVarianteDto g : brutos) {
-            if (g == null || !g.activo() || g.opciones() == null) {
-                continue;
-            }
-            List<OpcionVarianteDto> opsActivas = g.opciones().stream()
-                    .filter(op -> op != null && op.activo())
-                    .toList();
-            if (!opsActivas.isEmpty()) {
-                activos.add(new GrupoVarianteDto(
-                        g.id(), g.idPlato(), g.nombre(), g.seleccion(), g.orden(), true, opsActivas));
-            }
-        }
-        return activos;
-    }
-
-    /**
-     * Muestra un diálogo para seleccionar las variantes del plato.
-     * Retorna lista de IDs de opciones seleccionadas, o null si el usuario cancela.
-     */
-    private List<Integer> mostrarDialogoSeleccionVariantes(int idPlato, Platos platoObj) {
-        // Cargar variantes activas del plato (remoto HTTP o monolito JDBC)
-        List<GrupoVarianteDto> grupos;
-        try {
-            com.restaurante.swing.cliente.AdaptadorVariantesHttp adaptador =
-                    sistema != null ? sistema.getAdaptadorVariantesHttp() : null;
-            List<GrupoVarianteDto> brutos = adaptador != null
-                    ? adaptador.listar(idPlato)
-                    : new VariantesPlatoDao().listarActivosPorPlato(idPlato);
-            grupos = filtrarGruposYOpcionesActivos(brutos);
-        } catch (Exception ex) {
-            sistema.mostrarAvisoEnBanda("No se pudieron cargar las variantes: " + ex.getMessage());
-            return List.of(); // Sin variantes, continuar sin selección
-        }
-        if (grupos.isEmpty()) {
-            return List.of(); // Plato sin variantes activas, continuar normal
-        }
-
-        // Construir diálogo con un panel por grupo de variantes
-        JPanel panelPrincipal = new JPanel();
-        panelPrincipal.setLayout(new BoxLayout(panelPrincipal, BoxLayout.Y_AXIS));
-        panelPrincipal.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-
-        JLabel lblTitulo = new JLabel("Seleccione las variantes para: " + (platoObj != null ? platoObj.getNombre() : "Plato #" + idPlato));
-        lblTitulo.setFont(new Font("Segoe UI", Font.BOLD, 14));
-        lblTitulo.setAlignmentX(Component.LEFT_ALIGNMENT);
-        panelPrincipal.add(lblTitulo);
-        panelPrincipal.add(Box.createVerticalStrut(10));
-
-        Map<Integer, JComponent> selectoresPorGrupo = new HashMap<>();
-        Map<Integer, GrupoVarianteDto.Seleccion> tipoPorGrupo = new HashMap<>();
-
-        for (GrupoVarianteDto grupo : grupos) {
-            List<OpcionVarianteDto> opciones = grupo.opciones();
-            if (opciones == null || opciones.isEmpty()) continue;
-
-            JPanel panelGrupo = new JPanel();
-            panelGrupo.setLayout(new BoxLayout(panelGrupo, BoxLayout.Y_AXIS));
-            panelGrupo.setBorder(BorderFactory.createTitledBorder(
-                    BorderFactory.createLineBorder(new Color(180, 180, 180)),
-                    grupo.nombre() + (grupo.seleccion() == GrupoVarianteDto.Seleccion.UNICA ? " (selección única)" : " (múltiple)"),
-                    TitledBorder.LEFT, TitledBorder.TOP,
-                    new Font("Segoe UI", Font.BOLD, 12),
-                    new Color(80, 80, 80)));
-            panelGrupo.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-            tipoPorGrupo.put(grupo.id(), grupo.seleccion());
-
-            if (grupo.seleccion() == GrupoVarianteDto.Seleccion.UNICA) {
-                // Radio buttons para selección única
-                ButtonGroup bg = new ButtonGroup();
-                for (OpcionVarianteDto opcion : opciones) {
-                    JRadioButton rb = new JRadioButton(opcion.nombre());
-                    rb.putClientProperty("opcionId", opcion.id());
-                    rb.putClientProperty("grupoId", grupo.id());
-                    bg.add(rb);
-                    panelGrupo.add(rb);
-                    // Seleccionar la primera por defecto
-                    if (opciones.indexOf(opcion) == 0) {
-                        rb.setSelected(true);
-                    }
-                }
-                selectoresPorGrupo.put(grupo.id(), panelGrupo);
-            } else {
-                // Checkboxes para selección múltiple
-                for (OpcionVarianteDto opcion : opciones) {
-                    JCheckBox cb = new JCheckBox(opcion.nombre());
-                    cb.putClientProperty("opcionId", opcion.id());
-                    cb.putClientProperty("grupoId", grupo.id());
-                    panelGrupo.add(cb);
-                }
-                selectoresPorGrupo.put(grupo.id(), panelGrupo);
-            }
-            panelPrincipal.add(panelGrupo);
-            panelPrincipal.add(Box.createVerticalStrut(8));
-        }
-
-        JScrollPane scrollPane = new JScrollPane(panelPrincipal);
-        scrollPane.setPreferredSize(new Dimension(400, 350));
-
-        int resultado = JOptionPane.showConfirmDialog(this, scrollPane,
-                "Variantes del plato", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
-        if (resultado != JOptionPane.OK_OPTION) {
-            return null; // Usuario canceló
-        }
-
-        // Recopilar opciones seleccionadas
-        List<Integer> idsSeleccionados = new ArrayList<>();
-        for (Map.Entry<Integer, JComponent> entry : selectoresPorGrupo.entrySet()) {
-            int grupoId = entry.getKey();
-            JComponent panel = entry.getValue();
-            GrupoVarianteDto.Seleccion tipo = tipoPorGrupo.get(grupoId);
-
-            if (tipo == GrupoVarianteDto.Seleccion.UNICA) {
-                // Buscar el JRadioButton seleccionado
-                for (Component comp : panel.getComponents()) {
-                    if (comp instanceof JRadioButton rb && rb.isSelected()) {
-                        Integer opcionId = (Integer) rb.getClientProperty("opcionId");
-                        if (opcionId != null) idsSeleccionados.add(opcionId);
-                        break;
-                    }
-                }
-            } else {
-                // Recopilar todos los JCheckBox seleccionados
-                for (Component comp : panel.getComponents()) {
-                    if (comp instanceof JCheckBox cb && cb.isSelected()) {
-                        Integer opcionId = (Integer) cb.getClientProperty("opcionId");
-                        if (opcionId != null) idsSeleccionados.add(opcionId);
-                    }
-                }
-            }
-        }
-
-        return idsSeleccionados;
+    private DialogoSeleccionVariantes.Seleccion seleccionarVariantesParaPlato(int idPlato, Platos platoObj) {
+        com.restaurante.swing.cliente.AdaptadorVariantesHttp adaptador =
+                sistema != null ? sistema.getAdaptadorVariantesHttp() : null;
+        return DialogoSeleccionVariantes.seleccionar(
+                this,
+                idPlato,
+                platoObj,
+                adaptador,
+                sistema != null ? sistema::mostrarAvisoEnBanda : null);
     }
 
     /**
@@ -2462,7 +2479,14 @@ public class PanelAtencionMesasSplit extends JPanel {
             det.setAplicaIva(plato.isAplicaIva());
             det.setPrecioIncluyeIva(Boolean.TRUE.equals(plato.getPrecioIncluyeIva()));
             det.setIvaPorcentaje(plato.isAplicaIva() ? ivaPorcentaje : BigDecimal.ZERO.setScale(2));
-            det.setIdsOpcionesVariantes(leerIdsVariantes(i));
+            List<Integer> idsVar = leerIdsVariantes(i);
+            det.setIdsOpcionesVariantes(idsVar);
+            String textoVar = modeloCarrito.getColumnCount() > 8
+                    ? java.util.Objects.toString(modeloCarrito.getValueAt(i, 8), "").trim()
+                    : "";
+            if (!textoVar.isEmpty()) {
+                det.setVariantes(textoVar);
+            }
             det.setEnviarCocina(Boolean.TRUE.equals(modeloCarrito.getValueAt(i, 7)));
 
             detalles.add(det);
@@ -2958,53 +2982,12 @@ public class PanelAtencionMesasSplit extends JPanel {
             return;
         }
         int idPlato = platoObj.getId();
-
-        String nombre = platoObj.getNombre();
-        String moneda = (platoObj.getMonedaBase() != null) ? platoObj.getMonedaBase().toUpperCase() : "USD";
-        BigDecimal precio = "VES".equals(moneda) && platoObj.getPrecioVes() != null
-                ? platoObj.getPrecioVes()
-                : (platoObj.getPrecioUsd() != null ? platoObj.getPrecioUsd() : platoObj.getPrecioDecimal());
-        if (precio == null) precio = BigDecimal.ZERO;
-        precio = precio.setScale(2, RoundingMode.HALF_UP);
-
-        BigDecimal tasa = sistema.getTasaActual();
-        for (int i = 0; i < modeloCarrito.getRowCount(); i++) {
-            int idFila = (int) modeloCarrito.getValueAt(i, 0);
-            if (idFila == idPlato) {
-                int cantActual = (int) modeloCarrito.getValueAt(i, 2);
-                if (cantActual >= Modelo.DetallePedido.CANTIDAD_MAXIMA_POR_PLATO) {
-                    sistema.mostrarAvisoEnBanda("La cantidad máxima por plato es " + Modelo.DetallePedido.CANTIDAD_MAXIMA_POR_PLATO);
-                    return;
-                }
-                int nuevaCant = cantActual + 1;
-                modeloCarrito.setValueAt(nuevaCant, i, 2);
-                BigDecimal sub = precio.multiply(BigDecimal.valueOf(nuevaCant)).setScale(2, RoundingMode.HALF_UP);
-                modeloCarrito.setValueAt(Sistema.formatearMontoCelda(sub, moneda, tasa), i, 4);
-                tblCarrito.setRowSelectionInterval(i, i);
-                asegurarVisibilidadFilaCarrito(i);
-                txtCantManual.setText(String.valueOf(nuevaCant));
-                recalcularTotales();
-                autoLimpiarFiltroSplitTrasAgregar(idPlato);
-                return;
-            }
+        DialogoSeleccionVariantes.Seleccion seleccionVar = seleccionarVariantesParaPlato(idPlato, platoObj);
+        if (seleccionVar == null) {
+            return;
         }
-
-        modeloCarrito.addRow(new Object[]{
-                idPlato,
-                nombre,
-                1,
-                Sistema.formatearMontoCelda(precio, moneda, tasa),
-                Sistema.formatearMontoCelda(precio, moneda, tasa),
-                "",
-                "",
-                platoObj.enviarCocinaEfectivo()  // Columna 7: enviar este ítem a cocina (resuelto plato/categoría)
-        });
-        int indexNuevoDirecto = modeloCarrito.getRowCount() - 1;
-        tblCarrito.setRowSelectionInterval(indexNuevoDirecto, indexNuevoDirecto);
-        asegurarVisibilidadFilaCarrito(indexNuevoDirecto);
-        txtCantManual.setText("1");
-        recalcularTotales();
-        autoLimpiarFiltroSplitTrasAgregar(idPlato);
+        insertarFilaEnCarritoSplit(idPlato, platoObj.getNombre(), platoObj,
+                seleccionVar.idsComoTexto(), seleccionVar.textoResumen());
     }
 
     private JPanel crearLeyendaMini() {
@@ -3207,5 +3190,32 @@ public class PanelAtencionMesasSplit extends JPanel {
                 eliminarFilaSeleccionada();
             }
         });
+    }
+
+    private static final class PanelScrollableVertical extends JPanel implements javax.swing.Scrollable {
+        @Override
+        public Dimension getPreferredScrollableViewportSize() {
+            return getPreferredSize();
+        }
+
+        @Override
+        public int getScrollableUnitIncrement(Rectangle visibleRect, int orientation, int direction) {
+            return 16;
+        }
+
+        @Override
+        public int getScrollableBlockIncrement(Rectangle visibleRect, int orientation, int direction) {
+            return orientation == SwingConstants.VERTICAL ? visibleRect.height : visibleRect.width;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportWidth() {
+            return true;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportHeight() {
+            return getParent() != null && getParent().getHeight() >= getPreferredSize().height;
+        }
     }
 }

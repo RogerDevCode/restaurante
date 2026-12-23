@@ -40,16 +40,22 @@ public class DialogoGuiaCobro extends JDialog {
     public DialogoGuiaCobro(Dialog owner) {
         super(owner, "Guía Rápida de Cobro y Facturación · Atajo F1", true);
         inicializarUi();
+        EscalaTexto.vincularVentana(this, 780, 520, 700, 460);
+        setLocationRelativeTo(getOwner());
     }
 
     public DialogoGuiaCobro(Frame owner) {
         super(owner, "Guía Rápida de Cobro y Facturación · Atajo F1", true);
         inicializarUi();
+        EscalaTexto.vincularVentana(this, 780, 520, 700, 460);
+        setLocationRelativeTo(getOwner());
     }
 
     public DialogoGuiaCobro(Window owner) {
         super(owner, "Guía Rápida de Cobro y Facturación · Atajo F1", ModalityType.APPLICATION_MODAL);
         inicializarUi();
+        EscalaTexto.vincularVentana(this, 780, 520, 700, 460);
+        setLocationRelativeTo(getOwner());
     }
 
     private void inicializarUi() {
@@ -83,7 +89,11 @@ public class DialogoGuiaCobro extends JDialog {
         lblSubtitulo.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         lblSubtitulo.setForeground(new Color(208, 236, 231));
 
-        cab.add(lblTitulo, BorderLayout.NORTH);
+        JPanel filaCab = new JPanel(new BorderLayout(8, 0));
+        filaCab.setOpaque(false);
+        filaCab.add(lblTitulo, BorderLayout.WEST);
+        filaCab.add(new ControlEscalaTexto(Color.WHITE, new Color(0, 76, 76)), BorderLayout.EAST);
+        cab.add(filaCab, BorderLayout.NORTH);
         cab.add(lblSubtitulo, BorderLayout.SOUTH);
         return cab;
     }

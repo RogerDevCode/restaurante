@@ -19,7 +19,7 @@
       --amber: #f59e0b;
       --border: #334155;
     }
-    html { font-size: calc(100% * var(--escala-texto, 1)); }
+    html { font-size: calc(100% * var(--escala-texto, 1.5)); }
     .escala-texto { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
     .btn-escala { min-width: 42px; min-height: 42px; padding: 4px 10px; border-radius: 8px; background: #1e293b; border: 1px solid #475569; color: #f8fafc; font-weight: 800; font-size: 0.82rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
     .btn-escala:active { background: #0369a1; }
@@ -137,7 +137,7 @@
     <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end;">
       <div class="escala-texto" role="group" aria-label="Tamaño de letra">
         <button type="button" id="btnEscalaTextoMenos" class="btn-escala" onclick="cambiarEscalaTexto(-1)" aria-label="Disminuir tamaño de letra" title="Letra más pequeña">A−</button>
-        <span id="lblEscalaTexto" class="escala-label" aria-live="polite">100%</span>
+        <span id="lblEscalaTexto" class="escala-label" aria-live="polite">150%</span>
         <button type="button" id="btnEscalaTextoMas" class="btn-escala" onclick="cambiarEscalaTexto(1)" aria-label="Aumentar tamaño de letra" title="Letra más grande">A+</button>
       </div>
       <span id="badgeNet" class="status-badge status-online">🟢 Online</span>
@@ -328,6 +328,9 @@
     }
 
     function marcarEventosSucios(topico) {
+      if (topico === 'platos' || topico === 'categorias' || topico === 'stock' || topico === 'variantes') {
+        state.variantesCache.clear();
+      }
       eventosPendientes.add(topico);
       if (eventosTimer) clearTimeout(eventosTimer);
       eventosTimer = setTimeout(aplicarEventosPendientes, 350);
@@ -352,6 +355,10 @@
       if (topicos.has('platos') || topicos.has('categorias') || topicos.has('stock') || topicos.has('variantes')) {
         state.variantesCache.clear();
         await cargarPlatos();
+        const modalCart = document.getElementById('modalCarrito');
+        if (modalCart && modalCart.classList.contains('open')) {
+          renderModalCarritoItems();
+        }
       }
       if (topicos.has('configuracion')) {
         await cargarIndicaciones();
@@ -367,9 +374,9 @@
     const ESCALA_TEXTO_KEY = 'restaurante_escala_texto';
     const ESCALA_TEXTO_NIVELES = [1, 1.25, 1.5];
     function indiceEscalaTextoActual() {
-      let crudo = 1;
-      try { crudo = parseFloat(localStorage.getItem(ESCALA_TEXTO_KEY) || '1'); } catch (e) {}
-      if (!isFinite(crudo) || crudo <= 0) crudo = 1;
+      let crudo = 1.5;
+      try { crudo = parseFloat(localStorage.getItem(ESCALA_TEXTO_KEY) || '1.5'); } catch (e) {}
+      if (!isFinite(crudo) || crudo <= 0) crudo = 1.5;
       let mejor = 0;
       let menorDistancia = Infinity;
       ESCALA_TEXTO_NIVELES.forEach((nivel, indice) => {
@@ -947,20 +954,14 @@
           if (!item.idsVariantes) item.idsVariantes = [];
 
           if (seleccion === 'UNICA') {
-            // Radio: deseleccionar otras del mismo grupo
+            // Evaluar ANTES de limpiar .active para que pulsar la misma opción permita deseleccionar
+            const yaEstaba = variantChip.classList.contains('active');
             const chipsGrupo = grupoEl.querySelectorAll('.chip[data-grupo-id="' + grupoId + '"]');
             chipsGrupo.forEach(c => c.classList.remove('active'));
-            const idx = item.idsVariantes.findIndex(id => {
-              const opt = (state.variantesCache.get(Number(item.id)) || []).flatMap(g => g.opciones).find(o => o.id === id);
-              return opt && (state.variantesCache.get(Number(item.id)) || []).some(g => g.id == grupoId && g.opciones.some(o => o.id === id));
-            });
-            // Simpler: remove any from this group
             const idsDelGrupo = (state.variantesCache.get(Number(item.id)) || [])
               .filter(g => g.id == grupoId)
               .flatMap(g => g.opciones.map(o => o.id));
             item.idsVariantes = item.idsVariantes.filter(id => !idsDelGrupo.includes(id));
-            // Add new if not already selected (toggle on same)
-            const yaEstaba = variantChip.classList.contains('active');
             if (!yaEstaba) {
               variantChip.classList.add('active');
               item.idsVariantes.push(opcionId);
@@ -1050,12 +1051,14 @@
         state.carrito.push(lineaObj);
       }
       actualizarCarritoUI();
-      cargarVariantes(idPlato).then(grupos => {
-        const reqs = (grupos || []).filter(g => g && g.obligatorio === true);
-        if (!reqs.length || !state.mesaSeleccionada) return;
+      cargarVariantes(idPlato, true).then(grupos => {
+        const gruposConOpciones = (grupos || []).filter(g => g && Array.isArray(g.opciones) && g.opciones.some(o => o && o.activo !== false));
+        if (!gruposConOpciones.length || !state.mesaSeleccionada) return;
         const sel = lineaObj.idsVariantes || [];
-        const faltaAlguno = reqs.some(g => !(g.opciones || []).some(o => sel.includes(o.id)));
-        if (faltaAlguno) {
+        const reqs = gruposConOpciones.filter(g => g.obligatorio === true);
+        const faltaObligatorio = reqs.some(g => !(g.opciones || []).some(o => sel.includes(o.id)));
+        const esNuevaSinSeleccion = !item && sel.length === 0;
+        if (faltaObligatorio || esNuevaSinSeleccion) {
           abrirModalCarrito();
           setTimeout(() => {
             const el = document.querySelector('#modalCartItems [data-linea-id="' + lineaObj.lineaId + '"]');
@@ -1280,11 +1283,10 @@
           <div class="chips-summary"></div>
         </div>
       `).join('');
-      // Cargar variantes para cada línea (el mismo plato puede repetirse
-      // con distinta variante: se busca por lineaId, no por id de plato)
+      // Cargar variantes frescas para cada línea (evita caché obsoleto si se editaron en caja)
       state.carrito.forEach(it => {
         const itemEl = container.querySelector('[data-linea-id="' + it.lineaId + '"]');
-        if (itemEl) construirChipsVariantes(it, itemEl);
+        if (itemEl) construirChipsVariantes(it, itemEl, true);
       });
     }
 

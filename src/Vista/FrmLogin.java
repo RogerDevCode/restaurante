@@ -58,6 +58,7 @@ public class FrmLogin extends javax.swing.JFrame {
         this.crearSistema = crearSistema;
         initComponents();
         construirInterfazLogin();
+        EscalaTexto.vincularVentana(this, 980, 620, 820, 520);
         this.setLocationRelativeTo(null);
         barra.setVisible(false);
         ImageIcon img = new ImageIcon(getClass().getResource("/Img/logo.png"));
@@ -184,7 +185,13 @@ public class FrmLogin extends javax.swing.JFrame {
     private JPanel crearPanelFormulario() {
         JPanel panel = new JPanel(new BorderLayout());
         panel.setBackground(FONDO);
-        panel.setBorder(BorderFactory.createEmptyBorder(42, 58, 38, 58));
+        panel.setBorder(BorderFactory.createEmptyBorder(16, 58, 38, 58));
+
+        JPanel barraEscala = new JPanel(new BorderLayout());
+        barraEscala.setOpaque(false);
+        barraEscala.setBorder(BorderFactory.createEmptyBorder(0, 0, 12, 0));
+        barraEscala.add(new ControlEscalaTexto(new Color(0, 70, 70), Color.WHITE), BorderLayout.EAST);
+        panel.add(barraEscala, BorderLayout.NORTH);
 
         JPanel formulario = new JPanel();
         formulario.setOpaque(false);

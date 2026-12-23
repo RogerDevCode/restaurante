@@ -371,7 +371,7 @@ class RepositorioCatalogoJdbcTest {
         when(rsKeys.getInt(1)).thenReturn(42);
         
         // buscarGrupoVariantePorId
-        when(con.prepareStatement(matches("(?s).*plato_grupo_variantes.*WHERE id = \\?.*"))).thenReturn(psSelect);
+        when(con.prepareStatement(matches("(?s).*SELECT id, id_plato.*plato_grupo_variantes.*WHERE id = \\?.*"))).thenReturn(psSelect);
         when(psSelect.executeQuery()).thenReturn(rsSelect);
         when(rsSelect.next()).thenReturn(true);
         when(rsSelect.getInt("id")).thenReturn(42);
@@ -563,5 +563,63 @@ class RepositorioCatalogoJdbcTest {
         verify(con).prepareStatement(contains("UPDATE plato_variante_opcion SET activo = 0 WHERE id = ?"));
         verify(con, never()).prepareStatement(contains("DELETE FROM plato_variante_opcion"));
         verify(ps).setInt(1, 42);
+    }
+
+    @Test
+    void guardarGrupoVarianteReactivaRegistroInactivoAnteDuplicado1062() throws Exception {
+        DataSource ds = mock(DataSource.class);
+        Connection con = mock(Connection.class);
+        PreparedStatement psUniq = mock(PreparedStatement.class);
+        ResultSet rsUniq = mock(ResultSet.class);
+        PreparedStatement psInsert = mock(PreparedStatement.class);
+        PreparedStatement psBuscarInactivo = mock(PreparedStatement.class);
+        ResultSet rsInactivo = mock(ResultSet.class);
+        PreparedStatement psReactivar = mock(PreparedStatement.class);
+        PreparedStatement psSelect = mock(PreparedStatement.class);
+        ResultSet rsSelect = mock(ResultSet.class);
+        PreparedStatement psOps = mock(PreparedStatement.class);
+        ResultSet rsOps = mock(ResultSet.class);
+
+        when(ds.getConnection()).thenReturn(con);
+        when(con.getAutoCommit()).thenReturn(true);
+        when(con.prepareStatement(contains("id_plato = ? AND activo = 1 AND nombre_clave"))).thenReturn(psUniq);
+        when(psUniq.executeQuery()).thenReturn(rsUniq);
+        when(rsUniq.next()).thenReturn(false);
+
+        when(con.prepareStatement(contains("INSERT INTO plato_grupo_variantes"), eq(Statement.RETURN_GENERATED_KEYS)))
+                .thenReturn(psInsert);
+        when(psInsert.executeUpdate()).thenThrow(new SQLException("Duplicate entry", "23000", 1062));
+
+        when(con.prepareStatement(contains("SELECT id FROM plato_grupo_variantes WHERE id_plato = ? AND nombre_clave = ? AND activo = 0")))
+                .thenReturn(psBuscarInactivo);
+        when(psBuscarInactivo.executeQuery()).thenReturn(rsInactivo);
+        when(rsInactivo.next()).thenReturn(true);
+        when(rsInactivo.getInt("id")).thenReturn(77);
+
+        when(con.prepareStatement(contains("UPDATE plato_grupo_variantes SET nombre = ?, seleccion = ?, orden = ?, activo = ? WHERE id = ?")))
+                .thenReturn(psReactivar);
+        when(psReactivar.executeUpdate()).thenReturn(1);
+
+        when(con.prepareStatement(matches("(?s).*SELECT id, id_plato.*plato_grupo_variantes.*WHERE id = \\?.*"))).thenReturn(psSelect);
+        when(psSelect.executeQuery()).thenReturn(rsSelect);
+        when(rsSelect.next()).thenReturn(true);
+        when(rsSelect.getInt("id")).thenReturn(77);
+        when(rsSelect.getInt("id_plato")).thenReturn(10);
+        when(rsSelect.getString("nombre")).thenReturn("Acompañamiento");
+        when(rsSelect.getString("seleccion")).thenReturn("MULTIPLE");
+        when(rsSelect.getInt("orden")).thenReturn(2);
+        when(rsSelect.getInt("activo")).thenReturn(1);
+
+        when(con.prepareStatement(contains("FROM plato_variante_opcion"))).thenReturn(psOps);
+        when(psOps.executeQuery()).thenReturn(rsOps);
+        when(rsOps.next()).thenReturn(false);
+
+        GrupoVarianteDto reactivado = new RepositorioCatalogoJdbc(ds).guardarGrupoVariante(
+                new SolicitudGuardarGrupoVarianteDto(null, 10, "Acompañamiento", GrupoVarianteDto.Seleccion.MULTIPLE, 2, true));
+
+        assertThat(reactivado.id()).isEqualTo(77);
+        assertThat(reactivado.activo()).isTrue();
+        verify(psReactivar).setInt(4, 1);
+        verify(psReactivar).setInt(5, 77);
     }
 }

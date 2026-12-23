@@ -16,7 +16,13 @@
       --sky: #38bdf8;
       --amber: #f59e0b;
       --rose: #f43f5e;
+      --escala-texto: 1.5;
     }
+    html { font-size: calc(16px * var(--escala-texto)); }
+    .escala-texto { display: flex; align-items: center; gap: 4px; background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 2px 6px; }
+    .btn-escala { background: #0f172a; border: 1px solid var(--border); color: var(--text); min-width: 34px; min-height: 34px; padding: 4px 8px; border-radius: 6px; font-size: 0.85rem; font-weight: 800; cursor: pointer; }
+    .btn-escala:disabled { opacity: 0.45; cursor: default; }
+    .escala-label { font-size: 0.8rem; font-weight: 800; min-width: 3.1em; text-align: center; font-variant-numeric: tabular-nums; }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
     body { background: var(--bg); color: var(--text); padding: 16px; padding-bottom: 40px; }
     .header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding-bottom: 16px; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
@@ -79,7 +85,12 @@
       <div class="brand">📊 <span>Gerencia Móvil</span></div>
       <div style="font-size:0.75rem; color:var(--muted); margin-top:2px;" id="txtEmpresa">Cargando datos...</div>
     </div>
-    <div style="display:flex; gap:8px; align-items:center;">
+    <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+      <div class="escala-texto" role="group" aria-label="Tamaño de letra">
+        <button type="button" id="btnEscalaTextoMenos" class="btn-escala" onclick="cambiarEscalaTexto(-1)" aria-label="Disminuir tamaño de letra" title="Letra más pequeña">A−</button>
+        <span id="lblEscalaTexto" class="escala-label" aria-live="polite">150%</span>
+        <button type="button" id="btnEscalaTextoMas" class="btn-escala" onclick="cambiarEscalaTexto(1)" aria-label="Aumentar tamaño de letra" title="Letra más grande">A+</button>
+      </div>
       <div class="live-badge"><div class="pulse-dot"></div> En Vivo</div>
       <button class="btn-refresh" onclick="cargarTelemetria()">🔄</button>
     </div>
@@ -558,7 +569,43 @@
       return promesaAuthGerencia;
     }
 
+    const ESCALA_TEXTO_KEY = 'restaurante_escala_texto';
+    const ESCALA_TEXTO_NIVELES = [1, 1.25, 1.5];
+    function indiceEscalaTextoActual() {
+      let crudo = 1.5;
+      try { crudo = parseFloat(localStorage.getItem(ESCALA_TEXTO_KEY) || '1.5'); } catch (e) {}
+      if (!isFinite(crudo) || crudo <= 0) crudo = 1.5;
+      let mejor = 0;
+      let menorDistancia = Infinity;
+      ESCALA_TEXTO_NIVELES.forEach((nivel, indice) => {
+        const distancia = Math.abs(nivel - crudo);
+        if (distancia < menorDistancia) { menorDistancia = distancia; mejor = indice; }
+      });
+      return mejor;
+    }
+    function aplicarEscalaTexto(indice) {
+      const i = Math.max(0, Math.min(ESCALA_TEXTO_NIVELES.length - 1, indice));
+      const nivel = ESCALA_TEXTO_NIVELES[i];
+      document.documentElement.style.setProperty('--escala-texto', String(nivel));
+      const lbl = document.getElementById('lblEscalaTexto');
+      if (lbl) lbl.textContent = Math.round(nivel * 100) + '%';
+      const btnMenos = document.getElementById('btnEscalaTextoMenos');
+      const btnMas = document.getElementById('btnEscalaTextoMas');
+      if (btnMenos) btnMenos.disabled = i === 0;
+      if (btnMas) btnMas.disabled = i === ESCALA_TEXTO_NIVELES.length - 1;
+    }
+    function cambiarEscalaTexto(delta) {
+      const i = indiceEscalaTextoActual();
+      const nuevo = Math.max(0, Math.min(ESCALA_TEXTO_NIVELES.length - 1, i + delta));
+      try { localStorage.setItem(ESCALA_TEXTO_KEY, String(ESCALA_TEXTO_NIVELES[nuevo])); } catch (e) {}
+      aplicarEscalaTexto(nuevo);
+    }
+    function inicializarEscalaTexto() {
+      aplicarEscalaTexto(indiceEscalaTextoActual());
+    }
+
     window.onload = () => {
+      inicializarEscalaTexto();
       cargarTelemetria();
       conectarEventosGerencia();
       // Respaldo relajado: solo si el canal SSE no está abierto (el token puede llegar tras el login gerencial).

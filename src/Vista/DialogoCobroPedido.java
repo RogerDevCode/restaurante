@@ -1508,14 +1508,17 @@ public class DialogoCobroPedido extends JDialog {
             txtMonto.setMaximumSize(new Dimension(Short.MAX_VALUE, EscalaTexto.tamano(36)));
             txtMonto.setPreferredSize(new Dimension(300, EscalaTexto.tamano(36)));
         }
-        escalarAlturaMaxima(datosPagoPanel, 34);
-        escalarAlturaMaxima(chipsPanel, 34, 400);
-        escalarAlturaMaxima(filaFijosPanel, 30, 400);
-        escalarAlturaMaxima(panelCliente, 26);
-        escalarAlturaMaxima(pnlClienteEdicion, 44);
-        escalarAlturaMaxima(cardTotal, 96);
-        escalarAlturaMaxima(cardSaldo, 38);
-        escalarAlturaMaxima(cardVuelto, 38);
+        escalarAlturaMaxima(datosPagoPanel, 42);
+        if (spnCuotasCashea != null) {
+            spnCuotasCashea.setPreferredSize(new Dimension(EscalaTexto.tamano(64), EscalaTexto.tamano(32)));
+        }
+        escalarAlturaMaxima(chipsPanel, 38, 400);
+        escalarAlturaMaxima(filaFijosPanel, 34, 400);
+        escalarAlturaMaxima(panelCliente, 30);
+        escalarAlturaMaxima(pnlClienteEdicion, 48);
+        escalarAlturaMaxima(cardTotal, 108);
+        escalarAlturaMaxima(cardSaldo, 42);
+        escalarAlturaMaxima(cardVuelto, 42);
         if (scrollLineas != null) {
             scrollLineas.setMinimumSize(new Dimension(380, EscalaTexto.tamano(118)));
             scrollLineas.setMaximumSize(new Dimension(Short.MAX_VALUE, EscalaTexto.tamano(224)));
@@ -1543,7 +1546,11 @@ public class DialogoCobroPedido extends JDialog {
 
     private static void escalarBoton(JButton boton, int anchoBase, int altoBase) {
         if (boton != null) {
-            boton.setPreferredSize(new Dimension(EscalaTexto.tamano(anchoBase), EscalaTexto.tamano(altoBase)));
+            boton.setPreferredSize(null);
+            Dimension nat = boton.getPreferredSize();
+            int w = Math.max(EscalaTexto.tamano(anchoBase), (nat != null ? nat.width : anchoBase) + 8);
+            int h = Math.max(EscalaTexto.tamano(altoBase), nat != null ? nat.height : altoBase);
+            boton.setPreferredSize(new Dimension(w, h));
         }
     }
 

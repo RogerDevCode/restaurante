@@ -68,7 +68,15 @@ class ServidorRestTabletsPwaContratoTest {
                 .contains("variantesInFlight")
                 .contains("data.ok === false")
                 .contains("if (grupos.length > 0)")
-                .contains("reintentarVariantes(");
+                .contains("reintentarVariantes(")
+                .contains("construirChipsVariantes(it, itemEl, true)")
+                .contains("duplicarLinea(")
+                .contains("data-linea-id=");
+
+        int idxYaEstaba = pwaHtml.indexOf("const yaEstaba = variantChip.classList.contains('active');");
+        int idxRemoveActive = pwaHtml.indexOf("chipsGrupo.forEach(c => c.classList.remove('active'));");
+        assertThat(idxYaEstaba).isGreaterThan(0);
+        assertThat(idxRemoveActive).isGreaterThan(idxYaEstaba);
 
         assertThat(swJs)
                 .contains("comandera-v10-offline-cache")
