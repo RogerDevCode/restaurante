@@ -5997,19 +5997,91 @@ public final class Sistema extends javax.swing.JFrame {
                 ? cfg.getClienteDefaultDocumento() : "V-00000000";
         String clienteNombre = txtClienteNombreFac.getText().trim().isEmpty() ? defaultNombre : txtClienteNombreFac.getText().trim();
         String clienteDoc = txtClienteDocFac.getText().trim().isEmpty() ? defaultDoc : txtClienteDocFac.getText().trim();
-
-        if (!clienteNombre.contains("Cortesía") && !clienteNombre.contains("Consumo de la Casa")) {
-            clienteNombre = clienteNombre + " [Cortesía: " + motivo.trim() + "]";
-        }
-
-        List<Modelo.PagoPedido> pagos = List.of(new Modelo.PagoPedido("CORTESIA", "VES", totalPagoBsFac));
-
         String mesaInfo = ped != null && ped.esPedidoRapido() ? "" : txtNumMesaFinalizar.getText().trim();
         long version = versionPedidoPantalla;
+        ejecutarCortesiaPedido(idPedido, clienteNombre, clienteDoc, motivo.trim(), totalPagoBsFac, version, mesaInfo);
+    }
+
+    void ejecutarCortesiaPedido(int idPedido, String clienteNombre, String clienteDoc,
+            String motivo, BigDecimal totalBs, long version, String mesaInfo) {
         if (btnCortesiaPedido != null) btnCortesiaPedido.setEnabled(false);
         if (btnFinalizar != null) btnFinalizar.setEnabled(false);
 
-        new FinalizarPedidoSwingWorker(pedidosControlador, idPedido, clienteNombre, clienteDoc, "CORTESIA",
+        if (pedidosControlador.soportaCobroFiscalRemoto()) {
+            BigDecimal totalBs2 = totalBs.setScale(2, RoundingMode.HALF_UP);
+            int versionEsperada = (ped != null && ped.getId() == idPedido && ped.getVersionPrecio() > 0)
+                    ? ped.getVersionPrecio() : 1;
+            Config empresa = obtenerEmpresaCacheOEnEdt();
+            new javax.swing.SwingWorker<String, Void>() {
+                @Override protected String doInBackground() {
+                    var pago = new com.restaurante.shared.dto.PagoCobroDto("CORTESIA", "VES",
+                            totalBs2, totalBs2, BigDecimal.ZERO.setScale(2), null, 1);
+                    var solicitud = new com.restaurante.shared.dto.SolicitudCobroDto(
+                            versionEsperada, clienteNombre, clienteDoc, List.of(pago), motivo);
+                    String espacio = "cortesia:" + idPedido;
+                    String huella = solicitud.toString();
+                    String clave = clavesIdempotencia.clavePara(espacio, huella);
+                    var resultado = pedidosControlador.cobrarFiscalRemoto(idPedido, clave, solicitud);
+                    clavesIdempotencia.olvidar(espacio, huella);
+                    try {
+                        Config cfgImp = empresa != null ? empresa : new Config();
+                        java.nio.file.Path pdf = Servicio.GeneradorPdfDocumentoFiscal.generarFactura(
+                                resultado.factura(), cfgImp,
+                                Servicio.GeneradorPdfPedido.resolverDirectorioFacturasPorDefecto());
+                        var salida = Servicio.ServicioImpresionTicket.procesarSalidaResultado(pdf,
+                                cfgImp.getModoSalidaTickets(), cfgImp.getImpresoraTickets());
+                        return salida.esExito() ? null : salida.detalleError();
+                    } catch (Exception ex) {
+                        java.util.logging.Logger.getLogger(Sistema.class.getName()).log(
+                                java.util.logging.Level.WARNING,
+                                "La cortesía quedó registrada, pero no se pudo imprimir su comprobante local.", ex);
+                        return ex.getMessage();
+                    }
+                }
+
+                @Override protected void done() {
+                    boolean mismoPedido = version == versionPedidoPantalla
+                            && String.valueOf(idPedido).equals(txtIdPedido.getText());
+                    try {
+                        String avisoImpresion = get();
+                        if (mismoPedido) {
+                            volverAInicioSeleccionSala();
+                        }
+                        ListarPedidos();
+                        RefrescoVistas.notificar(RefrescoVistas.PEDIDOS);
+                        RefrescoVistas.notificar(RefrescoVistas.HISTORIAL);
+                        RefrescoVistas.notificar(RefrescoVistas.DASHBOARD);
+                        String prefijo = mesaInfo == null || mesaInfo.isEmpty()
+                                ? "Pedido #" + idPedido : "Mesa " + mesaInfo;
+                        if (avisoImpresion == null || avisoImpresion.isBlank()) {
+                            mostrarAvisoEnBanda(prefijo + " registrado como CORTESÍA exitosamente.");
+                        } else {
+                            mostrarAvisoEnBanda(prefijo + " registrado como CORTESÍA (aviso impresión: "
+                                    + avisoImpresion + ").");
+                        }
+                    } catch (Exception ex) {
+                        if (mismoPedido) {
+                            if (btnCortesiaPedido != null) btnCortesiaPedido.setEnabled(true);
+                            if (btnFinalizar != null) btnFinalizar.setEnabled(true);
+                        }
+                        Throwable causa = ex instanceof java.util.concurrent.ExecutionException && ex.getCause() != null
+                                ? ex.getCause() : ex;
+                        JOptionPane.showMessageDialog(Sistema.this,
+                                "No se pudo registrar la cortesía: " + mensajeError(causa),
+                                "Error al aplicar cortesía", JOptionPane.ERROR_MESSAGE);
+                    }
+                }
+            }.execute();
+            return;
+        }
+
+        String clienteNombreMonolitico = clienteNombre;
+        if (!clienteNombreMonolitico.contains("Cortesía") && !clienteNombreMonolitico.contains("Consumo de la Casa")) {
+            clienteNombreMonolitico = clienteNombreMonolitico + " [Cortesía: " + motivo + "]";
+        }
+        List<Modelo.PagoPedido> pagos = List.of(new Modelo.PagoPedido("CORTESIA", "VES", totalBs));
+
+        new FinalizarPedidoSwingWorker(pedidosControlador, idPedido, clienteNombreMonolitico, clienteDoc, "CORTESIA",
                 pagos, resultado -> {
             boolean finalizado = resultado.finalizado();
             boolean mismoPedido = version == versionPedidoPantalla
