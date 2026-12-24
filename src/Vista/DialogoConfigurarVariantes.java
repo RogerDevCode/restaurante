@@ -1,5 +1,6 @@
 package Vista;
 
+import Modelo.PreferenciasTablaDao;
 import Modelo.VariantesPlatoDao;
 import com.restaurante.shared.dto.GrupoVarianteDto;
 import com.restaurante.shared.dto.OpcionVarianteDto;
@@ -109,6 +110,18 @@ public class DialogoConfigurarVariantes extends JDialog {
             AdaptadorVariantesHttp adaptadorHttp,
             List<PlatoResumen> otrosPlatos,
             Runnable onCambio) {
+        this(propietario, idPlato, nombrePlato, adaptadorHttp, otrosPlatos, onCambio, 0, null);
+    }
+
+    public DialogoConfigurarVariantes(
+            Frame propietario,
+            int idPlato,
+            String nombrePlato,
+            AdaptadorVariantesHttp adaptadorHttp,
+            List<PlatoResumen> otrosPlatos,
+            Runnable onCambio,
+            int usuarioIdPref,
+            PreferenciasTablaDao daoPref) {
         super(propietario, "Configurar Variantes — " + (nombrePlato != null ? nombrePlato : "Plato #" + idPlato), true);
         this.idPlato = idPlato;
         this.nombrePlato = nombrePlato != null ? nombrePlato : ("Plato #" + idPlato);
@@ -117,6 +130,8 @@ public class DialogoConfigurarVariantes extends JDialog {
         this.onCambio = onCambio;
 
         construirUi();
+        GestorAnchosTabla.registrarSiSePuede(tblGrupos, "variantes_grupos", usuarioIdPref, daoPref);
+        GestorAnchosTabla.registrarSiSePuede(tblOpciones, "variantes_opciones", usuarioIdPref, daoPref);
         registrarAtajos();
         EscalaTexto.vincularVentana(this, 900, 560, 760, 460);
         setLocationRelativeTo(getOwner());

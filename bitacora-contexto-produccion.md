@@ -1,5 +1,17 @@
 # Bitácora de continuidad — preparación para producción
 
+snapshot 24/12/2026 10:50
+
+## Persistencia de anchos de columna en todas las JTable (Opción A)
+
+- Diseño/plan: `docs/plan_persistencia_ancho_columnas_jtable.html` (inventario de 22 JTables: 15 ya persistían, 8 huecos, 3 efímeras excluidas).
+- Fase A: `GestorAnchosTablaPersistenciaTest` RED (JSON `{"w":[0.25,0.0,0.5,0.25]}` en columna oculta) → GREEN 2/2; `guardar()`/aplicación solo columnas visibles, ruta legacy conservada, `registrarSiSePuede`. Test con costura `guardar()` package-private (el debounce de 600 ms no dispara en surefire).
+- Fase B: `Sistema.registrarPersistenciaAnchos()` con 14 claves (+`dash_metodos`, +`caja_pagos`→`tablaPagosFac`); eliminado registro duplicado del dashboard en `initDashboardYClientes()`.
+- Fase C: diálogos `DialogoConfigurarVariantes` (`variantes_grupos`, `variantes_opciones`), `DialogoInventario` (`inventario_existencias`, `inventario_movimientos`), `DialogoLibroVentas` (`libro_ventas`), `DialogoReporteAnulados` (`reporte_anulados`), `DialogoVentasPorProducto` (`ventas_por_producto`); constructores nuevos `(…, usuarioIdPref, daoPref)` y viejos delegando `0/null`; `Sistema` cablea los 5 sitios con `idUsuarioActualParaPreferencias()` + `crearPreferenciasTablaActivo()`.
+- `./mvnw -Djacoco.append=false test` → PASS 588/588 (shared 102, backend 176, swing 305, launcher 5). JaCoCo: Vista 58,97/31,97 líneas/ramas (previo 58,84/31,70), `GestorAnchosTabla` 85,57/70,00. `DialogoVentasPorProductoUiTest` 3/3 con test de cableado (restaura con DAO en memoria).
+- `integracion.PreferenciasTablaIT` (Compose efímero `-p tabla-prefs-it` 3307, bajado con volúmenes) → PASS 1/1.
+- Commit local sin push (pendiente de revisión humana). Graphify actualizado.
+
 snapshot 24/12/2026 08:58
 
 ## Ejecución lineal 1–5: demo en BD limpia, cortesía Bs en informes y gates E2E A/B/C

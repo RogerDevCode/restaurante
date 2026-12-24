@@ -2,6 +2,7 @@ package Vista;
 
 import Modelo.AuditoriaPedidosDao;
 import Modelo.Config;
+import Modelo.PreferenciasTablaDao;
 import Modelo.FiltroReporteAnulados;
 import Modelo.TicketAnuladoReporte;
 import Servicio.GeneradorHtmlReporteAnulados;
@@ -79,6 +80,12 @@ public class DialogoReporteAnulados extends JDialog {
 
     public DialogoReporteAnulados(Window owner, AuditoriaPedidosDao auditoriaDao, Config configEmpresa,
             String usuarioActual, com.restaurante.swing.cliente.AdaptadorOperacionHttp adaptadorOperacionHttp) {
+        this(owner, auditoriaDao, configEmpresa, usuarioActual, adaptadorOperacionHttp, 0, null);
+    }
+
+    public DialogoReporteAnulados(Window owner, AuditoriaPedidosDao auditoriaDao, Config configEmpresa,
+            String usuarioActual, com.restaurante.swing.cliente.AdaptadorOperacionHttp adaptadorOperacionHttp,
+            int usuarioIdPref, PreferenciasTablaDao daoPref) {
         super(owner, "Reporte Ejecutivo de Auditoría: Tickets y Facturas Anuladas", ModalityType.APPLICATION_MODAL);
         this.adaptadorOperacionHttp = adaptadorOperacionHttp;
         this.auditoriaDao = adaptadorOperacionHttp != null ? null : (auditoriaDao != null ? auditoriaDao : new AuditoriaPedidosDao());
@@ -86,6 +93,7 @@ public class DialogoReporteAnulados extends JDialog {
         this.usuarioActual = (usuarioActual != null && !usuarioActual.isBlank()) ? usuarioActual.trim() : "Sistema";
 
         construirUi();
+        GestorAnchosTabla.registrarSiSePuede(tblResultados, "reporte_anulados", usuarioIdPref, daoPref);
         EscalaTexto.vincularVentana(this, 940, 560, 820, 480);
         setLocationRelativeTo(getOwner());
         cargarUsuariosDisponiblesAsync();

@@ -2,6 +2,7 @@ package Vista;
 
 import Modelo.Conexion;
 import Modelo.Config;
+import Modelo.PreferenciasTablaDao;
 import Servicio.GeneradorPdfReportesOperativos;
 import Servicio.ServicioImpresionTicket;
 import com.restaurante.shared.dto.ItemVentaProductoDto;
@@ -102,11 +103,21 @@ public class DialogoVentasPorProducto extends JDialog {
             Frame owner,
             AdaptadorOperacionHttp adaptadorOperacionHttp,
             String usuarioActual) {
+        this(owner, adaptadorOperacionHttp, usuarioActual, 0, null);
+    }
+
+    public DialogoVentasPorProducto(
+            Frame owner,
+            AdaptadorOperacionHttp adaptadorOperacionHttp,
+            String usuarioActual,
+            int usuarioIdPref,
+            PreferenciasTablaDao daoPref) {
         super(owner, "Ventas Consolidadas por Producto", true);
         this.adaptadorOperacionHttp = adaptadorOperacionHttp;
         this.usuarioActual = (usuarioActual == null || usuarioActual.isBlank())
                 ? "Sistema" : usuarioActual.trim();
         inicializarUi();
+        GestorAnchosTabla.registrarSiSePuede(tabla, "ventas_por_producto", usuarioIdPref, daoPref);
         EscalaTexto.vincularVentana(this, 1020, 620, 840, 500);
         setLocationRelativeTo(getOwner());
         aplicarPeriodoSeleccionado(false);

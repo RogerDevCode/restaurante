@@ -2341,7 +2341,7 @@ public final class Sistema extends javax.swing.JFrame {
         }
     }
 
-    /** Persiste los anchos de las 12 tablas por usuario (claves semanticas estables). */
+    /** Persiste los anchos de las 14 tablas por usuario (claves semanticas estables). */
     private void registrarPersistenciaAnchos() {
         int uid = (usuarioActual != null) ? usuarioActual.getId() : 0;
         if (uid <= 0) {
@@ -2363,6 +2363,8 @@ public final class Sistema extends javax.swing.JFrame {
         registrarAnchos(dao, uid, tableMesonerosDashboard, "dash_mesoneros");
         registrarAnchos(dao, uid, tableClientes, "dash_clientes");
         registrarAnchos(dao, uid, tableFacturasCliente, "dash_facturas");
+        registrarAnchos(dao, uid, tableMetodosResumen, "dash_metodos");
+        registrarAnchos(dao, uid, tablaPagosFac, "caja_pagos");
     }
 
     /**
@@ -9291,7 +9293,8 @@ public final class Sistema extends javax.swing.JFrame {
         btnVentasPorProducto.addActionListener(e -> {
             String usuarioEmisor = (LabelVendedor != null && LabelVendedor.getText() != null && !LabelVendedor.getText().isBlank())
                     ? LabelVendedor.getText().trim() : "Administrador";
-            DialogoVentasPorProducto dlg = new DialogoVentasPorProducto(this, adaptadorOperacionHttp, usuarioEmisor);
+            DialogoVentasPorProducto dlg = new DialogoVentasPorProducto(this, adaptadorOperacionHttp, usuarioEmisor,
+                    idUsuarioActualParaPreferencias(), crearPreferenciasTablaActivo());
             dlg.setVisible(true);
         });
         pnlControlesResumen.add(btnVentasPorProducto);
@@ -9578,18 +9581,8 @@ public final class Sistema extends javax.swing.JFrame {
 
         pnlTabRendimiento.add(tabLeftDashboard, java.awt.BorderLayout.CENTER);
 
-        // Registro de persistencia para tablas de Dashboard
-        int uid = (usuarioActual != null) ? usuarioActual.getId() : 0;
-        if (uid > 0) {
-            Modelo.PreferenciasTablaDao daoDash = crearPreferenciasTablaActivo();
-            if (daoDash != null) {
-                registrarAnchos(daoDash, uid, tableTopPlatos, "dash_top");
-                registrarAnchos(daoDash, uid, tableMesonerosDashboard, "dash_mesoneros");
-                registrarAnchos(daoDash, uid, tableClientes, "dash_clientes");
-                registrarAnchos(daoDash, uid, tableFacturasCliente, "dash_facturas");
-                registrarAnchos(daoDash, uid, tableMetodosResumen, "dash_metodos");
-            }
-        }
+        // La persistencia de anchos del dashboard se registra una sola vez en
+        // registrarPersistenciaAnchos() (incluye dash_metodos); aqui no se duplica.
 
         // Ensamble de Sub-Pestañas en tabDashboardInterno
         tabDashboardInterno = new javax.swing.JTabbedPane();
@@ -12449,7 +12442,8 @@ public final class Sistema extends javax.swing.JFrame {
         if (!autorizar(PoliticaAcceso.Accion.CONSULTAR_HISTORIAL)) return;
         Config cfg = obtenerEmpresaCacheOEnEdt();
         String usr = (LabelVendedor != null && !LabelVendedor.getText().isBlank()) ? LabelVendedor.getText().trim() : "Sistema";
-        DialogoReporteAnulados dlg = new DialogoReporteAnulados(this, auditoriaPedidosDao, cfg, usr, adaptadorOperacionHttp);
+        DialogoReporteAnulados dlg = new DialogoReporteAnulados(this, auditoriaPedidosDao, cfg, usr,
+                adaptadorOperacionHttp, idUsuarioActualParaPreferencias(), crearPreferenciasTablaActivo());
         dlg.setVisible(true);
     }
 
@@ -12457,7 +12451,8 @@ public final class Sistema extends javax.swing.JFrame {
         if (!autorizar(PoliticaAcceso.Accion.CONSULTAR_HISTORIAL)) return;
         Config cfg = obtenerEmpresaCacheOEnEdt();
         String usr = (LabelVendedor != null && !LabelVendedor.getText().isBlank()) ? LabelVendedor.getText().trim() : "Sistema";
-        DialogoLibroVentas dlg = new DialogoLibroVentas(this, cfg, usr, adaptadorOperacionHttp);
+        DialogoLibroVentas dlg = new DialogoLibroVentas(this, cfg, usr, adaptadorOperacionHttp,
+                idUsuarioActualParaPreferencias(), crearPreferenciasTablaActivo());
         dlg.setVisible(true);
     }
 
@@ -14176,7 +14171,9 @@ public final class Sistema extends javax.swing.JFrame {
                 nombrePlato,
                 adaptadorVariantesHttp,
                 otrosPlatos,
-                () -> cargarVariantesPlatoEnFormulario(idPlato));
+                () -> cargarVariantesPlatoEnFormulario(idPlato),
+                idUsuarioActualParaPreferencias(),
+                crearPreferenciasTablaActivo());
         dlg.setVisible(true);
         // Al cerrar el modal, asegurar sincronización inmediata de la ficha principal
         if (obtenerIdPlatoActual() == idPlato) {
@@ -15396,8 +15393,14 @@ public final class Sistema extends javax.swing.JFrame {
                 () -> {
                     Config cfg = obtenerEmpresaCacheOEnEdt();
                     return cfg != null ? cfg.getTasaDolar() : null;
-                });
+                },
+                idUsuarioActualParaPreferencias(),
+                crearPreferenciasTablaActivo());
         dlg.setVisible(true);
+    }
+
+    private int idUsuarioActualParaPreferencias() {
+        return usuarioActual != null ? usuarioActual.getId() : 0;
     }
 
     private void sincronizarCamposInventarioEnFormulario(Platos platoSel) {

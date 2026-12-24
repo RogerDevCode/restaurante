@@ -1,6 +1,7 @@
 package Vista;
 
 import Modelo.Config;
+import Modelo.PreferenciasTablaDao;
 import Modelo.ErrorAplicacionException;
 import Modelo.FiltroLibroVentas;
 import Modelo.RegistroLibroVenta;
@@ -71,6 +72,12 @@ public class DialogoLibroVentas extends JDialog {
 
     public DialogoLibroVentas(Frame owner, Config configEmpresa, String usuarioActual,
             com.restaurante.swing.cliente.AdaptadorOperacionHttp adaptadorOperacionHttp) {
+        this(owner, configEmpresa, usuarioActual, adaptadorOperacionHttp, 0, null);
+    }
+
+    public DialogoLibroVentas(Frame owner, Config configEmpresa, String usuarioActual,
+            com.restaurante.swing.cliente.AdaptadorOperacionHttp adaptadorOperacionHttp,
+            int usuarioIdPref, PreferenciasTablaDao daoPref) {
         super(owner, "Libro de Ventas Fiscal (Normativa SENIAT) · Restaurante 2026", true);
         this.configEmpresa = configEmpresa;
         this.usuarioActual = (usuarioActual != null && !usuarioActual.isBlank()) ? usuarioActual.trim() : "Sistema";
@@ -82,6 +89,7 @@ public class DialogoLibroVentas extends JDialog {
         this.generadorPdf = new GeneradorPdfLibroVentas();
 
         inicializarComponentes();
+        GestorAnchosTabla.registrarSiSePuede(tablaLibro, "libro_ventas", usuarioIdPref, daoPref);
         EscalaTexto.vincularVentana(this, 940, 560, 820, 480);
         setLocationRelativeTo(getOwner());
         cargarDatosAsincronos();
@@ -93,6 +101,12 @@ public class DialogoLibroVentas extends JDialog {
 
     public DialogoLibroVentas(Dialog owner, Config configEmpresa, String usuarioActual,
             com.restaurante.swing.cliente.AdaptadorOperacionHttp adaptadorOperacionHttp) {
+        this(owner, configEmpresa, usuarioActual, adaptadorOperacionHttp, 0, null);
+    }
+
+    public DialogoLibroVentas(Dialog owner, Config configEmpresa, String usuarioActual,
+            com.restaurante.swing.cliente.AdaptadorOperacionHttp adaptadorOperacionHttp,
+            int usuarioIdPref, PreferenciasTablaDao daoPref) {
         super(owner, "Libro de Ventas Fiscal (Normativa SENIAT) · Restaurante 2026", true);
         this.configEmpresa = configEmpresa;
         this.usuarioActual = (usuarioActual != null && !usuarioActual.isBlank()) ? usuarioActual.trim() : "Sistema";
@@ -104,6 +118,7 @@ public class DialogoLibroVentas extends JDialog {
         this.generadorPdf = new GeneradorPdfLibroVentas();
 
         inicializarComponentes();
+        GestorAnchosTabla.registrarSiSePuede(tablaLibro, "libro_ventas", usuarioIdPref, daoPref);
         EscalaTexto.vincularVentana(this, 940, 560, 820, 480);
         setLocationRelativeTo(getOwner());
         cargarDatosAsincronos();

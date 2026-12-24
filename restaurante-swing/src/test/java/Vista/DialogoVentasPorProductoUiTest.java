@@ -36,6 +36,33 @@ import static org.mockito.Mockito.when;
 class DialogoVentasPorProductoUiTest extends UiTestBase {
 
     @Test
+    void restauraAnchosPersistidosConDaoInyectado() throws Exception {
+        AdaptadorOperacionHttp adaptador = Mockito.mock(AdaptadorOperacionHttp.class);
+        when(adaptador.listarVentasPorProducto(any(LocalDate.class), any(LocalDate.class), anyBoolean()))
+                .thenReturn(ventasBase());
+        // 6 columnas: peso dominante en la primera (0.60) y reparto minimo en el resto.
+        String json = "{\"v\":1,\"w\":[0.60,0.08,0.08,0.08,0.08,0.08]}";
+        Modelo.PreferenciasTablaDao dao = new Modelo.PreferenciasTablaDao(
+                clave -> "ventas_por_producto".equals(clave) ? java.util.Optional.of(json) : java.util.Optional.empty(),
+                (clave, valor) -> { });
+
+        Frame owner = registrar(ejecutarEnEdt(() -> new Frame("owner-vpp-persistencia")));
+        DialogoVentasPorProducto dlg = registrar(ejecutarEnEdt(
+                () -> new DialogoVentasPorProducto(owner, adaptador, "Administrador", 7, dao)));
+        JTable tabla = campo(dlg, "tabla", JTable.class);
+
+        esperarCondicionOfallar(() -> {
+            try {
+                int p0 = ejecutarEnEdt(() -> tabla.getColumnModel().getColumn(0).getPreferredWidth());
+                int p1 = ejecutarEnEdt(() -> tabla.getColumnModel().getColumn(1).getPreferredWidth());
+                return p0 > p1 * 2;
+            } catch (Exception ex) {
+                return false;
+            }
+        }, Duration.ofSeconds(5), "los anchos persistidos se aplican sobre la tabla del dialogo");
+    }
+
+    @Test
     void comboBoxPeriodosFiltroStockTotalesYLayoutSinRecortes() throws Exception {
         AdaptadorOperacionHttp adaptador = Mockito.mock(AdaptadorOperacionHttp.class);
         when(adaptador.listarVentasPorProducto(any(LocalDate.class), any(LocalDate.class), anyBoolean()))

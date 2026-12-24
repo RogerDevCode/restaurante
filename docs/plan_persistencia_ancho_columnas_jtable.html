@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Persistencia de ancho de columnas en JTable — Plan (Opción A)</title>
+<style>
+  :root{color-scheme:light;--ink:#132235;--muted:#52657d;--line:#d6e0ec;--paper:#fff;--canvas:#f1f5f9;--navy:#0f253f;--blue:#1565c0;--blue-bg:#e8f1fd;--green:#146c43;--green-bg:#e7f6ee;--amber:#8a5a00;--amber-bg:#fff6db;--red:#b42318;--red-bg:#fef0ee;--code-bg:#eef2f6;--shadow:0 10px 28px rgba(15,37,63,.06);font-family:Inter,"Segoe UI",system-ui,-apple-system,sans-serif}
+  *{box-sizing:border-box}body{margin:0;background:var(--canvas);color:var(--ink);line-height:1.55}
+  .wrap{max-width:1000px;margin:0 auto;padding:28px 18px 64px}
+  header{background:var(--navy);color:#fff;border-radius:14px;padding:26px 28px;box-shadow:var(--shadow)}
+  header h1{margin:0 0 6px;font-size:1.5rem}header p{margin:0;color:#c7d7ea}
+  section{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:22px 26px;margin-top:18px;box-shadow:var(--shadow)}
+  h2{margin:0 0 10px;color:var(--navy);font-size:1.18rem}h3{margin:16px 0 6px;color:var(--navy)}
+  table{width:100%;border-collapse:collapse;margin:10px 0;font-size:.92rem}
+  th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+  th{background:#eef3fa;color:var(--navy)}
+  code{background:var(--code-bg);border-radius:5px;padding:1px 5px;font-size:.88em}
+  .ok{color:var(--green);font-weight:700}.gap{color:var(--amber);font-weight:700}.na{color:var(--muted);font-weight:700}
+  .callout{border-radius:10px;padding:12px 16px;margin:12px 0}
+  .callout.info{background:var(--blue-bg);border:1px solid #bcd8fa}
+  .callout.warn{background:var(--amber-bg);border:1px solid #ecd28a}
+  ul,ol{margin:6px 0 6px 20px;padding:0}li{margin:4px 0}
+  .badge{display:inline-block;border-radius:999px;padding:1px 9px;font-size:.78rem;font-weight:700}
+  .badge.ok{background:var(--green-bg);color:var(--green)}.badge.gap{background:var(--amber-bg);color:var(--amber)}
+  .meta{color:var(--muted);font-size:.88rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Persistencia de ancho de columnas en todas las JTable</h1>
+  <p>Plan de implementación — Opción A (cableado explícito sobre el mecanismo existente). 24/12/2026. <strong>Estado: EJECUTADO</strong> (fases A–C y gates en verde; ver §5).</p>
+</header>
+
+<section>
+  <h2>Estado de ejecución (24/12/2026)</h2>
+  <ul>
+    <li><strong>Fase A — GestorAnchosTabla:</strong> RED <code>GestorAnchosTablaPersistenciaTest</code> (JSON guardado con <code>0.0</code> de la columna oculta) → GREEN 2/2: solo se guardan/anulan columnas visibles; ruta legacy intacta; helper <code>registrarSiSePuede</code>.</li>
+    <li><strong>Fase B — Sistema:</strong> <code>registrarPersistenciaAnchos()</code> con 14 claves (+<code>dash_metodos</code>, +<code>caja_pagos → tablaPagosFac</code>); eliminado el registro duplicado del dashboard.</li>
+    <li><strong>Fase C — Diálogos:</strong> 5 diálogos con constructor nuevo <code>(…, usuarioIdPref, daoPref)</code> y 7 tablas registradas: <code>variantes_grupos</code>, <code>variantes_opciones</code>, <code>inventario_existencias</code>, <code>inventario_movimientos</code>, <code>libro_ventas</code>, <code>reporte_anulados</code>, <code>ventas_por_producto</code>; constructores viejos delegan con <code>0/null</code>. Sitios en <code>Sistema</code> pasan <code>idUsuarioActualParaPreferencias()</code> + <code>crearPreferenciasTablaActivo()</code>.</li>
+    <li><strong>Gates:</strong> <code>./mvnw -Djacoco.append=false test</code> 588/588 PASS (305 swing); JaCoCo <code>Vista</code> 58,97/31,97 (sube vs 58,84/31,70), <code>GestorAnchosTabla</code> 85,57/70,00. <code>PreferenciasTablaIT</code> 1/1 en MySQL efímero 3307. Test de cableado en <code>DialogoVentasPorProductoUiTest</code> (restaura con DAO inyectado).</li>
+  </ul>
+</section>
+
+<section>
+  <h2>1. Objetivo y mecanismo actual</h2>
+  <p>Si el operador reajusta el ancho de una columna, ese ancho debe mantenerse en la siguiente sesión/apertura. El mecanismo <strong>ya existe y opera en producción</strong>: <code>Vista.GestorAnchosTabla</code> + <code>Modelo.PreferenciasTablaDao</code> guardan <strong>pesos normalizados por usuario</strong> (fracción del ancho total, nunca píxeles) en la tabla <code>preferencias_tabla</code>, con debounce de 600&nbsp;ms, escritura en worker de fondo y soporte monolítico y remoto (HTTP). No se construye nada nuevo: se completa el cableado y se corrigen dos defectos.</p>
+  <div class="callout info"><strong>Decisiones aprobadas:</strong> solo anchos (sin orden de columnas); tablas efímeras de un solo uso quedan fuera; persistencia por usuario (semántica actual).</div>
+</section>
+
+<section>
+  <h2>2. Inventario (estado real verificado en código)</h2>
+  <table>
+    <tr><th>Superficie</th><th>Tabla</th><th>Clave / Estado</th></tr>
+    <tr><td>Sistema</td><td><code>tableSala</code></td><td><span class="badge ok">Persiste</span> <code>salas_crud</code></td></tr>
+    <tr><td>Sistema</td><td><code>tblTemPlatos</code> / <code>tableMenu</code></td><td><span class="badge ok">Persiste</span> <code>toma_menu</code> / <code>toma_carrito</code></td></tr>
+    <tr><td>Sistema</td><td><code>tableFinalizar</code></td><td><span class="badge ok">Persiste</span> <code>caja</code></td></tr>
+    <tr><td>Sistema</td><td><code>TablePedidos</code> (historial, AUTO_RESIZE_OFF)</td><td><span class="badge ok">Persiste</span> <code>historial</code></td></tr>
+    <tr><td>Sistema</td><td><code>TableUsuarios</code>, <code>TablePlatos</code>, <code>tableMesonerosConfig</code></td><td><span class="badge ok">Persiste</span> <code>usuarios</code>, <code>platos_crud</code>, <code>mesoneros_config</code></td></tr>
+    <tr><td>Sistema (Dashboard)</td><td><code>tableTopPlatos</code>, <code>tableMesonerosDashboard</code>, <code>tableClientes</code>, <code>tableFacturasCliente</code></td><td><span class="badge ok">Persiste</span> <code>dash_top</code>, <code>dash_mesoneros</code>, <code>dash_clientes</code>, <code>dash_facturas</code></td></tr>
+    <tr><td>Sistema (Dashboard)</td><td><code>tableMetodosResumen</code></td><td><span class="badge gap">Hueco</span> solo se registra en el bloque del dashboard (no en <code>registrarPersistenciaAnchos</code>); además ese bloque <strong>duplica</strong> el registro de las otras 4 del dashboard</td></tr>
+    <tr><td>Sistema (Finalizar)</td><td><code>tablaPagosFac</code> (deshabilitada)</td><td><span class="badge gap">Hueco</span> sin clave</td></tr>
+    <tr><td>Split</td><td><code>tblCatalogoPlatos</code>, <code>tblCarrito</code></td><td><span class="badge ok">Persiste</span> <code>split_catalogo</code>, <code>split_carrito</code></td></tr>
+    <tr><td>Config. Variantes</td><td><code>tblGrupos</code>, <code>tblOpciones</code></td><td><span class="badge gap">Hueco</span></td></tr>
+    <tr><td>Inventario</td><td><code>tablaExistencias</code>, <code>tablaMovimientos</code></td><td><span class="badge gap">Hueco</span> + columnas ocultas (ancho 0) que hoy invalidarían la restauración</td></tr>
+    <tr><td>Libro de Ventas</td><td><code>tablaLibro</code> (AUTO_RESIZE_OFF)</td><td><span class="badge gap">Hueco</span></td></tr>
+    <tr><td>Reporte Anulados</td><td><code>tblResultados</code></td><td><span class="badge gap">Hueco</span></td></tr>
+    <tr><td>Ventas por Producto</td><td><code>tabla</code></td><td><span class="badge gap">Hueco</span></td></tr>
+    <tr><td>Efímeras (fuera de alcance)</td><td><code>tablaInactivos</code>, tabla de auditoría (<code>Sistema</code>), <code>tablaSel</code> (selector de Inventario)</td><td><span class="na">Excluidas</span> se crean por apertura; su ancho no significa nada</td></tr>
+  </table>
+  <p class="meta">Sin JTable: paneles de cobro (<code>PanelCobro*</code>, <code>DialogoCobroPedido</code>), <code>DialogoSeleccionVariantes</code> (sin tabla propia).</p>
+</section>
+
+<section>
+  <h2>3. Defectos a corregir dentro del alcance</h2>
+  <ol>
+    <li><strong>Columnas ocultas:</strong> <code>guardar()</code> incluye columnas de ancho 0; al cargar, <code>normalizar()</code> rechaza pesos &lt;0,01 y la restauración se pierde en silencio (caso real: <code>DialogoInventario.ocultarColumna</code>).</li>
+    <li><strong>Registro duplicado:</strong> las 4 tablas <code>dash_*</code> se registran dos veces (bloque del dashboard + <code>registrarPersistenciaAnchos</code>): dos listeners y doble escritura por clave.</li>
+    <li><strong>Plomería de usuario:</strong> los diálogos reciben el usuario como nombre (<code>String</code>), no como <code>id</code>, y ningún DAO. Se les pasa <code>usuarioId + PreferenciasTablaDao</code> por constructor desde <code>Sistema</code> (DI por constructor, regla del proyecto), con constructores viejos delegando a `0/null` para no romper tests/E2E existentes.</li>
+  </ol>
+</section>
+
+<section>
+  <h2>4. Diseño (Opción A)</h2>
+  <h3>4.1 GestorAnchosTabla — columnas visibles</h3>
+  <ul>
+    <li>Al guardar: pesos solo de columnas con ancho real &gt; 0, en orden del modelo. Mismo JSON <code>{"v":1,"w":[…]}</code>.</li>
+    <li>Al cargar: si la cantidad guardada coincide con las columnas <em>visibles</em>, se aplica en ese orden; si coincide con el total de columnas, ruta legacy actual (compatibilidad con lo ya guardado en 13 tablas).</li>
+    <li><code>normalizar()</code> no cambia (sigue rechazando ceros/negativos y sumas inválidas).</li>
+    <li>Nuevo helper <code>registrarSiSePuede(tabla, clave, uid, dao)</code>: no-op si falta algo; envuelve en try/catch FINE igual que <code>Sistema.registrarAnchos</code>.</li>
+  </ul>
+  <h3>4.2 Sistema</h3>
+  <ul>
+    <li><code>registrarPersistenciaAnchos()</code>: + <code>tableMetodosResumen → dash_metodos</code>, + <code>tablaPagosFac → caja_pagos</code> (14 claves). Se elimina el bloque duplicado de <code>initDashboardYClientes()</code>.</li>
+  </ul>
+  <h3>4.3 Diálogos (7 tablas)</h3>
+  <ul>
+    <li>Nuevas claves: <code>variantes_grupos</code>, <code>variantes_opciones</code>, <code>inventario_existencias</code>, <code>inventario_movimientos</code>, <code>libro_ventas</code>, <code>reporte_anulados</code>, <code>ventas_por_producto</code>.</li>
+    <li>Cada diálogo registra sus tablas al final de su construcción vía <code>registrarSiSePuede</code>. Los sitios de creación en <code>Sistema</code> pasan <code>usuarioActual.getId()</code> + <code>crearPreferenciasTablaActivo()</code> por el constructor nuevo.</li>
+  </ul>
+  <div class="callout warn"><strong>Riesgos:</strong> tablas con columnas que aparecen/desaparecen entre sesiones (conteos que no coinciden → no restaura, comportamiento seguro actual); <code>AUTO_RESIZE_OFF</code> ya opera hoy en historial, mismo trato para Libro de Ventas.</div>
+</section>
+
+<section>
+  <h2>5. Fases de implementación (TDD)</h2>
+  <ol>
+    <li><strong>Gestor:</strong> test RED (round-trip con columna oculta) → ajuste de guardar/aplicar → GREEN. Incluye regresión legacy (formato actual sigue restaurando) y conteos incompatibles (no aplica).</li>
+    <li><strong>Sistema:</strong> unificar registro (14 claves, sin duplicados). Verificado con la suite UI de Sistema existente.</li>
+    <li><strong>Diálogos:</strong> cableado uno por uno con su suite UI existente en verde (constructores viejos intactos).</li>
+    <li><strong>Gates:</strong> suites focales + <code>./mvnw test</code> completo con JaCoCo sin regresión vs base 24/12 (<code>Vista</code> 58,84/31,70), evidencia en bitácora y commits locales (sin push sin confirmación).</li>
+  </ol>
+</section>
+</div>
+</body>
+</html>

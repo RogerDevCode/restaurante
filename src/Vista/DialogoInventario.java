@@ -5,6 +5,7 @@ import Controlador.PlatosControlador;
 import Modelo.Categoria;
 import Modelo.Conexion;
 import Modelo.Config;
+import Modelo.PreferenciasTablaDao;
 import Modelo.Platos;
 import Servicio.GeneradorPdfReportesOperativos;
 import Servicio.ServicioImpresionTicket;
@@ -143,6 +144,21 @@ public class DialogoInventario extends JDialog {
             PlatosControlador platosControlador,
             CategoriaControlador categoriaControlador,
             Supplier<BigDecimal> tasaCambioSupplier) {
+        this(owner, adaptadorOperacionHttp, usuarioActual, puedeGestionar, onInventarioActualizado,
+                platosControlador, categoriaControlador, tasaCambioSupplier, 0, null);
+    }
+
+    public DialogoInventario(
+            Frame owner,
+            AdaptadorOperacionHttp adaptadorOperacionHttp,
+            String usuarioActual,
+            boolean puedeGestionar,
+            Runnable onInventarioActualizado,
+            PlatosControlador platosControlador,
+            CategoriaControlador categoriaControlador,
+            Supplier<BigDecimal> tasaCambioSupplier,
+            int usuarioIdPref,
+            PreferenciasTablaDao daoPref) {
         super(owner, "Inventario de Productos", true);
         this.adaptadorOperacionHttp = adaptadorOperacionHttp;
         this.usuarioActual = (usuarioActual == null || usuarioActual.isBlank()) ? "admin" : usuarioActual.trim();
@@ -152,6 +168,8 @@ public class DialogoInventario extends JDialog {
         this.categoriaControlador = categoriaControlador;
         this.tasaCambioSupplier = tasaCambioSupplier;
         construirUi();
+        GestorAnchosTabla.registrarSiSePuede(tablaExistencias, "inventario_existencias", usuarioIdPref, daoPref);
+        GestorAnchosTabla.registrarSiSePuede(tablaMovimientos, "inventario_movimientos", usuarioIdPref, daoPref);
         EscalaTexto.vincularVentana(this, 920, 560, 800, 480);
         setLocationRelativeTo(owner);
         cargarDatosAsync(null);
