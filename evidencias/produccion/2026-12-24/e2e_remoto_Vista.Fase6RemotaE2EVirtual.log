@@ -1,0 +1,50 @@
+== Compilando tests ==
+Trying to override old definition of task http://www.netbeans.org/ns/j2se-project/3:test-impl
+
+BUILD SUCCESSFUL
+Total time: 24 seconds
+== Xvfb :99 (1366x711x24) ==
+1366 711
+== E2E: Vista.Fase6RemotaE2EVirtual (DISPLAY=:99) ==
+== Modo estricto cliente remoto: SIN mysql-connector-j ni DB_URL ==
+== [F6 remota] Fase 1: login contra el backend separado ==
+Dec 24, 2026 11:57:49 AM java.util.prefs.FileSystemPreferences$1 run
+INFO: Created user preferences directory.
+Dec 24, 2026 11:57:54 AM com.restaurante.shared.seguridad.SoporteCifradoLicencia cargarDesdeSistema
+INFO: No se encontró archivo 'licencia.lic'. Operando en modo predeterminado.
+OK   login remoto y sesión Bearer activa
+== [F6 remota] Fase 2: dos facturas cobradas por el backend ==
+Dec 24, 2026 11:57:59 AM Vista.Sistema abrirModalCobroPedido
+INFO: abrirModalCobroPedido: Solicitando cobro para pedido #1
+Dec 24, 2026 11:57:59 AM Vista.Sistema lambda$abrirModalCobroPedido$307
+INFO: abrirModalCobroPedido: Creando DialogoCobroPedido para #1
+Dec 24, 2026 11:58:00 AM Vista.Sistema lambda$abrirModalCobroPedido$306
+INFO: abrirModalCobroPedido: Mostrando diálogo modal...
+Dec 24, 2026 11:58:00 AM Servicio.ConfiguracionServicio getDecimal
+INFO: Fallback aplicado: Clave decimal 'fiscal_alicuota_igtf' no configurada. Usando valor referencial: 0.
+Dec 24, 2026 11:58:01 AM Servicio.ServicioImpresionTicket procesarSalidaResultado
+INFO: Ticket enviado al spooler de: DEFAULT
+Dec 24, 2026 11:58:05 AM Vista.Sistema abrirModalCobroPedido
+INFO: abrirModalCobroPedido: Solicitando cobro para pedido #2
+Dec 24, 2026 11:58:05 AM Vista.Sistema lambda$abrirModalCobroPedido$307
+INFO: abrirModalCobroPedido: Creando DialogoCobroPedido para #2
+Dec 24, 2026 11:58:05 AM Vista.Sistema lambda$abrirModalCobroPedido$306
+INFO: abrirModalCobroPedido: Mostrando diálogo modal...
+Dec 24, 2026 11:58:05 AM Servicio.ConfiguracionServicio getDecimal
+INFO: Fallback aplicado: Clave decimal 'fiscal_alicuota_igtf' no configurada. Usando valor referencial: 0.
+Dec 24, 2026 11:58:05 AM Servicio.ServicioImpresionTicket procesarSalidaResultado
+INFO: Ticket enviado al spooler de: DEFAULT
+OK   facturas remotas #1 y #2 registradas
+== [F6 remota] Fase 3: historial refleja las facturas FINALIZADO ==
+OK   historial concilia las facturas del backend
+== [F6 remota] Fase 4: anulación fiscal remota por F8 ==
+Dec 24, 2026 11:58:09 AM Servicio.ServicioImpresionTicket procesarSalidaResultado
+INFO: Ticket enviado al spooler de: DEFAULT
+OK   anulación fiscal remota con nota de crédito
+== [F6 remota] Fase 5: Cierre Z emitido por el backend ==
+Dec 24, 2026 11:58:10 AM Servicio.ServicioImpresionTicket procesarSalidaResultado
+INFO: Ticket enviado al spooler de: DEFAULT
+OK   Cierre Z remoto procesado
+== [F6 remota] Fase 6: PDFs fiscales locales desde el snapshot remoto ==
+OK   PDFs fiscales locales verificados en /tmp/restaurante-fase6-remota-ypZ0Iw/facturas
+FASE6_REMOTA_E2E_OK

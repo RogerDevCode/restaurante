@@ -172,6 +172,19 @@ public class Fase6RemotaE2EVirtual {
         robot.clic(btnCobrar);
         DialogoCobroPedido modal = robot.esperarVentana(DialogoCobroPedido.class);
         robot.esperar(modal::isShowing, "modal de cobro visible para el pedido #" + id);
+        // El dialogo abre en MULTIMETODO por defecto (f7d0192); el cobro rapido
+        // con ENTER es de la pantalla CLASICO. Se selecciona con el selector A/B/C.
+        if (!"CLASICO".equals(modal.getModoCobroActual())) {
+            java.util.List<JButton> botones = new java.util.ArrayList<>();
+            DiaE2ERobot.recolectarComponentes(modal, JButton.class, botones);
+            JButton btnClasico = botones.stream()
+                    .filter(b -> "btnModoCobroA".equals(b.getName())).findFirst().orElse(null);
+            if (btnClasico != null) {
+                robot.clic(btnClasico);
+                robot.esperar(() -> "CLASICO".equals(modal.getModoCobroActual()),
+                        "pantalla CLASICO seleccionada en el modal remoto");
+            }
+        }
         robot.tecla(KeyEvent.VK_ENTER);
         robot.esperar(() -> !modal.isShowing(), "modal cerrado tras el cobro remoto #" + id);
         robot.confirmarDialogo("Cobro confirmado");

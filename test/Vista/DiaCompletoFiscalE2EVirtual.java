@@ -668,6 +668,17 @@ public final class DiaCompletoFiscalE2EVirtual {
     private static DialogoCobroPedido esperarModalCobro(DiaE2ERobot robot) throws Exception {
         DialogoCobroPedido modal = robot.esperarVentana(DialogoCobroPedido.class);
         robot.esperar(modal::isShowing, "modal de cobro visible");
+        // Desde f7d0192 el dialogo abre en MULTIMETODO por defecto; los flujos de
+        // este robot ejercitan la pantalla CLASICO (botones btnCobro*), asi que
+        // se selecciona con el selector rapido A/B/C si hace falta.
+        if (!"CLASICO".equals(robot.edt(modal::getModoCobroActual))) {
+            JButton btnClasic = buscarBotonPorNombre(modal, "btnModoCobroA");
+            if (btnClasic != null) {
+                robot.clic(btnClasic);
+                robot.esperar(() -> "CLASICO".equals(modal.getModoCobroActual()),
+                        "pantalla CLASICO seleccionada en el modal de cobro");
+            }
+        }
         return modal;
     }
 
@@ -710,9 +721,11 @@ public final class DiaCompletoFiscalE2EVirtual {
         robot.esperar(btnConfirmar::isEnabled, "confirmar habilitado con la cuenta cubierta");
         robot.clic(btnConfirmar);
         robot.esperar(() -> !modal.isShowing(), "modal cerrado tras el cobro");
-        int tabMesas = sistema.getJTabbedPane1().indexOfTab("Mesas");
-        robot.esperar(() -> sistema.getJTabbedPane1().getSelectedIndex() == tabMesas,
-                "la UI vuelve al mapa después de finalizar el cobro");
+        // Desde 6454d04 (21/12) el cobro exitoso vuelve a Inicio (pestaña "Panel"),
+        // no al mapa de Mesas.
+        int tabPanel = sistema.getJTabbedPane1().indexOfTab("Panel");
+        robot.esperar(() -> sistema.getJTabbedPane1().getSelectedIndex() == tabPanel,
+                "la UI vuelve a Inicio (Panel) después de finalizar el cobro");
         PedidoUi actualizado = esperarPedidoPorId(sistema, robot,
                 Integer.parseInt(pedido.id()), "FINALIZADO");
         exigir(actualizado.id().equals(pedido.id()), "pedido " + pedido.id() + " figura FINALIZADO en el historial");
@@ -773,9 +786,8 @@ public final class DiaCompletoFiscalE2EVirtual {
         DialogoCobroPedido modal = esperarModalCobro(robot);
         robot.clic(buscarBotonPorNombre(modal, "btnCobroCortesia"));
         robot.llenarDialogoInput("Cortesía", "Test E2E - autorizado por Gerencia");
-        JButton btnConfirmar = buscarBotonPorNombre(modal, "btnConfirmarCobro");
-        robot.esperar(btnConfirmar::isEnabled, "confirmar habilitado tras aplicar la cortesía");
-        robot.clic(btnConfirmar);
+        // La cortesía en el modal ejecuta el cierre directo tras confirmar el
+        // motivo: no hay paso COBRAR posterior (igual que en CobrosTodosModosABC).
         robot.esperar(() -> !modal.isShowing(), "modal cerrado tras la cortesía");
         PedidoUi fin = esperarPedidoPorId(sistema, robot, Integer.parseInt(pedido.id()), "FINALIZADO");
         exigir(fin.id().equals(pedido.id()), "la cortesía finaliza la factura #" + pedido.id());

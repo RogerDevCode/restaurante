@@ -1,0 +1,831 @@
+ Network restaurante-dia-e2e-87638-1798111179_default  Creating
+ Network restaurante-dia-e2e-87638-1798111179_default  Created
+ Volume restaurante-dia-e2e-87638-1798111179_restaurante_e2e_mysql_data  Creating
+ Volume restaurante-dia-e2e-87638-1798111179_restaurante_e2e_mysql_data  Created
+ Container restaurante-dia-e2e-87638-1798111179-db-1  Creating
+ Container restaurante-dia-e2e-87638-1798111179-db-1  Created
+ Container restaurante-dia-e2e-87638-1798111179-db-1  Starting
+ Container restaurante-dia-e2e-87638-1798111179-db-1  Started
+ Container restaurante-dia-e2e-87638-1798111179-db-1  Waiting
+ Container restaurante-dia-e2e-87638-1798111179-db-1  Healthy
+== Compilando tests ==
+Trying to override old definition of task http://www.netbeans.org/ns/j2se-project/3:test-impl
+
+BUILD SUCCESSFUL
+Total time: 14 seconds
+== Xvfb :99 (1366x711x24) ==
+1366 711
+== E2E: Vista.BootstrapInicialE2EVirtual (DISPLAY=:99) ==
+BOOTSTRAP_E2E_OK: instalación limpia, validaciones, demo bloqueada y login nuevo por UI
+== Compilando tests ==
+Trying to override old definition of task http://www.netbeans.org/ns/j2se-project/3:test-impl
+
+BUILD SUCCESSFUL
+Total time: 7 seconds
+== Xvfb :99 (1366x711x24) ==
+1366 711
+== E2E: Vista.SeedBaseE2EVirtual (DISPLAY=:99) ==
+Dec 24, 2026 11:20:46 AM com.restaurante.shared.seguridad.SoporteCifradoLicencia cargarDesdeSistema
+INFO: No se encontró archivo 'licencia.lic'. Operando en modo predeterminado.
+Dec 24, 2026 11:20:52 AM infraestructura.MigradorEsquemaJdbc migrarSiEsNecesario
+INFO: Esquema de base de datos verificado y sincronizado correctamente.
+Dec 24, 2026 11:20:52 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:20:52 AM Modelo.MesoneroDao listarTodos
+INFO: [CARGA_DATOS] Carga de todos los mesoneros retornó 0 items.
+Dec 24, 2026 11:20:52 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:20:52 AM Modelo.PlatosDao listarPlatosParaVenta
+INFO: [CARGA_DATOS] Carga de platos para venta retornó 0 items (filtro: '').
+Dec 24, 2026 11:20:52 AM Modelo.ErrorAplicacionException <init>
+WARNING: No existe la configuración de la empresa.
+java.lang.IllegalStateException: La tabla config no contiene un registro.
+	at Modelo.ErrorAplicacionException.configuracionNoEncontrada(ErrorAplicacionException.java:25)
+	at Modelo.LoginDao.consultarEmpresaActualOCompatibles(LoginDao.java:1012)
+	at Modelo.LoginDao.datosEmpresa(LoginDao.java:971)
+	at Servicio.CierreCajaServicio.obtenerResumenVentas(CierreCajaServicio.java:187)
+	at Vista.Sistema.lambda$cargarResumenVentas$187(Sistema.java:10103)
+	at Vista.ResumenVentasSwingWorker.doInBackground(ResumenVentasSwingWorker.java:35)
+	at Vista.ResumenVentasSwingWorker.doInBackground(ResumenVentasSwingWorker.java:14)
+	at java.desktop/javax.swing.SwingWorker$1.call(SwingWorker.java:305)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.desktop/javax.swing.SwingWorker.run(SwingWorker.java:342)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+Dec 24, 2026 11:20:52 AM Modelo.ClienteDao obtenerEstadisticasDashboard
+INFO: [CARGA_DATOS] Carga de Top Platos en Dashboard retornó 0 items.
+Dec 24, 2026 11:20:52 AM Modelo.ClienteDao obtenerEstadisticasDashboard
+INFO: [CARGA_DATOS] Carga de estadísticas de Mesoneros en Dashboard retornó 0 items.
+Dec 24, 2026 11:20:52 AM Modelo.ErrorAplicacionException <init>
+WARNING: No existe la configuración de la empresa.
+java.lang.IllegalStateException: La tabla config no contiene un registro.
+	at Modelo.ErrorAplicacionException.configuracionNoEncontrada(ErrorAplicacionException.java:25)
+	at Modelo.LoginDao.consultarEmpresaActualOCompatibles(LoginDao.java:1012)
+	at Modelo.LoginDao.datosEmpresa(LoginDao.java:971)
+	at Vista.Sistema.obtenerEmpresaOffEdt(Sistema.java:8801)
+	at Vista.Sistema.cargarConfigEnFondo(Sistema.java:8832)
+	at Servicio.ConcurrenciaServicio.lambda$ejecutarAsync$2(ConcurrenciaServicio.java:41)
+	at java.base/java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:572)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.lang.VirtualThread.run(VirtualThread.java:329)
+
+Dec 24, 2026 11:20:52 AM Vista.Sistema cargarConfigEnFondo
+WARNING: No se pudo cargar configuración de empresa: No existe la configuración de la empresa.
+Dec 24, 2026 11:20:52 AM Modelo.SalasDao listar
+INFO: [CARGA_DATOS] Carga de salas retornó 0 items.
+Dec 24, 2026 11:20:52 AM Modelo.PlatosDao listarPlatosParaVenta
+INFO: [CARGA_DATOS] Carga de platos para venta retornó 0 items (filtro: '').
+Dec 24, 2026 11:20:52 AM Modelo.PlatosDao listarPorFecha
+INFO: [CARGA_DATOS] Carga de platos para fecha '2026-12-24' retornó 0 items.
+Dec 24, 2026 11:20:52 AM Modelo.PlatosDao listarPlatosParaVenta
+INFO: [CARGA_DATOS] Carga de platos para venta retornó 0 items (filtro: '').
+Dec 24, 2026 11:20:53 AM Vista.Sistema mostrarErrorResumenVentas
+WARNING: Fallo al cargar el resumen de ventas
+Modelo.ErrorAplicacionException: No existe la configuración de la empresa.
+	at Modelo.ErrorAplicacionException.configuracionNoEncontrada(ErrorAplicacionException.java:25)
+	at Modelo.LoginDao.consultarEmpresaActualOCompatibles(LoginDao.java:1012)
+	at Modelo.LoginDao.datosEmpresa(LoginDao.java:971)
+	at Servicio.CierreCajaServicio.obtenerResumenVentas(CierreCajaServicio.java:187)
+	at Vista.Sistema.lambda$cargarResumenVentas$187(Sistema.java:10103)
+	at Vista.ResumenVentasSwingWorker.doInBackground(ResumenVentasSwingWorker.java:35)
+	at Vista.ResumenVentasSwingWorker.doInBackground(ResumenVentasSwingWorker.java:14)
+	at java.desktop/javax.swing.SwingWorker$1.call(SwingWorker.java:305)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.desktop/javax.swing.SwingWorker.run(SwingWorker.java:342)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+Caused by: java.lang.IllegalStateException: La tabla config no contiene un registro.
+	... 13 more
+
+Dec 24, 2026 11:20:53 AM Modelo.ErrorAplicacionException <init>
+WARNING: No existe la configuración de la empresa.
+java.lang.IllegalStateException: La tabla config no contiene un registro.
+	at Modelo.ErrorAplicacionException.configuracionNoEncontrada(ErrorAplicacionException.java:25)
+	at Modelo.LoginDao.consultarEmpresaActualOCompatibles(LoginDao.java:1012)
+	at Modelo.LoginDao.datosEmpresa(LoginDao.java:971)
+	at Vista.Sistema.obtenerEmpresaOffEdt(Sistema.java:8801)
+	at Vista.Sistema.cargarConfigEnFondo(Sistema.java:8832)
+	at Servicio.ConcurrenciaServicio.lambda$ejecutarAsync$2(ConcurrenciaServicio.java:41)
+	at java.base/java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:572)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:317)
+	at java.base/java.lang.VirtualThread.run(VirtualThread.java:329)
+
+Dec 24, 2026 11:20:53 AM Vista.Sistema cargarConfigEnFondo
+WARNING: No se pudo cargar configuración de empresa: No existe la configuración de la empresa.
+Dec 24, 2026 11:21:05 AM Vista.Sistema nuevoConfigPorDefecto
+WARNING: nuevoConfigPorDefecto: Instanciando configuración referencial por defecto para arranque UI.
+Dec 24, 2026 11:21:05 AM Modelo.PlatosDao listarPlatosParaVenta
+INFO: [CARGA_DATOS] Carga de platos para venta retornó 0 items (filtro: '').
+Dec 24, 2026 11:21:05 AM Modelo.PedidosDao listarPedidos
+INFO: [CARGA_DATOS] Carga general de pedidos retornó 0 items.
+Dec 24, 2026 11:21:05 AM Modelo.PlatosDao listarPlatosParaVenta
+INFO: [CARGA_DATOS] Carga de platos para venta retornó 0 items (filtro: '').
+SEED_BASE_OK  configuracion visible: tasa 40.0000 IVA 16.00
+Dec 24, 2026 11:21:06 AM Modelo.SalasDao listar
+INFO: [CARGA_DATOS] Carga de salas retornó 0 items.
+SEED_BASE_OK  salas: Sala Principal, Terraza, Barra con 2 mesas/puestos cada una
+Dec 24, 2026 11:21:16 AM Modelo.PlatosDao listarPorFecha
+INFO: [CARGA_DATOS] Carga de platos para fecha '2026-12-24' retornó 0 items.
+Dec 24, 2026 11:21:19 AM Modelo.PlatosDao listarPlatosParaVenta
+INFO: [CARGA_DATOS] Carga de platos para venta retornó 0 items (filtro: '').
+Dec 24, 2026 11:21:19 AM Modelo.PlatosDao listarPlatosParaVenta
+INFO: [CARGA_DATOS] Carga de platos para venta retornó 0 items (filtro: '').
+Dec 24, 2026 11:21:19 AM Modelo.PlatosDao listarPlatosParaVenta
+INFO: [CARGA_DATOS] Carga de platos para venta retornó 0 items (filtro: '').
+Dec 24, 2026 11:21:20 AM Modelo.PlatosDao listarPorFecha
+INFO: [CARGA_DATOS] Carga de platos para fecha '2026-12-24' retornó 0 items.
+SEED_BASE_OK: sala, mesas, categoria y plato base creados por UI
+== Compilando tests ==
+Trying to override old definition of task http://www.netbeans.org/ns/j2se-project/3:test-impl
+
+BUILD SUCCESSFUL
+Total time: 7 seconds
+== Xvfb :99 (1366x711x24) ==
+1366 711
+== E2E: Vista.CobrosTodosModosABCE2EVirtual (DISPLAY=:99) ==
+
+=== FASE 1: Login ===
+Dec 24, 2026 11:21:34 AM com.restaurante.shared.seguridad.SoporteCifradoLicencia cargarDesdeSistema
+INFO: No se encontró archivo 'licencia.lic'. Operando en modo predeterminado.
+Dec 24, 2026 11:21:39 AM infraestructura.MigradorEsquemaJdbc migrarSiEsNecesario
+INFO: Esquema de base de datos verificado y sincronizado correctamente.
+Dec 24, 2026 11:21:39 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:21:39 AM Modelo.MesoneroDao listarTodos
+INFO: [CARGA_DATOS] Carga de todos los mesoneros retornó 0 items.
+Dec 24, 2026 11:21:39 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:21:40 AM Modelo.ClienteDao obtenerEstadisticasDashboard
+INFO: [CARGA_DATOS] Carga de Top Platos en Dashboard retornó 0 items.
+Dec 24, 2026 11:21:40 AM Modelo.ClienteDao obtenerEstadisticasDashboard
+INFO: [CARGA_DATOS] Carga de estadísticas de Mesoneros en Dashboard retornó 0 items.
+OK   Login completado (tasa=40.0000, IVA=16.00)
+
+=== FASE 2: Pre-carga de 6 platos/productos por UI ===
+  + Creado por UI: Hamburguesa Clasica (USD 8.00)
+  + Creado por UI: Pizza Margarita (USD 12.00)
+  + Creado por UI: Refresco Grande (USD 2.50)
+  + Creado por UI: Cafe Expresso (USD 1.50)
+  + Creado por UI: Postre Brownie (VES 180.00)
+  + Creado por UI: Ensalada Cesar (VES 240.00)
+OK   Catálogo con 7 platos/productos listos
+
+=== FASE 3: Modo OPCION_B (10 combinaciones de cobro) ===
+Dec 24, 2026 11:22:17 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:22:17 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Modo B activo: Mapa con pestañas de sala — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Modo B activo: Mapa con pestañas de sala — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=Panel de Administración - Administrador [Restaurante E2E]]]
+Dec 24, 2026 11:22:20 AM Modelo.ClienteDao obtenerEstadisticasDashboard
+INFO: [CARGA_DATOS] Carga de Top Platos en Dashboard retornó 0 items.
+Dec 24, 2026 11:22:20 AM Modelo.ClienteDao obtenerEstadisticasDashboard
+INFO: [CARGA_DATOS] Carga de estadísticas de Mesoneros en Dashboard retornó 0 items.
+Dec 24, 2026 11:22:23 AM Vista.Sistema abrirModalCobroPedido
+INFO: abrirModalCobroPedido: Solicitando cobro para pedido #1
+Dec 24, 2026 11:22:23 AM Vista.Sistema lambda$abrirModalCobroPedido$307
+INFO: abrirModalCobroPedido: Creando DialogoCobroPedido para #1
+Dec 24, 2026 11:22:23 AM Vista.Sistema lambda$abrirModalCobroPedido$306
+INFO: abrirModalCobroPedido: Mostrando diálogo modal...
+Dec 24, 2026 11:22:23 AM Servicio.ConfiguracionServicio getDecimal
+INFO: Fallback aplicado: Clave decimal 'fiscal_alicuota_igtf' no configurada. Usando valor referencial: 0.
+Dec 24, 2026 11:22:24 AM Servicio.ServicioImpresionTicket procesarSalidaResultado
+INFO: Ticket enviado al spooler de: DEFAULT
+[DIALOGO] Cobro confirmado no apareció (estado ya correcto): No apareció el diálogo: Cobro confirmado. Ventanas visibles: [Sistema[title=✓ Pedido #1 finalizado exitosamente. — Panel de Administración - Administrador [Restaurante E2E]]]
+  PASS  OPCION_B | EFECTIVO_USD_EXACTO -> TOTAL:  $ 12.50 / Equivalente:  Bs 500.00 | VUELTO: —
+Dec 24, 2026 11:22:26 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:22:26 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Modo B activo: Mapa con pestañas de sala — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Modo B activo: Mapa con pestañas de sala — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Modo B activo: Mapa con pestañas de sala — Panel de Administración - Administrador [Restaurante E2E]]]
+Dec 24, 2026 11:22:32 AM Vista.Sistema abrirModalCobroPedido
+INFO: abrirModalCobroPedido: Solicitando cobro para pedido #2
+Dec 24, 2026 11:22:32 AM Vista.Sistema lambda$abrirModalCobroPedido$307
+INFO: abrirModalCobroPedido: Creando DialogoCobroPedido para #2
+Dec 24, 2026 11:22:32 AM Vista.Sistema lambda$abrirModalCobroPedido$306
+INFO: abrirModalCobroPedido: Mostrando diálogo modal...
+Dec 24, 2026 11:22:32 AM Servicio.ConfiguracionServicio getDecimal
+INFO: Fallback aplicado: Clave decimal 'fiscal_alicuota_igtf' no configurada. Usando valor referencial: 0.
+Dec 24, 2026 11:22:34 AM Servicio.ServicioImpresionTicket procesarSalidaResultado
+INFO: Ticket enviado al spooler de: DEFAULT
+[DIALOGO] Cobro confirmado no apareció (estado ya correcto): No apareció el diálogo: Cobro confirmado. Ventanas visibles: [Sistema[title=✓ Pedido #2 finalizado exitosamente. — Panel de Administración - Administrador [Restaurante E2E]]]
+  PASS  OPCION_B | EFECTIVO_USD_VUELTO -> TOTAL:  $ 20.28 / Equivalente:  Bs 811.20 | VUELTO: $ 79.72  (≈ Bs 3188.80)
+Dec 24, 2026 11:22:37 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:22:37 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Modo B activo: Mapa con pestañas de sala — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Modo B activo: Mapa con pestañas de sala — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=Panel de Administración - Administrador [Restaurante E2E]]]
+Dec 24, 2026 11:22:46 AM Vista.Sistema abrirModalCobroPedido
+INFO: abrirModalCobroPedido: Solicitando cobro para pedido #3
+Dec 24, 2026 11:22:46 AM Vista.Sistema lambda$abrirModalCobroPedido$307
+INFO: abrirModalCobroPedido: Creando DialogoCobroPedido para #3
+Dec 24, 2026 11:22:46 AM Vista.Sistema lambda$abrirModalCobroPedido$306
+INFO: abrirModalCobroPedido: Mostrando diálogo modal...
+Dec 24, 2026 11:22:46 AM Servicio.ConfiguracionServicio getDecimal
+INFO: Fallback aplicado: Clave decimal 'fiscal_alicuota_igtf' no configurada. Usando valor referencial: 0.
+Dec 24, 2026 11:22:48 AM Servicio.ServicioImpresionTicket procesarSalidaResultado
+INFO: Ticket enviado al spooler de: DEFAULT
+[DIALOGO] Cobro confirmado no apareció (estado ya correcto): No apareció el diálogo: Cobro confirmado. Ventanas visibles: [Sistema[title=✓ Pedido #3 finalizado exitosamente. — Panel de Administración - Administrador [Restaurante E2E]]]
+  PASS  OPCION_B | EFECTIVO_BS -> TOTAL:  $ 27.28 / Equivalente:  Bs 1091.20 | VUELTO: —
+Dec 24, 2026 11:22:52 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:22:52 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Modo B activo: Mapa con pestañas de sala — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Modo B activo: Mapa con pestañas de sala — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=Panel de Administración - Administrador [Restaurante E2E]]]
+Dec 24, 2026 11:22:58 AM Vista.Sistema abrirModalCobroPedido
+INFO: abrirModalCobroPedido: Solicitando cobro para pedido #4
+Dec 24, 2026 11:22:58 AM Vista.Sistema lambda$abrirModalCobroPedido$307
+INFO: abrirModalCobroPedido: Creando DialogoCobroPedido para #4
+Dec 24, 2026 11:22:58 AM Vista.Sistema lambda$abrirModalCobroPedido$306
+INFO: abrirModalCobroPedido: Mostrando diálogo modal...
+Dec 24, 2026 11:22:58 AM Servicio.ConfiguracionServicio getDecimal
+INFO: Fallback aplicado: Clave decimal 'fiscal_alicuota_igtf' no configurada. Usando valor referencial: 0.
+Dec 24, 2026 11:23:00 AM Servicio.ServicioImpresionTicket procesarSalidaResultado
+INFO: Ticket enviado al spooler de: DEFAULT
+[DIALOGO] Cobro confirmado no apareció (estado ya correcto): No apareció el diálogo: Cobro confirmado. Ventanas visibles: [Sistema[title=✓ Pedido #4 finalizado exitosamente. — Panel de Administración - Administrador [Restaurante E2E]]]
+  PASS  OPCION_B | TARJETA -> TOTAL:  $ 26.50 / Equivalente:  Bs 1060.00 | VUELTO: —
+Dec 24, 2026 11:23:02 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:23:02 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Modo B activo: Mapa con pestañas de sala — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Modo B activo: Mapa con pestañas de sala — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Modo B activo: Mapa con pestañas de sala — Panel de Administración - Administrador [Restaurante E2E]]]
+Dec 24, 2026 11:23:08 AM Vista.Sistema abrirModalCobroPedido
+INFO: abrirModalCobroPedido: Solicitando cobro para pedido #5
+Dec 24, 2026 11:23:08 AM Vista.Sistema lambda$abrirModalCobroPedido$307
+INFO: abrirModalCobroPedido: Creando DialogoCobroPedido para #5
+Dec 24, 2026 11:23:08 AM Vista.Sistema lambda$abrirModalCobroPedido$306
+INFO: abrirModalCobroPedido: Mostrando diálogo modal...
+Dec 24, 2026 11:23:08 AM Servicio.ConfiguracionServicio getDecimal
+INFO: Fallback aplicado: Clave decimal 'fiscal_alicuota_igtf' no configurada. Usando valor referencial: 0.
+Dec 24, 2026 11:23:10 AM Servicio.ServicioImpresionTicket procesarSalidaResultado
+INFO: Ticket enviado al spooler de: DEFAULT
+[DIALOGO] Cobro confirmado no apareció (estado ya correcto): No apareció el diálogo: Cobro confirmado. Ventanas visibles: [Sistema[title=✓ Pedido #5 finalizado exitosamente. — Panel de Administración - Administrador [Restaurante E2E]]]
+  PASS  OPCION_B | PAGO_MOVIL -> TOTAL:  $ 19.72 / Equivalente:  Bs 788.80 | VUELTO: —
+Dec 24, 2026 11:23:12 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:23:12 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Modo B activo: Mapa con pestañas de sala — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Modo B activo: Mapa con pestañas de sala — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=Panel de Administración - Administrador [Restaurante E2E]]]
+Dec 24, 2026 11:23:19 AM Vista.Sistema abrirModalCobroPedido
+INFO: abrirModalCobroPedido: Solicitando cobro para pedido #6
+Dec 24, 2026 11:23:19 AM Vista.Sistema lambda$abrirModalCobroPedido$307
+INFO: abrirModalCobroPedido: Creando DialogoCobroPedido para #6
+Dec 24, 2026 11:23:19 AM Vista.Sistema lambda$abrirModalCobroPedido$306
+INFO: abrirModalCobroPedido: Mostrando diálogo modal...
+Dec 24, 2026 11:23:19 AM Servicio.ConfiguracionServicio getDecimal
+INFO: Fallback aplicado: Clave decimal 'fiscal_alicuota_igtf' no configurada. Usando valor referencial: 0.
+Dec 24, 2026 11:23:22 AM Servicio.ServicioImpresionTicket procesarSalidaResultado
+INFO: Ticket enviado al spooler de: DEFAULT
+[DIALOGO] Cobro confirmado no apareció (estado ya correcto): No apareció el diálogo: Cobro confirmado. Ventanas visibles: [Sistema[title=✓ Pedido #6 finalizado exitosamente. — Panel de Administración - Administrador [Restaurante E2E]]]
+  PASS  OPCION_B | TRANSFERENCIA -> TOTAL:  $ 9.22 / Equivalente:  Bs 368.80 | VUELTO: —
+Dec 24, 2026 11:23:24 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:23:24 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Modo B activo: Mapa con pestañas de sala — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Modo B activo: Mapa con pestañas de sala — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=Panel de Administración - Administrador [Restaurante E2E]]]
+Dec 24, 2026 11:23:30 AM Vista.Sistema abrirModalCobroPedido
+INFO: abrirModalCobroPedido: Solicitando cobro para pedido #7
+Dec 24, 2026 11:23:30 AM Vista.Sistema lambda$abrirModalCobroPedido$307
+INFO: abrirModalCobroPedido: Creando DialogoCobroPedido para #7
+Dec 24, 2026 11:23:30 AM Vista.Sistema lambda$abrirModalCobroPedido$306
+INFO: abrirModalCobroPedido: Mostrando diálogo modal...
+Dec 24, 2026 11:23:30 AM Servicio.ConfiguracionServicio getDecimal
+INFO: Fallback aplicado: Clave decimal 'fiscal_alicuota_igtf' no configurada. Usando valor referencial: 0.
+Dec 24, 2026 11:23:32 AM Servicio.ServicioImpresionTicket procesarSalidaResultado
+INFO: Ticket enviado al spooler de: DEFAULT
+[DIALOGO] Cobro confirmado no apareció (estado ya correcto): No apareció el diálogo: Cobro confirmado. Ventanas visibles: [Sistema[title=✓ Pedido #7 finalizado exitosamente. — Panel de Administración - Administrador [Restaurante E2E]]]
+  PASS  OPCION_B | CASHEA -> TOTAL:  $ 9.00 / Equivalente:  Bs 360.00 | VUELTO: —
+Dec 24, 2026 11:23:35 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:23:35 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Modo B activo: Mapa con pestañas de sala — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Modo B activo: Mapa con pestañas de sala — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Modo B activo: Mapa con pestañas de sala — Panel de Administración - Administrador [Restaurante E2E]]]
+Dec 24, 2026 11:23:40 AM Vista.Sistema abrirModalCobroPedido
+INFO: abrirModalCobroPedido: Solicitando cobro para pedido #8
+Dec 24, 2026 11:23:40 AM Vista.Sistema lambda$abrirModalCobroPedido$307
+INFO: abrirModalCobroPedido: Creando DialogoCobroPedido para #8
+Dec 24, 2026 11:23:40 AM Vista.Sistema lambda$abrirModalCobroPedido$306
+INFO: abrirModalCobroPedido: Mostrando diálogo modal...
+Dec 24, 2026 11:23:40 AM Servicio.ConfiguracionServicio getDecimal
+INFO: Fallback aplicado: Clave decimal 'fiscal_alicuota_igtf' no configurada. Usando valor referencial: 0.
+Dec 24, 2026 11:23:44 AM Servicio.ServicioImpresionTicket procesarSalidaResultado
+INFO: Ticket enviado al spooler de: DEFAULT
+[DIALOGO] Cobro confirmado no apareció (estado ya correcto): No apareció el diálogo: Cobro confirmado. Ventanas visibles: [Sistema[title=✓ Pedido #8 finalizado exitosamente. — Panel de Administración - Administrador [Restaurante E2E]]]
+  PASS  OPCION_B | MIXTO_USD_PAGOMOVIL -> TOTAL:  $ 12.50 / Equivalente:  Bs 500.00 | VUELTO: —
+Dec 24, 2026 11:23:47 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:23:47 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Modo B activo: Mapa con pestañas de sala — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Modo B activo: Mapa con pestañas de sala — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Modo B activo: Mapa con pestañas de sala — Panel de Administración - Administrador [Restaurante E2E]]]
+Dec 24, 2026 11:23:52 AM Vista.Sistema abrirModalCobroPedido
+INFO: abrirModalCobroPedido: Solicitando cobro para pedido #9
+Dec 24, 2026 11:23:52 AM Vista.Sistema lambda$abrirModalCobroPedido$307
+INFO: abrirModalCobroPedido: Creando DialogoCobroPedido para #9
+Dec 24, 2026 11:23:52 AM Vista.Sistema lambda$abrirModalCobroPedido$306
+INFO: abrirModalCobroPedido: Mostrando diálogo modal...
+Dec 24, 2026 11:23:52 AM Servicio.ConfiguracionServicio getDecimal
+INFO: Fallback aplicado: Clave decimal 'fiscal_alicuota_igtf' no configurada. Usando valor referencial: 0.
+Dec 24, 2026 11:23:57 AM Servicio.ServicioImpresionTicket procesarSalidaResultado
+INFO: Ticket enviado al spooler de: DEFAULT
+[DIALOGO] Cobro confirmado no apareció (estado ya correcto): No apareció el diálogo: Cobro confirmado. Ventanas visibles: [Sistema[title=✓ Pedido #9 finalizado exitosamente. — Panel de Administración - Administrador [Restaurante E2E]]]
+  PASS  OPCION_B | MIXTO_3_METODOS -> TOTAL:  $ 20.28 / Equivalente:  Bs 811.20 | VUELTO: —
+Dec 24, 2026 11:24:00 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:24:00 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Modo B activo: Mapa con pestañas de sala — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Modo B activo: Mapa con pestañas de sala — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=Panel de Administración - Administrador [Restaurante E2E]]]
+Dec 24, 2026 11:24:07 AM Vista.Sistema abrirModalCobroPedido
+INFO: abrirModalCobroPedido: Solicitando cobro para pedido #10
+Dec 24, 2026 11:24:07 AM Vista.Sistema lambda$abrirModalCobroPedido$307
+INFO: abrirModalCobroPedido: Creando DialogoCobroPedido para #10
+Dec 24, 2026 11:24:07 AM Vista.Sistema lambda$abrirModalCobroPedido$306
+INFO: abrirModalCobroPedido: Mostrando diálogo modal...
+Dec 24, 2026 11:24:07 AM Servicio.ConfiguracionServicio getDecimal
+INFO: Fallback aplicado: Clave decimal 'fiscal_alicuota_igtf' no configurada. Usando valor referencial: 0.
+Dec 24, 2026 11:24:08 AM Servicio.ServicioImpresionTicket procesarSalidaResultado
+INFO: Ticket enviado al spooler de: DEFAULT
+[DIALOGO] Cobro confirmado no apareció (estado ya correcto): No apareció el diálogo: Cobro confirmado. Ventanas visibles: [Sistema[title=✓ Pedido #10 finalizado exitosamente. — Panel de Administración - Administrador [Restaurante E2E]]]
+  PASS  OPCION_B | CORTESIA -> TOTAL:  $ 27.28 / Equivalente:  Bs 1091.20 | VUELTO: —
+
+=== FASE 4: Modo OPCION_A (10 combinaciones de cobro) ===
+Dec 24, 2026 11:24:11 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:24:11 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:24:11 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:24:11 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:24:13 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:24:13 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Mesa P-1 seleccionada — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Mesa P-1 seleccionada — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Mesa P-1 seleccionada — Panel de Administración - Administrador [Restaurante E2E]]]
+Dec 24, 2026 11:24:18 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:24:18 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:24:19 AM Vista.Sistema abrirModalCobroPedido
+INFO: abrirModalCobroPedido: Solicitando cobro para pedido #11
+Dec 24, 2026 11:24:19 AM Vista.Sistema lambda$abrirModalCobroPedido$307
+INFO: abrirModalCobroPedido: Creando DialogoCobroPedido para #11
+Dec 24, 2026 11:24:19 AM Vista.Sistema lambda$abrirModalCobroPedido$306
+INFO: abrirModalCobroPedido: Mostrando diálogo modal...
+Dec 24, 2026 11:24:19 AM Servicio.ConfiguracionServicio getDecimal
+INFO: Fallback aplicado: Clave decimal 'fiscal_alicuota_igtf' no configurada. Usando valor referencial: 0.
+Dec 24, 2026 11:24:19 AM Servicio.ServicioImpresionTicket procesarSalidaResultado
+INFO: Ticket enviado al spooler de: DEFAULT
+[DIALOGO] Cobro confirmado no apareció (estado ya correcto): No apareció el diálogo: Cobro confirmado. Ventanas visibles: [Sistema[title=✓ Pedido #11 finalizado exitosamente. — Panel de Administración - Administrador [Restaurante E2E]]]
+  PASS  OPCION_A | EFECTIVO_USD_EXACTO -> TOTAL:  $ 24.50 / Equivalente:  Bs 980.00 | VUELTO: —
+Dec 24, 2026 11:24:21 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:24:21 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:24:22 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:24:22 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Mesa P-1 seleccionada — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Mesa P-1 seleccionada — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Mesa P-1 seleccionada — Panel de Administración - Administrador [Restaurante E2E]]]
+Dec 24, 2026 11:24:28 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:24:28 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:24:29 AM Vista.Sistema abrirModalCobroPedido
+INFO: abrirModalCobroPedido: Solicitando cobro para pedido #12
+Dec 24, 2026 11:24:29 AM Vista.Sistema lambda$abrirModalCobroPedido$307
+INFO: abrirModalCobroPedido: Creando DialogoCobroPedido para #12
+Dec 24, 2026 11:24:29 AM Vista.Sistema lambda$abrirModalCobroPedido$306
+INFO: abrirModalCobroPedido: Mostrando diálogo modal...
+Dec 24, 2026 11:24:29 AM Servicio.ConfiguracionServicio getDecimal
+INFO: Fallback aplicado: Clave decimal 'fiscal_alicuota_igtf' no configurada. Usando valor referencial: 0.
+Dec 24, 2026 11:24:31 AM Servicio.ServicioImpresionTicket procesarSalidaResultado
+INFO: Ticket enviado al spooler de: DEFAULT
+[DIALOGO] Cobro confirmado no apareció (estado ya correcto): No apareció el diálogo: Cobro confirmado. Ventanas visibles: [Sistema[title=✓ Pedido #12 finalizado exitosamente. — Panel de Administración - Administrador [Restaurante E2E]]]
+  PASS  OPCION_A | EFECTIVO_USD_VUELTO -> TOTAL:  $ 26.28 / Equivalente:  Bs 1051.20 | VUELTO: $ 73.72  (≈ Bs 2948.80)
+Dec 24, 2026 11:24:33 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:24:33 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:24:34 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:24:34 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Mesa P-1 seleccionada — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Mesa P-1 seleccionada — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Mesa P-1 seleccionada — Panel de Administración - Administrador [Restaurante E2E]]]
+Dec 24, 2026 11:24:40 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:24:40 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:24:41 AM Vista.Sistema abrirModalCobroPedido
+INFO: abrirModalCobroPedido: Solicitando cobro para pedido #13
+Dec 24, 2026 11:24:41 AM Vista.Sistema lambda$abrirModalCobroPedido$307
+INFO: abrirModalCobroPedido: Creando DialogoCobroPedido para #13
+Dec 24, 2026 11:24:41 AM Vista.Sistema lambda$abrirModalCobroPedido$306
+INFO: abrirModalCobroPedido: Mostrando diálogo modal...
+Dec 24, 2026 11:24:41 AM Servicio.ConfiguracionServicio getDecimal
+INFO: Fallback aplicado: Clave decimal 'fiscal_alicuota_igtf' no configurada. Usando valor referencial: 0.
+Dec 24, 2026 11:24:43 AM Servicio.ServicioImpresionTicket procesarSalidaResultado
+INFO: Ticket enviado al spooler de: DEFAULT
+[DIALOGO] Cobro confirmado no apareció (estado ya correcto): No apareció el diálogo: Cobro confirmado. Ventanas visibles: [Sistema[title=✓ Pedido #13 finalizado exitosamente. — Panel de Administración - Administrador [Restaurante E2E]]]
+  PASS  OPCION_A | EFECTIVO_BS -> TOTAL:  $ 36.56 / Equivalente:  Bs 1462.40 | VUELTO: —
+Dec 24, 2026 11:24:45 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:24:45 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:24:46 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:24:46 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Mesa P-1 seleccionada — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Mesa P-1 seleccionada — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Mesa P-1 seleccionada — Panel de Administración - Administrador [Restaurante E2E]]]
+Dec 24, 2026 11:24:51 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:24:51 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:24:53 AM Vista.Sistema abrirModalCobroPedido
+INFO: abrirModalCobroPedido: Solicitando cobro para pedido #14
+Dec 24, 2026 11:24:53 AM Vista.Sistema lambda$abrirModalCobroPedido$307
+INFO: abrirModalCobroPedido: Creando DialogoCobroPedido para #14
+Dec 24, 2026 11:24:53 AM Vista.Sistema lambda$abrirModalCobroPedido$306
+INFO: abrirModalCobroPedido: Mostrando diálogo modal...
+Dec 24, 2026 11:24:53 AM Servicio.ConfiguracionServicio getDecimal
+INFO: Fallback aplicado: Clave decimal 'fiscal_alicuota_igtf' no configurada. Usando valor referencial: 0.
+Dec 24, 2026 11:24:55 AM Servicio.ServicioImpresionTicket procesarSalidaResultado
+INFO: Ticket enviado al spooler de: DEFAULT
+[DIALOGO] Cobro confirmado no apareció (estado ya correcto): No apareció el diálogo: Cobro confirmado. Ventanas visibles: [Sistema[title=✓ Pedido #14 finalizado exitosamente. — Panel de Administración - Administrador [Restaurante E2E]]]
+  PASS  OPCION_A | TARJETA -> TOTAL:  $ 38.50 / Equivalente:  Bs 1540.00 | VUELTO: —
+Dec 24, 2026 11:24:56 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:24:56 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:24:57 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:24:57 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Mesa P-1 seleccionada — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Mesa P-1 seleccionada — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Mesa P-1 seleccionada — Panel de Administración - Administrador [Restaurante E2E]]]
+Dec 24, 2026 11:25:02 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:25:02 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:25:03 AM Vista.Sistema abrirModalCobroPedido
+INFO: abrirModalCobroPedido: Solicitando cobro para pedido #15
+Dec 24, 2026 11:25:03 AM Vista.Sistema lambda$abrirModalCobroPedido$307
+INFO: abrirModalCobroPedido: Creando DialogoCobroPedido para #15
+Dec 24, 2026 11:25:03 AM Vista.Sistema lambda$abrirModalCobroPedido$306
+INFO: abrirModalCobroPedido: Mostrando diálogo modal...
+Dec 24, 2026 11:25:03 AM Servicio.ConfiguracionServicio getDecimal
+INFO: Fallback aplicado: Clave decimal 'fiscal_alicuota_igtf' no configurada. Usando valor referencial: 0.
+Dec 24, 2026 11:25:05 AM Servicio.ServicioImpresionTicket procesarSalidaResultado
+INFO: Ticket enviado al spooler de: DEFAULT
+[DIALOGO] Cobro confirmado no apareció (estado ya correcto): No apareció el diálogo: Cobro confirmado. Ventanas visibles: [Sistema[title=✓ Pedido #15 finalizado exitosamente. — Panel de Administración - Administrador [Restaurante E2E]]]
+  PASS  OPCION_A | PAGO_MOVIL -> TOTAL:  $ 24.94 / Equivalente:  Bs 997.60 | VUELTO: —
+Dec 24, 2026 11:25:08 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:25:08 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:25:09 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:25:09 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Mesa P-1 seleccionada — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Mesa P-1 seleccionada — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Mesa P-1 seleccionada — Panel de Administración - Administrador [Restaurante E2E]]]
+Dec 24, 2026 11:25:14 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:25:14 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:25:15 AM Vista.Sistema abrirModalCobroPedido
+INFO: abrirModalCobroPedido: Solicitando cobro para pedido #16
+Dec 24, 2026 11:25:15 AM Vista.Sistema lambda$abrirModalCobroPedido$307
+INFO: abrirModalCobroPedido: Creando DialogoCobroPedido para #16
+Dec 24, 2026 11:25:15 AM Vista.Sistema lambda$abrirModalCobroPedido$306
+INFO: abrirModalCobroPedido: Mostrando diálogo modal...
+Dec 24, 2026 11:25:15 AM Servicio.ConfiguracionServicio getDecimal
+INFO: Fallback aplicado: Clave decimal 'fiscal_alicuota_igtf' no configurada. Usando valor referencial: 0.
+Dec 24, 2026 11:25:17 AM Servicio.ServicioImpresionTicket procesarSalidaResultado
+INFO: Ticket enviado al spooler de: DEFAULT
+[DIALOGO] Cobro confirmado no apareció (estado ya correcto): No apareció el diálogo: Cobro confirmado. Ventanas visibles: [Sistema[title=✓ Pedido #16 finalizado exitosamente. — Panel de Administración - Administrador [Restaurante E2E]]]
+  PASS  OPCION_A | TRANSFERENCIA -> TOTAL:  $ 11.72 / Equivalente:  Bs 468.80 | VUELTO: —
+Dec 24, 2026 11:25:19 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:25:19 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:25:20 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:25:20 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Mesa P-1 seleccionada — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Mesa P-1 seleccionada — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=Panel de Administración - Administrador [Restaurante E2E]]]
+Dec 24, 2026 11:25:27 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:25:27 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:25:28 AM Vista.Sistema abrirModalCobroPedido
+INFO: abrirModalCobroPedido: Solicitando cobro para pedido #17
+Dec 24, 2026 11:25:28 AM Vista.Sistema lambda$abrirModalCobroPedido$307
+INFO: abrirModalCobroPedido: Creando DialogoCobroPedido para #17
+Dec 24, 2026 11:25:29 AM Vista.Sistema lambda$abrirModalCobroPedido$306
+INFO: abrirModalCobroPedido: Mostrando diálogo modal...
+Dec 24, 2026 11:25:29 AM Servicio.ConfiguracionServicio getDecimal
+INFO: Fallback aplicado: Clave decimal 'fiscal_alicuota_igtf' no configurada. Usando valor referencial: 0.
+Dec 24, 2026 11:25:31 AM Servicio.ServicioImpresionTicket procesarSalidaResultado
+INFO: Ticket enviado al spooler de: DEFAULT
+[DIALOGO] Cobro confirmado no apareció (estado ya correcto): No apareció el diálogo: Cobro confirmado. Ventanas visibles: [Sistema[title=✓ Pedido #17 finalizado exitosamente. — Panel de Administración - Administrador [Restaurante E2E]]]
+  PASS  OPCION_A | CASHEA -> TOTAL:  $ 10.50 / Equivalente:  Bs 420.00 | VUELTO: —
+Dec 24, 2026 11:25:33 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:25:33 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:25:33 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:25:33 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Mesa P-1 seleccionada — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Mesa P-1 seleccionada — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Mesa P-1 seleccionada — Panel de Administración - Administrador [Restaurante E2E]]]
+Dec 24, 2026 11:25:38 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:25:38 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:25:39 AM Vista.Sistema abrirModalCobroPedido
+INFO: abrirModalCobroPedido: Solicitando cobro para pedido #18
+Dec 24, 2026 11:25:39 AM Vista.Sistema lambda$abrirModalCobroPedido$307
+INFO: abrirModalCobroPedido: Creando DialogoCobroPedido para #18
+Dec 24, 2026 11:25:39 AM Vista.Sistema lambda$abrirModalCobroPedido$306
+INFO: abrirModalCobroPedido: Mostrando diálogo modal...
+Dec 24, 2026 11:25:39 AM Servicio.ConfiguracionServicio getDecimal
+INFO: Fallback aplicado: Clave decimal 'fiscal_alicuota_igtf' no configurada. Usando valor referencial: 0.
+Dec 24, 2026 11:25:43 AM Servicio.ServicioImpresionTicket procesarSalidaResultado
+INFO: Ticket enviado al spooler de: DEFAULT
+[DIALOGO] Cobro confirmado no apareció (estado ya correcto): No apareció el diálogo: Cobro confirmado. Ventanas visibles: [Sistema[title=✓ Pedido #18 finalizado exitosamente. — Panel de Administración - Administrador [Restaurante E2E]]]
+  PASS  OPCION_A | MIXTO_USD_PAGOMOVIL -> TOTAL:  $ 17.50 / Equivalente:  Bs 700.00 | VUELTO: —
+Dec 24, 2026 11:25:49 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:25:49 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:25:50 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:25:50 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Mesa P-1 seleccionada — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Mesa P-1 seleccionada — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Mesa P-1 seleccionada — Panel de Administración - Administrador [Restaurante E2E]]]
+Dec 24, 2026 11:25:55 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:25:55 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:25:56 AM Vista.Sistema abrirModalCobroPedido
+INFO: abrirModalCobroPedido: Solicitando cobro para pedido #19
+Dec 24, 2026 11:25:56 AM Vista.Sistema lambda$abrirModalCobroPedido$307
+INFO: abrirModalCobroPedido: Creando DialogoCobroPedido para #19
+Dec 24, 2026 11:25:56 AM Vista.Sistema lambda$abrirModalCobroPedido$306
+INFO: abrirModalCobroPedido: Mostrando diálogo modal...
+Dec 24, 2026 11:25:56 AM Servicio.ConfiguracionServicio getDecimal
+INFO: Fallback aplicado: Clave decimal 'fiscal_alicuota_igtf' no configurada. Usando valor referencial: 0.
+Dec 24, 2026 11:26:01 AM Servicio.ServicioImpresionTicket procesarSalidaResultado
+INFO: Ticket enviado al spooler de: DEFAULT
+[DIALOGO] Cobro confirmado no apareció (estado ya correcto): No apareció el diálogo: Cobro confirmado. Ventanas visibles: [Sistema[title=✓ Pedido #19 finalizado exitosamente. — Panel de Administración - Administrador [Restaurante E2E]]]
+  PASS  OPCION_A | MIXTO_3_METODOS -> TOTAL:  $ 26.28 / Equivalente:  Bs 1051.20 | VUELTO: —
+Dec 24, 2026 11:26:02 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:26:02 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:26:03 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:26:03 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Mesa P-1 seleccionada — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Mesa P-1 seleccionada — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Mesa P-1 seleccionada — Panel de Administración - Administrador [Restaurante E2E]]]
+Dec 24, 2026 11:26:08 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:26:08 AM Modelo.MesoneroDao listarActivos
+INFO: [CARGA_DATOS] Carga de mesoneros activos retornó 0 items.
+Dec 24, 2026 11:26:09 AM Vista.Sistema abrirModalCobroPedido
+INFO: abrirModalCobroPedido: Solicitando cobro para pedido #20
+Dec 24, 2026 11:26:09 AM Vista.Sistema lambda$abrirModalCobroPedido$307
+INFO: abrirModalCobroPedido: Creando DialogoCobroPedido para #20
+Dec 24, 2026 11:26:09 AM Vista.Sistema lambda$abrirModalCobroPedido$306
+INFO: abrirModalCobroPedido: Mostrando diálogo modal...
+Dec 24, 2026 11:26:09 AM Servicio.ConfiguracionServicio getDecimal
+INFO: Fallback aplicado: Clave decimal 'fiscal_alicuota_igtf' no configurada. Usando valor referencial: 0.
+Dec 24, 2026 11:26:10 AM Servicio.ServicioImpresionTicket procesarSalidaResultado
+INFO: Ticket enviado al spooler de: DEFAULT
+[DIALOGO] Cobro confirmado no apareció (estado ya correcto): No apareció el diálogo: Cobro confirmado. Ventanas visibles: [Sistema[title=✓ Pedido #20 finalizado exitosamente. — Panel de Administración - Administrador [Restaurante E2E]]]
+  PASS  OPCION_A | CORTESIA -> TOTAL:  $ 36.56 / Equivalente:  Bs 1462.40 | VUELTO: —
+
+=== FASE 5: Modo OPCION_C (10 combinaciones de cobro) ===
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Modo C activo: Pantalla dividida (Split-Screen) — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Modo C activo: Pantalla dividida (Split-Screen) — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=Panel de Administración - Administrador [Restaurante E2E]]]
+Dec 24, 2026 11:26:18 AM Vista.Sistema abrirModalCobroPedido
+INFO: abrirModalCobroPedido: Solicitando cobro para pedido #21
+Dec 24, 2026 11:26:18 AM Vista.Sistema lambda$abrirModalCobroPedido$307
+INFO: abrirModalCobroPedido: Creando DialogoCobroPedido para #21
+Dec 24, 2026 11:26:18 AM Vista.Sistema lambda$abrirModalCobroPedido$306
+INFO: abrirModalCobroPedido: Mostrando diálogo modal...
+Dec 24, 2026 11:26:18 AM Servicio.ConfiguracionServicio getDecimal
+INFO: Fallback aplicado: Clave decimal 'fiscal_alicuota_igtf' no configurada. Usando valor referencial: 0.
+Dec 24, 2026 11:26:19 AM Servicio.ServicioImpresionTicket procesarSalidaResultado
+INFO: Ticket enviado al spooler de: DEFAULT
+[DIALOGO] Cobro confirmado no apareció (estado ya correcto): No apareció el diálogo: Cobro confirmado. Ventanas visibles: [Sistema[title=✓ Pedido #21 finalizado exitosamente. — Panel de Administración - Administrador [Restaurante E2E]]]
+  PASS  OPCION_C | EFECTIVO_USD_EXACTO -> TOTAL:  $ 12.50 / Equivalente:  Bs 500.00 | VUELTO: —
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Modo C activo: Pantalla dividida (Split-Screen) — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Modo C activo: Pantalla dividida (Split-Screen) — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Modo C activo: Pantalla dividida (Split-Screen) — Panel de Administración - Administrador [Restaurante E2E]]]
+Dec 24, 2026 11:26:24 AM Vista.Sistema abrirModalCobroPedido
+INFO: abrirModalCobroPedido: Solicitando cobro para pedido #22
+Dec 24, 2026 11:26:24 AM Vista.Sistema lambda$abrirModalCobroPedido$307
+INFO: abrirModalCobroPedido: Creando DialogoCobroPedido para #22
+Dec 24, 2026 11:26:24 AM Vista.Sistema lambda$abrirModalCobroPedido$306
+INFO: abrirModalCobroPedido: Mostrando diálogo modal...
+Dec 24, 2026 11:26:24 AM Servicio.ConfiguracionServicio getDecimal
+INFO: Fallback aplicado: Clave decimal 'fiscal_alicuota_igtf' no configurada. Usando valor referencial: 0.
+Dec 24, 2026 11:26:26 AM Servicio.ServicioImpresionTicket procesarSalidaResultado
+INFO: Ticket enviado al spooler de: DEFAULT
+[DIALOGO] Cobro confirmado no apareció (estado ya correcto): No apareció el diálogo: Cobro confirmado. Ventanas visibles: [Sistema[title=✓ Pedido #22 finalizado exitosamente. — Panel de Administración - Administrador [Restaurante E2E]]]
+  PASS  OPCION_C | EFECTIVO_USD_VUELTO -> TOTAL:  $ 20.28 / Equivalente:  Bs 811.20 | VUELTO: $ 79.72  (≈ Bs 3188.80)
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Modo C activo: Pantalla dividida (Split-Screen) — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Modo C activo: Pantalla dividida (Split-Screen) — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=Panel de Administración - Administrador [Restaurante E2E]]]
+Dec 24, 2026 11:26:33 AM Vista.Sistema abrirModalCobroPedido
+INFO: abrirModalCobroPedido: Solicitando cobro para pedido #23
+Dec 24, 2026 11:26:34 AM Vista.Sistema lambda$abrirModalCobroPedido$307
+INFO: abrirModalCobroPedido: Creando DialogoCobroPedido para #23
+Dec 24, 2026 11:26:34 AM Vista.Sistema lambda$abrirModalCobroPedido$306
+INFO: abrirModalCobroPedido: Mostrando diálogo modal...
+Dec 24, 2026 11:26:34 AM Servicio.ConfiguracionServicio getDecimal
+INFO: Fallback aplicado: Clave decimal 'fiscal_alicuota_igtf' no configurada. Usando valor referencial: 0.
+Dec 24, 2026 11:26:36 AM Servicio.ServicioImpresionTicket procesarSalidaResultado
+INFO: Ticket enviado al spooler de: DEFAULT
+[DIALOGO] Cobro confirmado no apareció (estado ya correcto): No apareció el diálogo: Cobro confirmado. Ventanas visibles: [Sistema[title=✓ Pedido #23 finalizado exitosamente. — Panel de Administración - Administrador [Restaurante E2E]]]
+  PASS  OPCION_C | EFECTIVO_BS -> TOTAL:  $ 27.28 / Equivalente:  Bs 1091.20 | VUELTO: —
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Modo C activo: Pantalla dividida (Split-Screen) — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Modo C activo: Pantalla dividida (Split-Screen) — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=Panel de Administración - Administrador [Restaurante E2E]]]
+Dec 24, 2026 11:26:43 AM Vista.Sistema abrirModalCobroPedido
+INFO: abrirModalCobroPedido: Solicitando cobro para pedido #24
+Dec 24, 2026 11:26:43 AM Vista.Sistema lambda$abrirModalCobroPedido$307
+INFO: abrirModalCobroPedido: Creando DialogoCobroPedido para #24
+Dec 24, 2026 11:26:43 AM Vista.Sistema lambda$abrirModalCobroPedido$306
+INFO: abrirModalCobroPedido: Mostrando diálogo modal...
+Dec 24, 2026 11:26:43 AM Servicio.ConfiguracionServicio getDecimal
+INFO: Fallback aplicado: Clave decimal 'fiscal_alicuota_igtf' no configurada. Usando valor referencial: 0.
+Dec 24, 2026 11:26:45 AM Servicio.ServicioImpresionTicket procesarSalidaResultado
+INFO: Ticket enviado al spooler de: DEFAULT
+[DIALOGO] Cobro confirmado no apareció (estado ya correcto): No apareció el diálogo: Cobro confirmado. Ventanas visibles: [Sistema[title=✓ Pedido #24 finalizado exitosamente. — Panel de Administración - Administrador [Restaurante E2E]]]
+  PASS  OPCION_C | TARJETA -> TOTAL:  $ 26.50 / Equivalente:  Bs 1060.00 | VUELTO: —
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Modo C activo: Pantalla dividida (Split-Screen) — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Modo C activo: Pantalla dividida (Split-Screen) — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Modo C activo: Pantalla dividida (Split-Screen) — Panel de Administración - Administrador [Restaurante E2E]]]
+Dec 24, 2026 11:26:51 AM Vista.Sistema abrirModalCobroPedido
+INFO: abrirModalCobroPedido: Solicitando cobro para pedido #25
+Dec 24, 2026 11:26:51 AM Vista.Sistema lambda$abrirModalCobroPedido$307
+INFO: abrirModalCobroPedido: Creando DialogoCobroPedido para #25
+Dec 24, 2026 11:26:51 AM Vista.Sistema lambda$abrirModalCobroPedido$306
+INFO: abrirModalCobroPedido: Mostrando diálogo modal...
+Dec 24, 2026 11:26:51 AM Servicio.ConfiguracionServicio getDecimal
+INFO: Fallback aplicado: Clave decimal 'fiscal_alicuota_igtf' no configurada. Usando valor referencial: 0.
+Dec 24, 2026 11:26:54 AM Servicio.ServicioImpresionTicket procesarSalidaResultado
+INFO: Ticket enviado al spooler de: DEFAULT
+[DIALOGO] Cobro confirmado no apareció (estado ya correcto): No apareció el diálogo: Cobro confirmado. Ventanas visibles: [Sistema[title=✓ Pedido #25 finalizado exitosamente. — Panel de Administración - Administrador [Restaurante E2E]]]
+  PASS  OPCION_C | PAGO_MOVIL -> TOTAL:  $ 19.72 / Equivalente:  Bs 788.80 | VUELTO: —
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Modo C activo: Pantalla dividida (Split-Screen) — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Modo C activo: Pantalla dividida (Split-Screen) — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Modo C activo: Pantalla dividida (Split-Screen) — Panel de Administración - Administrador [Restaurante E2E]]]
+Dec 24, 2026 11:27:02 AM Vista.Sistema abrirModalCobroPedido
+INFO: abrirModalCobroPedido: Solicitando cobro para pedido #26
+Dec 24, 2026 11:27:02 AM Vista.Sistema lambda$abrirModalCobroPedido$307
+INFO: abrirModalCobroPedido: Creando DialogoCobroPedido para #26
+Dec 24, 2026 11:27:02 AM Vista.Sistema lambda$abrirModalCobroPedido$306
+INFO: abrirModalCobroPedido: Mostrando diálogo modal...
+Dec 24, 2026 11:27:02 AM Servicio.ConfiguracionServicio getDecimal
+INFO: Fallback aplicado: Clave decimal 'fiscal_alicuota_igtf' no configurada. Usando valor referencial: 0.
+Dec 24, 2026 11:27:05 AM Servicio.ServicioImpresionTicket procesarSalidaResultado
+INFO: Ticket enviado al spooler de: DEFAULT
+[DIALOGO] Cobro confirmado no apareció (estado ya correcto): No apareció el diálogo: Cobro confirmado. Ventanas visibles: [Sistema[title=✓ Pedido #26 finalizado exitosamente. — Panel de Administración - Administrador [Restaurante E2E]]]
+  PASS  OPCION_C | TRANSFERENCIA -> TOTAL:  $ 9.22 / Equivalente:  Bs 368.80 | VUELTO: —
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Modo C activo: Pantalla dividida (Split-Screen) — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Modo C activo: Pantalla dividida (Split-Screen) — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Modo C activo: Pantalla dividida (Split-Screen) — Panel de Administración - Administrador [Restaurante E2E]]]
+Dec 24, 2026 11:27:11 AM Vista.Sistema abrirModalCobroPedido
+INFO: abrirModalCobroPedido: Solicitando cobro para pedido #27
+Dec 24, 2026 11:27:12 AM Vista.Sistema lambda$abrirModalCobroPedido$307
+INFO: abrirModalCobroPedido: Creando DialogoCobroPedido para #27
+Dec 24, 2026 11:27:12 AM Vista.Sistema lambda$abrirModalCobroPedido$306
+INFO: abrirModalCobroPedido: Mostrando diálogo modal...
+Dec 24, 2026 11:27:12 AM Servicio.ConfiguracionServicio getDecimal
+INFO: Fallback aplicado: Clave decimal 'fiscal_alicuota_igtf' no configurada. Usando valor referencial: 0.
+Dec 24, 2026 11:27:14 AM Servicio.ServicioImpresionTicket procesarSalidaResultado
+INFO: Ticket enviado al spooler de: DEFAULT
+[DIALOGO] Cobro confirmado no apareció (estado ya correcto): No apareció el diálogo: Cobro confirmado. Ventanas visibles: [Sistema[title=✓ Pedido #27 finalizado exitosamente. — Panel de Administración - Administrador [Restaurante E2E]]]
+  PASS  OPCION_C | CASHEA -> TOTAL:  $ 9.00 / Equivalente:  Bs 360.00 | VUELTO: —
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Modo C activo: Pantalla dividida (Split-Screen) — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Modo C activo: Pantalla dividida (Split-Screen) — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Modo C activo: Pantalla dividida (Split-Screen) — Panel de Administración - Administrador [Restaurante E2E]]]
+Dec 24, 2026 11:27:19 AM Vista.Sistema abrirModalCobroPedido
+INFO: abrirModalCobroPedido: Solicitando cobro para pedido #28
+Dec 24, 2026 11:27:19 AM Vista.Sistema lambda$abrirModalCobroPedido$307
+INFO: abrirModalCobroPedido: Creando DialogoCobroPedido para #28
+Dec 24, 2026 11:27:19 AM Vista.Sistema lambda$abrirModalCobroPedido$306
+INFO: abrirModalCobroPedido: Mostrando diálogo modal...
+Dec 24, 2026 11:27:19 AM Servicio.ConfiguracionServicio getDecimal
+INFO: Fallback aplicado: Clave decimal 'fiscal_alicuota_igtf' no configurada. Usando valor referencial: 0.
+Dec 24, 2026 11:27:23 AM Servicio.ServicioImpresionTicket procesarSalidaResultado
+INFO: Ticket enviado al spooler de: DEFAULT
+[DIALOGO] Cobro confirmado no apareció (estado ya correcto): No apareció el diálogo: Cobro confirmado. Ventanas visibles: [Sistema[title=✓ Pedido #28 finalizado exitosamente. — Panel de Administración - Administrador [Restaurante E2E]]]
+  PASS  OPCION_C | MIXTO_USD_PAGOMOVIL -> TOTAL:  $ 12.50 / Equivalente:  Bs 500.00 | VUELTO: —
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Modo C activo: Pantalla dividida (Split-Screen) — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Modo C activo: Pantalla dividida (Split-Screen) — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Modo C activo: Pantalla dividida (Split-Screen) — Panel de Administración - Administrador [Restaurante E2E]]]
+Dec 24, 2026 11:27:28 AM Vista.Sistema abrirModalCobroPedido
+INFO: abrirModalCobroPedido: Solicitando cobro para pedido #29
+Dec 24, 2026 11:27:28 AM Vista.Sistema lambda$abrirModalCobroPedido$307
+INFO: abrirModalCobroPedido: Creando DialogoCobroPedido para #29
+Dec 24, 2026 11:27:28 AM Vista.Sistema lambda$abrirModalCobroPedido$306
+INFO: abrirModalCobroPedido: Mostrando diálogo modal...
+Dec 24, 2026 11:27:28 AM Servicio.ConfiguracionServicio getDecimal
+INFO: Fallback aplicado: Clave decimal 'fiscal_alicuota_igtf' no configurada. Usando valor referencial: 0.
+Dec 24, 2026 11:27:33 AM Servicio.ServicioImpresionTicket procesarSalidaResultado
+INFO: Ticket enviado al spooler de: DEFAULT
+[DIALOGO] Cobro confirmado no apareció (estado ya correcto): No apareció el diálogo: Cobro confirmado. Ventanas visibles: [Sistema[title=✓ Pedido #29 finalizado exitosamente. — Panel de Administración - Administrador [Restaurante E2E]]]
+  PASS  OPCION_C | MIXTO_3_METODOS -> TOTAL:  $ 20.28 / Equivalente:  Bs 811.20 | VUELTO: —
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Modo C activo: Pantalla dividida (Split-Screen) — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Modo C activo: Pantalla dividida (Split-Screen) — Panel de Administración - Administrador [Restaurante E2E]]]
+[DIALOGO] Variantes del plato no apareció (estado ya correcto): No apareció el diálogo: Variantes del plato. Ventanas visibles: [Sistema[title=✓ Modo C activo: Pantalla dividida (Split-Screen) — Panel de Administración - Administrador [Restaurante E2E]]]
+Dec 24, 2026 11:27:42 AM Vista.Sistema abrirModalCobroPedido
+INFO: abrirModalCobroPedido: Solicitando cobro para pedido #30
+Dec 24, 2026 11:27:42 AM Vista.Sistema lambda$abrirModalCobroPedido$307
+INFO: abrirModalCobroPedido: Creando DialogoCobroPedido para #30
+Dec 24, 2026 11:27:42 AM Vista.Sistema lambda$abrirModalCobroPedido$306
+INFO: abrirModalCobroPedido: Mostrando diálogo modal...
+Dec 24, 2026 11:27:42 AM Servicio.ConfiguracionServicio getDecimal
+INFO: Fallback aplicado: Clave decimal 'fiscal_alicuota_igtf' no configurada. Usando valor referencial: 0.
+Dec 24, 2026 11:27:43 AM Servicio.ServicioImpresionTicket procesarSalidaResultado
+INFO: Ticket enviado al spooler de: DEFAULT
+[DIALOGO] Cobro confirmado no apareció (estado ya correcto): No apareció el diálogo: Cobro confirmado. Ventanas visibles: [Sistema[title=✓ Pedido #30 finalizado exitosamente. — Panel de Administración - Administrador [Restaurante E2E]]]
+  PASS  OPCION_C | CORTESIA -> TOTAL:  $ 27.28 / Equivalente:  Bs 1091.20 | VUELTO: —
+
+=== MATRIZ FINAL (3 modos x 10 combinaciones = 30) ===
+  OPCION_B | EFECTIVO_USD_EXACTO => PASS (TOTAL:  $ 12.50 / Equivalente:  Bs 500.00 | VUELTO: —)
+  OPCION_B | EFECTIVO_USD_VUELTO => PASS (TOTAL:  $ 20.28 / Equivalente:  Bs 811.20 | VUELTO: $ 79.72  (≈ Bs 3188.80))
+  OPCION_B | EFECTIVO_BS => PASS (TOTAL:  $ 27.28 / Equivalente:  Bs 1091.20 | VUELTO: —)
+  OPCION_B | TARJETA => PASS (TOTAL:  $ 26.50 / Equivalente:  Bs 1060.00 | VUELTO: —)
+  OPCION_B | PAGO_MOVIL => PASS (TOTAL:  $ 19.72 / Equivalente:  Bs 788.80 | VUELTO: —)
+  OPCION_B | TRANSFERENCIA => PASS (TOTAL:  $ 9.22 / Equivalente:  Bs 368.80 | VUELTO: —)
+  OPCION_B | CASHEA => PASS (TOTAL:  $ 9.00 / Equivalente:  Bs 360.00 | VUELTO: —)
+  OPCION_B | MIXTO_USD_PAGOMOVIL => PASS (TOTAL:  $ 12.50 / Equivalente:  Bs 500.00 | VUELTO: —)
+  OPCION_B | MIXTO_3_METODOS => PASS (TOTAL:  $ 20.28 / Equivalente:  Bs 811.20 | VUELTO: —)
+  OPCION_B | CORTESIA => PASS (TOTAL:  $ 27.28 / Equivalente:  Bs 1091.20 | VUELTO: —)
+  OPCION_A | EFECTIVO_USD_EXACTO => PASS (TOTAL:  $ 24.50 / Equivalente:  Bs 980.00 | VUELTO: —)
+  OPCION_A | EFECTIVO_USD_VUELTO => PASS (TOTAL:  $ 26.28 / Equivalente:  Bs 1051.20 | VUELTO: $ 73.72  (≈ Bs 2948.80))
+  OPCION_A | EFECTIVO_BS => PASS (TOTAL:  $ 36.56 / Equivalente:  Bs 1462.40 | VUELTO: —)
+  OPCION_A | TARJETA => PASS (TOTAL:  $ 38.50 / Equivalente:  Bs 1540.00 | VUELTO: —)
+  OPCION_A | PAGO_MOVIL => PASS (TOTAL:  $ 24.94 / Equivalente:  Bs 997.60 | VUELTO: —)
+  OPCION_A | TRANSFERENCIA => PASS (TOTAL:  $ 11.72 / Equivalente:  Bs 468.80 | VUELTO: —)
+  OPCION_A | CASHEA => PASS (TOTAL:  $ 10.50 / Equivalente:  Bs 420.00 | VUELTO: —)
+  OPCION_A | MIXTO_USD_PAGOMOVIL => PASS (TOTAL:  $ 17.50 / Equivalente:  Bs 700.00 | VUELTO: —)
+  OPCION_A | MIXTO_3_METODOS => PASS (TOTAL:  $ 26.28 / Equivalente:  Bs 1051.20 | VUELTO: —)
+  OPCION_A | CORTESIA => PASS (TOTAL:  $ 36.56 / Equivalente:  Bs 1462.40 | VUELTO: —)
+  OPCION_C | EFECTIVO_USD_EXACTO => PASS (TOTAL:  $ 12.50 / Equivalente:  Bs 500.00 | VUELTO: —)
+  OPCION_C | EFECTIVO_USD_VUELTO => PASS (TOTAL:  $ 20.28 / Equivalente:  Bs 811.20 | VUELTO: $ 79.72  (≈ Bs 3188.80))
+  OPCION_C | EFECTIVO_BS => PASS (TOTAL:  $ 27.28 / Equivalente:  Bs 1091.20 | VUELTO: —)
+  OPCION_C | TARJETA => PASS (TOTAL:  $ 26.50 / Equivalente:  Bs 1060.00 | VUELTO: —)
+  OPCION_C | PAGO_MOVIL => PASS (TOTAL:  $ 19.72 / Equivalente:  Bs 788.80 | VUELTO: —)
+  OPCION_C | TRANSFERENCIA => PASS (TOTAL:  $ 9.22 / Equivalente:  Bs 368.80 | VUELTO: —)
+  OPCION_C | CASHEA => PASS (TOTAL:  $ 9.00 / Equivalente:  Bs 360.00 | VUELTO: —)
+  OPCION_C | MIXTO_USD_PAGOMOVIL => PASS (TOTAL:  $ 12.50 / Equivalente:  Bs 500.00 | VUELTO: —)
+  OPCION_C | MIXTO_3_METODOS => PASS (TOTAL:  $ 20.28 / Equivalente:  Bs 811.20 | VUELTO: —)
+  OPCION_C | CORTESIA => PASS (TOTAL:  $ 27.28 / Equivalente:  Bs 1091.20 | VUELTO: —)
+COBROS_TODOS_MODOS_ABC_OK
