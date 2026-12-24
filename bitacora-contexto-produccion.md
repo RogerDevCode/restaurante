@@ -1,5 +1,19 @@
 # Bitácora de continuidad — preparación para producción
 
+snapshot 24/12/2026 08:58
+
+## Ejecución lineal 1–5: demo en BD limpia, cortesía Bs en informes y gates E2E A/B/C
+
+- `test/integracion/ServicioSembradorDemoIT` (Ant `test-single`, MySQL efímero `-p seeddemo-it` 3307, bajado con volúmenes) → `evidencias/produccion/2026-12-24/it_seed_demo_bd_limpia.log` → **RED** con el error exacto del diagnóstico Windows 22/12 (`debe contener salas y platos activos`, `ServicioSembradorDemo.java:255`) → **PASS 1/1** tras `fd60177` (`asegurarCatalogoDemo` solo si está vacío; 2.ª corrida: 0 pedidos/cierres y salas/platos sin cambios; integridad FK/CHECK en 0 huérfanos).
+- Revisión adversarial **PAL `codereview` (deepseek-reasoner, 2 pasos, solo lectura)** sobre el diff: 2 HIGH validados localmente — el contador de cortesías exigía `monto_usd>0` pero la UI crea la cortesía en VES con USD=0 (contaba 0), y los informes dashboard/ventas mostraban ingreso negativo sin el aviso que sí muestra el KPI. Corregidos en `3dd2bf5` (display-only; sin mutar facturas ni Cierre Z).
+- `RepositorioInformesJdbcIT` (nuevos: cortesía solo-Bs cuenta 1; aviso REVISAR con ingreso −365) → **RED** (contador 0≠1, sin aviso) → **PASS**; focal `RepositorioInformesJdbcIT,RepositorioOperacionJdbcIT` → `it_focal_dashboard_informes.log` → **PASS 7/7** (Informes 5, Operación 2). `KpiVentasDashboardUiTest` 2/2 (bruto/cortesía/ingreso, neto negativo con alerta y altura de tarjeta con la línea extra).
+- `./mvnw -Djacoco.append=false test` (xvfb) → `mvn_full.log` → **PASS 585/585** (shared 102, backend 176, swing 302, launcher 5), 0 fallos/errores.
+- JaCoCo regenerado, sin mismatch: paquete `Vista` **58,84% líneas / 31,70% ramas** (base 20/12 18:31: 50,15/20,93 ↑); `DialogoCobroPedido` **89,72/64,44** (base 89,86/66,76 ≈, −0,14/−2,32 pp). Sigue **bajo metas Fase 6** (Vista ≥70/60; P0 dinero ≥90/80): la Fase 3 de cobertura **no** se declara cerrada. `ServicioSembradorDemo` figura 0% en Maven (se ejercita por IT Ant, fuera de surefire).
+- `ant integration-test` (con `DB_*` exportadas: Ant no reenvía `-D` al Maven de RT-01; Compose propio `restaurante-integration`, bajado por el script) → `ant_integration.log` → **PASS** (136 runs por clase, 0 FAIL).
+- E2E UI real: los robots quedaron desactualizados por `f7d0192` (pantalla por defecto MULTIMETODO) y `6454d04` (volver a Inicio tras cobro). Corregidos en `f600f2e` (selector `btnModoCobroA`, reingreso a Split, destino `Panel`, cortesía con cierre directo). RED observados en cada caso → **PASS**: `./e2e_dia_completo_virtual.sh` → `e2e_dia_completo.log` → `E2E_OK`; `./e2e_dia_completo_virtual.sh Vista.CobrosTodosModosABCE2EVirtual` → `e2e_mono_cobros_abc.log` → **30/30**; `./e2e_fase6_remota_virtual.sh Vista.CobrosTodosModosABCE2EVirtual` → `e2e_remoto_Vista.CobrosTodosModosABCE2EVirtual.log` → **30/30**; `./e2e_fase6_remota_virtual.sh` → `e2e_remoto_Vista.Fase6RemotaE2EVirtual.log` → `FASE6_REMOTA_E2E_OK` (cliente sin `com/mysql/`).
+- #9/#10: mapeo de cortesías verificado en ambos modos en código (`ClienteDao` monolito; `DashboardGerencialDto` → `Sistema` remoto) y por focales/E2E; sin captura visual dedicada nueva del KPI. `rg "DELETE FROM plato_(grupo_variantes|variante_opcion)"` en producción → sin coincidencias (baja lógica); listados operativos solo `activo=1` salvo acceso explícito de administración.
+- Commits locales `fd60177`, `3dd2bf5`, `f600f2e` **sin push** (regla `ub-mode` parcheada: push a `main` solo con confirmación humana). Paso 5 (`regenerar`) a continuación en el mismo ciclo.
+
 snapshot 21/12/2026 19:50
 
 ## Atención Directa (Split): selector de salas y scroll horizontal de tablas

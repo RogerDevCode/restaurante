@@ -936,6 +936,29 @@ GRAPHIFY_BACKEND=none graphify update .</code></pre>
   </article>
 
   <section>
+    <h2>Actualización 24/12/2026 — ejecución lineal 1–5 con evidencia</h2>
+    <p>Alcance real: se cerraron los pendientes de #9/#10 que quedaban abiertos tras la pausa del 20/12 y se revalidaron todos los gates tras los cambios del 21–23/12. Un hallazgo nuevo de la revisión adversarial (PAL, solo lectura) se corrigió con TDD. Los PASS parciales no cierran la Fase 3 de cobertura.</p>
+    <div class="two-col">
+      <div>
+        <h3>Correcciones aplicadas (rojo → verde)</h3>
+        <ol>
+          <li><strong>Demo en BD limpia:</strong> el instalador 1-Clic Windows abortaba en <code>PASO5</code> porque <code>BD.sql</code> limpio no trae salas/platos y <code>ServicioSembradorDemo</code> los exigía. Ahora asegura su catálogo demo mínimo solo si está vacío (misma sala que <code>BD-con-platos.sql</code>). RED con el error exacto del diagnóstico → GREEN <code>ServicioSembradorDemoIT</code> 1/1, idempotente.</li>
+          <li><strong>Cortesía solo-Bs en informes (hallazgo PAL):</strong> el contador exigía <code>monto_usd&gt;0</code>, pero la UI crea la cortesía en VES con USD=0: contaba 0. Ahora cuenta USD o Bs. Dashboard y pie de Ventas avisan <code>REVISAR</code> cuando el ingreso neto es negativo (solo display; facturas y Cierre Z intactos), igual que el KPI de pantalla.</li>
+          <li><strong>Robots E2E:</strong> desactualizados por las pantallas A/B/C (defecto MULTIMETODO) y por volver a Inicio tras cobrar (21/12). Ahora seleccionan CLASICO con <code>btnModoCobroA</code>, reentran a Split y esperan <code>Panel</code>.</li>
+        </ol>
+      </div>
+      <div>
+        <h3>Evidencia 24/12/2026 (<code>evidencias/produccion/2026-12-24/</code>)</h3>
+        <ol>
+          <li><code>./mvnw -Djacoco.append=false test</code> → <strong>585/585 PASS</strong> (102/176/302/5).</li>
+          <li>JaCoCo: <code>Vista</code> 58,84% líneas / 31,70% ramas (base 20/12: 50,15/20,93, sin regresión); <code>DialogoCobroPedido</code> 89,72/64,44 (≈ base). <strong>Bajo metas Fase 6 (70/60 y P0 90/80): Fase 3 sigue abierta.</strong></li>
+          <li><code>ant integration-test</code> → PASS (136 runs, 0 FAIL), Compose efímero bajado por el script.</li>
+          <li>Día completo → <code>E2E_OK</code>; cobros A/B/C monolítico 30/30; cobros A/B/C remoto 30/30; Fase 6 remota <code>FASE6_REMOTA_E2E_OK</code> (cliente sin <code>com/mysql/</code>).</li>
+          <li>#10: sin <code>DELETE</code> físico de grupos/opciones de variante en producción; listados operativos solo activos.</li>
+        </ol>
+      </div>
+    </div>
+
     <h2>3. Gates finales obligatorios antes de cerrar (<code>AGENTS.md</code>)</h2>
     <p>Ninguna observación ni la tanda completa se declara “cerrada” por un PASS parcial o compilación aislada. Ejecutar en secuencia una vez libre el workspace:</p>
     <div class="two-col">
