@@ -79,6 +79,7 @@ public final class ServicioSembradorDemo {
                     int usuariosAsegurados = asegurarUsuariosDemo(con, resetearClavesExistentes);
                     int mesonerosActivos = asegurarMesonerosDemo(con);
                     int clientesActivos = asegurarClientesDemo(con);
+                    asegurarCatalogoDemo(con);
                     int[] ventas = sembrarSieteDiasVentasCerradas(con);
 
                     con.commit();
@@ -240,6 +241,71 @@ public final class ServicioSembradorDemo {
         try (PreparedStatement psCnt = con.prepareStatement("SELECT COUNT(*) FROM clientes");
              ResultSet rs = psCnt.executeQuery()) {
             return rs.next() ? rs.getInt(1) : 0;
+        }
+    }
+
+    /**
+     * Catálogo mínimo demo solo si la BD está vacía (BD.sql limpio: 0 salas,
+     * 0 platos). Sin esto, el instalador 1-Clic Demo abortaba en PASO5 con
+     * "debe contener salas y platos activos" tras importar la BD limpia.
+     * Mismas salas de BD-con-platos.sql; platos con precio USD coherente.
+     */
+    private void asegurarCatalogoDemo(Connection con) throws SQLException {
+        if (leerSalas(con).isEmpty()) {
+            String[][] salasDemo = {
+                    {"SALON PRINCIPAL", "15", "SALON"},
+                    {"TERRAZA", "10", "SALON"},
+                    {"SALON VIP", "6", "SALON"},
+                    {"BARRA", "8", "BARRA"}
+            };
+            try (PreparedStatement ps = con.prepareStatement(
+                    "INSERT INTO salas (nombre, mesas, tipo) VALUES (?, ?, ?)")) {
+                for (String[] s : salasDemo) {
+                    ps.setString(1, s[0]);
+                    ps.setInt(2, Integer.parseInt(s[1]));
+                    ps.setString(3, s[2]);
+                    ps.addBatch();
+                }
+                ps.executeBatch();
+            }
+        }
+        if (leerPlatosActivos(con).isEmpty()) {
+            BigDecimal tasa = leerDecimalConfig(con, "tasa_dolar", new BigDecimal("1014.0000"))
+                    .setScale(4, RoundingMode.HALF_UP);
+            // nombre, precio_usd, aplica_iva (1 = gravado, 0 = exento)
+            String[][] platosDemo = {
+                    {"POLLO ASADO", "45.00", "1"},
+                    {"LOMO SALTADO", "32.50", "1"},
+                    {"PARRILLA MIXTA", "55.00", "1"},
+                    {"ARROZ CON POLLO", "10.00", "1"},
+                    {"PABELLON CRIOLLO", "16.00", "1"},
+                    {"AREPA REINA PEPIADA", "12.00", "1"},
+                    {"EMPANADAS (3 UND)", "9.00", "1"},
+                    {"ENSALADA CESAR", "14.00", "0"},
+                    {"SOPA DEL DIA", "8.00", "0"},
+                    {"GASEOSA COCA COLA 1.5 LITROS", "8.00", "1"},
+                    {"CERVEZA", "8.00", "1"},
+                    {"CAFE NEGRO", "3.00", "0"},
+                    {"QUESILLO", "8.00", "1"},
+                    {"Pizza Margarita", "3.50", "1"}
+            };
+            try (PreparedStatement ps = con.prepareStatement(
+                    "INSERT INTO platos (nombre, precio, moneda_base, precio_usd, precio_ves, "
+                            + "precio_clasificado, precio_incluye_iva, fecha, activo, aplica_iva) "
+                            + "VALUES (?, ?, 'USD', ?, ?, 1, ?, CURRENT_DATE(), 1, ?)")) {
+                for (String[] p : platosDemo) {
+                    BigDecimal precioUsd = new BigDecimal(p[1]);
+                    boolean aplicaIva = "1".equals(p[2]);
+                    ps.setString(1, p[0]);
+                    ps.setBigDecimal(2, precioUsd);
+                    ps.setBigDecimal(3, precioUsd);
+                    ps.setBigDecimal(4, precioUsd.multiply(tasa).setScale(2, RoundingMode.HALF_UP));
+                    ps.setInt(5, 0);
+                    ps.setInt(6, aplicaIva ? 1 : 0);
+                    ps.addBatch();
+                }
+                ps.executeBatch();
+            }
         }
     }
 
