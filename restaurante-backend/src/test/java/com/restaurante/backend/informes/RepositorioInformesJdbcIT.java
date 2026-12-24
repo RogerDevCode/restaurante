@@ -125,6 +125,101 @@ class RepositorioInformesJdbcIT {
         }
     }
 
+    @Test
+    void cortesiaSoloEnBsCuentaComoCortesiaEIgresoBsCuadra() throws Exception {
+        // La UI crea la cortesia en VES con monto_usd=0 (Sistema.ejecutarCortesiaPedido):
+        // el contador no debe depender solo del USD.
+        DataSource ds = dataSourceIntegracion();
+        RepositorioInformesJdbc repositorio = new RepositorioInformesJdbc(ds);
+        SolicitudInformeDto solicitud = new SolicitudInformeDto(
+                TipoInforme.DASHBOARD, LocalDate.of(2026, 12, 20), LocalDate.of(2026, 12, 20), FormatoInforme.CSV);
+        InformeTabla antes = repositorio.obtener(solicitud);
+        int idPedido = 0;
+        try (Connection con = ds.getConnection()) {
+            idPedido = insertarPedido(con, """
+                    INSERT INTO pedidos (usuario, estado, fecha, total, subtotal, iva_monto, total_bs, tasa_cambio,
+                                         metodo_pago, cerrada_en, cliente_nombre, cliente_documento)
+                    VALUES ('it-cortesia-bs', 'FINALIZADO', '2026-12-20 13:00:00', 30.00, 25.00, 5.00, 1095.00, 36.5000,
+                            'CORTESIA', '2026-12-20 13:00:00', 'Cliente Cortesia Bs IT', 'V-33333333')
+                    """);
+            try (PreparedStatement ps = con.prepareStatement("""
+                    INSERT INTO pedido_pagos (id_pedido, metodo_pago, moneda, monto, tasa_cambio, monto_bs, monto_usd)
+                    VALUES (?, 'CORTESIA', 'VES', 1095.00, 36.5000, 1095.00, 0.00)
+                    """)) {
+                ps.setInt(1, idPedido);
+                ps.executeUpdate();
+            }
+        }
+        try {
+            InformeTabla despues = repositorio.obtener(solicitud);
+            assertDelta(antes, despues, "Consumo facturado", 1, "30.00", "1095.00");
+            assertDelta(antes, despues, "Cortesías", 1, "0.00", "1095.00");
+            assertDelta(antes, despues, "Ingreso por ventas", null, "30.00", "0.00");
+        } finally {
+            if (idPedido != 0) {
+                try (Connection con = ds.getConnection();
+                     PreparedStatement ps = con.prepareStatement("DELETE FROM pedido_pagos WHERE id_pedido=?")) {
+                    ps.setInt(1, idPedido);
+                    ps.executeUpdate();
+                }
+                try (Connection con = ds.getConnection();
+                     PreparedStatement ps = con.prepareStatement("DELETE FROM pedidos WHERE id=?")) {
+                    ps.setInt(1, idPedido);
+                    ps.executeUpdate();
+                }
+            }
+        }
+    }
+
+    @Test
+    void informeAvisaCuandoCortesiaSuperaLoFacturado() throws Exception {
+        DataSource ds = dataSourceIntegracion();
+        RepositorioInformesJdbc repositorio = new RepositorioInformesJdbc(ds);
+        var dia = LocalDate.of(2026, 12, 21);
+        int idPedido = 0;
+        try (Connection con = ds.getConnection()) {
+            idPedido = insertarPedido(con, """
+                    INSERT INTO pedidos (usuario, estado, fecha, total, subtotal, iva_monto, total_bs, tasa_cambio,
+                                         metodo_pago, cerrada_en, cliente_nombre, cliente_documento)
+                    VALUES ('it-cortesia-neg', 'FINALIZADO', '2026-12-21 12:00:00', 10.00, 10.00, 0.00, 365.00, 36.5000,
+                            'CORTESIA', '2026-12-21 12:00:00', 'Cliente Negativo IT', 'V-44444444')
+                    """);
+            try (PreparedStatement ps = con.prepareStatement("""
+                    INSERT INTO pedido_pagos (id_pedido, metodo_pago, moneda, monto, tasa_cambio, monto_bs, monto_usd)
+                    VALUES (?, 'CORTESIA', 'VES', 730.00, 36.5000, 730.00, 0.00)
+                    """)) {
+                ps.setInt(1, idPedido);
+                ps.executeUpdate();
+            }
+        }
+        try {
+            InformeTabla dashboard = repositorio.obtener(new SolicitudInformeDto(
+                    TipoInforme.DASHBOARD, dia, dia, FormatoInforme.CSV));
+            assertThat(dashboard.filas()).anySatisfy(fila ->
+                    assertThat(fila.toString()).contains("REVISAR"));
+            assertThat(dashboard.filas()).anySatisfy(fila ->
+                    assertThat(fila.toString()).contains("Ingreso por ventas").contains("-365.00"));
+
+            InformeTabla ventas = repositorio.obtener(new SolicitudInformeDto(
+                    TipoInforme.VENTAS, dia, dia, FormatoInforme.CSV));
+            assertThat(ventas.pie()).anySatisfy(linea ->
+                    assertThat(linea).contains("REVISAR"));
+        } finally {
+            if (idPedido != 0) {
+                try (Connection con = ds.getConnection();
+                     PreparedStatement ps = con.prepareStatement("DELETE FROM pedido_pagos WHERE id_pedido=?")) {
+                    ps.setInt(1, idPedido);
+                    ps.executeUpdate();
+                }
+                try (Connection con = ds.getConnection();
+                     PreparedStatement ps = con.prepareStatement("DELETE FROM pedidos WHERE id=?")) {
+                    ps.setInt(1, idPedido);
+                    ps.executeUpdate();
+                }
+            }
+        }
+    }
+
     private static void assertDelta(InformeTabla antes, InformeTabla despues, String concepto,
                                     Integer deltaCantidad, String deltaUsd, String deltaBs) {
         List<String> filaAntes = antes.filas().stream()

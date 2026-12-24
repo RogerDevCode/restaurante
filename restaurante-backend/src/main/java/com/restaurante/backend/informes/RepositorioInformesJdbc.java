@@ -152,6 +152,9 @@ public final class RepositorioInformesJdbc implements RepositorioInformesBackend
             filas.add(List.of("Resumen", "Cortesías", entero(resumen.cortesias()),
                     dinero(resumen.cortesiaUsd()), dinero(resumen.cortesiaBs())));
             filas.add(List.of("Resumen", "Ingreso por ventas", "", dinero(ingresoUsd), dinero(ingresoBs)));
+            if (ingresoUsd.signum() < 0 || ingresoBs.signum() < 0) {
+                filas.add(List.of("Resumen", "REVISAR: cortesías > facturado en el período", "", "", ""));
+            }
             BigDecimal ticket = resumen.facturas() > 0
                     ? ingresoUsd.divide(BigDecimal.valueOf(resumen.facturas()), 2, RoundingMode.HALF_UP)
                     : BigDecimal.ZERO.setScale(2);
@@ -672,7 +675,7 @@ public final class RepositorioInformesJdbc implements RepositorioInformesBackend
                        COALESCE(SUM(COALESCE(NULLIF(p.total_bs, 0),
                            CASE WHEN p.tasa_cambio IS NOT NULL AND p.tasa_cambio > 0
                                 THEN ROUND(p.total * p.tasa_cambio, 2) ELSE 0.00 END)), 0) AS consumo_bs,
-                       COALESCE(SUM(CASE WHEN COALESCE(c.usd, 0) > 0 THEN 1 ELSE 0 END), 0) AS cortesias,
+                       COALESCE(SUM(CASE WHEN COALESCE(c.usd, 0) > 0 OR COALESCE(c.bs, 0) > 0 THEN 1 ELSE 0 END), 0) AS cortesias,
                        COALESCE(SUM(COALESCE(c.usd, 0)), 0) AS cortesia_usd,
                        COALESCE(SUM(COALESCE(c.bs, 0)), 0) AS cortesia_bs
                 FROM pedidos p
@@ -779,6 +782,9 @@ public final class RepositorioInformesJdbc implements RepositorioInformesBackend
             pie.add("CORTESÍAS: " + resumen.cortesias() + " | USD " + dinero(resumen.cortesiaUsd())
                     + " | Bs " + dinero(resumen.cortesiaBs()));
             pie.add("INGRESO POR VENTAS (SIN CORTESÍAS): USD " + dinero(ingresoUsd) + " | Bs " + dinero(ingresoBs));
+            if (ingresoUsd.signum() < 0 || ingresoBs.signum() < 0) {
+                pie.add("REVISAR inconsistencia histórica: cortesías exceden lo facturado en el período");
+            }
             String sqlTotales = """
                     SELECT COUNT(id) AS pedidos,
                            COALESCE(SUM(subtotal), 0) AS subtotal_usd,

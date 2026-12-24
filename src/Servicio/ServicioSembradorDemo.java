@@ -252,6 +252,7 @@ public final class ServicioSembradorDemo {
      */
     private void asegurarCatalogoDemo(Connection con) throws SQLException {
         if (leerSalas(con).isEmpty()) {
+            LOGGER.info("Sin salas en la BD: sembrando catalogo demo minimo (¿se importo BD-con-platos.sql?).");
             String[][] salasDemo = {
                     {"SALON PRINCIPAL", "15", "SALON"},
                     {"TERRAZA", "10", "SALON"},
@@ -270,6 +271,7 @@ public final class ServicioSembradorDemo {
             }
         }
         if (leerPlatosActivos(con).isEmpty()) {
+            LOGGER.info("Sin platos activos en la BD: sembrando catalogo demo minimo.");
             BigDecimal tasa = leerDecimalConfig(con, "tasa_dolar", new BigDecimal("1014.0000"))
                     .setScale(4, RoundingMode.HALF_UP);
             // nombre, precio_usd, aplica_iva (1 = gravado, 0 = exento)
@@ -300,6 +302,8 @@ public final class ServicioSembradorDemo {
                     ps.setBigDecimal(2, precioUsd);
                     ps.setBigDecimal(3, precioUsd);
                     ps.setBigDecimal(4, precioUsd.multiply(tasa).setScale(2, RoundingMode.HALF_UP));
+                    // precio_incluye_iva=0 intencional (precio sin IVA, como BD-con-platos.sql):
+                    // el IVA de la venta demo se deriva de aplica_iva, no de este flag.
                     ps.setInt(5, 0);
                     ps.setInt(6, aplicaIva ? 1 : 0);
                     ps.addBatch();

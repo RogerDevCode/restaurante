@@ -49,6 +49,7 @@ public class ServicioSembradorDemoIT {
         // Simula BD.sql limpio: sin salas ni platos, sin ventas previas.
         try (Connection con = conexion()) {
             ejecutar(con, "SET FOREIGN_KEY_CHECKS=0");
+            ejecutar(con, "DELETE FROM inventario_movimientos");
             ejecutar(con, "DELETE FROM detalle_pedidos");
             ejecutar(con, "DELETE FROM pedido_pagos");
             ejecutar(con, "DELETE FROM pedido_liquidaciones");
@@ -76,18 +77,35 @@ public class ServicioSembradorDemoIT {
                     "SELECT COUNT(*) FROM pedidos WHERE usuario='Administrador'") > 0);
             assertTrue(contar(con,
                     "SELECT COUNT(*) FROM cierres_caja WHERE tipo='TOTAL'") >= 7);
+            // Integridad FK/CHECK de lo sembrado: sin huerfanos ni platos invalidos.
+            assertEquals(0, contar(con,
+                    "SELECT COUNT(*) FROM plato_categoria pc LEFT JOIN platos p ON p.nombre_clave = pc.nombre_clave WHERE p.id IS NULL"));
+            assertEquals(0, contar(con,
+                    "SELECT COUNT(*) FROM plato_grupo_variantes gv LEFT JOIN platos p ON p.id = gv.id_plato WHERE p.id IS NULL"));
+            assertEquals(0, contar(con,
+                    "SELECT COUNT(*) FROM platos WHERE precio_clasificado=1 AND "
+                            + "(moneda_base IS NULL OR precio_usd IS NULL OR precio_usd<=0 OR precio_incluye_iva IS NULL)"));
+            assertEquals(0, contar(con,
+                    "SELECT COUNT(*) FROM platos WHERE aplica_iva=0 AND precio_incluye_iva IS NOT NULL AND precio_incluye_iva<>0"));
         }
 
-        // Idempotencia: la segunda corrida no duplica ventas ni cierres.
+        // Idempotencia: la segunda corrida no duplica ventas, cierres ni catalogo.
         int pedidosAntes;
+        int salasAntes;
+        int platosAntes;
         try (Connection con = conexion()) {
             pedidosAntes = contar(con, "SELECT COUNT(*) FROM pedidos");
+            salasAntes = contar(con, "SELECT COUNT(*) FROM salas");
+            platosAntes = contar(con, "SELECT COUNT(*) FROM platos WHERE activo=1");
         }
         ServicioSembradorDemo.ResultadoSiembraDemo res2 =
                 new ServicioSembradorDemo(new ProveedorConexionJdbc()).sembrar(false);
         assertEquals(0, res2.pedidosSembrados());
+        assertEquals(0, res2.cierresSembrados());
         try (Connection con = conexion()) {
             assertEquals(pedidosAntes, contar(con, "SELECT COUNT(*) FROM pedidos"));
+            assertEquals(salasAntes, contar(con, "SELECT COUNT(*) FROM salas"));
+            assertEquals(platosAntes, contar(con, "SELECT COUNT(*) FROM platos WHERE activo=1"));
         }
     }
 }

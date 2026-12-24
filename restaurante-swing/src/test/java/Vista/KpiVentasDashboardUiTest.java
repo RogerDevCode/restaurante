@@ -26,5 +26,10 @@ class KpiVentasDashboardUiTest {
 
         assertThat(html).contains("Cortesías: $35.00", "Ingreso por ventas: $-15.00",
                 "Revisar inconsistencia histórica");
+        JLabel tarjetaNegativa = new JLabel("<html>" + html + "</html>");
+        tarjetaNegativa.setSize(320, 44);
+        assertThat(tarjetaNegativa.getPreferredSize().height)
+                .as("la linea de alerta no debe recortarse en la tarjeta")
+                .isLessThanOrEqualTo(tarjetaNegativa.getHeight());
     }
 }
