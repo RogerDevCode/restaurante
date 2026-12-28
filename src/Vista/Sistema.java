@@ -8085,7 +8085,6 @@ public final class Sistema extends javax.swing.JFrame {
         lblTitulo.setForeground(COLOR_CABECERA);
         lblTitulo.setName("uxTituloEncabezado");
         pnlBtnYTitulo.add(lblTitulo);
-        pnlIzq.add(pnlBtnYTitulo, java.awt.BorderLayout.WEST);
 
         String tituloPestana = idx >= 0 ? jTabbedPane1.getTitleAt(idx) : null;
         String descPestana = tituloPestana != null ? obtenerTooltipTab(tituloPestana) : null;
@@ -8094,16 +8093,16 @@ public final class Sistema extends javax.swing.JFrame {
         lblDesc.setForeground(new java.awt.Color(71, 85, 105));
         AjusteTextoUi.marcarTruncadoIntencional(lblDesc);
         if (extra != null) {
-            // Platos: el panel de mesa rápida envuelve bajo el título si falta ancho
-            javax.swing.JPanel pnlCentro = new javax.swing.JPanel(new WrapLayout(java.awt.FlowLayout.LEFT, 8, 2));
-            pnlCentro.setOpaque(false);
-            // Aplanar: un WrapLayout dentro de otro desalineaba altos al recortar el ancho
+            // Platos: todo el lado izquierdo envuelve en filas (título + mesa rápida
+            // comparten el ancho útil sin que WEST/EAST fijos lo estrangulen)
+            pnlIzq.setLayout(new WrapLayout(java.awt.FlowLayout.LEFT, 8, 4));
+            pnlIzq.add(pnlBtnYTitulo);
             for (java.awt.Component hijoExtra : extra.getComponents()) {
-                pnlCentro.add(hijoExtra);
+                pnlIzq.add(hijoExtra);
             }
-            pnlCentro.add(lblDesc);
-            pnlIzq.add(pnlCentro, java.awt.BorderLayout.CENTER);
+            pnlIzq.add(lblDesc);
         } else {
+            pnlIzq.add(pnlBtnYTitulo, java.awt.BorderLayout.WEST);
             pnlIzq.add(lblDesc, java.awt.BorderLayout.CENTER);
         }
 

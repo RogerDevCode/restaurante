@@ -85,6 +85,8 @@ public final class ControlEscalaTexto extends JPanel {
     }
 
     public void actualizar() {
+        AjusteTextoUi.ajustarBotonAlTexto(btnMenos, 28, 22);
+        AjusteTextoUi.ajustarBotonAlTexto(btnMas, 28, 22);
         lblNivel.setText(EscalaTexto.etiquetaNivel());
         lblNivel.getAccessibleContext().setAccessibleName("Tamaño de letra " + EscalaTexto.etiquetaNivel());
         btnMenos.setEnabled(EscalaTexto.puedeBajar());

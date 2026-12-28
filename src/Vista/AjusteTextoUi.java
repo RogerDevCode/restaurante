@@ -45,8 +45,10 @@ public final class AjusteTextoUi {
         int anchoTexto = b.getText() == null ? 0 : fm.stringWidth(b.getText());
         Icon icono = b.getIcon();
         int anchoIcono = icono == null ? 0 : icono.getIconWidth() + b.getIconTextGap();
-        int anchoNatural = anchoTexto + anchoIcono + in.left + in.right + margen.left + margen.right;
-        int altoNatural = fm.getHeight() + in.top + in.bottom + margen.top + margen.bottom;
+        // +8 px de holgura: algunos LAF ya incluyen el margen dentro de los insets
+        // y el cálculo estricto quedaba 6 px corto (glifo «…» en A−/A+ a 150 %).
+        int anchoNatural = anchoTexto + anchoIcono + in.left + in.right + margen.left + margen.right + 8;
+        int altoNatural = fm.getHeight() + in.top + in.bottom + margen.top + margen.bottom + 4;
         int ancho = Math.max(anchoNatural, EscalaTexto.tamano(anchoBase));
         int alto = Math.max(altoNatural, EscalaTexto.tamano(altoBase));
         Dimension d = new Dimension(ancho, alto);

@@ -16,10 +16,13 @@ import java.awt.GridLayout;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.Component;
+import java.awt.Rectangle;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JLabel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 import java.awt.event.ActionEvent;
@@ -59,6 +62,13 @@ public class FrmLogin extends javax.swing.JFrame {
         initComponents();
         construirInterfazLogin();
         EscalaTexto.vincularVentana(this, 980, 620, 820, 520);
+        ajustarAlturasPorEscala();
+        EscalaTexto.addListener(this::ajustarAlturasPorEscala);
+        addWindowListener(new java.awt.event.WindowAdapter() {
+            @Override public void windowClosed(java.awt.event.WindowEvent e) {
+                EscalaTexto.removeListener(FrmLogin.this::ajustarAlturasPorEscala);
+            }
+        });
         this.setLocationRelativeTo(null);
         barra.setVisible(false);
         ImageIcon img = new ImageIcon(getClass().getResource("/Img/logo.png"));
@@ -96,6 +106,18 @@ public class FrmLogin extends javax.swing.JFrame {
         setLocationRelativeTo(null);
     }
 
+    private static final class PanelScrollableVertical extends JPanel implements javax.swing.Scrollable {
+        @Override public Dimension getPreferredScrollableViewportSize() { return getPreferredSize(); }
+        @Override public int getScrollableUnitIncrement(Rectangle visibleRect, int orientation, int direction) { return 16; }
+        @Override public int getScrollableBlockIncrement(Rectangle visibleRect, int orientation, int direction) {
+            return orientation == SwingConstants.VERTICAL ? visibleRect.height : visibleRect.width;
+        }
+        @Override public boolean getScrollableTracksViewportWidth() { return true; }
+        @Override public boolean getScrollableTracksViewportHeight() {
+            return getParent() != null && getParent().getHeight() >= getPreferredSize().height;
+        }
+    }
+
     private JPanel crearPanelBienvenida() {
         JPanel panel = new JPanel(new BorderLayout()) {
             @Override
@@ -113,7 +135,7 @@ public class FrmLogin extends javax.swing.JFrame {
         };
         panel.setBackground(VERDE);
         panel.setPreferredSize(new Dimension(350, 600));
-        panel.setBorder(BorderFactory.createEmptyBorder(54, 42, 42, 36));
+        panel.setBorder(BorderFactory.createEmptyBorder(44, 30, 28, 22));
 
         JPanel contenido = new JPanel();
         contenido.setOpaque(false);
@@ -141,9 +163,10 @@ public class FrmLogin extends javax.swing.JFrame {
         titulo.setForeground(Color.WHITE);
         titulo.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JLabel descripcion = new JLabel("<html>Administra tus mesas, pedidos y<br>platos desde un solo lugar.</html>");
-        descripcion.setFont(new Font("SansSerif", Font.PLAIN, 15));
-        descripcion.setForeground(new Color(218, 228, 221));
+        JTextArea descripcion = AjusteTextoUi.crearTextoEnvolvente(
+                "Administra tus mesas, pedidos y platos desde un solo lugar.",
+                new Font("SansSerif", Font.PLAIN, 15),
+                new Color(218, 228, 221));
         descripcion.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         JPanel textoMarca = new JPanel();
@@ -166,18 +189,33 @@ public class FrmLogin extends javax.swing.JFrame {
         cabeceraMarca.add(textoMarca, BorderLayout.CENTER);
 
         contenido.add(cabeceraMarca);
-        contenido.add(Box.createVerticalStrut(72));
+        contenido.add(Box.createVerticalStrut(40));
         contenido.add(eyebrow);
-        contenido.add(Box.createVerticalStrut(17));
+        contenido.add(Box.createVerticalStrut(12));
         contenido.add(titulo);
-        contenido.add(Box.createVerticalStrut(18));
+        contenido.add(Box.createVerticalStrut(12));
         contenido.add(descripcion);
-        panel.add(contenido, BorderLayout.NORTH);
+
+        // Contenido desplazable: el pie (SOUTH) nunca queda bajo el contenido (H1)
+        PanelScrollableVertical contenidoDesplazable = new PanelScrollableVertical();
+        contenidoDesplazable.setOpaque(false);
+        contenidoDesplazable.setLayout(new BoxLayout(contenidoDesplazable, BoxLayout.Y_AXIS));
+        contenidoDesplazable.add(contenido);
+        JScrollPane scrollBienvenida = new JScrollPane(contenidoDesplazable,
+                JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+                JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        scrollBienvenida.setName("scrollBienvenida");
+        scrollBienvenida.setBorder(null);
+        scrollBienvenida.setOpaque(false);
+        scrollBienvenida.getViewport().setOpaque(false);
+        scrollBienvenida.getVerticalScrollBar().setUnitIncrement(16);
+        panel.add(scrollBienvenida, BorderLayout.CENTER);
 
         JLabel pie = new JLabel("Una experiencia simple, cada día.");
         pie.setFont(new Font("SansSerif", Font.PLAIN, 12));
         pie.setForeground(new Color(201, 218, 207));
         pie.setAlignmentX(Component.LEFT_ALIGNMENT);
+        pie.setBorder(BorderFactory.createEmptyBorder(10, 0, 0, 0));
         panel.add(pie, BorderLayout.SOUTH);
         return panel;
     }
@@ -288,6 +326,45 @@ public class FrmLogin extends javax.swing.JFrame {
         etiqueta.setFont(new Font("SansSerif", Font.BOLD, 13));
         etiqueta.setForeground(TEXTO);
         etiqueta.setAlignmentX(Component.LEFT_ALIGNMENT);
+    }
+
+    /** Altos de campos/botones según la escala vigente (a 150 % la fuente lavada supera 46 px). */
+    private void ajustarAlturasPorEscala() {
+        int alto = EscalaTexto.tamano(46);
+        if (txtIdentificador != null) {
+            txtIdentificador.setPreferredSize(new Dimension(390, alto));
+            txtIdentificador.setMaximumSize(new Dimension(Integer.MAX_VALUE, alto));
+        }
+        if (txtPass != null) {
+            txtPass.setPreferredSize(new Dimension(390, alto));
+            txtPass.setMaximumSize(new Dimension(Integer.MAX_VALUE, alto));
+        }
+        // panelPass / filaBotones se localizan por tipo en el árbol del formulario
+        ajustarAltoPanelPassword(alto);
+        if (btnIniciar != null) {
+            btnIniciar.setPreferredSize(new Dimension(189, alto));
+            btnIniciar.setMinimumSize(new Dimension(180, alto));
+            btnIniciar.setMaximumSize(new Dimension(Integer.MAX_VALUE, alto));
+        }
+        if (jButton1 != null) {
+            jButton1.setPreferredSize(new Dimension(189, alto));
+            jButton1.setMinimumSize(new Dimension(180, alto));
+            jButton1.setMaximumSize(new Dimension(Integer.MAX_VALUE, alto));
+        }
+        if (getContentPane() != null) getContentPane().revalidate();
+    }
+
+    private void ajustarAltoPanelPassword(int alto) {
+        // El panel de contraseña es el contenedor del campo txtPass con borde de línea
+        java.awt.Container cont = txtPass != null ? txtPass.getParent() : null;
+        while (cont != null && cont != getContentPane()) {
+            if (cont instanceof JPanel panel && panel.getBorder() != null) {
+                panel.setPreferredSize(new Dimension(390, alto));
+                panel.setMaximumSize(new Dimension(Integer.MAX_VALUE, alto));
+                return;
+            }
+            cont = cont.getParent();
+        }
     }
 
     private void configurarCampo(javax.swing.JTextField campo) {
