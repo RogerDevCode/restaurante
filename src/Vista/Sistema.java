@@ -1431,7 +1431,7 @@ public final class Sistema extends javax.swing.JFrame {
         }
     }
 
-    private static javax.swing.JScrollPane crearScrollVerticalAnchoViewport(javax.swing.JComponent contenido) {
+    static javax.swing.JScrollPane crearScrollVerticalAnchoViewport(javax.swing.JComponent contenido) {
         ScrollableAnchoViewport host = new ScrollableAnchoViewport();
         host.add(contenido, java.awt.BorderLayout.CENTER);
         javax.swing.JScrollPane sp = new javax.swing.JScrollPane(host,
@@ -1441,6 +1441,7 @@ public final class Sistema extends javax.swing.JFrame {
         sp.setOpaque(false);
         sp.getViewport().setOpaque(false);
         sp.getVerticalScrollBar().setUnitIncrement(16);
+        ScrollDestacado.instalar(sp);
         return sp;
     }
 
@@ -1460,7 +1461,7 @@ public final class Sistema extends javax.swing.JFrame {
         }
     }
 
-    private static javax.swing.JScrollPane crearScrollVerticalLimpio(javax.swing.JComponent contenido, int ancho, int alto) {
+    static javax.swing.JScrollPane crearScrollVerticalLimpio(javax.swing.JComponent contenido, int ancho, int alto) {
         javax.swing.JScrollPane sp = new javax.swing.JScrollPane(contenido,
                 javax.swing.JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
                 javax.swing.JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
@@ -1470,6 +1471,7 @@ public final class Sistema extends javax.swing.JFrame {
         sp.getVerticalScrollBar().setUnitIncrement(16);
         sp.getHorizontalScrollBar().setUnitIncrement(16);
         sp.setPreferredSize(new java.awt.Dimension(ancho, alto));
+        ScrollDestacado.instalar(sp);
         return sp;
     }
 
@@ -8336,6 +8338,7 @@ public final class Sistema extends javax.swing.JFrame {
         scroll.setBorder(null);
         scroll.getHorizontalScrollBar().setUnitIncrement(16);
         scroll.getVerticalScrollBar().setUnitIncrement(16);
+        ScrollDestacado.instalar(scroll);
         wrap.add(scroll, java.awt.BorderLayout.CENTER);
         target.setVisible(true);
     }

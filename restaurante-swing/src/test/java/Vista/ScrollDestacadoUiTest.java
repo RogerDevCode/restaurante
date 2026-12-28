@@ -259,6 +259,54 @@ class ScrollDestacadoUiTest extends UiTestBase {
                 Duration.ofSeconds(2), "timer detenido tras dispose");
     }
 
+    @Test
+    void crearScrollVerticalLimpioInstalaDestacadoCondicional() throws Exception {
+        JScrollPane alto = enEdt(() -> {
+            JPanel contenido = new JPanel();
+            contenido.setPreferredSize(new Dimension(300, 700));
+            return Sistema.crearScrollVerticalLimpio(contenido, 320, 120);
+        });
+        mostrar(alto, 340, 160);
+        esperarConditionDesborde(alto);
+        esperarEstado(alto, ScrollDestacado.Estado.DESTACADO, Duration.ofSeconds(2));
+
+        JScrollPane corto = enEdt(() -> {
+            JPanel contenido = new JPanel();
+            contenido.setPreferredSize(new Dimension(300, 40));
+            return Sistema.crearScrollVerticalLimpio(contenido, 320, 120);
+        });
+        mostrar(corto, 340, 160);
+        esperarExtentListo(corto);
+        enEdt(() -> { });
+        assertThat(enEdt(() -> ScrollDestacado.hayDesbordeVertical(corto))).isFalse();
+        assertThat(enEdt(() -> ScrollDestacado.estado(corto)))
+                .isEqualTo(ScrollDestacado.Estado.NEUTRO);
+    }
+
+    @Test
+    void crearScrollVerticalAnchoViewportInstalaDestacadoCondicional() throws Exception {
+        JScrollPane alto = enEdt(() -> {
+            JPanel contenido = new JPanel();
+            contenido.setPreferredSize(new Dimension(300, 700));
+            return Sistema.crearScrollVerticalAnchoViewport(contenido);
+        });
+        mostrar(alto, 340, 160);
+        esperarConditionDesborde(alto);
+        esperarEstado(alto, ScrollDestacado.Estado.DESTACADO, Duration.ofSeconds(2));
+
+        JScrollPane corto = enEdt(() -> {
+            JPanel contenido = new JPanel();
+            contenido.setPreferredSize(new Dimension(300, 40));
+            return Sistema.crearScrollVerticalAnchoViewport(contenido);
+        });
+        mostrar(corto, 340, 160);
+        esperarExtentListo(corto);
+        enEdt(() -> { });
+        assertThat(enEdt(() -> ScrollDestacado.hayDesbordeVertical(corto))).isFalse();
+        assertThat(enEdt(() -> ScrollDestacado.estado(corto)))
+                .isEqualTo(ScrollDestacado.Estado.NEUTRO);
+    }
+
     // ---------- helpers ----------
 
     private JScrollPane crearScrollCon(int anchoVp, int altoVp, int altoContenido) throws Exception {
