@@ -2970,6 +2970,11 @@ public class PanelAtencionMesasSplit extends JPanel {
         miTransferir.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         miTransferir.addActionListener(ev -> iniciarTransferenciaDeItems(idPedido, idSalaOrig, nombreSalaOrig, numMesaOrig));
         menu.add(miTransferir);
+
+        javax.swing.JMenuItem miDividir = new javax.swing.JMenuItem("Dividir cuenta...");
+        miDividir.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        miDividir.addActionListener(ev -> iniciarDivisionDeCuenta(idPedido, idSalaOrig, nombreSalaOrig, numMesaOrig));
+        menu.add(miDividir);
         menu.show(invoker, x, y);
     }
 
@@ -3222,6 +3227,80 @@ public class PanelAtencionMesasSplit extends JPanel {
                             "No se pudo preparar la transferencia de ítems:\n"
                                     + (causa.getMessage() != null ? causa.getMessage() : "Error inesperado"),
                             "Transferir ítems", JOptionPane.WARNING_MESSAGE);
+                }
+            }
+        }.execute();
+    }
+
+    private void iniciarDivisionDeCuenta(int idPedidoOrig, int idSalaOrig, String nombreSalaOrig, int numMesaOrig) {
+        if (idPedidoOrig <= 0 || !politicaAcceso.permite(PoliticaAcceso.Accion.OPERAR_MESAS)) {
+            return;
+        }
+        record DatosDivision(int versionOrigen, List<DetallePedido> detalles, List<Salas> salas) {}
+        String actor = sistema != null ? sistema.getNombreUsuarioActual() : "Sistema";
+
+        new javax.swing.SwingWorker<DatosDivision, Void>() {
+            @Override
+            protected DatosDivision doInBackground() {
+                Pedidos ped = pedidosControlador.verPedido(idPedidoOrig);
+                int version = ped != null && ped.getVersionPrecio() > 0 ? ped.getVersionPrecio() : 1;
+                List<DetallePedido> dets = pedidosControlador.verPedidoDetalle(idPedidoOrig);
+                List<Salas> salas = salasControlador.listar();
+                return new DatosDivision(version, dets != null ? dets : List.of(), salas != null ? salas : List.of());
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    DatosDivision datos = get();
+                    java.awt.Window owner = SwingUtilities.getWindowAncestor(PanelAtencionMesasSplit.this);
+                    DialogoDividirCuenta dlg = new DialogoDividirCuenta(
+                            owner,
+                            idPedidoOrig,
+                            idSalaOrig,
+                            nombreSalaOrig,
+                            numMesaOrig,
+                            datos.detalles(),
+                            datos.salas(),
+                            idSala -> {
+                                Map<Integer, Modelo.PedidosRepositorio.InfoMesaResumen> det =
+                                        pedidosControlador.consultarDetalleMesasPendientes(idSala);
+                                Map<Integer, Integer> ocup = new HashMap<>();
+                                if (det != null) {
+                                    det.forEach((m, info) -> ocup.put(m, info != null ? info.idPedido() : 1));
+                                }
+                                return ocup;
+                            },
+                            (items, idSalaDest, numMesaDest, motivo) -> pedidosControlador.dividirCuenta(
+                                    idPedidoOrig, datos.versionOrigen(), items, idSalaDest, numMesaDest, motivo, actor)
+                    );
+                    dlg.setVisible(true);
+
+                    com.restaurante.shared.dto.ResultadoDividirCuentaDto res = dlg.getResultado();
+                    if (res != null) {
+                        if (sistema != null) {
+                            String destinoTxt = res.numeroMesaDestino() != null
+                                    ? (res.nombreSalaDestino() + " · Mesa " + res.numeroMesaDestino())
+                                    : "Cuenta independiente #" + res.idPedidoNuevo();
+                            sistema.mostrarAvisoEnBanda("Cuenta dividida → " + destinoTxt
+                                    + " ($" + res.totalNuevoUsd().toPlainString() + ")");
+                        }
+                        Salas salaActualObj = datos.salas().stream()
+                                .filter(s -> s.getId() == idSalaOrig).findFirst().orElse(null);
+                        if (salaActualObj != null) seleccionarSala(salaActualObj);
+                        if (dlg.debeAbrirCobroInmediato() && sistema != null
+                                && politicaAcceso.permite(PoliticaAcceso.Accion.COBRAR_PEDIDOS)) {
+                            sistema.abrirPedidoParaCobro(res.idPedidoNuevo());
+                        } else {
+                            seleccionarMesaParaComanda(numMesaOrig, codigoMesaSeleccionada, idPedidoOrig);
+                        }
+                    }
+                } catch (Exception ex) {
+                    Throwable causa = ex.getCause() != null ? ex.getCause() : ex;
+                    JOptionPane.showMessageDialog(PanelAtencionMesasSplit.this,
+                            "No se pudo preparar la división de cuenta:\n"
+                                    + (causa.getMessage() != null ? causa.getMessage() : "Error inesperado"),
+                            "Dividir cuenta", JOptionPane.WARNING_MESSAGE);
                 }
             }
         }.execute();
