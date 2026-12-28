@@ -107,7 +107,7 @@ public class DialogoAtajosTeclado extends JDialog {
         pnlSur.setOpaque(false);
         JButton btnCerrar = new JButton("Cerrar (ESC)");
         btnCerrar.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        btnCerrar.setPreferredSize(new Dimension(120, 32));
+        btnCerrar.setMargin(new java.awt.Insets(6, 14, 6, 14));
         btnCerrar.setCursor(new Cursor(Cursor.HAND_CURSOR));
         Sistema.botonSolido(btnCerrar, new Color(44, 62, 80), Color.WHITE);
         btnCerrar.addActionListener(e -> dispose());
@@ -156,7 +156,10 @@ public class DialogoAtajosTeclado extends JDialog {
                     new LineBorder(new Color(189, 195, 199), 1, true),
                     new EmptyBorder(1, 6, 1, 6)
             ));
-            kbd.setPreferredSize(new Dimension(105, 22));
+            kbd.setMinimumSize(new Dimension(EscalaTexto.tamano(105), EscalaTexto.tamano(22)));
+            kbd.setPreferredSize(new Dimension(
+                    Math.max(EscalaTexto.tamano(105), kbd.getPreferredSize().width + 8),
+                    EscalaTexto.tamano(22)));
 
             JLabel desc = new JLabel(par[1]);
             desc.setFont(new Font("Segoe UI", Font.PLAIN, 11));
