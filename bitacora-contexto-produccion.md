@@ -1,5 +1,17 @@
 # Bitácora de continuidad — preparación para producción
 
+snapshot 28/12/2026 15:05
+
+## Resalte condicional de barra de scroll (`ScrollDestacado`)
+
+- Plan: `~/.commandcode/plans/2026-12-28-resaltado-scroll-condicional-pulso.md` (fuera del repo).
+- Commits en `main`: `78d7ba2` (utilidad `ScrollDestacado` + UI + 13 tests unitarios), `37ba075` (integración en `crearScrollVerticalLimpio`, `crearScrollVerticalAnchoViewport` y scroll externo de pestañas + 2 tests de integración).
+- `DISPLAY=:99 ./mvnw -q -pl restaurante-swing -am test -Dtest='ScrollDestacadoUiTest,ScrollDestacadoPestanasUiTest'` → `/tmp/opencode/scroll_task2_verde.log` → **PASS** (15/15).
+- `DISPLAY=:99 ./mvnw -q -pl restaurante-swing -am test` → `/tmp/opencode/scroll_task3_swing.log` → **PASS**.
+- `DISPLAY=:99 ./mvnw test` → `/tmp/opencode/scroll_task3_full_retry.log` → **PASS** (shared 119, backend 186, swing 385, launcher 5 = **695/695**, 0 fallos, 0 errores). Primer intento `/tmp/opencode/scroll_task3_full.log`: FAIL transitorio `NoClassDefFoundError` en `restaurante-backend`; reintento verde.
+- JaCoCo `Vista`: **15.264/24.820 líneas (61,50 %)** y **3.966/11.387 ramas (34,83 %)**; `ScrollDestacado` 89–95 % líneas cubiertas.
+- `ant -q compile jar` → `/tmp/opencode/scroll_task3_ant.log` → **BUILD SUCCESSFUL**.
+
 snapshot 28/12/2026 14:10
 
 ## Corrección de solapes y recortes UI Swing — CIERRE Tasks 0–10
