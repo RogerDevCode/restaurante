@@ -120,6 +120,7 @@ public class PanelAtencionMesasSplit extends JPanel {
 
     // Componentes lado derecho (Catálogo y Comanda)
     private JLabel lblCabeceraMesa;
+    private JButton btnAtajosSplit;
     private JTextField txtBuscarPlato;
     private JTable tblCatalogoPlatos;
     private DefaultTableModel modeloCatalogoPlatos;
@@ -311,14 +312,21 @@ public class PanelAtencionMesasSplit extends JPanel {
                 BorderFactory.createEmptyBorder(6, 10, 6, 10)
         ));
 
-        lblCabeceraMesa = new JLabel("MESA: Ninguna seleccionada (Haga clic en una mesa a la izquierda)");
-        lblCabeceraMesa.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        lblCabeceraMesa.setForeground(new Color(0, 102, 102));
-        AjusteTextoUi.marcarTruncadoIntencional(lblCabeceraMesa);
-        lblCabeceraMesa.setToolTipText(lblCabeceraMesa.getText());
+        String cabeceraInicial = "MESA: Ninguna seleccionada (Haga clic en una mesa a la izquierda)";
+        lblCabeceraMesa = AjusteTextoUi.crearEtiquetaEnvolventeHtml(
+                cabeceraInicial,
+                new Font("Segoe UI", Font.BOLD, 13),
+                new Color(0, 102, 102));
+        lblCabeceraMesa.setToolTipText(cabeceraInicial);
         pnlCabecera.add(lblCabeceraMesa);
+        pnlCabecera.addComponentListener(new java.awt.event.ComponentAdapter() {
+            @Override
+            public void componentResized(java.awt.event.ComponentEvent e) {
+                actualizarCabeceraMesaAncho();
+            }
+        });
 
-        JButton btnAtajosSplit = new JButton("Atajos [F11]");
+        btnAtajosSplit = new JButton("Atajos [F11]");
         btnAtajosSplit.setName("btnAtajosSplit");
         btnAtajosSplit.setFont(new Font("Segoe UI", Font.BOLD, 11));
         IconosSistema.aplicarAdaptativo(btnAtajosSplit, IconosSistema.Tipo.AYUDA, 15);
@@ -1563,8 +1571,30 @@ public class PanelAtencionMesasSplit extends JPanel {
     }
 
     private void fijarCabeceraMesa(String texto) {
-        lblCabeceraMesa.setText(texto);
-        lblCabeceraMesa.setToolTipText(texto);
+        if (lblCabeceraMesa == null) return;
+        lblCabeceraMesa.putClientProperty(AjusteTextoUi.PROP_TEXTO_ENVOLVENTE,
+                texto == null ? "" : texto);
+        actualizarCabeceraMesaAncho();
+    }
+
+    private void actualizarCabeceraMesaAncho() {
+        if (lblCabeceraMesa == null) return;
+        Object plano = lblCabeceraMesa.getClientProperty(AjusteTextoUi.PROP_TEXTO_ENVOLVENTE);
+        if (plano instanceof String s && !s.equals(lblCabeceraMesa.getToolTipText())) {
+            lblCabeceraMesa.setToolTipText(s);
+        }
+        AjusteTextoUi.actualizarEtiquetaEnvolventeHtml(lblCabeceraMesa, anchoDisponibleCabeceraMesa());
+    }
+
+    private int anchoDisponibleCabeceraMesa() {
+        if (pnlCabeceraSplit == null || pnlCabeceraSplit.getWidth() <= 0) {
+            return EscalaTexto.tamano(280);
+        }
+        java.awt.Insets in = pnlCabeceraSplit.getInsets();
+        int util = pnlCabeceraSplit.getWidth() - (in != null ? in.left + in.right : 20);
+        int boton = btnAtajosSplit != null ? btnAtajosSplit.getPreferredSize().width + 8 : 0;
+        int ancho = util - boton - 8;
+        return ancho > 60 ? ancho : EscalaTexto.tamano(280);
     }
 
     int alturaMinimaOperable() {
@@ -1579,6 +1609,11 @@ public class PanelAtencionMesasSplit extends JPanel {
 
     private void aplicarEscalaTexto() {
         EscalaTexto.aplicar(this);
+        actualizarCabeceraMesaAncho();
+        if (lblCabeceraMesa != null) {
+            lblCabeceraMesa.revalidate();
+            if (pnlCabeceraSplit != null) pnlCabeceraSplit.revalidate();
+        }
         // Ajustar ancho de combo mesonero para evitar truncado ("— Sin mes...") a 150%
         if (cbMesonero != null) {
             cbMesonero.setPreferredSize(new Dimension(EscalaTexto.tamano(168), EscalaTexto.tamano(28)));

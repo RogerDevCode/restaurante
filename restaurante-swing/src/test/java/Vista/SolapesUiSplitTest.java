@@ -140,17 +140,21 @@ class SolapesUiSplitTest extends UiTestBase {
     }
 
     @Test
-    void cabeceraMesaTruncaIntencionalmenteYActualizaTooltip() throws Exception {
+    void cabeceraMesaEnvuelveSinCorteYActualizaTooltip() throws Exception {
         EscalaTexto.fijarNivelParaPruebas(150);
         Sistema sistema = SistemaUiFixture.crearSistema(this);
         PanelAtencionMesasSplit split = enEdt(sistema::getPanelSplitScreen);
         prepararMesaOcupada(sistema, split);
         JLabel cabecera = campo(split, "lblCabeceraMesa", JLabel.class);
         String tooltip = ejecutarEnEdt(cabecera::getToolTipText);
-        String texto = ejecutarEnEdt(cabecera::getText);
-        assertThat(tooltip).isEqualTo(texto);
+        String plano = ejecutarEnEdt(() ->
+                (String) cabecera.getClientProperty(AjusteTextoUi.PROP_TEXTO_ENVOLVENTE));
+        String textoHtml = ejecutarEnEdt(cabecera::getText);
+        assertThat(tooltip).isEqualTo(plano);
+        assertThat(tooltip).startsWith("MESA:");
+        assertThat(textoHtml).startsWith("<html>");
         assertThat(enEdt(() -> cabecera.getClientProperty(
-                AjusteTextoUi.PROP_TRUNCADO_INTENCIONAL))).isEqualTo(Boolean.TRUE);
+                AjusteTextoUi.PROP_TRUNCADO_INTENCIONAL))).isNull();
     }
 
     private boolean ejecutarEnEdtSeguroB(java.util.concurrent.Callable<Boolean> tarea) {

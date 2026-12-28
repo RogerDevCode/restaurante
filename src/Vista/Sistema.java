@@ -3159,7 +3159,14 @@ public final class Sistema extends javax.swing.JFrame {
                 + lblEstadoBd.getPreferredSize().width + 12
                 + lblEstadoReloj.getPreferredSize().width + 8
                 + btnCheatSheetAtajos.getPreferredSize().width;
-        boolean mostrar = anchoBarraEstado >= prefConTasa + 180;
+        int anchoUsuario = lblEstadoUsuario != null
+                ? AjusteTextoUi.anchoNecesarioEtiqueta(lblEstadoUsuario) + 4 : 180;
+        if (lblEstadoUsuario != null && lblEstadoUsuario.getText() != null
+                && !lblEstadoUsuario.getText().equals(lblEstadoUsuario.getToolTipText())) {
+            lblEstadoUsuario.setToolTipText(lblEstadoUsuario.getText());
+        }
+        int reservaUsuario = anchoUsuario + 20; // borde izquierdo/derecho de pnlIzq
+        boolean mostrar = anchoBarraEstado >= prefConTasa + 8 + reservaUsuario;
         if (lblEstadoTasa.isVisible() != mostrar) {
             lblEstadoTasa.setVisible(mostrar);
             pnlBarraEstado.revalidate();
@@ -3271,6 +3278,34 @@ public final class Sistema extends javax.swing.JFrame {
         }
     }
 
+    /** Ancho mínimo real del conmutador de modo (texto más largo + flecha + padding). */
+    private int anchoRequeridoModoAtencion() {
+        if (cbModoAtencionGlobal == null) return 0;
+        java.awt.FontMetrics fm = cbModoAtencionGlobal.getFontMetrics(cbModoAtencionGlobal.getFont());
+        int maxTexto = 0;
+        if (fm != null) {
+            for (String nombre : NOMBRES_MODOS_ATENCION) {
+                if (nombre != null) {
+                    maxTexto = Math.max(maxTexto, fm.stringWidth(nombre));
+                }
+            }
+        }
+        java.awt.Insets in = cbModoAtencionGlobal.getInsets();
+        int combo = maxTexto + (in != null ? in.left + in.right : 0) + 30;
+        int label = 0;
+        if (panelConmutadorModoGlobal != null && panelConmutadorModoGlobal.getComponentCount() > 0) {
+            java.awt.Component norte = panelConmutadorModoGlobal.getComponent(0);
+            label = norte != null ? norte.getPreferredSize().width : 0;
+        }
+        int contenido = Math.max(combo, label);
+        int paddingPanel = 22;
+        if (panelConmutadorModoGlobal != null) {
+            java.awt.Insets pin = panelConmutadorModoGlobal.getInsets();
+            if (pin != null) paddingPanel = pin.left + pin.right;
+        }
+        return contenido + paddingPanel;
+    }
+
     /** Reubica los paneles principales (barra lateral, banner, pestañas) al tamano actual. */
     private void reacomodarComponentes() {
         java.awt.Container cp = getContentPane();
@@ -3288,16 +3323,25 @@ public final class Sistema extends javax.swing.JFrame {
         } else if (jPanel1 != null) {
             jPanel1.setBounds(0, 0, anchoBarra, alto);
         }
-        int wTasa = Math.min(390, EscalaTexto.tamano(305));
-        int wModo = Math.min(360, EscalaTexto.tamano(280));
+        int wTasaDeseado = Math.min(390, EscalaTexto.tamano(305));
+        int wModoDeseado = Math.max(Math.min(360, EscalaTexto.tamano(280)),
+                anchoRequeridoModoAtencion());
         int disponibleCab = Math.max(0, ancho - anchoBarra - 20);
-        if (disponibleCab < 860) {
-            int paraBanner = Math.max(440, disponibleCab - 180);
-            wTasa = Math.min(wTasa, Math.max(210, (int) (paraBanner * 305f / 585f)));
-            wModo = Math.min(wModo, Math.max(220, paraBanner - wTasa - 10));
+        int minTitulo = Math.max(90, Math.min(180, disponibleCab / 5));
+        int maxSuma = Math.max(0, disponibleCab - 13 - minTitulo);
+        boolean mostrarBannerTasa = true;
+        int wTasa = Math.min(wTasaDeseado, Math.max(210, maxSuma - wModoDeseado));
+        if (wTasa + wModoDeseado > maxSuma) {
+            mostrarBannerTasa = false;
+            wTasa = 0;
         }
+        wTasa = Math.max(0, Math.min(wTasa, maxSuma));
+        int wModo = Math.max(0, Math.min(wModoDeseado, maxSuma - wTasa));
         int hBannerItem = Math.max(65, altoCab - 16);
         if (lblBannerTasa != null) {
+            if (lblBannerTasa.isVisible() != mostrarBannerTasa) {
+                lblBannerTasa.setVisible(mostrarBannerTasa);
+            }
             lblBannerTasa.setBounds(anchoBarra + 5, 8, wTasa, hBannerItem);
         }
         int xModo = anchoBarra + 5 + wTasa + 10;
@@ -8292,10 +8336,12 @@ public final class Sistema extends javax.swing.JFrame {
         if (idx == -1) return;
         
         javax.swing.JPanel wrap = new javax.swing.JPanel(new java.awt.BorderLayout());
-        javax.swing.JPanel header = new javax.swing.JPanel(new java.awt.BorderLayout(12, 0));
+        javax.swing.JPanel header = new javax.swing.JPanel(new java.awt.BorderLayout(12, 2));
         header.setBackground(bg);
         header.setBorder(javax.swing.BorderFactory.createEmptyBorder(6, 12, 6, 12));
 
+        javax.swing.JPanel filaSuperior = new javax.swing.JPanel(new java.awt.BorderLayout(8, 0));
+        filaSuperior.setOpaque(false);
         javax.swing.JPanel pnlIzq = new javax.swing.JPanel(new java.awt.BorderLayout(8, 0));
         pnlIzq.setOpaque(false);
         javax.swing.JPanel pnlBtnYTitulo = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 8, 0));
@@ -8335,16 +8381,16 @@ public final class Sistema extends javax.swing.JFrame {
             for (java.awt.Component hijoExtra : extra.getComponents()) {
                 pnlIzq.add(hijoExtra);
             }
-            pnlIzq.add(lblDesc);
         } else {
             pnlIzq.add(pnlBtnYTitulo, java.awt.BorderLayout.WEST);
-            pnlIzq.add(lblDesc, java.awt.BorderLayout.CENTER);
         }
 
-        header.add(pnlIzq, java.awt.BorderLayout.CENTER);
+        filaSuperior.add(pnlIzq, java.awt.BorderLayout.CENTER);
         ControlEscalaTexto controlEscala = new ControlEscalaTexto(new java.awt.Color(0, 70, 70), java.awt.Color.WHITE);
         controlesEscalaEncabezados.add(controlEscala);
-        header.add(controlEscala, java.awt.BorderLayout.EAST);
+        filaSuperior.add(controlEscala, java.awt.BorderLayout.EAST);
+        header.add(filaSuperior, java.awt.BorderLayout.NORTH);
+        header.add(lblDesc, java.awt.BorderLayout.SOUTH);
         
         wrap.add(header, java.awt.BorderLayout.NORTH);
         jTabbedPane1.setComponentAt(idx, wrap);
