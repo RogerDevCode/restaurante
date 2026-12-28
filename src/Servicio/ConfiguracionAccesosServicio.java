@@ -122,6 +122,7 @@ public final class ConfiguracionAccesosServicio {
             case RolesSistema.COCINERO -> { }
             case RolesSistema.CAJERO -> permisos.addAll(EnumSet.of(
                     PoliticaAcceso.Accion.CONSULTAR_PEDIDOS_PENDIENTES,
+                    PoliticaAcceso.Accion.OPERAR_MESAS,
                     PoliticaAcceso.Accion.COBRAR_PEDIDOS,
                     PoliticaAcceso.Accion.CONSULTAR_HISTORIAL));
             case RolesSistema.MAITRE -> permisos.addAll(EnumSet.of(
@@ -131,6 +132,7 @@ public final class ConfiguracionAccesosServicio {
                     PoliticaAcceso.Accion.REGISTRAR_PEDIDOS,
                     PoliticaAcceso.Accion.CONSULTAR_PEDIDOS_PENDIENTES,
                     PoliticaAcceso.Accion.EDITAR_PEDIDOS_ABIERTOS,
+                    PoliticaAcceso.Accion.OPERAR_MESAS,
                     PoliticaAcceso.Accion.CANCELAR_CUENTA_PENDIENTE));
             case RolesSistema.HOST -> permisos.addAll(EnumSet.of(
                     PoliticaAcceso.Accion.CONSULTAR_SALAS,

@@ -24,6 +24,8 @@ public enum RolRuta implements RouteRole {
     REGISTRAR_PEDIDOS("REGISTRAR_PEDIDOS"),
     /** Requiere permiso {@code CONSULTAR_PEDIDOS_PENDIENTES} (o rol Administrador). */
     CONSULTAR_PEDIDOS("CONSULTAR_PEDIDOS_PENDIENTES"),
+    /** Requiere permiso {@code OPERAR_MESAS} (o rol Administrador). */
+    OPERAR_MESAS("OPERAR_MESAS"),
     /** Requiere permiso {@code CANCELAR_CUENTA_PENDIENTE} (o rol Administrador). */
     CANCELAR_CUENTA_PENDIENTE("CANCELAR_CUENTA_PENDIENTE"),
     /** Requiere permiso {@code COBRAR_PEDIDOS} (o rol Administrador). */

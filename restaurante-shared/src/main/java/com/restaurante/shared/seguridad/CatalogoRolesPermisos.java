@@ -32,6 +32,7 @@ public final class CatalogoRolesPermisos {
             new AccionDefinida("REGISTRAR_PEDIDOS", false),
             new AccionDefinida("CONSULTAR_PEDIDOS_PENDIENTES", false),
             new AccionDefinida("EDITAR_PEDIDOS_ABIERTOS", false),
+            new AccionDefinida("OPERAR_MESAS", false),
             new AccionDefinida("CANCELAR_CUENTA_PENDIENTE", false),
             new AccionDefinida("APLICAR_CORTESIA", true),
             new AccionDefinida("COBRAR_PEDIDOS", false),
