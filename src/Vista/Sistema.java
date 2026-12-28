@@ -3167,51 +3167,86 @@ public final class Sistema extends javax.swing.JFrame {
     private javax.swing.ImageIcon iconoTituloOriginal;
     private javax.swing.ImageIcon iconoTituloEscalado48;
 
-    /** Ubica icono+texto del título según el ancho disponible real (H6). */
+    /** Ubica icono+texto del título según el ancho disponible real (H6).
+     *  No descuenta el icono antes de llamar a AjusteTextoUi.tamanoFuenteQueCabe
+     *  porque esa utilidad ya incluye icono + iconTextGap + insets (evita doble conteo). */
     private void ajustarTituloCabecera(int anchoDisp, int altoCab) {
         if (iconoTituloOriginal == null && jLabel38.getIcon() != null) {
             iconoTituloOriginal = jLabel38.getIcon() instanceof javax.swing.ImageIcon img ? img : null;
         }
         Object completoObj = jLabel38.getClientProperty("ui.tituloCompleto");
-        if (completoObj instanceof String completo && !completo.isEmpty()) {
+        String completo = (completoObj instanceof String s && !s.isEmpty())
+                ? s : (jLabel38.getText() != null ? jLabel38.getText() : "");
+        if (!completo.isEmpty()) {
             jLabel38.setToolTipText(completo);
             jLabel38.setText(anchoDisp < 24 ? "" : completo);
-        }
-        int anchoTextoDisp;
-        if (anchoDisp < 120 && anchoDisp >= 56) {
-            if (iconoTituloEscalado48 == null && iconoTituloOriginal != null) {
-                iconoTituloEscalado48 = new javax.swing.ImageIcon(iconoTituloOriginal.getImage()
-                        .getScaledInstance(48, 48, java.awt.Image.SCALE_SMOOTH));
-            }
-            jLabel38.setIcon(iconoTituloEscalado48);
-            anchoTextoDisp = Math.max(0, anchoDisp - 48 - jLabel38.getIconTextGap());
-        } else if (anchoDisp < 56) {
-            jLabel38.setIcon(null);
-            anchoTextoDisp = anchoDisp;
-        } else {
-            jLabel38.setIcon(iconoTituloOriginal);
-            int anchoIcono = iconoTituloOriginal != null
-                    ? iconoTituloOriginal.getIconWidth() + jLabel38.getIconTextGap() : 0;
-            anchoTextoDisp = Math.max(0, anchoDisp - anchoIcono);
         }
         Object baseObj = jLabel38.getClientProperty("ui.tamFuenteBaseTitulo");
         int base = baseObj instanceof Integer tamBase ? tamBase : 48;
         int tope = Math.min(52, Math.round(base * EscalaTexto.factor()));
         java.awt.Font fuenteBase = new java.awt.Font("Zilla Slab",
                 java.awt.Font.BOLD | java.awt.Font.ITALIC, base);
-        int cabe = anchoTextoDisp > 0
-                ? AjusteTextoUi.tamanoFuenteQueCabe(jLabel38, fuenteBase, 14, tope, anchoTextoDisp) : -1;
-        int tam = cabe > 0 ? cabe : 14;
-        java.awt.Font fuenteFit = new java.awt.Font("Zilla Slab",
-                java.awt.Font.BOLD | java.awt.Font.ITALIC, tam);
-        jLabel38.setFont(fuenteFit);
-        int baseParaEscala = Math.max(1, Math.round(tam / Math.max(0.01f, EscalaTexto.factor())));
-        jLabel38.putClientProperty("escalaTexto.baseFont", new java.awt.Font("Zilla Slab",
-                java.awt.Font.BOLD | java.awt.Font.ITALIC, baseParaEscala));
+
+        int cabe = -1;
+        // 1) Icono completo (96×96) si el texto cabe al menos a 18 pt
+        if (iconoTituloOriginal != null && anchoDisp >= 140) {
+            jLabel38.setIcon(iconoTituloOriginal);
+            cabe = AjusteTextoUi.tamanoFuenteQueCabe(jLabel38, fuenteBase, 18, tope, anchoDisp);
+        }
+        // 2) Icono reducido (48×48) si el texto cabe al menos a 14 pt
+        if (cabe < 0 && iconoTituloOriginal != null && anchoDisp >= 80) {
+            if (iconoTituloEscalado48 == null) {
+                iconoTituloEscalado48 = new javax.swing.ImageIcon(iconoTituloOriginal.getImage()
+                        .getScaledInstance(48, 48, java.awt.Image.SCALE_SMOOTH));
+            }
+            jLabel38.setIcon(iconoTituloEscalado48);
+            cabe = AjusteTextoUi.tamanoFuenteQueCabe(jLabel38, fuenteBase, 14, tope, anchoDisp);
+        }
+        // 3) Sin icono: todo el ancho disponible para el nombre completo (hasta 12 pt)
         if (cabe < 0) {
-            AjusteTextoUi.marcarTruncadoIntencional(jLabel38);
-        } else {
+            jLabel38.setIcon(null);
+            if (anchoDisp > 0) {
+                cabe = AjusteTextoUi.tamanoFuenteQueCabe(jLabel38, fuenteBase, 12, tope, anchoDisp);
+            }
+        }
+        // 4) Nombre muy largo en ventana estrecha: 2 líneas HTML sin truncar
+        boolean usoHtml = false;
+        if (cabe < 0 && !completo.isEmpty() && anchoDisp >= 90) {
+            String esc = completo.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+            int anchoHtml = Math.max(40, anchoDisp - jLabel38.getInsets().left - jLabel38.getInsets().right - 4);
+            jLabel38.setText("<html><div style='width:" + anchoHtml + "px;text-align:right;'>" + esc + "</div></html>");
+            int tamHtml = 13;
+            jLabel38.setFont(new java.awt.Font("Zilla Slab",
+                    java.awt.Font.BOLD | java.awt.Font.ITALIC, tamHtml));
+            javax.swing.text.View view = (javax.swing.text.View) jLabel38.getClientProperty(
+                    javax.swing.plaf.basic.BasicHTML.propertyKey);
+            if (view != null) {
+                view.setSize(anchoHtml, 0);
+                if (view.getPreferredSpan(javax.swing.text.View.Y_AXIS) > altoCab - 4) {
+                    tamHtml = 11;
+                    jLabel38.setFont(new java.awt.Font("Zilla Slab",
+                            java.awt.Font.BOLD | java.awt.Font.ITALIC, tamHtml));
+                }
+            }
+            int baseParaEscala = Math.max(1, Math.round(tamHtml / Math.max(0.01f, EscalaTexto.factor())));
+            jLabel38.putClientProperty("escalaTexto.baseFont", new java.awt.Font("Zilla Slab",
+                    java.awt.Font.BOLD | java.awt.Font.ITALIC, baseParaEscala));
             jLabel38.putClientProperty(AjusteTextoUi.PROP_TRUNCADO_INTENCIONAL, null);
+            usoHtml = true;
+        }
+        if (!usoHtml) {
+            int tam = cabe > 0 ? cabe : 12;
+            java.awt.Font fuenteFit = new java.awt.Font("Zilla Slab",
+                    java.awt.Font.BOLD | java.awt.Font.ITALIC, tam);
+            jLabel38.setFont(fuenteFit);
+            int baseParaEscala = Math.max(1, Math.round(tam / Math.max(0.01f, EscalaTexto.factor())));
+            jLabel38.putClientProperty("escalaTexto.baseFont", new java.awt.Font("Zilla Slab",
+                    java.awt.Font.BOLD | java.awt.Font.ITALIC, baseParaEscala));
+            if (cabe < 0) {
+                AjusteTextoUi.marcarTruncadoIntencional(jLabel38);
+            } else {
+                jLabel38.putClientProperty(AjusteTextoUi.PROP_TRUNCADO_INTENCIONAL, null);
+            }
         }
     }
 

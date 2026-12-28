@@ -55,6 +55,21 @@ class SolapesUiCromoTest extends UiTestBase {
                     assertThat(enEdt(() -> titulo.getIcon() == null
                                     || titulo.getIcon().getIconWidth() <= titulo.getWidth()))
                             .as("icono cabe en el ancho asignado").isTrue();
+                    // El nombre del restaurante nunca debe marcarse truncado ni cortarse con "…"
+                    assertThat(enEdt(() -> titulo.getClientProperty(AjusteTextoUi.PROP_TRUNCADO_INTENCIONAL)))
+                            .as("nombre sin truncar %dx%d escala %d%% nombre=%s bounds=%s",
+                                    tam[0], tam[1], escala, nombre, ejecutarEnEdt(() -> titulo.getBounds().toString()))
+                            .isNull();
+                    List<DetectorSolapesUi.Hallazgo> hallazgosTitulo =
+                            enEdt(() -> DetectorSolapesUi.analizar(sistema.getContentPane()).stream()
+                                    .filter(h -> h.a() == titulo
+                                            && (h.tipo() == DetectorSolapesUi.Tipo.TEXTO_TRUNCADO
+                                            || h.tipo() == DetectorSolapesUi.Tipo.RECORTE_VERTICAL))
+                                    .toList());
+                    assertThat(DetectorSolapesUi.informe(hallazgosTitulo))
+                            .as("título completo visible %dx%d escala %d%% nombre=%s",
+                                    tam[0], tam[1], escala, nombre)
+                            .isEmpty();
                 }
             }
         }
