@@ -118,6 +118,12 @@ public interface PedidosRepositorio {
         throw new UnsupportedOperationException("La división de cuenta no está implementada en este repositorio.");
     }
 
+    /** Reasigna el mesonero responsable de una mesa pendiente sin alterar consumo ni stock. */
+    default com.restaurante.shared.dto.ResultadoReasignarMesoneroDto reasignarMesonero(
+            int idPedido, com.restaurante.shared.dto.SolicitudReasignarMesoneroDto solicitud, String actor) {
+        throw new UnsupportedOperationException("La reasignación de mesonero no está implementada en este repositorio.");
+    }
+
     /** Devuelve el identificador pendiente de una mesa o cero cuando no tiene pedido abierto. */
     int verificarStado(int mesa, int idSala);
 

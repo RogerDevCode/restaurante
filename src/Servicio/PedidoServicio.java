@@ -150,6 +150,16 @@ public final class PedidoServicio {
         return repositorio.dividirCuenta(idPedidoOrigen, solicitud, usr);
     }
 
+    public com.restaurante.shared.dto.ResultadoReasignarMesoneroDto reasignarMesonero(
+            int idPedido, com.restaurante.shared.dto.SolicitudReasignarMesoneroDto solicitud, String actor) {
+        exigir(PoliticaAcceso.Accion.OPERAR_MESAS);
+        if (idPedido <= 0 || solicitud == null) {
+            throw ErrorAplicacionException.validacion("El pedido y la solicitud son obligatorios.");
+        }
+        String usr = (actor != null && !actor.isBlank()) ? actor.trim() : "Sistema";
+        return repositorio.reasignarMesonero(idPedido, solicitud, usr);
+    }
+
     private void exigir(PoliticaAcceso.Accion accion) {
         if (!politica.permite(accion)) {
             throw ErrorAplicacionException.validacion("Tu rol no permite realizar esta acción.");

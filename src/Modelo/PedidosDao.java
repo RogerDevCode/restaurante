@@ -3791,6 +3791,120 @@ public class PedidosDao implements PedidosRepositorio {
         }
     }
 
+    @Override
+    public com.restaurante.shared.dto.ResultadoReasignarMesoneroDto reasignarMesonero(
+            int idPedido, com.restaurante.shared.dto.SolicitudReasignarMesoneroDto solicitud, String actor) {
+        if (idPedido <= 0 || solicitud == null) {
+            throw ErrorAplicacionException.validacion("El pedido y la solicitud son obligatorios.");
+        }
+        String usr = (actor != null && !actor.isBlank()) ? actor.trim() : "Sistema";
+        try (Connection con = conexiones.getConnection()) {
+            boolean autoCommitPrevio = con.getAutoCommit();
+            con.setAutoCommit(false);
+            try {
+                int idSala;
+                int numMesa;
+                String tipoPedido;
+                String estado;
+                int version;
+                boolean cerrada;
+                Integer idMesAnterior;
+                String nombreMesAnterior;
+                try (PreparedStatement ps = con.prepareStatement(
+                        "SELECT id_sala, num_mesa, tipo_pedido, estado, version_precio, cerrada_en, "
+                                + "id_mesonero, mesonero_nombre FROM pedidos WHERE id=? FOR UPDATE")) {
+                    ps.setInt(1, idPedido);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (!rs.next()) {
+                            throw ErrorAplicacionException.validacion("Pedido no encontrado: #" + idPedido);
+                        }
+                        idSala = rs.getInt("id_sala");
+                        numMesa = rs.getInt("num_mesa");
+                        tipoPedido = rs.getString("tipo_pedido");
+                        estado = rs.getString("estado");
+                        version = rs.getInt("version_precio");
+                        cerrada = rs.getTimestamp("cerrada_en") != null;
+                        int rawMes = rs.getInt("id_mesonero");
+                        idMesAnterior = rs.wasNull() ? null : rawMes;
+                        nombreMesAnterior = rs.getString("mesonero_nombre");
+                    }
+                }
+                if (!"MESA".equalsIgnoreCase(tipoPedido)) {
+                    throw ErrorAplicacionException.validacion("Solo se puede reasignar mesonero en pedidos de tipo MESA.");
+                }
+                if (!"PENDIENTE".equalsIgnoreCase(estado) || cerrada) {
+                    throw ErrorAplicacionException.validacion("Solo se puede reasignar mesonero en cuentas pendientes abiertas.");
+                }
+                if (version != solicitud.versionEsperada()) {
+                    throw ErrorAplicacionException.validacion("La cuenta cambió en otra estación; actualiza antes de reasignar.");
+                }
+                verificarSinBloqueoCobroActivoDao(con, idPedido);
+
+                if (idMesAnterior != null && idMesAnterior == solicitud.idMesoneroDestino()) {
+                    throw ErrorAplicacionException.validacion("El mesonero seleccionado ya está asignado a esta mesa.");
+                }
+
+                String nombreMesNuevo;
+                try (PreparedStatement ps = con.prepareStatement(
+                        "SELECT nombre_completo FROM mesoneros WHERE id=? AND activo=1 AND eliminado=0")) {
+                    ps.setInt(1, solicitud.idMesoneroDestino());
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (!rs.next()) {
+                            throw ErrorAplicacionException.validacion(
+                                    "El mesonero destino (#" + solicitud.idMesoneroDestino() + ") no existe o está inactivo.");
+                        }
+                        nombreMesNuevo = rs.getString("nombre_completo");
+                    }
+                }
+
+                String nombreSala = consultarNombreSalaDao(con, idSala);
+                try (PreparedStatement ps = con.prepareStatement(
+                        "UPDATE pedidos SET id_mesonero=?, mesonero_nombre=?, version_precio=version_precio+1 "
+                                + "WHERE id=? AND estado='PENDIENTE' AND cerrada_en IS NULL AND version_precio=?")) {
+                    ps.setInt(1, solicitud.idMesoneroDestino());
+                    ps.setString(2, nombreMesNuevo);
+                    ps.setInt(3, idPedido);
+                    ps.setInt(4, solicitud.versionEsperada());
+                    if (ps.executeUpdate() != 1) {
+                        throw ErrorAplicacionException.validacion("El pedido cambió durante la reasignación.");
+                    }
+                }
+
+                String antTxt = (nombreMesAnterior != null && !nombreMesAnterior.isBlank()) ? nombreMesAnterior.trim() : "Sin asignar";
+                String sufijo = solicitud.motivo().isBlank() ? "" : (" | " + solicitud.motivo());
+                String resumenAud = antTxt + " -> " + nombreMesNuevo + sufijo;
+                if (resumenAud.length() > 255) resumenAud = resumenAud.substring(0, 255);
+
+                try (PreparedStatement ps = con.prepareStatement(
+                        "INSERT INTO auditoria_pedidos (id_pedido, accion, motivo, usuario, fecha_hora) "
+                                + "VALUES (?, 'REASIGNACION_MESONERO', ?, ?, CURRENT_TIMESTAMP)")) {
+                    ps.setInt(1, idPedido);
+                    ps.setString(2, resumenAud);
+                    ps.setString(3, usr);
+                    ps.executeUpdate();
+                }
+
+                con.commit();
+                return new com.restaurante.shared.dto.ResultadoReasignarMesoneroDto(
+                        idPedido, idSala, nombreSala, numMesa,
+                        idMesAnterior, nombreMesAnterior,
+                        solicitud.idMesoneroDestino(), nombreMesNuevo,
+                        version + 1, solicitud.motivo());
+            } catch (SQLException | RuntimeException ex) {
+                try { con.rollback(); } catch (SQLException rollback) { ex.addSuppressed(rollback); }
+                if (ex instanceof ErrorAplicacionException app) throw app;
+                if (ex instanceof SQLException sql) {
+                    throw new ErrorAplicacionException("No se pudo reasignar el mesonero del pedido #" + idPedido + ".", sql);
+                }
+                throw ex;
+            } finally {
+                try { con.setAutoCommit(autoCommitPrevio); } catch (SQLException ignored) { }
+            }
+        } catch (SQLException ex) {
+            throw new ErrorAplicacionException("No se pudo iniciar la reasignación de mesonero.", ex);
+        }
+    }
+
     private static List<com.restaurante.shared.finanzas.LineaPedidoCalculo> leerLineasCalculoDao(
             Connection con, int idPedido, BigDecimal ivaDefault) throws SQLException {
         List<com.restaurante.shared.finanzas.LineaPedidoCalculo> lineas = new ArrayList<>();

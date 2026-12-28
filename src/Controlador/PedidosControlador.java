@@ -207,6 +207,14 @@ public final class PedidosControlador {
         return servicio.dividirCuenta(idPedidoOrigen, solicitud, usuario);
     }
 
+    public com.restaurante.shared.dto.ResultadoReasignarMesoneroDto reasignarMesonero(
+            int idPedido, int idMesoneroDestino, int versionEsperada, String motivo, String usuario) {
+        exigirPermiso(PoliticaAcceso.Accion.OPERAR_MESAS);
+        var solicitud = new com.restaurante.shared.dto.SolicitudReasignarMesoneroDto(
+                idMesoneroDestino, versionEsperada, motivo);
+        return servicio.reasignarMesonero(idPedido, solicitud, usuario);
+    }
+
     public boolean anularFacturaCobradaConDevolucion(int idPedido, String motivo, String usuario) {
         exigirPermiso(PoliticaAcceso.Accion.ANULAR_FACTURA_COBRADA);
         return consultas.anularFacturaCobradaConDevolucion(idPedido, motivo, usuario);
