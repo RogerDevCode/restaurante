@@ -1,5 +1,16 @@
 # Bitácora de continuidad — preparación para producción
 
+snapshot 28/12/2026 16:58
+
+## Actualización de video tutorial — Operaciones de Mesa (1 a 5)
+
+- Plan: `docs/superpowers/plans/2026-12-28-actualizacion-video-tutorial-operaciones-mesa.md`.
+- Eliminado `videos/tutorial_cambiar_mesa_HD.mp4` (incluido en `tutorial_operaciones_mesa_1_a_5_HD.mp4`; respaldo temporal previo en `/tmp/opencode/backup_videos_2026-12-28/`).
+- Pipeline reproducible: `e2e_video_operaciones_mesa_virtual.sh`, `scripts/guion_operaciones_mesa.json`, `scripts/ensamblar_video_operaciones_mesa.py` y `test/Vista/VideoOperacionesMesaE2EVirtual.java` (árbol `/test/` ignorado por git).
+- `./e2e_video_operaciones_mesa_virtual.sh` → `/tmp/opencode/video_mesas/run.log` → **PASS** (`VIDEO_RAW_OK`, `ENSAMBLADO_OK`, `VIDEO_OPERACIONES_MESA_OK`).
+- Artefacto final: `videos/tutorial_operaciones_mesa_1_a_5_HD.mp4` (**239,23 s**, **8.041.290 bytes**, `h264 1280×720 24 fps`, `aac 48000 Hz stereo`, ignorado por git `videos/`) + `.srt` (4,3 KB).
+- Hoja de contactos: `/tmp/opencode/contact_sheet_operaciones_mesa.png`. Verificación visual y de transcripción: `Restaurante E2E` completo, `A− 100% A+` único, cero solape `Quitar`/`USD $`, confirmación en `uxDescEncabezado`, elipses/flechas sincronizadas en tiempo real (`focarAhora`), sin menú emergente rezagado bajo modales, lower-third compacto en `y=678..718` (libre `Operaciones de mesa` y barra lateral), cierre limpio con fade-out 1,5 s sin audio basura final y `03_transferir_error` fiel al botón deshabilitado. Puerto `3307` libre.
+
 snapshot 28/12/2026 15:05
 
 ## Resalte condicional de barra de scroll (`ScrollDestacado`)

@@ -1,0 +1,83 @@
+{
+  "voz": "es-CL-LorenzoNeural",
+  "velocidad": "+0%",
+  "resolucion": [1280, 720],
+  "fps": 24,
+  "fade_out_s": 1.5,
+  "salida_mp4": "videos/tutorial_operaciones_mesa_1_a_5_HD.mp4",
+  "salida_srt": "videos/tutorial_operaciones_mesa_1_a_5_HD.srt",
+  "escenas": [
+    {
+      "id": "00_intro",
+      "titulo": "Operaciones de mesa (1 a 5)",
+      "subtitulo": "Solo escritorio Swing · Permiso OPERAR_MESAS",
+      "locucion": "Bienvenido al tutorial actualizado de operaciones de mesa en Restaurante 2026. Desde la pantalla de Atención Directa, con el botón Operaciones de mesa o con clic derecho sobre el mapa, puedes resolver cambios de clientes sin anular comandas ni descuadrar inventario. Observa además el nuevo encabezado unificado con el control de tamaño de letra a la derecha y el nombre completo del restaurante."
+    },
+    {
+      "id": "01_cambiar_ok",
+      "titulo": "1. Cambiar de mesa — Flujo correcto",
+      "subtitulo": "Traslada la cuenta completa a otra mesa libre",
+      "locucion": "Primera operación: cambiar de mesa. Cuando un grupo se muda a otra mesa libre, incluso en otra sala, abre Operaciones de mesa y pulsa Cambiar de mesa. Elige la sala y la mesa libre destino. La casilla Avisar a cocina y barra viene marcada por defecto para emitir el aviso corto. Al pulsar Confirmar traslado, la cuenta pasa intacta, la mesa anterior queda libre y la confirmación aparece en la descripción superior sin tapar el título de la pantalla."
+    },
+    {
+      "id": "01_cambiar_error",
+      "titulo": "1. Cambiar de mesa — Qué no hacer",
+      "subtitulo": "Solo mesas libres · Bloqueo si está en cobro",
+      "locucion": "Qué no hacer al cambiar de mesa: el selector solo lista mesas libres, por eso nunca podrás pisar una cuenta ocupada ni elegir la misma mesa origen. Además, si la mesa está abierta en cobro en otra caja, el sistema bloquea el traslado y muestra el motivo exacto para evitar cobros duplicados."
+    },
+    {
+      "id": "02_unir_ok",
+      "titulo": "2. Unir / fusionar mesas — Flujo correcto",
+      "subtitulo": "Consolida dos mesas ocupadas en una sola cuenta",
+      "locucion": "Segunda operación: unir con otra mesa. Cuando dos grupos deciden juntarse en una sola cuenta, abre Operaciones de mesa y selecciona Unir con otra mesa. Escoge la sala y la mesa ocupada destino, opcionalmente escribe el motivo y confirma en Unir cuentas. Todos los platos se consolidan, la mesa origen se libera y cocina recibe el aviso sin descontar inventario de nuevo."
+    },
+    {
+      "id": "02_unir_error",
+      "titulo": "2. Unir / fusionar mesas — Qué no hacer",
+      "subtitulo": "No recaptures platos ni fusiones cuentas con pagos",
+      "locucion": "Error común al unir mesas: nunca elimines los platos de una mesa para volverlos a cargar en otra, porque duplicas comandas y descuadras el stock. Tampoco podrás fusionar una mesa consigo misma ni una cuenta que ya tenga abonos o pagos registrados."
+    },
+    {
+      "id": "03_transferir_ok",
+      "titulo": "3. Transferir ítems — Flujo correcto",
+      "subtitulo": "Mueve uno o varios platos hacia otra mesa ocupada",
+      "locucion": "Tercera operación: transferir ítems. Úsala cuando solo una persona o algunos platos pasan a otra mesa ocupada. Abre Transferir ítems, marca la casilla Mover, ajusta la columna Cantidad a mover, elige la mesa ocupada destino y confirma. Ambas cuentas se recalculan automáticamente y solo se mueven los productos seleccionados."
+    },
+    {
+      "id": "03_transferir_error",
+      "titulo": "3. Transferir ítems — Qué no hacer",
+      "subtitulo": "El botón permanece deshabilitado hasta marcar ítems",
+      "locucion": "Qué no hacer al transferir ítems: mientras no marques al menos una casilla Mover en la tabla, el botón Transferir ítems permanece deshabilitado para evitar envíos vacíos. Y recuerda: si transfieres todos los platos de la mesa origen, esa mesa queda libre automáticamente."
+    },
+    {
+      "id": "04_dividir_ok",
+      "titulo": "4. Dividir cuenta — Flujo correcto",
+      "subtitulo": "Crea una subcuenta independiente o en mesa libre",
+      "locucion": "Cuarta operación: dividir cuenta. Ideal cuando los clientes piden cuentas separadas. En Separar ítems en una nueva cuenta, marca la casilla Separar en los platos elegidos, selecciona si pasan a una cuenta independiente o a una mesa libre, y deja marcada la casilla Abrir cobro de la nueva cuenta inmediatamente si deseas facturarla enseguida. Pulsa Dividir cuenta y no tendrás que anular ni recapturar ningún plato."
+    },
+    {
+      "id": "04_dividir_error",
+      "titulo": "4. Dividir cuenta — Qué no hacer",
+      "subtitulo": "Conserva al menos un ítem en la cuenta original",
+      "locucion": "Error frecuente al dividir cuenta: intentar separar el cien por ciento de los platos dejando vacía la mesa origen. El sistema bloquea esa acción porque exige conservar al menos un ítem en la cuenta original. Si quieres mover toda la cuenta completa, utiliza Cambiar de mesa o Transferir ítems."
+    },
+    {
+      "id": "05_mesonero_ok",
+      "titulo": "5. Reasignar mesonero — Flujo correcto",
+      "subtitulo": "Relevo de turno sin tocar totales ni cocina",
+      "locucion": "Quinta operación: cambiar o reasignar mesonero. Pensada para relevos de turno o redistribución del salón. El diálogo muestra quién atiende la mesa actualmente y permite elegir otro mesonero activo con un motivo opcional como Relevo de turno. Al pulsar Reasignar, el cambio es inmediato, no imprime tickets innecesarios en cocina y no altera totales ni inventario."
+    },
+    {
+      "id": "05_mesonero_error",
+      "titulo": "5. Reasignar mesonero — Qué no hacer",
+      "subtitulo": "Solo mesoneros activos distintos al actual · Auditoría",
+      "locucion": "Qué no hacer al reasignar mesonero: el sistema no permite asignar un mesonero inactivo ni repetir el que ya atiende la mesa. Y recuerda trabajar siempre con tu propio usuario de caja, porque cada operación queda registrada en auditoría con usuario, fecha y hora."
+    },
+    {
+      "id": "06_cierre",
+      "titulo": "Resumen operativo",
+      "subtitulo": "Inventario, cocina y Cierre Z intactos",
+      "locucion": "Con estas cinco operaciones resuelves cambios de mesa, fusiones, transferencias, cuentas divididas y relevos de mesonero en segundos, manteniendo intactos el inventario, la cocina y el Cierre Z. Muchas gracias por ver este tutorial."
+    }
+  ]
+}
