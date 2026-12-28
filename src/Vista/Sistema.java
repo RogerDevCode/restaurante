@@ -14529,6 +14529,10 @@ public final class Sistema extends javax.swing.JFrame {
                             miCambiar.addActionListener(a -> abrirCambioMesaDesdeMapa(
                                     pedCtx, salaCtx, nombreSalaCtx, mesaCtx, cantCtx, esBarraCtx));
                             menu.add(miCambiar);
+                            javax.swing.JMenuItem miUnir = new javax.swing.JMenuItem("Unir con otra mesa...");
+                            miUnir.addActionListener(a -> abrirUnionMesasDesdeMapa(
+                                    pedCtx, salaCtx, nombreSalaCtx, mesaCtx, cantCtx, esBarraCtx));
+                            menu.add(miUnir);
                             menu.show(boton, ev.getX(), ev.getY());
                         }
                     }
@@ -14645,6 +14649,67 @@ public final class Sistema extends javax.swing.JFrame {
                             "No se pudo preparar el cambio de mesa:\n"
                                     + (causa.getMessage() != null ? causa.getMessage() : "Error inesperado"),
                             "Cambiar de mesa", JOptionPane.WARNING_MESSAGE);
+                }
+            }
+        }.execute();
+    }
+
+    private void abrirUnionMesasDesdeMapa(int idPedidoOrig, int idSalaOrig, String nombreSalaOrig,
+            int numMesaOrig, int cantMesasOrig, boolean esBarraOrig) {
+        if (idPedidoOrig <= 0 || !politicaAcceso.permite(PoliticaAcceso.Accion.OPERAR_MESAS)) {
+            return;
+        }
+        record DatosUnionMapa(int versionOrigen, List<Salas> salas) {}
+        String actor = getNombreUsuarioActual();
+        new javax.swing.SwingWorker<DatosUnionMapa, Void>() {
+            @Override
+            protected DatosUnionMapa doInBackground() {
+                Pedidos ped = pedidosControlador.verPedido(idPedidoOrig);
+                int version = ped != null && ped.getVersionPrecio() > 0 ? ped.getVersionPrecio() : 1;
+                List<Salas> salas = salasControlador.listar();
+                return new DatosUnionMapa(version, salas != null ? salas : List.of());
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    DatosUnionMapa datos = get();
+                    DialogoUnirMesas dlg = new DialogoUnirMesas(
+                            Sistema.this,
+                            idPedidoOrig,
+                            idSalaOrig,
+                            nombreSalaOrig,
+                            numMesaOrig,
+                            true,
+                            datos.salas(),
+                            idSala -> pedidosControlador.consultarDetalleMesasPendientes(idSala),
+                            (idPedidoDest, motivo) -> {
+                                Pedidos pedDest = pedidosControlador.verPedido(idPedidoDest);
+                                int versionDest = pedDest != null && pedDest.getVersionPrecio() > 0
+                                        ? pedDest.getVersionPrecio() : 1;
+                                return pedidosControlador.unirMesas(
+                                        idPedidoOrig, idPedidoDest, datos.versionOrigen(), versionDest, motivo, actor);
+                            }
+                    );
+                    dlg.setVisible(true);
+                    com.restaurante.shared.dto.ResultadoUnirMesasDto res = dlg.getResultado();
+                    if (res != null) {
+                        if (dlg.debeAvisarCocina()) {
+                            Servicio.ServicioComandaCocina.imprimirAvisoFusionMesasAsync(res, actor, err ->
+                                    javax.swing.SwingUtilities.invokeLater(() -> mostrarAvisoEnBanda(
+                                            "Mesas unidas, pero no se pudo imprimir aviso a cocina: " + err)));
+                        }
+                        mostrarAvisoEnBanda("Cuenta #" + res.idPedidoOrigen() + " unida a "
+                                + res.nombreSalaDestino() + " · Mesa " + res.numeroMesaDestino()
+                                + " (Pedido #" + res.idPedidoDestino() + ")");
+                        panelMesas(idSalaOrig, nombreSalaOrig, cantMesasOrig, esBarraOrig);
+                    }
+                } catch (Exception ex) {
+                    Throwable causa = ex.getCause() != null ? ex.getCause() : ex;
+                    JOptionPane.showMessageDialog(Sistema.this,
+                            "No se pudo preparar la unión de mesas:\n"
+                                    + (causa.getMessage() != null ? causa.getMessage() : "Error inesperado"),
+                            "Unir mesas", JOptionPane.WARNING_MESSAGE);
                 }
             }
         }.execute();
