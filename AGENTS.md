@@ -73,7 +73,7 @@ Vigente: `instalacion_completa_un_clic.bat` + `instalador_inteligente_1clic.ps1`
 | 1 | **Cambiar de mesa** (misma sala u otra, permiso `OPERAR_MESAS`, aviso opcional a cocina/barra marcado por defecto) | [Spec](docs/superpowers/specs/2026-12-28-operaciones-mesa-cambio-mesa-design.md) · [Plan](docs/superpowers/plans/2026-12-28-operaciones-mesa-cambio-mesa.md) | **Hecho (28/12/2026)** |
 | 2 | **Unir / fusionar mesas** (misma sala u otra, permiso `OPERAR_MESAS`, absorción in-place sin migración BD + aviso cocina/barra) | [Spec](docs/superpowers/specs/2026-12-28-operaciones-mesa-unir-mesas-design.md) · [Plan](docs/superpowers/plans/2026-12-28-operaciones-mesa-unir-mesas.md) | **Hecho (28/12/2026)** |
 | 3 | **Transferir ítems entre mesas** (parcial o completa entre mesas ocupadas, permiso `OPERAR_MESAS`, sin migración BD + aviso cocina/barra) | [Spec](docs/superpowers/specs/2026-12-28-operaciones-mesa-transferir-items-design.md) · [Plan](docs/superpowers/plans/2026-12-28-operaciones-mesa-transferir-items.md) | **Hecho (28/12/2026)** |
-| 4 | **Dividir cuenta (split check)** | Pendiente | Pendiente |
+| 4 | **Dividir cuenta (split check)** (subcuenta independiente lista para cobrar o mesa libre, permiso `OPERAR_MESAS`, sin migración BD) | [Spec](docs/superpowers/specs/2026-12-28-operaciones-mesa-dividir-cuenta-design.md) · [Plan](docs/superpowers/plans/2026-12-28-operaciones-mesa-dividir-cuenta.md) | **En curso** |
 | 5 | **Cambiar / reasignar mesonero** | Pendiente | Pendiente |
 
 **Avance detallado — Entrega #1 (Cambiar de mesa):**
