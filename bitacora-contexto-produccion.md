@@ -1,5 +1,29 @@
 # Bitácora de continuidad — preparación para producción
 
+snapshot 28/12/2026 14:10
+
+## Corrección de solapes y recortes UI Swing — CIERRE Tasks 0–10
+
+- Plan: `docs/superpowers/plans/2026-12-28-correccion-solapes-ui.md` · Reporte actualizado: `docs/reporte-solapes-ui-2026-12-28.html`.
+- Commits en `main` (sin push; push requiere confirmación humana): `bffcfe9` (detector + fixture), `a327fe7` (`WrapLayout` + `AjusteTextoUi`), `0ff4898` (`ControlEscalaTexto` en encabezados / H3), `a3b98c3` (H2 Acerca de), `74734b2` (H1 Login), `2b2807f` (H4 Split), `31968e1` (H6/H7 cabecera + barra estado), `b5b17a5` (Task 8 H5 + doble conteo `insets`/`margin` + guarda anti-bucle `WrapLayout` + re-escalado campos `Mesoneros` + tests `2732×768`), `fef27a5` (`DialogoAtajosTeclado`), `8d40221` (`DialogoInventario`), `e267dd3` (`DialogoConfigurarVariantes`), `c2b3be4` (`SolapesUiMatrizTest` 3/3 + `comandaSur` Platos a `WrapLayout` + `mostrarAvisoEnBanda` a `uxDescEncabezado`), `70733e7` (fixes visuales: `aplicarFondoTiffanyInputs` respeta `JTextArea` no editables, alineación izquierda en Acerca de, `ScrollableAnchoViewport` en Respaldos/Mesoneros).
+- `DISPLAY=:99 ./mvnw -q -pl restaurante-swing -am test -Dtest='DetectorSolapesUiTest,WrapLayoutTest,AjusteTextoUiTest,SolapesUiCaracterizacionTest,SolapesUiEncabezadosTest,SolapesUiAcercaDeTest,SolapesUiLoginTest,SolapesUiSplitTest,SolapesUiCromoTest,SolapesUiTextosTest,EscalaTexto150PantallasUiTest,PanelAtencionMesasSplitUiTest'` → `/tmp/opencode/task8_all.log` → **PASS** (40/40).
+- `DISPLAY=:99 ./mvnw -q -pl restaurante-swing -am test -Dtest=SolapesUiMatrizTest` → `/tmp/opencode/task9_matriz.log`, `task9_run2.log`, `task9_run3.log` → **PASS 3/3**.
+- `DISPLAY=:99 ./mvnw test` → `/tmp/opencode/solapes_mvn_full.log` → **PASS** (shared 119, backend 186, swing 373, launcher 5 = **683/683**, 0 fallos, 0 errores).
+- JaCoCo `Vista`: **15.015/24.563 líneas (61,13 %)** y **3.858/11.248 ramas (34,30 %)** (subió desde línea base 59,14 % / 31,88 %).
+- Re-verificación tras `70733e7`: `SolapesUiLoginTest,SolapesUiAcercaDeTest,SolapesUiTextosTest,SolapesUiMatrizTest` → `/tmp/opencode/task10_visual_fix.log` → **PASS**; `ant -q compile jar` → OK; `0` referencias `com/mysql/` en `restaurante-swing-2.0.0-SNAPSHOT.jar` y `dist/RestauranteCliente.jar`.
+- Capturas post-fix en `evidencias/solapes-ui-2026-12-28/post/`.
+
+snapshot 28/12/2026 12:16
+
+## Corrección de solapes y recortes UI Swing — línea base
+
+- Hoja de ruta: `docs/superpowers/plans/2026-12-28-correccion-solapes-ui.md`. Estado inicial: auditoría de H1–H7, `ControlEscalaTexto` y textos truncados en `evidencias/solapes-ui-2026-12-28/auditoria.txt`; se preservaron los artefactos locales preexistentes sin rastrear.
+- `git pull --ff-only origin main` → sin cambios; `GRAPHIFY_BACKEND=none graphify update .` → PASS.
+- `./mvnw -q -pl restaurante-swing -am test` → `/tmp/opencode/solapes_baseline.log` → **PASS**, exit 0; Surefire XML: 647 tests, 0 fallos, 0 errores.
+- JaCoCo línea base en `restaurante-swing/target/site/jacoco/jacoco.csv`, paquete `Vista`: 14.330/24.230 líneas cubiertas (59,14 %), 3.502/10.986 ramas cubiertas (31,88 %).
+- Anclas del plan verificadas en `src/Vista/Sistema.java`; el bloque `envolverConEncabezado` inicia en 8092, `aplicarEncabezados` en 8414, `initAcercaDe` en 9653 y `initPanelAtencionSplit` en 14981.
+- Sigue pendiente ejecutar Tasks 1–10 y actualizar esta bitácora con un snapshot de cierre y evidencia vigente.
+
 snapshot 24/12/2026 10:50
 
 ## Persistencia de anchos de columna en todas las JTable (Opción A)
