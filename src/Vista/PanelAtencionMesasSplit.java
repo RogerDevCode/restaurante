@@ -159,6 +159,8 @@ public class PanelAtencionMesasSplit extends JPanel {
     private JPanel contenedorSplitDerecho;
     private JScrollPane scrollSplitDerecho;
     private final List<JPanel> wrappersBotonesEscala = new ArrayList<>();
+    private JPanel pnlCabeceraSplit;
+    private JPanel pnlAccionesSplit;
     private Map<Integer, Integer> ultimosEstadosMesas;
     private Map<Integer, String> ultimosMesonerosMesas;
     private Map<Integer, Modelo.PedidosRepositorio.InfoMesaResumen> ultimosDetallesMesas;
@@ -285,6 +287,7 @@ public class PanelAtencionMesasSplit extends JPanel {
         btnRefrescarMesas.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnRefrescarMesas.setToolTipText("Recargar el estado de las mesas de la sala (Atajo: F5)");
         btnRefrescarMesas.addActionListener(e -> refrescarMesasSalaActual());
+        AjusteTextoUi.ajustarBotonAlTexto(btnRefrescarMesas, 120, 34);
 
         JPanel pnlSurEste = new JPanel(new FlowLayout(FlowLayout.CENTER, 4, 0));
         pnlSurEste.setOpaque(false);
@@ -300,7 +303,8 @@ public class PanelAtencionMesasSplit extends JPanel {
         pnlDerecho.setBorder(BorderFactory.createEmptyBorder(6, 4, 6, 6));
 
         // Cabecera de la mesa seleccionada
-        JPanel pnlCabecera = new JPanel(new BorderLayout(8, 0));
+        JPanel pnlCabecera = new JPanel(new WrapLayout(FlowLayout.LEFT, 8, 2));
+        pnlCabeceraSplit = pnlCabecera;
         pnlCabecera.setBackground(new Color(230, 243, 241));
         pnlCabecera.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(new Color(0, 102, 102), 1, true),
@@ -310,7 +314,9 @@ public class PanelAtencionMesasSplit extends JPanel {
         lblCabeceraMesa = new JLabel("MESA: Ninguna seleccionada (Haga clic en una mesa a la izquierda)");
         lblCabeceraMesa.setFont(new Font("Segoe UI", Font.BOLD, 13));
         lblCabeceraMesa.setForeground(new Color(0, 102, 102));
-        pnlCabecera.add(lblCabeceraMesa, BorderLayout.CENTER);
+        AjusteTextoUi.marcarTruncadoIntencional(lblCabeceraMesa);
+        lblCabeceraMesa.setToolTipText(lblCabeceraMesa.getText());
+        pnlCabecera.add(lblCabeceraMesa);
 
         JButton btnAtajosSplit = new JButton("Atajos [F11]");
         btnAtajosSplit.setName("btnAtajosSplit");
@@ -320,10 +326,8 @@ public class PanelAtencionMesasSplit extends JPanel {
         btnAtajosSplit.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnAtajosSplit.setToolTipText("Ver mapa completo de atajos de teclado (F11 / Shift+F1)");
         btnAtajosSplit.addActionListener(e -> new DialogoAtajosTeclado(sistema).setVisible(true));
-        JPanel pnlCabeceraEste = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
-        pnlCabeceraEste.setOpaque(false);
-        pnlCabeceraEste.add(btnAtajosSplit);
-        pnlCabecera.add(pnlCabeceraEste, BorderLayout.EAST);
+        AjusteTextoUi.ajustarBotonAlTexto(btnAtajosSplit, 100, 32);
+        pnlCabecera.add(btnAtajosSplit);
 
         pnlDerecho.add(pnlCabecera, BorderLayout.NORTH);
 
@@ -425,6 +429,7 @@ public class PanelAtencionMesasSplit extends JPanel {
         btnAddPlato.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnAddPlato.setToolTipText("Agregar plato seleccionado al pedido (Enter)");
         btnAddPlato.addActionListener(e -> agregarPlatoSeleccionadoAlCarrito());
+        AjusteTextoUi.ajustarBotonAlTexto(btnAddPlato, 34, 34);
 
         pnlAccionesBuscar.add(btnLimpiarBuscar);
         pnlAccionesBuscar.add(btnAddPlato);
@@ -658,6 +663,7 @@ public class PanelAtencionMesasSplit extends JPanel {
         btnEliminarFila.setForeground(IconosSistema.ROJO_PELIGRO);
         IconosSistema.aplicar(btnEliminarFila, IconosSistema.Tipo.ELIMINAR, 15, IconosSistema.ROJO_PELIGRO);
         btnEliminarFila.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        AjusteTextoUi.ajustarBotonAlTexto(btnEliminarFila, 80, 30);
         btnEliminarFila.setToolTipText("Quitar la línea seleccionada de la comanda");
         btnEliminarFila.addActionListener(e -> eliminarFilaSeleccionada());
         pnlAjusteCant.add(btnEliminarFila);
@@ -681,6 +687,7 @@ public class PanelAtencionMesasSplit extends JPanel {
 
         // Sur derecho: Totales, Mesonero y Acciones de Comanda
         JPanel pnlAcciones = new JPanel();
+        pnlAccionesSplit = pnlAcciones;
         pnlAcciones.setLayout(new BoxLayout(pnlAcciones, BoxLayout.Y_AXIS));
         pnlAcciones.setOpaque(false);
         pnlAcciones.setBorder(BorderFactory.createCompoundBorder(
@@ -689,7 +696,7 @@ public class PanelAtencionMesasSplit extends JPanel {
         ));
 
         // Fila 1: Mesonero (WEST) y Totales (EAST)
-        JPanel pnlFilaTotales = new JPanel(new BorderLayout(8, 0));
+        JPanel pnlFilaTotales = new JPanel(new WrapLayout(FlowLayout.LEFT, 8, 2));
         pnlFilaTotales.setOpaque(false);
 
         JPanel pnlMesonero = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 2));
@@ -699,7 +706,7 @@ public class PanelAtencionMesasSplit extends JPanel {
         pnlMesonero.add(lblMesoneroPrompt);
         cbMesonero = new JComboBox<>();
         cbMesonero.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        cbMesonero.setPreferredSize(new Dimension(132, 26));
+        cbMesonero.setPreferredSize(new Dimension(EscalaTexto.tamano(168), EscalaTexto.tamano(28)));
         cbMesonero.setToolTipText("Mesonero asignado a la atención de esta mesa");
         cbMesonero.setRenderer(new DefaultListCellRenderer() {
             @Override
@@ -716,6 +723,7 @@ public class PanelAtencionMesasSplit extends JPanel {
         btnQuitarMesonero.setFont(new Font("Segoe UI", Font.PLAIN, 11));
         btnQuitarMesonero.setToolTipText("Quitar la asignación del mesonero (se guarda sin mesonero)");
         btnQuitarMesonero.addActionListener(e -> quitarMesoneroAsignado());
+        AjusteTextoUi.ajustarBotonAlTexto(btnQuitarMesonero, 80, 30);
         pnlMesonero.add(btnQuitarMesonero);
 
         cbMesonero.addItemListener(e -> {
@@ -723,7 +731,7 @@ public class PanelAtencionMesasSplit extends JPanel {
                 mesoneroQuitadoExplicito = false;
             }
         });
-        pnlFilaTotales.add(pnlMesonero, BorderLayout.WEST);
+        pnlFilaTotales.add(pnlMesonero);
 
         JPanel pnlTotales = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 2));
         pnlTotales.setOpaque(false);
@@ -736,12 +744,12 @@ public class PanelAtencionMesasSplit extends JPanel {
         lblTotalBs.setFont(new Font("Segoe UI", Font.BOLD, 15));
         lblTotalBs.setForeground(IconosSistema.TEAL_MARCA);
         pnlTotales.add(lblTotalBs);
-        pnlFilaTotales.add(pnlTotales, BorderLayout.EAST);
+        pnlFilaTotales.add(pnlTotales);
 
         pnlAcciones.add(pnlFilaTotales);
 
         // Fila 1B: Opciones de comanda separadas de los totales para evitar colisión horizontal
-        JPanel pnlFilaOpcionesComanda = new JPanel(new BorderLayout(8, 0));
+        JPanel pnlFilaOpcionesComanda = new JPanel(new WrapLayout(FlowLayout.LEFT, 8, 2));
         pnlFilaOpcionesComanda.setOpaque(false);
 
         chkImprimirComanda = new JCheckBox("Imprimir Comanda", true);
@@ -800,7 +808,7 @@ public class PanelAtencionMesasSplit extends JPanel {
                     }
             );
         });
-        pnlFilaOpcionesComanda.add(chkImprimirComanda, BorderLayout.WEST);
+        pnlFilaOpcionesComanda.add(chkImprimirComanda);
 
         JButton btnComandasEnviadas = new JButton("Comandas enviadas");
         btnComandasEnviadas.setFont(new Font("Segoe UI", Font.PLAIN, 11));
@@ -817,28 +825,15 @@ public class PanelAtencionMesasSplit extends JPanel {
         btnOperacionesMesa.addActionListener(e -> mostrarMenuOperacionesMesa(btnOperacionesMesa,
                 idPedidoActivo, idSalaSeleccionada, nombreSalaSeleccionada, numMesaSeleccionada));
 
-        JPanel pnlBotonesOpcionesEste = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
-        pnlBotonesOpcionesEste.setOpaque(false);
-        pnlBotonesOpcionesEste.add(btnOperacionesMesa);
-        pnlBotonesOpcionesEste.add(btnComandasEnviadas);
-        pnlFilaOpcionesComanda.add(pnlBotonesOpcionesEste, BorderLayout.EAST);
+        AjusteTextoUi.ajustarBotonAlTexto(btnOperacionesMesa, 150, 34);
+        AjusteTextoUi.ajustarBotonAlTexto(btnComandasEnviadas, 150, 34);
+        pnlFilaOpcionesComanda.add(btnOperacionesMesa);
+        pnlFilaOpcionesComanda.add(btnComandasEnviadas);
 
         pnlAcciones.add(pnlFilaOpcionesComanda);
 
         // Fila 2: Botones de Acción (estandarizados para pantallas táctiles y desktop, con salto adaptativo)
-        JPanel pnlBotones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 4)) {
-            @Override
-            public Dimension getPreferredSize() {
-                Dimension d = super.getPreferredSize();
-                int w = getParent() != null ? getParent().getWidth() : 0;
-                if (w > 0 && d.width > w) {
-                    int filas = (int) Math.ceil((double) d.width / w);
-                    int altoFila = Math.max(40, EscalaTexto.tamano(40));
-                    return new Dimension(w, Math.max(d.height, filas * (altoFila + 4) + 8));
-                }
-                return d;
-            }
-        };
+        JPanel pnlBotones = new JPanel(new WrapLayout(FlowLayout.RIGHT, 4, 4));
         pnlBotones.setOpaque(false);
 
         btnLimpiar = new JButton("Limpiar");
@@ -1046,7 +1041,7 @@ public class PanelAtencionMesasSplit extends JPanel {
                 nombreMesoneroOriginal = null;
                 mesoneroQuitadoExplicito = false;
                 modeloCarrito.setRowCount(0);
-                lblCabeceraMesa.setText("MESA: " + codigoMesaSeleccionada + " (" + nombreSalaSeleccionada + ") — DISPONIBLE (Nuevo Pedido)");
+                fijarCabeceraMesa("MESA: " + codigoMesaSeleccionada + " (" + nombreSalaSeleccionada + ") — DISPONIBLE (Nuevo Pedido)");
                 lblCabeceraMesa.setForeground(new Color(0, 102, 102));
                 btnEnviarCocina.setText("Enviar a Cocina");
                 btnCobrar.setEnabled(false);
@@ -1086,7 +1081,7 @@ public class PanelAtencionMesasSplit extends JPanel {
 
             JButton btnTab = new JButton(s.getNombre() + " (" + prefijo + ")");
             btnTab.setFont(new Font("Segoe UI", Font.BOLD, 11));
-            btnTab.setPreferredSize(new Dimension(132, 30));
+            AjusteTextoUi.ajustarBotonAlTexto(btnTab, 110, 30);
             btnTab.setCursor(new Cursor(Cursor.HAND_CURSOR));
             btnTab.setFocusable(false);
             btnTab.setToolTipText("Ver mesas de " + s.getNombre() + " · 0/" + cantMesas + " ocupadas");
@@ -1477,7 +1472,7 @@ public class PanelAtencionMesasSplit extends JPanel {
                 return;
             }
             // Mesa ocupada: Cargar su pedido pendiente en el carrito
-            lblCabeceraMesa.setText("MESA: " + codigoMesa + " (" + nombreSalaSeleccionada + ") — OCUPADA [Pedido #" + idPedidoExistente + "]");
+            fijarCabeceraMesa("MESA: " + codigoMesa + " (" + nombreSalaSeleccionada + ") — OCUPADA [Pedido #" + idPedidoExistente + "]");
             lblCabeceraMesa.setForeground(new Color(180, 40, 40));
             btnEnviarCocina.setText("Actualizar Pedido [F2]");
             btnCobrar.setEnabled(true);
@@ -1491,7 +1486,7 @@ public class PanelAtencionMesasSplit extends JPanel {
             actualizarPermisosControles();
         } else {
             // Mesa disponible: Comanda en blanco lista para agregar platos
-            lblCabeceraMesa.setText("MESA: " + codigoMesa + " (" + nombreSalaSeleccionada + ") — DISPONIBLE (Nuevo Pedido)");
+            fijarCabeceraMesa("MESA: " + codigoMesa + " (" + nombreSalaSeleccionada + ") — DISPONIBLE (Nuevo Pedido)");
             lblCabeceraMesa.setForeground(new Color(0, 102, 102));
             btnEnviarCocina.setText("Enviar a Cocina [F2]");
             btnCobrar.setEnabled(false);
@@ -1567,6 +1562,21 @@ public class PanelAtencionMesasSplit extends JPanel {
         contenedorSplitDerecho.revalidate();
     }
 
+    private void fijarCabeceraMesa(String texto) {
+        lblCabeceraMesa.setText(texto);
+        lblCabeceraMesa.setToolTipText(texto);
+    }
+
+    int alturaMinimaOperable() {
+        int altoCabecera = pnlCabeceraSplit != null ? pnlCabeceraSplit.getPreferredSize().height : 0;
+        int altoAcciones = pnlAccionesSplit != null ? pnlAccionesSplit.getPreferredSize().height : 0;
+        return altoCabecera + altoAcciones + EscalaTexto.tamano(160) + getInsets().top + getInsets().bottom;
+    }
+
+    java.util.Set<Component> botonesConWrapperPropio() {
+        return new java.util.LinkedHashSet<>(wrappersBotonesEscala);
+    }
+
     private void aplicarEscalaTexto() {
         EscalaTexto.aplicar(this);
         // Ajustar ancho de combo mesonero para evitar truncado ("— Sin mes...") a 150%
@@ -1584,7 +1594,7 @@ public class PanelAtencionMesasSplit extends JPanel {
                 if (wrapper.getComponentCount() > 0 && wrapper.getComponent(0) instanceof JButton boton) {
                     boton.setPreferredSize(null);
                     Dimension nat = boton.getPreferredSize();
-                    ancho = Math.max(base.width, (nat != null ? nat.width : base.width) + 4);
+                    ancho = Math.max(base.width, (nat != null ? nat.width : base.width) + 16);
                     alto = Math.max(alto, nat != null ? nat.height : alto);
                     Dimension escalada = new Dimension(ancho, alto);
                     boton.setPreferredSize(escalada);
@@ -1597,6 +1607,7 @@ public class PanelAtencionMesasSplit extends JPanel {
                 }
             }
         }
+        AjusteTextoUi.reajustarBotonesMarcados(panelTabsSalas, java.util.Set.of());
         actualizarAlturaMinimaSplitDerecho();
         if (ultimosEstadosMesas != null && cantMesasSalaSeleccionada > 0) {
             mostrarMesasEnGrilla(ultimosEstadosMesas, ultimosMesonerosMesas, ultimosDetallesMesas);
@@ -2629,7 +2640,7 @@ public class PanelAtencionMesasSplit extends JPanel {
         detallesExistentesCarrito.clear();
         carritoDesdePersistido = false;
         if (lblCabeceraMesa != null) {
-            lblCabeceraMesa.setText("MESA: " + codigoMesaSeleccionada + " (" + nombreSalaSeleccionada + ") — DISPONIBLE (Nuevo Pedido)");
+            fijarCabeceraMesa("MESA: " + codigoMesaSeleccionada + " (" + nombreSalaSeleccionada + ") — DISPONIBLE (Nuevo Pedido)");
             lblCabeceraMesa.setForeground(new Color(0, 102, 102));
         }
         if (btnEnviarCocina != null) btnEnviarCocina.setText("Enviar a Cocina");
@@ -2784,7 +2795,7 @@ public class PanelAtencionMesasSplit extends JPanel {
                     nombreMesoneroOriginal = null;
                     mesoneroQuitadoExplicito = false;
                     modeloCarrito.setRowCount(0);
-                    lblCabeceraMesa.setText("MESA: " + codigoMesaSeleccionada + " (" + nombreSalaSeleccionada + ") — DISPONIBLE (Nuevo Pedido)");
+                    fijarCabeceraMesa("MESA: " + codigoMesaSeleccionada + " (" + nombreSalaSeleccionada + ") — DISPONIBLE (Nuevo Pedido)");
                     lblCabeceraMesa.setForeground(new Color(0, 102, 102));
                     btnEnviarCocina.setText("Enviar a Cocina");
                     btnCobrar.setEnabled(false);

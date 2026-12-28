@@ -24,8 +24,15 @@ public class WrapLayout extends java.awt.FlowLayout {
 
     private int anchoEfectivo(Container target) {
         int w = target.getWidth();
+        Container padre = target.getParent();
+        // Con padre BoxLayout el ancho del padre ya es el asignado al hijo en este
+        // pase (se fija antes de consultar preferidos): es más fiable que el
+        // ancho viejo del propio panel.
+        if (padre != null && padre.getLayout() instanceof javax.swing.BoxLayout && padre.getWidth() > 0) {
+            return padre.getWidth();
+        }
         if (w > 0) return w;
-        for (Container p = target.getParent(); p != null; p = p.getParent()) {
+        for (Container p = padre; p != null; p = p.getParent()) {
             if (p.getWidth() > 0) return p.getWidth();
         }
         return Integer.MAX_VALUE;
@@ -123,13 +130,12 @@ public class WrapLayout extends java.awt.FlowLayout {
         // pedir un segundo pase de layout ya con el ancho definitivo.
         int requerido = y + in.bottom;
         if (target.getHeight() > 0 && requerido > target.getHeight()) {
-            javax.swing.SwingUtilities.invokeLater(() -> {
+            javax.swing.SwingUtilities.invokeLater(() -> javax.swing.SwingUtilities.invokeLater(() -> {
                 if (target.isDisplayable()) {
-                    Container padre = target.getParent();
-                    if (padre != null) padre.revalidate();
-                    else target.revalidate();
+                    target.revalidate();
+                    if (target.getParent() != null) target.getParent().revalidate();
                 }
-            });
+            }));
         }
     }
 }
