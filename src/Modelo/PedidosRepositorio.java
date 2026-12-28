@@ -106,6 +106,12 @@ public interface PedidosRepositorio {
         throw new UnsupportedOperationException("La unión de mesas no está implementada en este repositorio.");
     }
 
+    /** Transfiere ítems seleccionados (parcial o totalmente) de una cuenta pendiente a otra. */
+    default com.restaurante.shared.dto.ResultadoTransferirItemsDto transferirItems(
+            int idPedidoOrigen, com.restaurante.shared.dto.SolicitudTransferirItemsDto solicitud, String actor) {
+        throw new UnsupportedOperationException("La transferencia de ítems no está implementada en este repositorio.");
+    }
+
     /** Devuelve el identificador pendiente de una mesa o cero cuando no tiene pedido abierto. */
     int verificarStado(int mesa, int idSala);
 

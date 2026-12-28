@@ -188,6 +188,15 @@ public final class PedidosControlador {
         return servicio.unirMesas(idPedidoOrigen, solicitud, usuario);
     }
 
+    public com.restaurante.shared.dto.ResultadoTransferirItemsDto transferirItems(
+            int idPedidoOrigen, int idPedidoDestino, int versionOrigen, int versionDestino,
+            List<com.restaurante.shared.dto.ItemTransferenciaDto> items, String motivo, String usuario) {
+        exigirPermiso(PoliticaAcceso.Accion.OPERAR_MESAS);
+        var solicitud = new com.restaurante.shared.dto.SolicitudTransferirItemsDto(
+                idPedidoDestino, versionOrigen, versionDestino, items, motivo);
+        return servicio.transferirItems(idPedidoOrigen, solicitud, usuario);
+    }
+
     public boolean anularFacturaCobradaConDevolucion(int idPedido, String motivo, String usuario) {
         exigirPermiso(PoliticaAcceso.Accion.ANULAR_FACTURA_COBRADA);
         return consultas.anularFacturaCobradaConDevolucion(idPedido, motivo, usuario);
