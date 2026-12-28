@@ -2812,5 +2812,207 @@ public class PedidosDao implements PedidosRepositorio {
             ps.executeUpdate();
         }
     }
+
+    @Override
+    public com.restaurante.shared.dto.ResultadoCambiarMesaDto cambiarMesa(
+            int idPedido, com.restaurante.shared.dto.SolicitudCambiarMesaDto solicitud, String actor) {
+        if (idPedido <= 0 || solicitud == null) {
+            throw ErrorAplicacionException.validacion("El pedido y la solicitud de cambio de mesa son obligatorios.");
+        }
+        String usr = (actor != null && !actor.isBlank()) ? actor.trim() : "Sistema";
+        try (Connection con = conexiones.getConnection()) {
+            boolean autoCommitPrevio = con.getAutoCommit();
+            con.setAutoCommit(false);
+            try {
+                int idSalaOrigen;
+                int numMesaOrigen;
+                String estado;
+                int version;
+                boolean cerrada;
+                String nombreMesonero;
+                try (PreparedStatement ps = con.prepareStatement(
+                        "SELECT id_sala, num_mesa, estado, version_precio, cerrada_en, mesonero_nombre "
+                                + "FROM pedidos WHERE id=? FOR UPDATE")) {
+                    ps.setInt(1, idPedido);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (!rs.next()) {
+                            throw ErrorAplicacionException.validacion("Pedido no encontrado: #" + idPedido);
+                        }
+                        idSalaOrigen = rs.getInt("id_sala");
+                        numMesaOrigen = rs.getInt("num_mesa");
+                        estado = rs.getString("estado");
+                        version = rs.getInt("version_precio");
+                        cerrada = rs.getTimestamp("cerrada_en") != null;
+                        nombreMesonero = rs.getString("mesonero_nombre");
+                    }
+                }
+                if (!"PENDIENTE".equalsIgnoreCase(estado) || cerrada) {
+                    throw ErrorAplicacionException.validacion(
+                            "Solo se pueden cambiar de mesa cuentas pendientes abiertas.");
+                }
+                if (version != solicitud.versionEsperada()) {
+                    throw ErrorAplicacionException.validacion(
+                            "La cuenta cambió en otra estación; actualiza antes de cambiar de mesa.");
+                }
+                if (idSalaOrigen == solicitud.idSalaDestino() && numMesaOrigen == solicitud.numeroMesaDestino()) {
+                    throw ErrorAplicacionException.validacion(
+                            "La mesa destino debe ser distinta a la mesa actual.");
+                }
+                verificarSinBloqueoCobroActivoDao(con, idPedido);
+
+                String nombreSalaOrigen = consultarNombreSalaDao(con, idSalaOrigen);
+                String nombreSalaDestino;
+                int capacidadDestino;
+                try (PreparedStatement ps = con.prepareStatement("SELECT nombre, mesas FROM salas WHERE id=?")) {
+                    ps.setInt(1, solicitud.idSalaDestino());
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (!rs.next()) {
+                            throw ErrorAplicacionException.validacion(
+                                    "La sala destino no existe: #" + solicitud.idSalaDestino());
+                        }
+                        nombreSalaDestino = rs.getString("nombre");
+                        capacidadDestino = rs.getInt("mesas");
+                    }
+                }
+                if (solicitud.numeroMesaDestino() < 1 || solicitud.numeroMesaDestino() > capacidadDestino) {
+                    throw ErrorAplicacionException.validacion(
+                            "La mesa destino #" + solicitud.numeroMesaDestino()
+                                    + " está fuera del rango de la sala '" + nombreSalaDestino
+                                    + "' (1-" + capacidadDestino + ").");
+                }
+                try (PreparedStatement ps = con.prepareStatement(
+                        "SELECT id FROM pedidos WHERE id_sala=? AND num_mesa=? "
+                                + "AND estado='PENDIENTE' AND cerrada_en IS NULL FOR UPDATE")) {
+                    ps.setInt(1, solicitud.idSalaDestino());
+                    ps.setInt(2, solicitud.numeroMesaDestino());
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (rs.next()) {
+                            throw ErrorAplicacionException.validacion(
+                                    "La mesa destino ya está ocupada por otra cuenta abierta.");
+                        }
+                    }
+                }
+
+                try (PreparedStatement ps = con.prepareStatement(
+                        "UPDATE pedidos SET id_sala=?, num_mesa=?, version_precio=version_precio+1 "
+                                + "WHERE id=? AND estado='PENDIENTE' AND cerrada_en IS NULL AND version_precio=?")) {
+                    ps.setInt(1, solicitud.idSalaDestino());
+                    ps.setInt(2, solicitud.numeroMesaDestino());
+                    ps.setInt(3, idPedido);
+                    ps.setInt(4, solicitud.versionEsperada());
+                    if (ps.executeUpdate() != 1) {
+                        throw ErrorAplicacionException.validacion("El pedido cambió durante el traslado de mesa.");
+                    }
+                } catch (java.sql.SQLIntegrityConstraintViolationException dup) {
+                    throw ErrorAplicacionException.validacion(
+                            "La mesa destino ya está ocupada por otra cuenta abierta.");
+                }
+
+                String resumenAuditoria = nombreSalaOrigen + " M-" + numMesaOrigen
+                        + " -> " + nombreSalaDestino + " M-" + solicitud.numeroMesaDestino();
+                if (!solicitud.motivo().isBlank()) {
+                    resumenAuditoria = resumenAuditoria + " | " + solicitud.motivo();
+                }
+                if (resumenAuditoria.length() > 255) {
+                    resumenAuditoria = resumenAuditoria.substring(0, 255);
+                }
+                try (PreparedStatement ps = con.prepareStatement(
+                        "INSERT INTO auditoria_pedidos (id_pedido, accion, motivo, usuario, fecha_hora) "
+                                + "VALUES (?, 'CAMBIO_MESA', ?, ?, CURRENT_TIMESTAMP)")) {
+                    ps.setInt(1, idPedido);
+                    ps.setString(2, resumenAuditoria);
+                    ps.setString(3, usr);
+                    ps.executeUpdate();
+                }
+
+                boolean tieneComandas = false;
+                try (PreparedStatement ps = con.prepareStatement(
+                        "SELECT 1 FROM comandas_marchas WHERE id_pedido=? LIMIT 1")) {
+                    ps.setInt(1, idPedido);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        tieneComandas = rs.next();
+                    }
+                }
+                boolean tieneCocina = false;
+                boolean tieneBarra = false;
+                try (PreparedStatement ps = con.prepareStatement(
+                        "SELECT enviar_cocina FROM detalle_pedidos WHERE id_pedido=? AND cantidad > 0")) {
+                    ps.setInt(1, idPedido);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        while (rs.next()) {
+                            if (rs.getInt(1) == 1) {
+                                tieneCocina = true;
+                            } else {
+                                tieneBarra = true;
+                            }
+                        }
+                    }
+                }
+                if (tieneCocina) {
+                    tieneComandas = true;
+                }
+                List<String> destinos = new ArrayList<>();
+                if (tieneComandas) {
+                    if (tieneCocina) destinos.add("COCINA");
+                    if (tieneBarra) destinos.add("BARRA");
+                    if (destinos.isEmpty()) destinos.add("COCINA");
+                }
+
+                con.commit();
+                return new com.restaurante.shared.dto.ResultadoCambiarMesaDto(
+                        idPedido,
+                        idSalaOrigen, nombreSalaOrigen, numMesaOrigen,
+                        solicitud.idSalaDestino(), nombreSalaDestino, solicitud.numeroMesaDestino(),
+                        version + 1,
+                        nombreMesonero,
+                        solicitud.motivo(),
+                        tieneComandas,
+                        destinos);
+            } catch (SQLException | RuntimeException ex) {
+                try { con.rollback(); } catch (SQLException rollback) { ex.addSuppressed(rollback); }
+                if (ex instanceof ErrorAplicacionException app) throw app;
+                if (ex instanceof SQLException sql) {
+                    throw new ErrorAplicacionException("No se pudo cambiar de mesa el pedido #" + idPedido + ".", sql);
+                }
+                throw ex;
+            } finally {
+                try { con.setAutoCommit(autoCommitPrevio); } catch (SQLException ignored) { }
+            }
+        } catch (SQLException ex) {
+            throw new ErrorAplicacionException("No se pudo iniciar el cambio de mesa para el pedido #" + idPedido + ".", ex);
+        }
+    }
+
+    private static void verificarSinBloqueoCobroActivoDao(Connection con, int idPedido) throws SQLException {
+        try (PreparedStatement ps = con.prepareStatement("SELECT valor FROM configuracion_sistema WHERE clave=?")) {
+            ps.setString(1, Servicio.GestorBloqueoCobro.PREFIJO_CLAVE + idPedido);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) return;
+                String valor = rs.getString(1);
+                if (valor == null || valor.isBlank()) return;
+                String[] partes = valor.split("\\|");
+                if (partes.length < 4) return;
+                try {
+                    long ts = Long.parseLong(partes[3].trim());
+                    if ((System.currentTimeMillis() - ts) < Servicio.GestorBloqueoCobro.TTL_MS) {
+                        String ocupante = partes[2] != null && !partes[2].isBlank() ? partes[2].trim() : "otro usuario";
+                        throw ErrorAplicacionException.validacion(
+                                "La mesa está en proceso de cobro por " + ocupante + ".");
+                    }
+                } catch (NumberFormatException ignored) {
+                    // Lease malformado no debe bloquear indefinidamente
+                }
+            }
+        }
+    }
+
+    private static String consultarNombreSalaDao(Connection con, int idSala) throws SQLException {
+        try (PreparedStatement ps = con.prepareStatement("SELECT nombre FROM salas WHERE id=?")) {
+            ps.setInt(1, idSala);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() && rs.getString(1) != null ? rs.getString(1) : ("Sala " + idSala);
+            }
+        }
+    }
 }
 

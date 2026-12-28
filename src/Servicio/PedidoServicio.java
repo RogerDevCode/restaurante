@@ -107,6 +107,19 @@ public final class PedidoServicio {
         return repositorio.resumenConciliacion(idPedido);
     }
 
+    public com.restaurante.shared.dto.ResultadoCambiarMesaDto cambiarMesa(
+            int idPedido, com.restaurante.shared.dto.SolicitudCambiarMesaDto solicitud, String actor) {
+        exigir(PoliticaAcceso.Accion.OPERAR_MESAS);
+        if (idPedido <= 0) {
+            throw ErrorAplicacionException.validacion("El identificador del pedido debe ser positivo.");
+        }
+        if (solicitud == null) {
+            throw ErrorAplicacionException.validacion("La solicitud de cambio de mesa es obligatoria.");
+        }
+        String usr = (actor != null && !actor.isBlank()) ? actor.trim() : "Sistema";
+        return repositorio.cambiarMesa(idPedido, solicitud, usr);
+    }
+
     private void exigir(PoliticaAcceso.Accion accion) {
         if (!politica.permite(accion)) {
             throw ErrorAplicacionException.validacion("Tu rol no permite realizar esta acción.");

@@ -94,6 +94,12 @@ public interface PedidosRepositorio {
                 "El reenvío de comandas no está disponible en este modo de operación.");
     }
 
+    /** Traslada atómicamente una cuenta pendiente a otra mesa libre (misma sala u otra). */
+    default com.restaurante.shared.dto.ResultadoCambiarMesaDto cambiarMesa(
+            int idPedido, com.restaurante.shared.dto.SolicitudCambiarMesaDto solicitud, String actor) {
+        throw new UnsupportedOperationException("El cambio de mesa no está implementado en este repositorio.");
+    }
+
     /** Devuelve el identificador pendiente de una mesa o cero cuando no tiene pedido abierto. */
     int verificarStado(int mesa, int idSala);
 

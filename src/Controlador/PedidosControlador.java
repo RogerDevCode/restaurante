@@ -172,6 +172,14 @@ public final class PedidosControlador {
         return consultas.anular(idPedido, motivo, usuario);
     }
 
+    public com.restaurante.shared.dto.ResultadoCambiarMesaDto cambiarMesa(
+            int idPedido, int idSalaDestino, int numeroMesaDestino, int versionEsperada, String motivo, String usuario) {
+        exigirPermiso(PoliticaAcceso.Accion.OPERAR_MESAS);
+        var solicitud = new com.restaurante.shared.dto.SolicitudCambiarMesaDto(
+                idSalaDestino, numeroMesaDestino, versionEsperada, motivo);
+        return servicio.cambiarMesa(idPedido, solicitud, usuario);
+    }
+
     public boolean anularFacturaCobradaConDevolucion(int idPedido, String motivo, String usuario) {
         exigirPermiso(PoliticaAcceso.Accion.ANULAR_FACTURA_COBRADA);
         return consultas.anularFacturaCobradaConDevolucion(idPedido, motivo, usuario);

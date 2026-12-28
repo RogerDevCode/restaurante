@@ -276,6 +276,13 @@ public final class ClienteHttpBackend implements AutoCloseable {
         ejecutarSinCuerpoConBearer("POST", "api/v1/pedidos/" + idPedido + "/anular-fuga", solicitud, bearerToken);
     }
 
+    public com.restaurante.shared.dto.ResultadoCambiarMesaDto cambiarMesa(
+            String bearerToken, int idPedido, com.restaurante.shared.dto.SolicitudCambiarMesaDto solicitud) {
+        Objects.requireNonNull(solicitud, "solicitud es obligatoria");
+        return ejecutarJsonConBearer("POST", "api/v1/pedidos/" + validarId(idPedido) + "/cambiar-mesa",
+                solicitud, bearerToken, com.restaurante.shared.dto.ResultadoCambiarMesaDto.class);
+    }
+
     public ResultadoComandaDto ajustarComanda(String bearerToken, int idPedido, String idempotencyKey,
             SolicitudAjustarComandaDto solicitud) {
         if (idPedido <= 0) throw new IllegalArgumentException("El pedido debe ser positivo.");

@@ -352,6 +352,12 @@ public final class AdaptadorPedidosHttp implements PedidosRepositorio {
         throw new UnsupportedOperationException("La anulación fiscal remota requiere la versión del pedido.");
     }
 
+    @Override
+    public com.restaurante.shared.dto.ResultadoCambiarMesaDto cambiarMesa(
+            int idPedido, com.restaurante.shared.dto.SolicitudCambiarMesaDto solicitud, String actor) {
+        return cliente.cambiarMesa(tokenActual(), idPedido, solicitud);
+    }
+
     @Override public com.restaurante.shared.dto.ResultadoCobroDto cobrarFiscal(int idPedido, String clave,
             SolicitudCobroDto solicitud) {
         return cliente.cobrarPedido(tokenActual(), idPedido, clave, solicitud);
