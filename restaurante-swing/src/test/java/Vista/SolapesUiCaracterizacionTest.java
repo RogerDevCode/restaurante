@@ -7,13 +7,11 @@ import java.util.ArrayList;
 import java.util.List;
 import javax.swing.JButton;
 import javax.swing.JTabbedPane;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Reproduce el hallazgo H2 del auditor (Acerca de) antes de corregirlo en Task 4. */
-@Disabled("se habilita en Task 4")
+/** Caracterización H2 corregida en Task 4: Acerca de sin solapes en la tarjeta de soporte. */
 class SolapesUiCaracterizacionTest extends UiTestBase {
 
     @Test
@@ -37,8 +35,9 @@ class SolapesUiCaracterizacionTest extends UiTestBase {
         List<DetectorSolapesUi.Hallazgo> hallazgos =
                 enEdt(() -> DetectorSolapesUi.analizar(sistema.getContentPane()));
         assertThat(DetectorSolapesUi.informe(hallazgos))
-                .contains("Copiar Correo");
-        assertThat(hallazgos).anyMatch(h -> h.tipo() == DetectorSolapesUi.Tipo.SOLAPE
+                .doesNotContain("Copiar Correo")
+                .doesNotContain("Escribir Correo");
+        assertThat(hallazgos).noneMatch(h -> h.tipo() == DetectorSolapesUi.Tipo.SOLAPE
                 && (h.a() == copiar || h.b() == copiar));
     }
 

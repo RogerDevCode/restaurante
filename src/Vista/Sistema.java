@@ -8097,7 +8097,10 @@ public final class Sistema extends javax.swing.JFrame {
             // Platos: el panel de mesa rápida envuelve bajo el título si falta ancho
             javax.swing.JPanel pnlCentro = new javax.swing.JPanel(new WrapLayout(java.awt.FlowLayout.LEFT, 8, 2));
             pnlCentro.setOpaque(false);
-            pnlCentro.add(extra);
+            // Aplanar: un WrapLayout dentro de otro desalineaba altos al recortar el ancho
+            for (java.awt.Component hijoExtra : extra.getComponents()) {
+                pnlCentro.add(hijoExtra);
+            }
             pnlCentro.add(lblDesc);
             pnlIzq.add(pnlCentro, java.awt.BorderLayout.CENTER);
         } else {
@@ -9637,6 +9640,16 @@ public final class Sistema extends javax.swing.JFrame {
         return card;
     }
 
+    /** Panel con ancho máximo pero alto libre: el máximo sigue al alto preferido real (P4). */
+    private static javax.swing.JPanel panelConAnchoMaximo(java.awt.LayoutManager layout, int maxW) {
+        return new javax.swing.JPanel(layout) {
+            @Override
+            public java.awt.Dimension getMaximumSize() {
+                return new java.awt.Dimension(maxW, Math.max(1, getPreferredSize().height));
+            }
+        };
+    }
+
     private void initAcercaDe() {
         panelAcercaDe = new javax.swing.JPanel(new java.awt.BorderLayout());
         panelAcercaDe.setBackground(new java.awt.Color(245, 247, 250));
@@ -9647,12 +9660,11 @@ public final class Sistema extends javax.swing.JFrame {
         pnlContenedor.setBorder(javax.swing.BorderFactory.createEmptyBorder(20, 30, 25, 30));
 
         // 1. Tarjeta Cabecera: Logo Profesional e Identidad Corporativa
-        javax.swing.JPanel cardHero = new javax.swing.JPanel(new java.awt.BorderLayout(20, 15));
+        javax.swing.JPanel cardHero = panelConAnchoMaximo(new java.awt.BorderLayout(20, 15), 950);
         cardHero.setBackground(java.awt.Color.WHITE);
         cardHero.setBorder(javax.swing.BorderFactory.createCompoundBorder(
                 javax.swing.BorderFactory.createLineBorder(new java.awt.Color(218, 224, 233), 1, true),
                 javax.swing.BorderFactory.createEmptyBorder(20, 25, 20, 25)));
-        cardHero.setMaximumSize(new java.awt.Dimension(950, 180));
         cardHero.setAlignmentX(java.awt.Component.CENTER_ALIGNMENT);
 
         javax.swing.JLabel lblLogo = new javax.swing.JLabel();
@@ -9677,9 +9689,11 @@ public final class Sistema extends javax.swing.JFrame {
         lblAppTitulo.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 22));
         lblAppTitulo.setForeground(new java.awt.Color(20, 40, 80));
 
-        javax.swing.JLabel lblAppSubtitulo = new javax.swing.JLabel("Sistema de Gestión Gastronómica & Punto de Venta (POS)");
-        lblAppSubtitulo.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 13));
-        lblAppSubtitulo.setForeground(new java.awt.Color(85, 96, 112));
+        javax.swing.JTextArea lblAppSubtitulo = AjusteTextoUi.crearTextoEnvolvente(
+                "Sistema de Gestión Gastronómica & Punto de Venta (POS)",
+                new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 13),
+                new java.awt.Color(85, 96, 112));
+        lblAppSubtitulo.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
 
         javax.swing.JLabel lblVersion = new javax.swing.JLabel("Versión 2.0 LTS — Edición Empresarial (2026 - 2027)");
         lblVersion.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
@@ -9696,9 +9710,8 @@ public final class Sistema extends javax.swing.JFrame {
         pnlContenedor.add(javax.swing.Box.createRigidArea(new java.awt.Dimension(0, 16)));
 
         // 2. Fila con dos tarjetas: Licencia Comercial y Contacto/Soporte
-        javax.swing.JPanel pnlFilaMedia = new javax.swing.JPanel(new java.awt.GridLayout(1, 2, 16, 0));
+        javax.swing.JPanel pnlFilaMedia = panelConAnchoMaximo(new java.awt.GridLayout(1, 2, 16, 0), 950);
         pnlFilaMedia.setOpaque(false);
-        pnlFilaMedia.setMaximumSize(new java.awt.Dimension(950, 240));
         pnlFilaMedia.setAlignmentX(java.awt.Component.CENTER_ALIGNMENT);
 
         // Tarjeta Licencia Comercial
@@ -9708,7 +9721,7 @@ public final class Sistema extends javax.swing.JFrame {
                 javax.swing.BorderFactory.createLineBorder(new java.awt.Color(218, 224, 233), 1, true),
                 javax.swing.BorderFactory.createEmptyBorder(16, 20, 16, 20)));
 
-        javax.swing.JPanel pnlLicenciaHeader = new javax.swing.JPanel(new java.awt.BorderLayout(8, 0));
+        javax.swing.JPanel pnlLicenciaHeader = new javax.swing.JPanel(new WrapLayout(java.awt.FlowLayout.LEFT, 8, 4));
         pnlLicenciaHeader.setOpaque(false);
         javax.swing.JLabel lblLicenciaTitulo = new javax.swing.JLabel("Licencia de Software");
         lblLicenciaTitulo.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 15));
@@ -9721,29 +9734,36 @@ public final class Sistema extends javax.swing.JFrame {
         badgeLicencia.setForeground(new java.awt.Color(27, 94, 32));
         badgeLicencia.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(129, 199, 132), 1, true));
 
-        pnlLicenciaHeader.add(lblLicenciaTitulo, java.awt.BorderLayout.WEST);
-        pnlLicenciaHeader.add(badgeLicencia, java.awt.BorderLayout.EAST);
+        pnlLicenciaHeader.add(lblLicenciaTitulo);
+        pnlLicenciaHeader.add(badgeLicencia);
         cardLicencia.add(pnlLicenciaHeader, java.awt.BorderLayout.NORTH);
 
         javax.swing.JPanel pnlLicenciaDetalles = new javax.swing.JPanel();
         pnlLicenciaDetalles.setLayout(new javax.swing.BoxLayout(pnlLicenciaDetalles, javax.swing.BoxLayout.Y_AXIS));
         pnlLicenciaDetalles.setOpaque(false);
 
-        javax.swing.JLabel lblTitular = new javax.swing.JLabel("<html><b>Titular:</b> CAPIP Sistemas C.A.</html>");
-        lblTitular.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 12));
-        lblTitular.setForeground(new java.awt.Color(40, 40, 40));
+        javax.swing.JTextArea lblTitular = AjusteTextoUi.crearTextoEnvolvente(
+                "Titular: CAPIP Sistemas C.A.",
+                new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 12),
+                new java.awt.Color(40, 40, 40));
 
-        javax.swing.JLabel lblDerechos = new javax.swing.JLabel("<html><b>Derechos Reservados:</b> Todos los derechos reservados © 2026, 2027</html>");
-        lblDerechos.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 12));
-        lblDerechos.setForeground(new java.awt.Color(40, 40, 40));
+        javax.swing.JTextArea lblDerechos = AjusteTextoUi.crearTextoEnvolvente(
+                "Derechos Reservados: Todos los derechos reservados © 2026, 2027",
+                new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 12),
+                new java.awt.Color(40, 40, 40));
 
-        javax.swing.JLabel lblTipoLic = new javax.swing.JLabel("<html><b>Modalidad:</b> Licencia Comercial</html>");
-        lblTipoLic.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 12));
-        lblTipoLic.setForeground(new java.awt.Color(40, 40, 40));
+        javax.swing.JTextArea lblTipoLic = AjusteTextoUi.crearTextoEnvolvente(
+                "Modalidad: Licencia Comercial",
+                new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 12),
+                new java.awt.Color(40, 40, 40));
 
-        javax.swing.JLabel lblProteccion = new javax.swing.JLabel("<html><b>Seguridad:</b> Criptografía asimétrica y verificación de integridad HMAC SHA-256.</html>");
-        lblProteccion.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 11));
-        lblProteccion.setForeground(new java.awt.Color(100, 110, 120));
+        javax.swing.JLabel lblProteccionTit = new javax.swing.JLabel("Seguridad:");
+        lblProteccionTit.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 11));
+        lblProteccionTit.setForeground(new java.awt.Color(100, 110, 120));
+        javax.swing.JTextArea lblProteccion = AjusteTextoUi.crearTextoEnvolvente(
+                "Criptografía asimétrica y verificación de integridad HMAC SHA-256.",
+                new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 11),
+                new java.awt.Color(100, 110, 120));
 
         pnlLicenciaDetalles.add(lblTitular);
         pnlLicenciaDetalles.add(javax.swing.Box.createRigidArea(new java.awt.Dimension(0, 6)));
@@ -9751,6 +9771,7 @@ public final class Sistema extends javax.swing.JFrame {
         pnlLicenciaDetalles.add(javax.swing.Box.createRigidArea(new java.awt.Dimension(0, 6)));
         pnlLicenciaDetalles.add(lblTipoLic);
         pnlLicenciaDetalles.add(javax.swing.Box.createRigidArea(new java.awt.Dimension(0, 8)));
+        pnlLicenciaDetalles.add(lblProteccionTit);
         pnlLicenciaDetalles.add(lblProteccion);
 
         cardLicencia.add(pnlLicenciaDetalles, java.awt.BorderLayout.CENTER);
@@ -9776,17 +9797,20 @@ public final class Sistema extends javax.swing.JFrame {
         lblEmpresaNombre.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 14));
         lblEmpresaNombre.setForeground(new java.awt.Color(11, 37, 69));
 
-        javax.swing.JLabel lblEmailTag = new javax.swing.JLabel("Correo electrónico directo:");
-        lblEmailTag.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 12));
-        lblEmailTag.setForeground(new java.awt.Color(100, 110, 120));
+        javax.swing.JTextArea lblEmailTag = AjusteTextoUi.crearTextoEnvolvente(
+                "Correo electrónico directo:",
+                new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 12),
+                new java.awt.Color(100, 110, 120));
 
-        javax.swing.JLabel lblEmailValor = new javax.swing.JLabel("capipsistemas@gmail.com");
-        lblEmailValor.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 14));
-        lblEmailValor.setForeground(new java.awt.Color(11, 94, 215));
+        javax.swing.JTextArea lblEmailValor = AjusteTextoUi.crearTextoEnvolvente(
+                "capipsistemas@gmail.com",
+                new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 14),
+                new java.awt.Color(11, 94, 215));
 
-        javax.swing.JLabel lblAtencion = new javax.swing.JLabel("<html>Ventas, soporte técnico, asesoría y nuevas terminales.</html>");
-        lblAtencion.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 11));
-        lblAtencion.setForeground(new java.awt.Color(80, 80, 80));
+        javax.swing.JTextArea lblAtencion = AjusteTextoUi.crearTextoEnvolvente(
+                "Ventas, soporte técnico, asesoría y nuevas terminales.",
+                new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 11),
+                new java.awt.Color(80, 80, 80));
 
         pnlSoporteDetalles.add(lblEmpresaNombre);
         pnlSoporteDetalles.add(javax.swing.Box.createRigidArea(new java.awt.Dimension(0, 4)));
@@ -9797,13 +9821,14 @@ public final class Sistema extends javax.swing.JFrame {
 
         cardSoporte.add(pnlSoporteDetalles, java.awt.BorderLayout.CENTER);
 
-        javax.swing.JPanel pnlBotonesSoporte = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 8, 0));
+        javax.swing.JPanel pnlBotonesSoporte = new javax.swing.JPanel(new WrapLayout(java.awt.FlowLayout.LEFT, 8, 4));
         pnlBotonesSoporte.setOpaque(false);
 
         javax.swing.JButton btnCopiarCorreo = new javax.swing.JButton("Copiar Correo");
         btnCopiarCorreo.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 11));
         btnCopiarCorreo.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnCopiarCorreo.setToolTipText("Copiar capipsistemas@gmail.com al portapapeles");
+        AjusteTextoUi.ajustarBotonAlTexto(btnCopiarCorreo, 100, 34);
         btnCopiarCorreo.addActionListener(e -> {
             try {
                 java.awt.datatransfer.StringSelection sel = new java.awt.datatransfer.StringSelection("capipsistemas@gmail.com");
@@ -9820,6 +9845,7 @@ public final class Sistema extends javax.swing.JFrame {
         btnContactar.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 11));
         btnContactar.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnContactar.setToolTipText("Abrir cliente de correo predeterminado");
+        AjusteTextoUi.ajustarBotonAlTexto(btnContactar, 100, 34);
         btnContactar.addActionListener(e -> {
             boolean enviado = false;
             try {
@@ -9850,12 +9876,11 @@ public final class Sistema extends javax.swing.JFrame {
         pnlContenedor.add(javax.swing.Box.createRigidArea(new java.awt.Dimension(0, 16)));
 
         // 3. Tarjeta Inferior: Especificaciones Técnicas
-        javax.swing.JPanel cardTecnico = new javax.swing.JPanel(new java.awt.BorderLayout(10, 10));
+        javax.swing.JPanel cardTecnico = panelConAnchoMaximo(new java.awt.BorderLayout(10, 10), 950);
         cardTecnico.setBackground(java.awt.Color.WHITE);
         cardTecnico.setBorder(javax.swing.BorderFactory.createCompoundBorder(
                 javax.swing.BorderFactory.createLineBorder(new java.awt.Color(218, 224, 233), 1, true),
                 javax.swing.BorderFactory.createEmptyBorder(16, 20, 16, 20)));
-        cardTecnico.setMaximumSize(new java.awt.Dimension(950, 180));
         cardTecnico.setAlignmentX(java.awt.Component.CENTER_ALIGNMENT);
 
         javax.swing.JLabel lblTecnicoTitulo = new javax.swing.JLabel("Arquitectura & Especificaciones Técnicas");
@@ -9877,6 +9902,7 @@ public final class Sistema extends javax.swing.JFrame {
         lblPieLegal.setFont(new java.awt.Font("Segoe UI", java.awt.Font.ITALIC, 11));
         lblPieLegal.setForeground(new java.awt.Color(120, 130, 140));
         lblPieLegal.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        AjusteTextoUi.marcarTruncadoIntencional(lblPieLegal);
         cardTecnico.add(lblPieLegal, java.awt.BorderLayout.SOUTH);
 
         pnlContenedor.add(cardTecnico);
@@ -9888,12 +9914,11 @@ public final class Sistema extends javax.swing.JFrame {
         String puertoApi = (puertoApiRaw != null && puertoApiRaw.trim().matches("\\d+")) ? puertoApiRaw.trim() : "8080";
         String urlMovilBase = "http://" + ipServidor + ":" + puertoApi + "/";
 
-        javax.swing.JPanel cardMovil = new javax.swing.JPanel(new java.awt.BorderLayout(10, 10));
+        javax.swing.JPanel cardMovil = panelConAnchoMaximo(new java.awt.BorderLayout(10, 10), 950);
         cardMovil.setBackground(java.awt.Color.WHITE);
         cardMovil.setBorder(javax.swing.BorderFactory.createCompoundBorder(
                 javax.swing.BorderFactory.createLineBorder(new java.awt.Color(218, 224, 233), 1, true),
                 javax.swing.BorderFactory.createEmptyBorder(16, 20, 16, 20)));
-        cardMovil.setMaximumSize(new java.awt.Dimension(950, 295));
         cardMovil.setAlignmentX(java.awt.Component.CENTER_ALIGNMENT);
 
         javax.swing.JLabel lblMovilTitulo = new javax.swing.JLabel("Conexión desde Teléfono o Tablet (Wi-Fi)");
@@ -9901,27 +9926,29 @@ public final class Sistema extends javax.swing.JFrame {
         lblMovilTitulo.setForeground(new java.awt.Color(20, 40, 80));
         cardMovil.add(lblMovilTitulo, java.awt.BorderLayout.NORTH);
 
-        String guiaSteHtml = "<html><body style='font-family:Segoe UI; font-size:11px; color:#282828;'>"
-                + "<b>1.</b> Conecte la laptop y el teléfono a la <b>misma red Wi-Fi</b>.<br>"
-                + "&nbsp;&nbsp;<span style='color:#646e78;'>Si no hay Wi-Fi: active <b>Zona Wi-Fi (Hotspot)</b> en la laptop o en el teléfono y conecte el otro equipo.</span><br>"
-                + "<b>2.</b> Inicie el servidor del sistema en la laptop.<br>"
-                + "<b>3.</b> Abra el navegador web en el teléfono o la tablet.<br>"
-                + "<b>4.</b> Escriba una de estas direcciones:<br>"
-                + "&nbsp;&nbsp;&bull; <b>Comandera (Mesoneros):</b> <code>" + urlMovilBase + "</code><br>"
-                + "&nbsp;&nbsp;&bull; <b>Cocina (KDS):</b> <code>" + urlMovilBase + "cocina</code><br>"
-                + "&nbsp;&nbsp;&bull; <b>Gerencia:</b> <code>" + urlMovilBase + "gerencia</code><br>"
-                + "<b>5.</b> Ingrese su usuario o PIN de mesonero.<br>"
-                + "<span style='color:#646e78;'><b>Nota:</b> Si el teléfono no conecta, permita el puerto TCP " + puertoApi + " en el Firewall de Windows.</span>"
-                + "</body></html>";
-        javax.swing.JLabel lblGuiaMovil = new javax.swing.JLabel(guiaSteHtml);
+        String guiaMovil = "1. Conecte la laptop y el teléfono a la misma red Wi-Fi.\n"
+                + "Si no hay Wi-Fi: active Zona Wi-Fi (Hotspot) en la laptop o en el teléfono y conecte el otro equipo.\n"
+                + "2. Inicie el servidor del sistema en la laptop.\n"
+                + "3. Abra el navegador web en el teléfono o la tablet.\n"
+                + "4. Escriba una de estas direcciones:\n"
+                + "• Comandera (Mesoneros): " + urlMovilBase + "\n"
+                + "• Cocina (KDS): " + urlMovilBase + "cocina\n"
+                + "• Gerencia: " + urlMovilBase + "gerencia\n"
+                + "5. Ingrese su usuario o PIN de mesonero.\n"
+                + "Nota: Si el teléfono no conecta, permita el puerto TCP " + puertoApi + " en el Firewall de Windows.";
+        javax.swing.JTextArea lblGuiaMovil = AjusteTextoUi.crearTextoEnvolvente(
+                guiaMovil,
+                new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 11),
+                new java.awt.Color(40, 40, 40));
         cardMovil.add(lblGuiaMovil, java.awt.BorderLayout.CENTER);
 
-        javax.swing.JPanel pnlMovilAcciones = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 8, 0));
+        javax.swing.JPanel pnlMovilAcciones = new javax.swing.JPanel(new WrapLayout(java.awt.FlowLayout.LEFT, 8, 4));
         pnlMovilAcciones.setOpaque(false);
         javax.swing.JButton btnCopiarUrlMovil = new javax.swing.JButton("Copiar URL Móvil");
         btnCopiarUrlMovil.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 11));
         btnCopiarUrlMovil.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnCopiarUrlMovil.setToolTipText("Copiar " + urlMovilBase + " al portapapeles");
+        AjusteTextoUi.ajustarBotonAlTexto(btnCopiarUrlMovil, 100, 34);
         btnCopiarUrlMovil.addActionListener(e -> {
             try {
                 java.awt.datatransfer.StringSelection sel = new java.awt.datatransfer.StringSelection(urlMovilBase);

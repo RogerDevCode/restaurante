@@ -111,10 +111,25 @@ public class WrapLayout extends java.awt.FlowLayout {
             else if (getAlignment() == RIGHT || getAlignment() == TRAILING) x += sobrante;
             for (Component c : fila) {
                 Dimension pref = c.getPreferredSize();
-                c.setBounds(x, y + (altoFila - pref.height) / 2, pref.width, pref.height);
-                x += pref.width + getHgap();
+                int disponibleFila = disponible - (x - in.left - getHgap());
+                int ancho = pref.width;
+                if (ancho > disponibleFila) ancho = Math.max(1, disponibleFila);
+                c.setBounds(x, y + (altoFila - pref.height) / 2, ancho, pref.height);
+                x += ancho + getHgap();
             }
             y += altoFila + getVgap();
+        }
+        // Si el alto requerido supera el asignado (el ancho conocido llegó tarde),
+        // pedir un segundo pase de layout ya con el ancho definitivo.
+        int requerido = y + in.bottom;
+        if (target.getHeight() > 0 && requerido > target.getHeight()) {
+            javax.swing.SwingUtilities.invokeLater(() -> {
+                if (target.isDisplayable()) {
+                    Container padre = target.getParent();
+                    if (padre != null) padre.revalidate();
+                    else target.revalidate();
+                }
+            });
         }
     }
 }

@@ -57,14 +57,14 @@ class SolapesUiEncabezadosTest extends UiTestBase {
                 enEdt(() -> {
                     sistema.setBounds(0, 0, tam[0], tam[1]);
                     sistema.setVisible(true);
-                    sistema.validate();
+                    sistema.revalidate(); // 2ª pasada: altos que dependen del ancho ya asignado
                 });
                 Thread.sleep(150);
                 for (int i = 0; i < tabs.getTabCount(); i++) {
                     final int idx = i;
                     enEdt(() -> {
                         tabs.setSelectedIndex(idx);
-                        sistema.validate();
+                        sistema.revalidate();
                     });
                     Thread.sleep(60);
                     esperarTituloEstable(tabs.getComponentAt(idx), idx);

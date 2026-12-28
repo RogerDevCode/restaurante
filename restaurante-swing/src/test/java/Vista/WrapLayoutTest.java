@@ -52,6 +52,24 @@ class WrapLayoutTest extends UiTestBase {
     }
 
     @Test
+    void componenteMasAnchoQueElPanelSeRecortaAlDisponible() throws Exception {
+        JPanel panel = enEdt(() -> {
+            JPanel p = new JPanel(new WrapLayout(FlowLayout.LEFT, 4, 4));
+            javax.swing.JLabel ancha = new javax.swing.JLabel("Un texto considerablemente largo");
+            ancha.setPreferredSize(new Dimension(441, 26));
+            p.add(ancha);
+            p.setSize(200, 100);
+            p.doLayout();
+            return p;
+        });
+        boolean dentro = enEdt(() -> {
+            java.awt.Component c = panel.getComponent(0);
+            return c.getX() >= 0 && c.getX() + c.getWidth() <= panel.getWidth();
+        });
+        assertThat(dentro).isTrue();
+    }
+
+    @Test
     void unaFilaSiCabe() throws Exception {
         JPanel panel = enEdt(() -> {
             JPanel p = new JPanel(new WrapLayout(FlowLayout.LEFT, 4, 4));
