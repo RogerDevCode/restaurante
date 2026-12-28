@@ -237,6 +237,9 @@ public final class EscalaTexto {
         }
         Runnable actualizar = () -> {
             aplicar(ventana);
+            if (ventana instanceof Container contenedor) {
+                AjusteTextoUi.reajustarBotonesMarcados(contenedor, java.util.Set.of());
+            }
             ajustarTamanoVentana(ventana, anchoBase, altoBase, minAnchoBase, minAltoBase);
             ventana.revalidate();
             ventana.repaint();

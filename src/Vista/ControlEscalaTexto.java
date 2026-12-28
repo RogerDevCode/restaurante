@@ -73,6 +73,7 @@ public final class ControlEscalaTexto extends JPanel {
             listenerRegistrado = true;
         }
         actualizar();
+        javax.swing.SwingUtilities.invokeLater(this::actualizar);
     }
 
     @Override

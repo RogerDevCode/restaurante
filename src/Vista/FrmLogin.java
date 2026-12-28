@@ -48,6 +48,12 @@ public class FrmLogin extends javax.swing.JFrame {
     private final Function<Usuario, Sistema> crearSistema;
     private Timer tiempo;
     private volatile java.util.concurrent.CompletableFuture<Void> cierreAbortadoEnCurso;
+    private JPanel panelBienvenida;
+    private JLabel tituloBienvenida;
+    private JLabel descripcionBienvenida;
+    private JScrollPane scrollBienvenidaLogin;
+    private int ultimoAnchoPanelBienvenida = -1;
+    private int ultimoFactorBienvenida = -1;
     int contador;
     int segundos = 5;
     public FrmLogin(LoginControlador controlador, Function<Usuario, Sistema> crearSistema) {
@@ -61,10 +67,19 @@ public class FrmLogin extends javax.swing.JFrame {
         this.crearSistema = crearSistema;
         initComponents();
         construirInterfazLogin();
+        getContentPane().addComponentListener(new java.awt.event.ComponentAdapter() {
+            @Override public void componentResized(java.awt.event.ComponentEvent e) {
+                ajustarColumnaBienvenida();
+            }
+        });
         EscalaTexto.vincularVentana(this, 980, 620, 820, 520);
         ajustarAlturasPorEscala();
         EscalaTexto.addListener(this::ajustarAlturasPorEscala);
         addWindowListener(new java.awt.event.WindowAdapter() {
+            @Override public void windowOpened(java.awt.event.WindowEvent e) {
+                javax.swing.SwingUtilities.invokeLater(FrmLogin.this::ajustarAlturasPorEscala);
+            }
+
             @Override public void windowClosed(java.awt.event.WindowEvent e) {
                 EscalaTexto.removeListener(FrmLogin.this::ajustarAlturasPorEscala);
             }
@@ -136,6 +151,12 @@ public class FrmLogin extends javax.swing.JFrame {
         panel.setBackground(VERDE);
         panel.setPreferredSize(new Dimension(350, 600));
         panel.setBorder(BorderFactory.createEmptyBorder(44, 30, 28, 22));
+        this.panelBienvenida = panel;
+        panel.addComponentListener(new java.awt.event.ComponentAdapter() {
+            @Override public void componentResized(java.awt.event.ComponentEvent e) {
+                ajustarColumnaBienvenida();
+            }
+        });
 
         JPanel contenido = new JPanel();
         contenido.setOpaque(false);
@@ -162,12 +183,14 @@ public class FrmLogin extends javax.swing.JFrame {
         titulo.setFont(new Font("Serif", Font.BOLD, 37));
         titulo.setForeground(Color.WHITE);
         titulo.setAlignmentX(Component.LEFT_ALIGNMENT);
+        this.tituloBienvenida = titulo;
 
-        JTextArea descripcion = AjusteTextoUi.crearTextoEnvolvente(
+        JLabel descripcion = AjusteTextoUi.crearEtiquetaEnvolventeHtml(
                 "Administra tus mesas, pedidos y platos desde un solo lugar.",
                 new Font("SansSerif", Font.PLAIN, 15),
                 new Color(218, 228, 221));
         descripcion.setAlignmentX(Component.LEFT_ALIGNMENT);
+        this.descripcionBienvenida = descripcion;
 
         JPanel textoMarca = new JPanel();
         textoMarca.setOpaque(false);
@@ -209,6 +232,12 @@ public class FrmLogin extends javax.swing.JFrame {
         scrollBienvenida.setOpaque(false);
         scrollBienvenida.getViewport().setOpaque(false);
         scrollBienvenida.getVerticalScrollBar().setUnitIncrement(16);
+        this.scrollBienvenidaLogin = scrollBienvenida;
+        scrollBienvenida.getViewport().addComponentListener(new java.awt.event.ComponentAdapter() {
+            @Override public void componentResized(java.awt.event.ComponentEvent e) {
+                ajustarColumnaBienvenida();
+            }
+        });
         panel.add(scrollBienvenida, BorderLayout.CENTER);
 
         JLabel pie = new JLabel("Una experiencia simple, cada día.");
@@ -351,7 +380,65 @@ public class FrmLogin extends javax.swing.JFrame {
             jButton1.setMinimumSize(new Dimension(180, alto));
             jButton1.setMaximumSize(new Dimension(Integer.MAX_VALUE, alto));
         }
-        if (getContentPane() != null) getContentPane().revalidate();
+        if (txtIdentificador != null) txtIdentificador.revalidate();
+        if (txtPass != null) txtPass.revalidate();
+        if (btnIniciar != null) btnIniciar.revalidate();
+        if (jButton1 != null) jButton1.revalidate();
+        ajustarColumnaBienvenida();
+        if (getContentPane() != null) {
+            getContentPane().revalidate();
+            if (isDisplayable()) {
+                getContentPane().validate();
+            }
+        }
+    }
+
+    /**
+     * Columna de bienvenida responsive: ancho escalado/capado, título ajustado por
+     * ancho real y descripción HTML envolvente (transparente en Nimbus). Idempotente.
+     */
+    private void ajustarColumnaBienvenida() {
+        if (panelBienvenida == null || tituloBienvenida == null || descripcionBienvenida == null) {
+            return;
+        }
+        int anchoVentana = getContentPane() != null && getContentPane().getWidth() > 0
+                ? getContentPane().getWidth()
+                : Math.max(getWidth(), EscalaTexto.tamano(980));
+        int anchoPanel = Math.min(EscalaTexto.tamano(350),
+                Math.max(300, Math.round(anchoVentana * 0.45f)));
+        // Reservar al menos 500 px para el formulario (borde + campos a 150 %) en ventanas mínimas.
+        anchoPanel = Math.min(anchoPanel, Math.max(280, anchoVentana - 500));
+        java.awt.Insets in = panelBienvenida.getInsets();
+        int anchoContenido = Math.max(80, anchoPanel - (in != null ? in.left + in.right : 0));
+        if (scrollBienvenidaLogin != null && scrollBienvenidaLogin.getViewport() != null
+                && scrollBienvenidaLogin.getViewport().getWidth() > 0) {
+            anchoContenido = Math.min(anchoContenido, scrollBienvenidaLogin.getViewport().getWidth());
+        }
+        int factor = EscalaTexto.nivel();
+        if (anchoPanel == ultimoAnchoPanelBienvenida && factor == ultimoFactorBienvenida) {
+            return;
+        }
+        ultimoAnchoPanelBienvenida = anchoPanel;
+        ultimoFactorBienvenida = factor;
+
+        panelBienvenida.setPreferredSize(new Dimension(anchoPanel, EscalaTexto.tamano(600)));
+
+        int anchoTexto = Math.max(60, anchoContenido - 8);
+        int maxFuente = Math.max(18, EscalaTexto.tamano(37));
+        int fuente = 18;
+        for (int tam = maxFuente; tam >= 18; tam--) {
+            tituloBienvenida.setFont(new Font("Serif", Font.BOLD, tam));
+            if (tituloBienvenida.getPreferredSize().width <= anchoTexto) {
+                fuente = tam;
+                break;
+            }
+        }
+        tituloBienvenida.setFont(new Font("Serif", Font.BOLD, fuente));
+
+        AjusteTextoUi.actualizarEtiquetaEnvolventeHtml(descripcionBienvenida, anchoTexto);
+        Dimension prefDesc = descripcionBienvenida.getPreferredSize();
+        descripcionBienvenida.setMaximumSize(new Dimension(Integer.MAX_VALUE, prefDesc.height));
+        revalidate();
     }
 
     private void ajustarAltoPanelPassword(int alto) {
@@ -361,6 +448,7 @@ public class FrmLogin extends javax.swing.JFrame {
             if (cont instanceof JPanel panel && panel.getBorder() != null) {
                 panel.setPreferredSize(new Dimension(390, alto));
                 panel.setMaximumSize(new Dimension(Integer.MAX_VALUE, alto));
+                panel.revalidate();
                 return;
             }
             cont = cont.getParent();

@@ -52,21 +52,70 @@ class SolapesUiLoginTest extends UiTestBase {
         // El pie queda por debajo del área desplazable del contenido (no solapado)
         JLabel pie = buscarPorTexto(login.getContentPane(), "Una experiencia simple, cada día.");
         assertThat(pie).isNotNull();
-        // La descripción (JTextArea no editable) debe conservar color claro sobre fondo verde
-        javax.swing.JTextArea desc = enEdt(() -> buscarTextArea(login.getContentPane()));
+        // La descripción debe conservar color claro sobre el fondo verde del panel
+        Component desc = enEdt(() -> buscarDescripcion(login.getContentPane()));
         assertThat(desc).isNotNull();
         assertThat(enEdt(() -> desc.getForeground().getRed())).isGreaterThan(180);
+        assertThat(enEdt(() -> desc instanceof javax.swing.JComponent jc ? jc.isOpaque() : null))
+                .isFalse();
+        assertThat(enEdt(() -> contrasteDescripcion(login, desc)))
+                .as("descripción legible sobre fondo verde del panel")
+                .isGreaterThanOrEqualTo(4.5);
     }
 
-    private javax.swing.JTextArea buscarTextArea(Component c) {
-        if (c instanceof javax.swing.JTextArea ta) return ta;
+    private Component buscarDescripcion(Component c) {
+        String texto = null;
+        if (c instanceof javax.swing.JLabel lbl) {
+            texto = lbl.getClientProperty(AjusteTextoUi.PROP_TEXTO_ENVOLVENTE) instanceof String s
+                    ? s : lbl.getText();
+        } else if (c instanceof javax.swing.JTextArea ta) {
+            texto = ta.getText();
+        }
+        if (texto != null && texto.contains("Administra tus mesas")) return c;
         if (c instanceof Container cont) {
             for (Component h : cont.getComponents()) {
-                javax.swing.JTextArea hallado = buscarTextArea(h);
+                Component hallado = buscarDescripcion(h);
                 if (hallado != null) return hallado;
             }
         }
         return null;
+    }
+
+    private double contrasteDescripcion(FrmLogin login, Component desc) {
+        java.awt.Rectangle r = javax.swing.SwingUtilities.convertRectangle(
+                desc.getParent(), desc.getBounds(), login.getContentPane());
+        java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(
+                login.getContentPane().getWidth(), login.getContentPane().getHeight(),
+                java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        java.awt.Graphics2D g = img.createGraphics();
+        try {
+            login.getContentPane().paint(g);
+        } finally {
+            g.dispose();
+        }
+        r = r.intersection(new java.awt.Rectangle(0, 0, img.getWidth(), img.getHeight()));
+        java.util.Map<Integer, Integer> hist = new java.util.HashMap<>();
+        for (int y = r.y; y < r.y + r.height; y += 2) {
+            for (int x = r.x; x < r.x + r.width; x += 2) {
+                hist.merge(img.getRGB(x, y) & 0xffffff, 1, Integer::sum);
+            }
+        }
+        int dominante = hist.entrySet().stream().max(java.util.Map.Entry.comparingByValue())
+                .orElseThrow().getKey();
+        java.awt.Color fondo = new java.awt.Color(dominante);
+        double la = luminancia(desc.getForeground());
+        double lb = luminancia(fondo);
+        return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+    }
+
+    private static double luminancia(java.awt.Color c) {
+        return 0.2126 * lineal(c.getRed() / 255.0)
+                + 0.7152 * lineal(c.getGreen() / 255.0)
+                + 0.0722 * lineal(c.getBlue() / 255.0);
+    }
+
+    private static double lineal(double v) {
+        return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
     }
 
     private JScrollPane buscarScrollBienvenida(Container raiz) throws Exception {

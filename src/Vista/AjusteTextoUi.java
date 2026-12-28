@@ -53,6 +53,7 @@ public final class AjusteTextoUi {
         b.setPreferredSize(d);
         b.setMinimumSize(d);
         if (conTope) b.setMaximumSize(d);
+        b.revalidate();
     }
 
     /** Ancho total que el texto (con icono) necesita según los insets reales del UI (+4 px antialiasing). */
