@@ -1215,10 +1215,10 @@ public final class Sistema extends javax.swing.JFrame {
                 scrollLogoConfig);
         tabConfigDerecha.addTab("Base de Datos y Respaldos",
                 IconosSistema.icono(IconosSistema.Tipo.RESPALDO, 16, IconosSistema.VERDE_PRIMARIO),
-                crearScrollVerticalLimpio(crearPanelRespaldoConfig(), 560, 420));
+                crearScrollVerticalAnchoViewport(crearPanelRespaldoConfig()));
         tabConfigDerecha.addTab("Mesoneros",
                 IconosSistema.icono(IconosSistema.Tipo.MESONERO, 16, IconosSistema.MORADO_CORTESIA),
-                crearScrollVerticalLimpio(crearPanelMesonerosConfig(), 560, 560));
+                crearScrollVerticalAnchoViewport(crearPanelMesonerosConfig()));
         tabConfigDerecha.addTab("Roles y accesos",
                 IconosSistema.icono(IconosSistema.Tipo.ROLES, 16, IconosSistema.AMBAR_ALERTA),
                 crearPanelRolesAccesos());
@@ -1428,6 +1428,35 @@ public final class Sistema extends javax.swing.JFrame {
         if (jTabbedPane1 != null) {
             envolverTabEnScroll(jPanel25);
             envolverTabEnScroll(jPanel7);
+        }
+    }
+
+    private static javax.swing.JScrollPane crearScrollVerticalAnchoViewport(javax.swing.JComponent contenido) {
+        ScrollableAnchoViewport host = new ScrollableAnchoViewport();
+        host.add(contenido, java.awt.BorderLayout.CENTER);
+        javax.swing.JScrollPane sp = new javax.swing.JScrollPane(host,
+                javax.swing.JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+                javax.swing.JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        sp.setBorder(null);
+        sp.setOpaque(false);
+        sp.getViewport().setOpaque(false);
+        sp.getVerticalScrollBar().setUnitIncrement(16);
+        return sp;
+    }
+
+    private static final class ScrollableAnchoViewport extends javax.swing.JPanel implements javax.swing.Scrollable {
+        ScrollableAnchoViewport() {
+            super(new java.awt.BorderLayout());
+            setOpaque(false);
+        }
+        @Override public java.awt.Dimension getPreferredScrollableViewportSize() { return getPreferredSize(); }
+        @Override public int getScrollableUnitIncrement(java.awt.Rectangle visibleRect, int orientation, int direction) { return 16; }
+        @Override public int getScrollableBlockIncrement(java.awt.Rectangle visibleRect, int orientation, int direction) {
+            return orientation == javax.swing.SwingConstants.VERTICAL ? visibleRect.height : visibleRect.width;
+        }
+        @Override public boolean getScrollableTracksViewportWidth() { return true; }
+        @Override public boolean getScrollableTracksViewportHeight() {
+            return getParent() != null && getParent().getHeight() >= getPreferredSize().height;
         }
     }
 
@@ -1999,8 +2028,12 @@ public final class Sistema extends javax.swing.JFrame {
                 campo.setBackground(COLOR_TIFFANY);
                 normalizarTextoInput(campo);
             } else if (c instanceof javax.swing.JTextArea area) {
-                area.setBackground(COLOR_TIFFANY);
-                normalizarTextoInput(area);
+                // Los JTextArea no editables son texto informativo/envolvente (login,
+                // Acerca de, Respaldos, Mesoneros): conservar su color/opacidad propios.
+                if (area.isEditable()) {
+                    area.setBackground(COLOR_TIFFANY);
+                    normalizarTextoInput(area);
+                }
             } else if (c instanceof javax.swing.JEditorPane panelTexto) {
                 panelTexto.setBackground(COLOR_TIFFANY);
                 normalizarTextoInput(panelTexto);
@@ -9903,6 +9936,7 @@ public final class Sistema extends javax.swing.JFrame {
                 new java.awt.Color(40, 40, 40));
 
         javax.swing.JLabel lblProteccionTit = new javax.swing.JLabel("Seguridad:");
+        lblProteccionTit.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
         lblProteccionTit.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 11));
         lblProteccionTit.setForeground(new java.awt.Color(100, 110, 120));
         javax.swing.JTextArea lblProteccion = AjusteTextoUi.crearTextoEnvolvente(
@@ -9939,6 +9973,7 @@ public final class Sistema extends javax.swing.JFrame {
         pnlSoporteDetalles.setOpaque(false);
 
         javax.swing.JLabel lblEmpresaNombre = new javax.swing.JLabel("CAPIP Sistemas C.A.");
+        lblEmpresaNombre.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
         lblEmpresaNombre.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 14));
         lblEmpresaNombre.setForeground(new java.awt.Color(11, 37, 69));
 
@@ -11977,6 +12012,7 @@ public final class Sistema extends javax.swing.JFrame {
         contenido.setLayout(new javax.swing.BoxLayout(contenido, javax.swing.BoxLayout.Y_AXIS));
         contenido.setOpaque(false);
         javax.swing.JLabel lblTitulo = new javax.swing.JLabel("Copias de Seguridad y Restauración de Base de Datos");
+        lblTitulo.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
         lblTitulo.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 14));
         contenido.add(lblTitulo);
         contenido.add(javax.swing.Box.createVerticalStrut(10));
@@ -11991,6 +12027,7 @@ public final class Sistema extends javax.swing.JFrame {
         contenido.add(txtDesc);
         contenido.add(javax.swing.Box.createVerticalStrut(14));
         javax.swing.JPanel filaBotones = new javax.swing.JPanel(new WrapLayout(java.awt.FlowLayout.LEFT, 8, 4));
+        filaBotones.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
         filaBotones.setOpaque(false);
         javax.swing.JButton btnCrear = new javax.swing.JButton("Crear Respaldo Ahora (.sql)");
         btnCrear.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
@@ -12025,6 +12062,7 @@ public final class Sistema extends javax.swing.JFrame {
         norte.setLayout(new javax.swing.BoxLayout(norte, javax.swing.BoxLayout.Y_AXIS));
         norte.setOpaque(false);
         javax.swing.JLabel lblTitulo = new javax.swing.JLabel("Gestión de Mesoneros / Personal de Atención");
+        lblTitulo.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
         lblTitulo.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 13));
         norte.add(lblTitulo);
         norte.add(javax.swing.Box.createVerticalStrut(8));
@@ -12032,6 +12070,7 @@ public final class Sistema extends javax.swing.JFrame {
         txtMesoneroId.setVisible(false);
         norte.add(txtMesoneroId);
         javax.swing.JPanel formulario = new javax.swing.JPanel(new WrapLayout(java.awt.FlowLayout.LEFT, 8, 6));
+        formulario.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
         formulario.setOpaque(false);
         txtMesoneroNombre = new javax.swing.JTextField();
         txtMesoneroCedula = new javax.swing.JTextField();
@@ -12058,6 +12097,7 @@ public final class Sistema extends javax.swing.JFrame {
         norte.add(formulario);
         norte.add(javax.swing.Box.createVerticalStrut(8));
         javax.swing.JPanel filaPin = new javax.swing.JPanel(new WrapLayout(java.awt.FlowLayout.LEFT, 8, 4));
+        filaPin.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
         filaPin.setOpaque(false);
         filaPin.add(campoMesonero("PIN PWA * (4-40 dígitos):", txtMesoneroPin, 190));
         norte.add(filaPin);
@@ -12070,6 +12110,7 @@ public final class Sistema extends javax.swing.JFrame {
         norte.add(lblPinAyuda);
         norte.add(javax.swing.Box.createVerticalStrut(10));
         javax.swing.JPanel filaBotones = new javax.swing.JPanel(new WrapLayout(java.awt.FlowLayout.LEFT, 8, 4));
+        filaBotones.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
         filaBotones.setOpaque(false);
         javax.swing.JButton btnGuardar = new javax.swing.JButton("Guardar");
         btnGuardar.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));

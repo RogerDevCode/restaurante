@@ -124,6 +124,7 @@ public final class AjusteTextoUi {
         area.setOpaque(false);
         area.setLineWrap(true);
         area.setWrapStyleWord(true);
+        area.setAlignmentX(Component.LEFT_ALIGNMENT);
         area.setBorder(javax.swing.BorderFactory.createEmptyBorder(2, 4, 2, 4));
         area.addComponentListener(new java.awt.event.ComponentAdapter() {
             @Override

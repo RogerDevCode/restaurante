@@ -52,6 +52,21 @@ class SolapesUiLoginTest extends UiTestBase {
         // El pie queda por debajo del área desplazable del contenido (no solapado)
         JLabel pie = buscarPorTexto(login.getContentPane(), "Una experiencia simple, cada día.");
         assertThat(pie).isNotNull();
+        // La descripción (JTextArea no editable) debe conservar color claro sobre fondo verde
+        javax.swing.JTextArea desc = enEdt(() -> buscarTextArea(login.getContentPane()));
+        assertThat(desc).isNotNull();
+        assertThat(enEdt(() -> desc.getForeground().getRed())).isGreaterThan(180);
+    }
+
+    private javax.swing.JTextArea buscarTextArea(Component c) {
+        if (c instanceof javax.swing.JTextArea ta) return ta;
+        if (c instanceof Container cont) {
+            for (Component h : cont.getComponents()) {
+                javax.swing.JTextArea hallado = buscarTextArea(h);
+                if (hallado != null) return hallado;
+            }
+        }
+        return null;
     }
 
     private JScrollPane buscarScrollBienvenida(Container raiz) throws Exception {
