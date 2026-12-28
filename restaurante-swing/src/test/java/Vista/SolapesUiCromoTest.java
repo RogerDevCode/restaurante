@@ -17,7 +17,7 @@ class SolapesUiCromoTest extends UiTestBase {
         JLabel titulo = enEdt(sistema::getLabelTituloRestaurante);
         JPanel conmutador = campo(sistema, "panelConmutadorModoGlobal", JPanel.class);
         String[] nombres = {"Restaurante RedTeam", "Restaurante Las Delicias del Llano Venezolano"};
-        int[][] tamanos = {{1024, 640}, {1366, 768}};
+        int[][] tamanos = {{1024, 640}, {1366, 768}, {2732, 768}};
         for (int escala : new int[]{150, 100}) {
             EscalaTexto.fijarNivelParaPruebas(escala);
             for (String nombre : nombres) {
@@ -82,15 +82,27 @@ class SolapesUiCromoTest extends UiTestBase {
         Thread.sleep(250);
         String textoBd = ejecutarEnEdt(bd::getText);
         assertThat(textoBd).contains("Error de enlace");
-        boolean bdDentro = enEdt(() -> bd.getY() >= 0 && bd.getY() + bd.getHeight() <= barra.getHeight());
-        assertThat(bdDentro).as("BD en una sola fila sin recorte vertical bounds=%s barra=%s",
-                ejecutarEnEdt(bd::getBounds), ejecutarEnEdt(barra::getSize)).isTrue();
-        boolean tasaOk = enEdt(() -> !tasa.isVisible()
-                || (tasa.getY() >= 0 && tasa.getY() + tasa.getHeight() <= barra.getHeight()
-                && tasa.getX() + tasa.getWidth() <= barra.getWidth()));
+        boolean bdDentro = enEdt(() -> {
+            java.awt.Rectangle r = javax.swing.SwingUtilities.convertRectangle(
+                    bd.getParent(), bd.getBounds(), barra);
+            return r.y >= 0 && r.y + r.height <= barra.getHeight()
+                    && r.x >= 0 && r.x + r.width <= barra.getWidth();
+        });
+        assertThat(bdDentro).as("BD en una sola fila sin recorte vertical barra=%s",
+                ejecutarEnEdt(() -> barra.getSize().toString())).isTrue();
+        boolean tasaOk = enEdt(() -> {
+            if (!tasa.isVisible()) return true;
+            java.awt.Rectangle r = javax.swing.SwingUtilities.convertRectangle(
+                    tasa.getParent(), tasa.getBounds(), barra);
+            return r.y >= 0 && r.y + r.height <= barra.getHeight()
+                    && r.x >= 0 && r.x + r.width <= barra.getWidth();
+        });
         assertThat(tasaOk).as("tasa oculta solo si no cabe").isTrue();
-        boolean usuarioOk = enEdt(() -> usuario.getY() >= 0
-                && usuario.getY() + usuario.getHeight() <= barra.getHeight());
+        boolean usuarioOk = enEdt(() -> {
+            java.awt.Rectangle r = javax.swing.SwingUtilities.convertRectangle(
+                    usuario.getParent(), usuario.getBounds(), barra);
+            return r.y >= 0 && r.y + r.height <= barra.getHeight();
+        });
         assertThat(usuarioOk).as("usuario en una sola fila").isTrue();
     }
 

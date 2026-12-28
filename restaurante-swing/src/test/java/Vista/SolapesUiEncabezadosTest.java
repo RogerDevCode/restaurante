@@ -50,7 +50,7 @@ class SolapesUiEncabezadosTest extends UiTestBase {
     void encabezadosSinSolapesEn1024_1366_max() throws Exception {
         Sistema sistema = SistemaUiFixture.crearSistema(this);
         JTabbedPane tabs = enEdt(sistema::getJTabbedPane1);
-        int[][] tamanos = {{1024, 640}, {1366, 768}};
+        int[][] tamanos = {{1024, 640}, {1366, 768}, {2732, 768}};
         for (int escala : new int[]{150, 100}) {
             EscalaTexto.fijarNivelParaPruebas(escala);
             for (int[] tam : tamanos) {

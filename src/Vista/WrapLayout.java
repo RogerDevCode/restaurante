@@ -127,15 +127,21 @@ public class WrapLayout extends java.awt.FlowLayout {
             y += altoFila + getVgap();
         }
         // Si el alto requerido supera el asignado (el ancho conocido llegó tarde),
-        // pedir un segundo pase de layout ya con el ancho definitivo.
+        // pedir un segundo pase de layout una sola vez por par (ancho, requerido)
+        // para evitar bucles infinitos si el padre fija un alto menor.
         int requerido = y + in.bottom;
-        if (target.getHeight() > 0 && requerido > target.getHeight()) {
-            javax.swing.SwingUtilities.invokeLater(() -> javax.swing.SwingUtilities.invokeLater(() -> {
-                if (target.isDisplayable()) {
-                    target.revalidate();
-                    if (target.getParent() != null) target.getParent().revalidate();
-                }
-            }));
+        if (target.getHeight() > 0 && requerido > target.getHeight()
+                && target instanceof javax.swing.JComponent jc) {
+            String firma = target.getWidth() + "x" + requerido;
+            if (!firma.equals(jc.getClientProperty("wrapLayout.ultimaFirmaRevalidate"))) {
+                jc.putClientProperty("wrapLayout.ultimaFirmaRevalidate", firma);
+                javax.swing.SwingUtilities.invokeLater(() -> javax.swing.SwingUtilities.invokeLater(() -> {
+                    if (target.isDisplayable()) {
+                        target.revalidate();
+                        if (target.getParent() != null) target.getParent().revalidate();
+                    }
+                }));
+            }
         }
     }
 }

@@ -138,6 +138,7 @@ public final class Sistema extends javax.swing.JFrame {
     private long versionCargaComboMesoneros;
     private boolean cargandoConfigProgramaticamente;
     private final java.util.List<ControlEscalaTexto> controlesEscalaEncabezados = new java.util.ArrayList<>();
+    private final java.util.List<javax.swing.JComponent> camposMesoneroEscala = new java.util.ArrayList<>();
     private javax.swing.JPanel panelLogoConfigRef;
     private javax.swing.JPanel panelImpresionConfigRef;
     private javax.swing.JScrollPane scrollFichaPlato;
@@ -1167,23 +1168,19 @@ public final class Sistema extends javax.swing.JFrame {
         btnProbarImpresion.addActionListener(e -> probarImpresionTicket());
         panelImpresionConfig.add(btnProbarImpresion);
 
-        javax.swing.JTextArea txtInfoModos = new javax.swing.JTextArea();
-        txtInfoModos.setEditable(false);
-        txtInfoModos.setOpaque(false);
-        txtInfoModos.setLineWrap(true);
-        txtInfoModos.setWrapStyleWord(true);
-        txtInfoModos.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 11));
-        txtInfoModos.setForeground(new java.awt.Color(70, 70, 70));
-        txtInfoModos.setText("• Tickera Térmica (Directa 80mm): Emisión rápida y silenciosa a la impresora física.\n"
+        javax.swing.JTextArea txtInfoModos = AjusteTextoUi.crearTextoEnvolvente(
+                "• Tickera Térmica (Directa 80mm): Emisión rápida y silenciosa a la impresora física.\n"
                 + "• Archivo PDF: Genera el ticket y abre el visor predeterminado para guardar/ver.\n"
                 + "• PDF24 Creator: Envía a la impresora virtual PDF24 o abre su asistente para enviar por WhatsApp, correo o guardar con calidad.\n"
-                + "Nota: Si 'PDF24' no está instalado en este equipo, el sistema abrirá automáticamente el visor PDF estándar.");
-        txtInfoModos.setBounds(30, 440, 480, 110);
+                + "Nota: Si 'PDF24' no está instalado en este equipo, el sistema abrirá automáticamente el visor PDF estándar.",
+                new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 11),
+                new java.awt.Color(70, 70, 70));
+        txtInfoModos.setBounds(30, 440, 480, 200);
         panelImpresionConfig.add(txtInfoModos);
 
         javax.swing.JLabel lblModoCobroTit = new javax.swing.JLabel("Pantalla de cobro predeterminada (A / B / C):");
         lblModoCobroTit.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
-        lblModoCobroTit.setBounds(30, 558, 480, 22);
+        lblModoCobroTit.setBounds(30, 652, 480, 22);
         panelImpresionConfig.add(lblModoCobroTit);
 
         cbModoCobroConfig = new javax.swing.JComboBox<>(NOMBRES_MODOS_COBRO);
@@ -1191,10 +1188,10 @@ public final class Sistema extends javax.swing.JFrame {
         cbModoCobroConfig.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 12));
         cbModoCobroConfig.setSelectedIndex(indiceModoCobro(modoCobroActual));
         cbModoCobroConfig.setToolTipText("Elige la pantalla con la que abre el cobro: A Clásica, B Multimétodo (por defecto) o C Grilla POS");
-        cbModoCobroConfig.setBounds(30, 582, 420, 32);
+        cbModoCobroConfig.setBounds(30, 676, 420, 32);
         panelImpresionConfig.add(cbModoCobroConfig);
 
-        panelImpresionConfig.setPreferredSize(new java.awt.Dimension(540, 630));
+        panelImpresionConfig.setPreferredSize(new java.awt.Dimension(540, 720));
 
         javax.swing.JScrollPane scrollImpresionConfig = new javax.swing.JScrollPane(panelImpresionConfig,
                 javax.swing.JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
@@ -1218,10 +1215,10 @@ public final class Sistema extends javax.swing.JFrame {
                 scrollLogoConfig);
         tabConfigDerecha.addTab("Base de Datos y Respaldos",
                 IconosSistema.icono(IconosSistema.Tipo.RESPALDO, 16, IconosSistema.VERDE_PRIMARIO),
-                crearPanelRespaldoConfig());
+                crearScrollVerticalLimpio(crearPanelRespaldoConfig(), 560, 420));
         tabConfigDerecha.addTab("Mesoneros",
                 IconosSistema.icono(IconosSistema.Tipo.MESONERO, 16, IconosSistema.MORADO_CORTESIA),
-                crearPanelMesonerosConfig());
+                crearScrollVerticalLimpio(crearPanelMesonerosConfig(), 560, 560));
         tabConfigDerecha.addTab("Roles y accesos",
                 IconosSistema.icono(IconosSistema.Tipo.ROLES, 16, IconosSistema.AMBAR_ALERTA),
                 crearPanelRolesAccesos());
@@ -1464,6 +1461,40 @@ public final class Sistema extends javax.swing.JFrame {
         jTabbedPane1.setComponentAt(idx, sp);
     }
 
+    /** En AbsoluteLayout el ancho lo manda la constraint, no el preferredSize:
+     *  se ensancha la constraint al ancho natural real del botón si no cabe. */
+    private void ensancharBotonesLayoutAbsoluto(java.awt.Container contenedor,
+            java.util.Set<java.awt.Component> excluidos) {
+        if (contenedor == null) return;
+        if (contenedor.getLayout() instanceof org.netbeans.lib.awtextra.AbsoluteLayout al) {
+            try {
+                java.lang.reflect.Field f = org.netbeans.lib.awtextra.AbsoluteLayout.class.getDeclaredField("constraints");
+                f.setAccessible(true);
+                @SuppressWarnings("unchecked")
+                java.util.Map<java.awt.Component, org.netbeans.lib.awtextra.AbsoluteConstraints> mapa =
+                        (java.util.Map<java.awt.Component, org.netbeans.lib.awtextra.AbsoluteConstraints>) f.get(al);
+                for (java.awt.Component c : contenedor.getComponents()) {
+                    if (!(c instanceof javax.swing.JButton boton) || excluidos.contains(c)
+                            || boton.getText() == null || boton.getText().trim().length() <= 2) continue;
+                    org.netbeans.lib.awtextra.AbsoluteConstraints ac = mapa.get(c);
+                    if (ac == null) continue;
+                    int necesario = AjusteTextoUi.anchoNecesario(boton);
+                    if (necesario > ac.width) {
+                        al.addLayoutComponent(boton, new org.netbeans.lib.awtextra.AbsoluteConstraints(
+                                ac.x, ac.y, necesario, ac.height));
+                    }
+                }
+            } catch (ReflectiveOperationException ignored) {
+                // Sin reflexion disponible se conserva el layout original.
+            }
+        }
+        for (java.awt.Component c : contenedor.getComponents()) {
+            if (c instanceof java.awt.Container sub && !excluidos.contains(sub)) {
+                ensancharBotonesLayoutAbsoluto(sub, excluidos);
+            }
+        }
+    }
+
     private void aplicarEscalaTextoSistema() {
         for (ControlEscalaTexto ctrlEncabezado : controlesEscalaEncabezados) {
             ctrlEncabezado.actualizar();
@@ -1476,8 +1507,13 @@ public final class Sistema extends javax.swing.JFrame {
         EscalaTexto.escalarContenedorCoordenadas(jPanel7);
         EscalaTexto.escalarContenedorCoordenadas(panelLogoConfigRef);
         EscalaTexto.escalarContenedorCoordenadas(panelImpresionConfigRef);
-        // Tras escalar fuentes (bold + factor), re-medir botones registrados (P1)
-        AjusteTextoUi.reajustarBotonesMarcados(getContentPane(), java.util.Set.of());
+        // Tras escalar fuentes (bold + factor), registrar y re-medir botones (P1).
+        // Los botones con wrapper propio del Split los gestiona PanelAtencionMesasSplit.
+        java.util.Set<java.awt.Component> excluidosEscala = panelSplitScreen != null
+                ? panelSplitScreen.botonesConWrapperPropio() : java.util.Set.of();
+        aplicarMedidaEstandarBotones(getContentPane(), excluidosEscala);
+        AjusteTextoUi.reajustarBotonesMarcados(getContentPane(), excluidosEscala);
+        ensancharBotonesLayoutAbsoluto(getContentPane(), excluidosEscala);
 
         if (scrollFichaPlato != null) {
             int w = Math.min(540, EscalaTexto.tamano(356));
@@ -1533,6 +1569,12 @@ public final class Sistema extends javax.swing.JFrame {
                 tableFinalizar.getColumnModel().getColumn(i).setMinWidth(minimos[i]);
                 tableFinalizar.getColumnModel().getColumn(i).setPreferredWidth(preferidos[i]);
             }
+        }
+        // Re-escalar alto de campos de Mesoneros cuando cambia la escala en caliente (H5).
+        for (javax.swing.JComponent campo : camposMesoneroEscala) {
+            java.awt.Dimension pref = campo.getPreferredSize();
+            int wBase = campo.getClientProperty("ui.anchoBase") instanceof Integer wb ? wb : pref.width;
+            campo.setPreferredSize(new java.awt.Dimension(wBase, EscalaTexto.tamano(28)));
         }
         reacomodarComponentes();
         ajustarScrollHistorial();
@@ -2974,9 +3016,10 @@ public final class Sistema extends javax.swing.JFrame {
         lblEstadoUsuario.setForeground(new java.awt.Color(51, 65, 85));
         AjusteTextoUi.marcarTruncadoIntencional(lblEstadoUsuario);
 
-        javax.swing.JPanel pnlIzq = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 10, 0));
+        javax.swing.JPanel pnlIzq = new javax.swing.JPanel(new java.awt.BorderLayout());
         pnlIzq.setOpaque(false);
-        pnlIzq.add(lblEstadoUsuario);
+        pnlIzq.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 10, 0, 10));
+        pnlIzq.add(lblEstadoUsuario, java.awt.BorderLayout.CENTER);
         pnlBarraEstado.add(pnlIzq, java.awt.BorderLayout.CENTER);
 
         // Derecha unificada: tasa + BD + reloj + atajos en UNA fila (BoxLayout nunca envuelve)
@@ -3443,8 +3486,7 @@ public final class Sistema extends javax.swing.JFrame {
             if (c instanceof javax.swing.JButton boton && !excluidos.contains(c)) {
                 String texto = boton.getText();
                 boolean esGlifo = texto == null || texto.trim().length() <= 2;
-                boolean tieneIcono = boton.getIcon() != null;
-                if (!esGlifo && !tieneIcono) {
+                if (!esGlifo) {
                     // No congelar el tamaño aquí: esta pasada corre antes de
                     // solidificarBotones (BOLD) y de la escala. Solo se registra
                     // la medida base; aplicarEscalaTextoSistema re-mide después (P1).
@@ -3452,7 +3494,7 @@ public final class Sistema extends javax.swing.JFrame {
                 }
                 aplicarTooltipsDefecto(boton);
             }
-            if (c instanceof java.awt.Container sub) {
+            if (c instanceof java.awt.Container sub && !excluidos.contains(sub)) {
                 aplicarMedidaEstandarBotones(sub, excluidos);
             }
         }
@@ -4464,6 +4506,7 @@ public final class Sistema extends javax.swing.JFrame {
         totalMenu.setText("00.00");
 
         btnGenerarPedido.setText("Realizar Pedido");
+        AjusteTextoUi.ajustarBotonAlTexto(btnGenerarPedido, ANCHO_BOTON_ESTANDAR, ALTO_BOTON_ESTANDAR);
         btnGenerarPedido.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 btnGenerarPedidoActionPerformed(evt);
@@ -6240,6 +6283,7 @@ public final class Sistema extends javax.swing.JFrame {
                 new java.awt.Color(0, 102, 102)));
 
         btnGenerarPedido.setText("Actualizar Pedido");
+        AjusteTextoUi.ajustarBotonAlTexto(btnGenerarPedido, ANCHO_BOTON_ESTANDAR, ALTO_BOTON_ESTANDAR);
         jTabbedPane1.setSelectedIndex(3);
         txtBuscarPlato.requestFocusInWindow();
 
@@ -6920,6 +6964,7 @@ public final class Sistema extends javax.swing.JFrame {
                     nombreMesoneroEdicionOriginal = null;
                     quitarMesoneroEdicion = false;
                     btnGenerarPedido.setText("Realizar Pedido");
+                    AjusteTextoUi.ajustarBotonAlTexto(btnGenerarPedido, ANCHO_BOTON_ESTANDAR, ALTO_BOTON_ESTANDAR);
                 } else {
                     resultado = registrarPedidoCompleto(emitirComanda);
                 }
@@ -8855,6 +8900,7 @@ public final class Sistema extends javax.swing.JFrame {
         nombreMesoneroEdicionOriginal = null;
         quitarMesoneroEdicion = false;
         if (btnGenerarPedido != null) btnGenerarPedido.setText("Realizar Pedido");
+        AjusteTextoUi.ajustarBotonAlTexto(btnGenerarPedido, ANCHO_BOTON_ESTANDAR, ALTO_BOTON_ESTANDAR);
         vaciarCarritoVisual();
     }
 
@@ -11903,122 +11949,110 @@ public final class Sistema extends javax.swing.JFrame {
     }
 
     private javax.swing.JPanel crearPanelRespaldoConfig() {
-        javax.swing.JPanel panel = new javax.swing.JPanel(null);
+        javax.swing.JPanel panel = new javax.swing.JPanel(new java.awt.BorderLayout(0, 12));
         panel.setBackground(new java.awt.Color(255, 255, 255));
-
+        panel.setBorder(javax.swing.BorderFactory.createEmptyBorder(16, 20, 16, 20));
+        javax.swing.JPanel contenido = new javax.swing.JPanel();
+        contenido.setLayout(new javax.swing.BoxLayout(contenido, javax.swing.BoxLayout.Y_AXIS));
+        contenido.setOpaque(false);
         javax.swing.JLabel lblTitulo = new javax.swing.JLabel("Copias de Seguridad y Restauración de Base de Datos");
         lblTitulo.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 14));
-        lblTitulo.setBounds(25, 20, 520, 25);
-        panel.add(lblTitulo);
-
-        javax.swing.JTextArea txtDesc = new javax.swing.JTextArea(
+        contenido.add(lblTitulo);
+        contenido.add(javax.swing.Box.createVerticalStrut(10));
+        javax.swing.JTextArea txtDesc = AjusteTextoUi.crearTextoEnvolvente(
                 "Proteja toda la información operativa del restaurante (pedidos, clientes, platos, "
                 + "cierres y auditoría) ante posibles cortes de energía, fallas de equipo o errores de disco.\n\n"
                 + "• Respaldo Manual: Genera un archivo SQL completo con toda la estructura y registros.\n"
                 + "• Respaldo Automático: Se efectúa automáticamente cada día al realizar el Cierre Total (Corte Z).\n"
-                + "• Restauración: Permite recuperar la base de datos a partir de cualquier archivo de respaldo .sql."
-        );
-        txtDesc.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 12));
-        txtDesc.setForeground(new java.awt.Color(60, 60, 60));
-        txtDesc.setEditable(false);
-        txtDesc.setOpaque(false);
-        txtDesc.setLineWrap(true);
-        txtDesc.setWrapStyleWord(true);
-        txtDesc.setBounds(25, 55, 525, 110);
-        panel.add(txtDesc);
-
+                + "• Restauración: Permite recuperar la base de datos a partir de cualquier archivo de respaldo .sql.",
+                new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 12),
+                new java.awt.Color(60, 60, 60));
+        contenido.add(txtDesc);
+        contenido.add(javax.swing.Box.createVerticalStrut(14));
+        javax.swing.JPanel filaBotones = new javax.swing.JPanel(new WrapLayout(java.awt.FlowLayout.LEFT, 8, 4));
+        filaBotones.setOpaque(false);
         javax.swing.JButton btnCrear = new javax.swing.JButton("Crear Respaldo Ahora (.sql)");
         btnCrear.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
         IconosSistema.aplicar(btnCrear, IconosSistema.Tipo.RESPALDO, 18, IconosSistema.VERDE_PRIMARIO);
-        btnCrear.setBounds(25, 180, 235, 42);
         btnCrear.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnCrear.addActionListener(e -> ejecutarCreacionRespaldo());
-        panel.add(btnCrear);
-
+        AjusteTextoUi.ajustarBotonAlTexto(btnCrear, 200, 40);
+        filaBotones.add(btnCrear);
         javax.swing.JButton btnRestaurar = new javax.swing.JButton("Restaurar Copia (.sql)");
         btnRestaurar.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
         IconosSistema.aplicar(btnRestaurar, IconosSistema.Tipo.RESTAURAR, 18, IconosSistema.AMBAR_ALERTA);
-        btnRestaurar.setBounds(275, 180, 235, 42);
         btnRestaurar.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnRestaurar.addActionListener(e -> ejecutarRestauracionRespaldo());
-        panel.add(btnRestaurar);
-
-        javax.swing.JLabel lblRuta = new javax.swing.JLabel("Los respaldos se almacenan de forma organizada en la carpeta 'respaldos/'.");
-        lblRuta.setFont(new java.awt.Font("Segoe UI", java.awt.Font.ITALIC, 11));
-        lblRuta.setForeground(new java.awt.Color(110, 110, 110));
-        lblRuta.setBounds(25, 235, 520, 20);
-        panel.add(lblRuta);
-
+        AjusteTextoUi.ajustarBotonAlTexto(btnRestaurar, 190, 40);
+        filaBotones.add(btnRestaurar);
+        contenido.add(filaBotones);
+        contenido.add(javax.swing.Box.createVerticalStrut(12));
+        javax.swing.JTextArea lblRuta = AjusteTextoUi.crearTextoEnvolvente(
+                "Los respaldos se almacenan de forma organizada en la carpeta 'respaldos/'.",
+                new java.awt.Font("Segoe UI", java.awt.Font.ITALIC, 11),
+                new java.awt.Color(110, 110, 110));
+        contenido.add(lblRuta);
+        panel.add(contenido, java.awt.BorderLayout.CENTER);
         return panel;
     }
 
     private javax.swing.JPanel crearPanelMesonerosConfig() {
-        javax.swing.JPanel panel = new javax.swing.JPanel(null);
+        javax.swing.JPanel panel = new javax.swing.JPanel(new java.awt.BorderLayout(0, 10));
         panel.setBackground(new java.awt.Color(255, 255, 255));
-
+        panel.setBorder(javax.swing.BorderFactory.createEmptyBorder(12, 15, 12, 15));
+        javax.swing.JPanel norte = new javax.swing.JPanel();
+        norte.setLayout(new javax.swing.BoxLayout(norte, javax.swing.BoxLayout.Y_AXIS));
+        norte.setOpaque(false);
         javax.swing.JLabel lblTitulo = new javax.swing.JLabel("Gestión de Mesoneros / Personal de Atención");
         lblTitulo.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 13));
-        lblTitulo.setBounds(15, 10, 400, 20);
-        panel.add(lblTitulo);
-
+        norte.add(lblTitulo);
+        norte.add(javax.swing.Box.createVerticalStrut(8));
         txtMesoneroId = new javax.swing.JTextField();
         txtMesoneroId.setVisible(false);
-
-        javax.swing.JLabel lblNom = new javax.swing.JLabel("Nombre Completo *:");
-        lblNom.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 11));
-        lblNom.setBounds(15, 35, 130, 18);
-        panel.add(lblNom);
-
+        norte.add(txtMesoneroId);
+        javax.swing.JPanel formulario = new javax.swing.JPanel(new WrapLayout(java.awt.FlowLayout.LEFT, 8, 6));
+        formulario.setOpaque(false);
         txtMesoneroNombre = new javax.swing.JTextField();
-        txtMesoneroNombre.setBounds(15, 55, 190, 26);
-        panel.add(txtMesoneroNombre);
-
-        javax.swing.JLabel lblCed = new javax.swing.JLabel("Cédula / Documento *:");
-        lblCed.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 11));
-        lblCed.setBounds(215, 35, 140, 18);
-        panel.add(lblCed);
-
         txtMesoneroCedula = new javax.swing.JTextField();
-        txtMesoneroCedula.setBounds(215, 55, 140, 26);
-        panel.add(txtMesoneroCedula);
-
-        javax.swing.JLabel lblTel = new javax.swing.JLabel("Teléfono:");
-        lblTel.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 11));
-        lblTel.setBounds(365, 35, 100, 18);
-        panel.add(lblTel);
-
         txtMesoneroTelefono = new javax.swing.JTextField();
-        txtMesoneroTelefono.setBounds(365, 55, 120, 26);
-        panel.add(txtMesoneroTelefono);
-
+        txtMesoneroPin = new javax.swing.JPasswordField();
+        txtMesoneroPin.setName("txtMesoneroPin");
+        txtMesoneroPin.setToolTipText("PIN numérico único (4 a 40 dígitos) para ingresar en tablet/PWA. Al modificar, déjelo vacío para conservar el actual.");
         chkMesoneroActivo = new javax.swing.JCheckBox("Activo", true);
         chkMesoneroActivo.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 11));
         chkMesoneroActivo.setBackground(java.awt.Color.WHITE);
         chkMesoneroActivo.setToolTipText("Desmarcar si sale de vacaciones o está temporalmente inactivo");
-        chkMesoneroActivo.setBounds(495, 55, 75, 26);
-        panel.add(chkMesoneroActivo);
-
-        javax.swing.JLabel lblPin = new javax.swing.JLabel("PIN PWA * (4-40 dígitos):");
-        lblPin.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 11));
-        lblPin.setBounds(15, 86, 165, 18);
-        panel.add(lblPin);
-
-        txtMesoneroPin = new javax.swing.JPasswordField();
-        txtMesoneroPin.setName("txtMesoneroPin");
-        txtMesoneroPin.setToolTipText("PIN numérico único (4 a 40 dígitos) para ingresar en tablet/PWA. Al modificar, déjelo vacío para conservar el actual.");
-        txtMesoneroPin.setBounds(15, 105, 190, 26);
-        panel.add(txtMesoneroPin);
-
-        javax.swing.JLabel lblPinAyuda = new javax.swing.JLabel("Obligatorio al crear (único). Vacío al modificar conserva PIN");
-        lblPinAyuda.setFont(new java.awt.Font("Segoe UI", java.awt.Font.ITALIC, 11));
-        lblPinAyuda.setForeground(new java.awt.Color(110, 110, 110));
-        lblPinAyuda.setBounds(215, 109, 360, 18);
-        panel.add(lblPinAyuda);
-
+        formulario.add(campoMesonero("Nombre Completo *:", txtMesoneroNombre, 190));
+        formulario.add(campoMesonero("Cédula / Documento *:", txtMesoneroCedula, 150));
+        formulario.add(campoMesonero("Teléfono:", txtMesoneroTelefono, 130));
+        javax.swing.JPanel pnlChk = new javax.swing.JPanel();
+        pnlChk.setLayout(new javax.swing.BoxLayout(pnlChk, javax.swing.BoxLayout.Y_AXIS));
+        pnlChk.setOpaque(false);
+        javax.swing.JLabel lblChkTit = new javax.swing.JLabel("Estado:");
+        lblChkTit.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 11));
+        pnlChk.add(lblChkTit);
+        pnlChk.add(javax.swing.Box.createVerticalStrut(3));
+        pnlChk.add(chkMesoneroActivo);
+        formulario.add(pnlChk);
+        norte.add(formulario);
+        norte.add(javax.swing.Box.createVerticalStrut(8));
+        javax.swing.JPanel filaPin = new javax.swing.JPanel(new WrapLayout(java.awt.FlowLayout.LEFT, 8, 4));
+        filaPin.setOpaque(false);
+        filaPin.add(campoMesonero("PIN PWA * (4-40 dígitos):", txtMesoneroPin, 190));
+        norte.add(filaPin);
+        norte.add(javax.swing.Box.createVerticalStrut(4));
+        javax.swing.JTextArea lblPinAyuda = AjusteTextoUi.crearTextoEnvolvente(
+                "Obligatorio al crear (único). Vacío al modificar conserva PIN",
+                new java.awt.Font("Segoe UI", java.awt.Font.ITALIC, 11),
+                new java.awt.Color(110, 110, 110));
+        lblPinAyuda.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
+        norte.add(lblPinAyuda);
+        norte.add(javax.swing.Box.createVerticalStrut(10));
+        javax.swing.JPanel filaBotones = new javax.swing.JPanel(new WrapLayout(java.awt.FlowLayout.LEFT, 8, 4));
+        filaBotones.setOpaque(false);
         javax.swing.JButton btnGuardar = new javax.swing.JButton("Guardar");
         btnGuardar.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
         btnGuardar.setMargin(new java.awt.Insets(4, 8, 4, 8));
-        btnGuardar.setBounds(10, 138, 100, 38);
         btnGuardar.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnGuardar.addActionListener(e -> {
             if (txtMesoneroId != null && !txtMesoneroId.getText().trim().isEmpty()) {
@@ -12027,25 +12061,23 @@ public final class Sistema extends javax.swing.JFrame {
                 guardarMesoneroConfig();
             }
         });
-        panel.add(btnGuardar);
-
+        AjusteTextoUi.ajustarBotonAlTexto(btnGuardar, 100, 38);
+        filaBotones.add(btnGuardar);
         javax.swing.JButton btnModificar = new javax.swing.JButton("Modificar");
         btnModificar.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
         btnModificar.setMargin(new java.awt.Insets(4, 8, 4, 8));
-        btnModificar.setBounds(114, 138, 100, 38);
         btnModificar.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnModificar.addActionListener(e -> modificarMesoneroConfig());
-        panel.add(btnModificar);
-
+        AjusteTextoUi.ajustarBotonAlTexto(btnModificar, 100, 38);
+        filaBotones.add(btnModificar);
         javax.swing.JButton btnVacaciones = new javax.swing.JButton("Vacaciones");
         btnVacaciones.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
         btnVacaciones.setMargin(new java.awt.Insets(4, 8, 4, 8));
         btnVacaciones.setToolTipText("Alternar estado Activo / Vacaciones del mesonero seleccionado");
-        btnVacaciones.setBounds(218, 138, 110, 38);
         btnVacaciones.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnVacaciones.addActionListener(e -> alternarVacacionesMesoneroConfig());
-        panel.add(btnVacaciones);
-
+        AjusteTextoUi.ajustarBotonAlTexto(btnVacaciones, 110, 38);
+        filaBotones.add(btnVacaciones);
         javax.swing.JButton btnEliminar = new javax.swing.JButton("Eliminar");
         btnEliminar.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
         btnEliminar.setMargin(new java.awt.Insets(4, 8, 4, 8));
@@ -12055,20 +12087,20 @@ public final class Sistema extends javax.swing.JFrame {
         btnEliminar.setOpaque(true);
         btnEliminar.setBorder(javax.swing.BorderFactory.createEmptyBorder(6, 12, 6, 12));
         btnEliminar.setToolTipText("Eliminar lógicamente (soft-delete)");
-        btnEliminar.setBounds(332, 138, 100, 38);
         btnEliminar.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnEliminar.addActionListener(e -> eliminarMesoneroConfig());
-        panel.add(btnEliminar);
-
+        AjusteTextoUi.ajustarBotonAlTexto(btnEliminar, 100, 38);
+        filaBotones.add(btnEliminar);
         javax.swing.JButton btnNuevo = new javax.swing.JButton("Limpiar Campos");
         btnNuevo.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
         btnNuevo.setMargin(new java.awt.Insets(4, 8, 4, 8));
-        btnNuevo.setBounds(436, 138, 134, 38);
         btnNuevo.setToolTipText("Limpiar todos los campos del formulario de mesonero");
         btnNuevo.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnNuevo.addActionListener(e -> limpiarFormularioMesonero());
-        panel.add(btnNuevo);
-
+        AjusteTextoUi.ajustarBotonAlTexto(btnNuevo, 134, 38);
+        filaBotones.add(btnNuevo);
+        norte.add(filaBotones);
+        norte.add(javax.swing.Box.createVerticalStrut(10));
         txtMesoneroNombre.addActionListener(e -> txtMesoneroCedula.requestFocusInWindow());
         txtMesoneroCedula.addActionListener(e -> txtMesoneroTelefono.requestFocusInWindow());
         txtMesoneroTelefono.addActionListener(e -> {
@@ -12083,7 +12115,6 @@ public final class Sistema extends javax.swing.JFrame {
                 guardarMesoneroConfig();
             }
         });
-
         tableMesonerosConfig = new javax.swing.JTable(new javax.swing.table.DefaultTableModel(
                 new Object[][]{},
                 new String[]{"ID", "Nombre Completo", "Cédula", "Teléfono", "Estado"}
@@ -12097,27 +12128,27 @@ public final class Sistema extends javax.swing.JFrame {
                 seleccionarMesoneroDeTabla();
             }
         });
-
         javax.swing.JScrollPane scrollTabla = new javax.swing.JScrollPane(tableMesonerosConfig);
-        scrollTabla.setBounds(15, 180, 545, 260);
-        panel.add(scrollTabla);
         configurarTablaIndividual(tableMesonerosConfig);
-        // Scroll proporcional al tamano del panel (el panel usa layout nulo).
-        panel.addComponentListener(new java.awt.event.ComponentAdapter() {
-            @Override
-            public void componentResized(java.awt.event.ComponentEvent e) {
-                int w = panel.getWidth();
-                int h = panel.getHeight();
-                if (w <= 0 || h <= 0) {
-                    return;
-                }
-                scrollTabla.setBounds(15, 180, Math.max(300, w - 30), Math.max(200, h - 195));
-                scrollTabla.validate();
-            }
-        });
-
+        panel.add(norte, java.awt.BorderLayout.NORTH);
+        panel.add(scrollTabla, java.awt.BorderLayout.CENTER);
         listarMesonerosConfig();
         return panel;
+    }
+
+    private javax.swing.JPanel campoMesonero(String etiqueta, javax.swing.JComponent campo, int anchoPref) {
+        javax.swing.JPanel p = new javax.swing.JPanel();
+        p.setLayout(new javax.swing.BoxLayout(p, javax.swing.BoxLayout.Y_AXIS));
+        p.setOpaque(false);
+        javax.swing.JLabel lbl = new javax.swing.JLabel(etiqueta);
+        lbl.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 11));
+        campo.putClientProperty("ui.anchoBase", anchoPref);
+        campo.setPreferredSize(new java.awt.Dimension(anchoPref, EscalaTexto.tamano(28)));
+        camposMesoneroEscala.add(campo);
+        p.add(lbl);
+        p.add(javax.swing.Box.createVerticalStrut(3));
+        p.add(campo);
+        return p;
     }
 
     private void listarMesonerosConfig() {
@@ -12815,12 +12846,14 @@ public final class Sistema extends javax.swing.JFrame {
             btnEstadoUsuario.setEnabled(false);
             btnEliminarUsuario.setEnabled(false);
             btnEstadoUsuario.setText("Desactivar");
+            AjusteTextoUi.ajustarBotonAlTexto(btnEstadoUsuario, ANCHO_BOTON_ESTANDAR, ALTO_BOTON_ESTANDAR);
             return;
         }
         Object estadoObj = Tables.valorModelo(TableUsuarios, fila, 4);
         boolean estaActivo = estadoObj == null || !"Inactivo".equalsIgnoreCase(estadoObj.toString());
         btnEstadoUsuario.setEnabled(true);
         btnEstadoUsuario.setText(estaActivo ? "Desactivar" : "Reactivar");
+        AjusteTextoUi.ajustarBotonAlTexto(btnEstadoUsuario, ANCHO_BOTON_ESTANDAR, ALTO_BOTON_ESTANDAR);
         btnEliminarUsuario.setEnabled(true);
     }
 
@@ -13567,6 +13600,7 @@ public final class Sistema extends javax.swing.JFrame {
                 new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 14), COLOR_CABECERA));
         btnGenerarPedido.setText(politicaAcceso.permite(PoliticaAcceso.Accion.COBRAR_PEDIDOS)
                 ? "Cobrar y finalizar" : "Enviar a cocina");
+        AjusteTextoUi.ajustarBotonAlTexto(btnGenerarPedido, ANCHO_BOTON_ESTANDAR, ALTO_BOTON_ESTANDAR);
         cargarComboMesoneros();
         ListarPlatos(tblTemPlatos, "");
         jTabbedPane1.setSelectedIndex(3);

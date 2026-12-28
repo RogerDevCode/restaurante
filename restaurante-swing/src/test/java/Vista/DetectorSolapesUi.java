@@ -143,16 +143,12 @@ final class DetectorSolapesUi {
 
         javax.swing.JComponent jc = (javax.swing.JComponent) componente;
         java.awt.Insets insets = jc.getInsets();
+        // En Swing (BasicButtonUI/BasicLabelUI/BotonSolidoUI), calculateInnerArea
+        // descuenta únicamente jc.getInsets() (que ya incluye getMargin() cuando el
+        // borde del LAF usa MarginBorder). Restar ambos hacía doble conteo (~28 px).
         Rectangle view = new Rectangle(insets.left, insets.top,
                 Math.max(0, jc.getWidth() - insets.left - insets.right),
                 Math.max(0, jc.getHeight() - insets.top - insets.bottom));
-        if (componente instanceof AbstractButton boton) {
-            java.awt.Insets margen = boton.getMargin();
-            view.x += margen.left;
-            view.y += margen.top;
-            view.width = Math.max(0, view.width - margen.left - margen.right);
-            view.height = Math.max(0, view.height - margen.top - margen.bottom);
-        }
         Rectangle iconRect = new Rectangle();
         Rectangle textRect = new Rectangle();
         String mostrado = SwingUtilities.layoutCompoundLabel(jc, jc.getFontMetrics(jc.getFont()), texto,

@@ -39,22 +39,35 @@ public final class AjusteTextoUi {
     private static void aplicarMedida(AbstractButton b, int anchoBase, int altoBase, boolean conTope) {
         if (b == null) return;
         registrarMedidaEstandar(b, anchoBase, altoBase);
-        FontMetrics fm = b.getFontMetrics(b.getFont());
+        Font font = b.getFont();
         Insets in = b.getInsets();
-        Insets margen = b.getMargin();
-        int anchoTexto = b.getText() == null ? 0 : fm.stringWidth(b.getText());
-        Icon icono = b.getIcon();
-        int anchoIcono = icono == null ? 0 : icono.getIconWidth() + b.getIconTextGap();
-        // +8 px de holgura: algunos LAF ya incluyen el margen dentro de los insets
-        // y el cálculo estricto quedaba 6 px corto (glifo «…» en A−/A+ a 150 %).
-        int anchoNatural = anchoTexto + anchoIcono + in.left + in.right + margen.left + margen.right + 8;
-        int altoNatural = fm.getHeight() + in.top + in.bottom + margen.top + margen.bottom + 4;
+        int top = in != null ? in.top : 0;
+        int bottom = in != null ? in.bottom : 0;
+        int altoTexto = font != null ? b.getFontMetrics(font).getHeight() : 0;
+        int anchoNatural = anchoNecesario(b);
+        int altoNatural = altoTexto + top + bottom + 4;
         int ancho = Math.max(anchoNatural, EscalaTexto.tamano(anchoBase));
         int alto = Math.max(altoNatural, EscalaTexto.tamano(altoBase));
         Dimension d = new Dimension(ancho, alto);
         b.setPreferredSize(d);
         b.setMinimumSize(d);
         if (conTope) b.setMaximumSize(d);
+    }
+
+    /** Ancho total que el texto (con icono) necesita según los insets reales del UI (+4 px antialiasing). */
+    public static int anchoNecesario(AbstractButton b) {
+        if (b == null) return 0;
+        Font font = b.getFont();
+        FontMetrics fm = font != null ? b.getFontMetrics(font) : null;
+        Insets in = b.getInsets();
+        int left = in != null ? in.left : 0;
+        int right = in != null ? in.right : 0;
+        int anchoTexto = (b.getText() == null || fm == null) ? 0 : fm.stringWidth(b.getText());
+        Icon icono = b.getIcon();
+        int anchoIcono = icono == null ? 0 : icono.getIconWidth() + b.getIconTextGap();
+        // En Swing, getInsets() ya incluye getMargin() vía MarginBorder; sumar ambos
+        // duplica ~28 px en botones estándar y rompe filas compactas a 150 %.
+        return anchoTexto + anchoIcono + left + right + 4;
     }
 
     public static void marcarTruncadoIntencional(JComponent c) {

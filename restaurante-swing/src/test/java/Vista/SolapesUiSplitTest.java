@@ -26,7 +26,7 @@ class SolapesUiSplitTest extends UiTestBase {
         PanelAtencionMesasSplit split = enEdt(sistema::getPanelSplitScreen);
         prepararMesaOcupada(sistema, split);
         JTabbedPane tabs = enEdt(sistema::getJTabbedPane1);
-        int[][] tamanos = {{1024, 640}, {1366, 768}};
+        int[][] tamanos = {{1024, 640}, {1366, 768}, {2732, 768}};
         for (int escala : new int[]{150, 100}) {
             EscalaTexto.fijarNivelParaPruebas(escala);
             for (int[] tam : tamanos) {
@@ -97,6 +97,12 @@ class SolapesUiSplitTest extends UiTestBase {
         PanelAtencionMesasSplit split = enEdt(sistema::getPanelSplitScreen);
         prepararMesaOcupada(sistema, split);
         enEdt(() -> {
+            javax.swing.JComboBox<Object> cb = campo(split, "cbMesonero", javax.swing.JComboBox.class);
+            Modelo.Mesonero largo = new Modelo.Mesonero();
+            largo.setId(99);
+            largo.setNombreCompleto("María Alejandra Rodríguez de los Santos");
+            cb.addItem(largo);
+            cb.setSelectedItem(largo);
             JLabel usd = campo(split, "lblTotalUsd", JLabel.class);
             JLabel bs = campo(split, "lblTotalBs", JLabel.class);
             usd.setText("USD $ 12345.67");
