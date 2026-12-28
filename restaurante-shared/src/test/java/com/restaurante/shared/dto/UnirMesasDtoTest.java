@@ -52,8 +52,25 @@ class UnirMesasDtoTest {
         destinos.add("BARRA");
 
         assertThat(dto.destinosCocinaAfectados()).containsExactly("COCINA");
+        assertThat(dto.mesaOrigenMantenidaOcupada()).isFalse();
         String json = mapper.writeValueAsString(dto);
         var leido = mapper.readValue(json, ResultadoUnirMesasDto.class);
         assertThat(leido).isEqualTo(dto);
+    }
+
+    @Test
+    void solicitudYResultadoSoportanUnionFisicaYJsonLegadoSinCampoNuevo() throws Exception {
+        var solFisica = new SolicitudUnirMesasDto(55, 2, 4, "Mesas juntas", true);
+        assertThat(solFisica.mantenerMesaOrigenOcupada()).isTrue();
+        assertThat(mapper.readValue(mapper.writeValueAsString(solFisica), SolicitudUnirMesasDto.class))
+                .isEqualTo(solFisica);
+
+        String jsonLegado = "{\"idPedidoDestino\":55,\"versionEsperadaOrigen\":2,\"versionEsperadaDestino\":4,\"motivo\":\"ok\"}";
+        var desdeLegado = mapper.readValue(jsonLegado, SolicitudUnirMesasDto.class);
+        assertThat(desdeLegado.mantenerMesaOrigenOcupada()).isFalse();
+
+        var mesaUnida = new MesaDto(1, "Salón", "P", 5, "P-5", "SALON", false, true, null, "Carlos", 55, 1, 2);
+        assertThat(mesaUnida.esMesaUnidaSecundaria()).isTrue();
+        assertThat(mapper.readValue(mapper.writeValueAsString(mesaUnida), MesaDto.class)).isEqualTo(mesaUnida);
     }
 }

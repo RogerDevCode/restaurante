@@ -8,7 +8,16 @@ public record SolicitudUnirMesasDto(
         int idPedidoDestino,
         int versionEsperadaOrigen,
         int versionEsperadaDestino,
-        String motivo) {
+        String motivo,
+        boolean mantenerMesaOrigenOcupada) {
+
+    public SolicitudUnirMesasDto(
+            int idPedidoDestino,
+            int versionEsperadaOrigen,
+            int versionEsperadaDestino,
+            String motivo) {
+        this(idPedidoDestino, versionEsperadaOrigen, versionEsperadaDestino, motivo, false);
+    }
 
     public SolicitudUnirMesasDto {
         if (idPedidoDestino <= 0) {

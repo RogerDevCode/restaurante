@@ -20,7 +20,31 @@ public record ResultadoUnirMesasDto(
         String nombreMesoneroDestino,
         String motivo,
         boolean tieneComandasEnviadas,
-        List<String> destinosCocinaAfectados) {
+        List<String> destinosCocinaAfectados,
+        boolean mesaOrigenMantenidaOcupada) {
+
+    public ResultadoUnirMesasDto(
+            int idPedidoOrigen,
+            int idSalaOrigen,
+            String nombreSalaOrigen,
+            int numeroMesaOrigen,
+            int idPedidoDestino,
+            int idSalaDestino,
+            String nombreSalaDestino,
+            int numeroMesaDestino,
+            int nuevaVersionDestino,
+            int itemsTransferidos,
+            BigDecimal nuevoTotalUsd,
+            BigDecimal nuevoTotalBs,
+            String nombreMesoneroDestino,
+            String motivo,
+            boolean tieneComandasEnviadas,
+            List<String> destinosCocinaAfectados) {
+        this(idPedidoOrigen, idSalaOrigen, nombreSalaOrigen, numeroMesaOrigen,
+                idPedidoDestino, idSalaDestino, nombreSalaDestino, numeroMesaDestino,
+                nuevaVersionDestino, itemsTransferidos, nuevoTotalUsd, nuevoTotalBs,
+                nombreMesoneroDestino, motivo, tieneComandasEnviadas, destinosCocinaAfectados, false);
+    }
 
     public ResultadoUnirMesasDto {
         nombreSalaOrigen = nombreSalaOrigen == null ? "" : nombreSalaOrigen.trim();
