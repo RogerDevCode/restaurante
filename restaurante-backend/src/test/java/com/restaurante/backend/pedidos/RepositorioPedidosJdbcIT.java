@@ -1006,4 +1006,68 @@ class RepositorioPedidosJdbcIT {
             }
         }
     }
+
+    @Test
+    void reasignarMesoneroValidaActivoConcurrenciaBloqueoYAuditoria() throws Exception {
+        MysqlDataSource ds = dataSourceIntegracion();
+        RepositorioPedidosJdbc repo = new RepositorioPedidosJdbc(ds);
+        int sala = crearSalaUnica(ds, "Salon Mesonero");
+        int plato = primerPlatoClasificado(ds);
+
+        int idMesActivo;
+        int idMesInactivo;
+        try (Connection con = ds.getConnection()) {
+            try (PreparedStatement ps = con.prepareStatement(
+                    "INSERT INTO mesoneros(nombre_completo, cedula, activo, eliminado) VALUES('Maria Relevo', ?, 1, 0)",
+                    Statement.RETURN_GENERATED_KEYS)) {
+                ps.setString(1, "V-" + (System.nanoTime() % 90_000_000L));
+                ps.executeUpdate();
+                try (ResultSet rs = ps.getGeneratedKeys()) { rs.next(); idMesActivo = rs.getInt(1); }
+            }
+            try (PreparedStatement ps = con.prepareStatement(
+                    "INSERT INTO mesoneros(nombre_completo, cedula, activo, eliminado) VALUES('Pedro Inactivo', ?, 0, 0)",
+                    Statement.RETURN_GENERATED_KEYS)) {
+                ps.setString(1, "V-" + ((System.nanoTime() + 1) % 90_000_000L));
+                ps.executeUpdate();
+                try (ResultSet rs = ps.getGeneratedKeys()) { rs.next(); idMesInactivo = rs.getInt(1); }
+            }
+        }
+
+        var cmd = repo.registrarComanda(new SolicitudComandaDto(sala, 1,
+                List.of(new ItemComandaDto(plato, 1, "")), 0, true),
+                UUID.randomUUID().toString(), "it-maitre", null);
+        int idPedido = cmd.idPedido();
+        int versionInicial = repo.obtenerPendiente(idPedido).version();
+
+        // 1. Mesonero inactivo -> VALIDACION (400)
+        assertThatThrownBy(() -> repo.reasignarMesonero(idPedido,
+                new com.restaurante.shared.dto.SolicitudReasignarMesoneroDto(idMesInactivo, versionInicial, ""),
+                "Maitre Ana"))
+                .isInstanceOf(ExcepcionApi.class)
+                .extracting(ex -> ((ExcepcionApi) ex).getCodigo()).isEqualTo(CodigoErrorApi.VALIDACION);
+
+        // 2. Reasignación válida a mesonero activo
+        var res = repo.reasignarMesonero(idPedido,
+                new com.restaurante.shared.dto.SolicitudReasignarMesoneroDto(idMesActivo, versionInicial, "Cambio turno tarde"),
+                "Maitre Ana");
+        assertThat(res.idMesoneroNuevo()).isEqualTo(idMesActivo);
+        assertThat(res.nombreMesoneroNuevo()).isEqualTo("Maria Relevo");
+        assertThat(res.nuevaVersion()).isEqualTo(versionInicial + 1);
+
+        // 3. Reasignar al mismo mesonero ya asignado -> VALIDACION (400)
+        assertThatThrownBy(() -> repo.reasignarMesonero(idPedido,
+                new com.restaurante.shared.dto.SolicitudReasignarMesoneroDto(idMesActivo, res.nuevaVersion(), ""),
+                "Maitre Ana"))
+                .isInstanceOf(ExcepcionApi.class)
+                .extracting(ex -> ((ExcepcionApi) ex).getCodigo()).isEqualTo(CodigoErrorApi.VALIDACION);
+
+        try (Connection con = ds.getConnection(); PreparedStatement ps = con.prepareStatement(
+                "SELECT COUNT(*) FROM auditoria_pedidos WHERE id_pedido=? AND accion='REASIGNACION_MESONERO'")) {
+            ps.setInt(1, idPedido);
+            try (ResultSet rs = ps.executeQuery()) {
+                assertThat(rs.next()).isTrue();
+                assertThat(rs.getInt(1)).isEqualTo(1);
+            }
+        }
+    }
 }

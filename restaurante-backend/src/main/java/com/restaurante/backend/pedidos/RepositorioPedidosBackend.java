@@ -53,6 +53,11 @@ public interface RepositorioPedidosBackend {
         throw new ExcepcionApi(CodigoErrorApi.SERVICIO_NO_DISPONIBLE,
                 "La división de cuenta no está implementada en este repositorio.");
     }
+    default com.restaurante.shared.dto.ResultadoReasignarMesoneroDto reasignarMesonero(
+            int idPedido, com.restaurante.shared.dto.SolicitudReasignarMesoneroDto solicitud, String actor) {
+        throw new ExcepcionApi(CodigoErrorApi.SERVICIO_NO_DISPONIBLE,
+                "La reasignación de mesonero no está implementada en este repositorio.");
+    }
     ResultadoComandaDto ajustarComanda(int idPedido, SolicitudAjustarComandaDto solicitud,
             String claveIdempotencia, String actor, Integer idMesonero);
     default String obtenerBloqueoCobro(int idPedido) {

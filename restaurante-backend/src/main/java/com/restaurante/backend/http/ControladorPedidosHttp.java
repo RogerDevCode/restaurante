@@ -44,6 +44,7 @@ public final class ControladorPedidosHttp {
         routes.post("/api/v1/pedidos/{id}/unir-mesa", this::unirMesas, RolRuta.OPERAR_MESAS);
         routes.post("/api/v1/pedidos/{id}/transferir-items", this::transferirItems, RolRuta.OPERAR_MESAS);
         routes.post("/api/v1/pedidos/{id}/dividir-cuenta", this::dividirCuenta, RolRuta.OPERAR_MESAS);
+        routes.post("/api/v1/pedidos/{id}/reasignar-mesonero", this::reasignarMesonero, RolRuta.OPERAR_MESAS);
         routes.post("/api/v1/pedidos/{id}/cobrar", this::cobrar, RolRuta.COBRAR_PEDIDOS);
         routes.get("/api/v1/pedidos/{id}/bloqueo-cobro", this::obtenerBloqueoCobro, RolRuta.COBRAR_PEDIDOS);
         routes.put("/api/v1/pedidos/{id}/bloqueo-cobro", this::mutarBloqueoCobro, RolRuta.COBRAR_PEDIDOS);
@@ -207,6 +208,18 @@ public final class ControladorPedidosHttp {
             throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO, "Se requiere sesión de usuario.");
         }
         ctx.status(201).json(servicio.dividirCuenta(idOrigen, solicitud, sesion.nombre()));
+    }
+
+    private void reasignarMesonero(Context ctx) {
+        requerirServicio();
+        int id = enteroRequerido(ctx.pathParam("id"), "id");
+        com.restaurante.shared.dto.SolicitudReasignarMesoneroDto solicitud =
+                ctx.bodyAsClass(com.restaurante.shared.dto.SolicitudReasignarMesoneroDto.class);
+        UsuarioSesionDto sesion = ManejadorAccesoHttp.sesionActual(ctx);
+        if (sesion == null) {
+            throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO, "Se requiere sesión de usuario.");
+        }
+        ctx.status(200).json(servicio.reasignarMesonero(id, solicitud, sesion.nombre()));
     }
 
     private void ajustarComanda(Context ctx) {

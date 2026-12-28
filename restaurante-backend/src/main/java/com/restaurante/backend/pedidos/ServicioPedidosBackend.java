@@ -250,6 +250,21 @@ public final class ServicioPedidosBackend {
         return resultado;
     }
 
+    public com.restaurante.shared.dto.ResultadoReasignarMesoneroDto reasignarMesonero(
+            int idPedido, com.restaurante.shared.dto.SolicitudReasignarMesoneroDto solicitud, String actor) {
+        Objects.requireNonNull(solicitud, "solicitud es obligatoria");
+        if (idPedido <= 0) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "El identificador del pedido debe ser positivo.");
+        }
+        if (actor == null || actor.isBlank()) {
+            throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO, "La sesión no identifica al usuario.");
+        }
+        var resultado = repositorio.reasignarMesonero(idPedido, solicitud, actor.trim());
+        publicarEvento(TopicosEventos.PEDIDOS, Map.of("idPedido", idPedido));
+        publicarEvento(TopicosEventos.MESAS, Map.of("idSala", resultado.idSala(), "idPedido", idPedido));
+        return resultado;
+    }
+
     public ResultadoComandaDto ajustarComanda(int idPedido, SolicitudAjustarComandaDto solicitud,
             String claveIdempotencia, String actor, Integer idMesonero) {
         Objects.requireNonNull(solicitud, "solicitud es obligatoria");
