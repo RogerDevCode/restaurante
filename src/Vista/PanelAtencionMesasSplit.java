@@ -135,6 +135,7 @@ public class PanelAtencionMesasSplit extends JPanel {
     private JButton btnEnviarCocina;
     private JButton btnPreFactura;
     private JButton btnCobrar;
+    private JButton btnOperacionesMesa;
     private JButton btnCortesia;
     private JButton btnFuga;
     private JButton btnLimpiar;
@@ -809,7 +810,21 @@ public class PanelAtencionMesasSplit extends JPanel {
         IconosSistema.aplicarAdaptativo(btnComandasEnviadas, IconosSistema.Tipo.LISTA, 15);
         btnComandasEnviadas.setToolTipText("Ver las comandas ya enviadas a cocina de esta mesa (evita duplicados)");
         btnComandasEnviadas.addActionListener(e -> mostrarComandasEnviadas());
-        pnlFilaOpcionesComanda.add(btnComandasEnviadas, BorderLayout.EAST);
+
+        btnOperacionesMesa = new JButton("Operaciones de mesa \u25BE");
+        btnOperacionesMesa.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        btnOperacionesMesa.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnOperacionesMesa.setToolTipText("Trasladar u operar sobre la cuenta abierta de esta mesa");
+        btnOperacionesMesa.setVisible(politicaAcceso.permite(PoliticaAcceso.Accion.OPERAR_MESAS));
+        btnOperacionesMesa.setEnabled(false);
+        btnOperacionesMesa.addActionListener(e -> mostrarMenuOperacionesMesa(btnOperacionesMesa,
+                idPedidoActivo, idSalaSeleccionada, nombreSalaSeleccionada, numMesaSeleccionada));
+
+        JPanel pnlBotonesOpcionesEste = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+        pnlBotonesOpcionesEste.setOpaque(false);
+        pnlBotonesOpcionesEste.add(btnOperacionesMesa);
+        pnlBotonesOpcionesEste.add(btnComandasEnviadas);
+        pnlFilaOpcionesComanda.add(pnlBotonesOpcionesEste, BorderLayout.EAST);
 
         pnlAcciones.add(pnlFilaOpcionesComanda);
 
@@ -1332,6 +1347,21 @@ public class PanelAtencionMesasSplit extends JPanel {
             }
 
             btnMesa.addActionListener(e -> seleccionarMesaParaComanda(numMesa, codigoMesa, idPed));
+            if (idPed > 0 && politicaAcceso.permite(PoliticaAcceso.Accion.OPERAR_MESAS)) {
+                final int pedCtx = idPed;
+                final int salaCtx = idSalaSeleccionada;
+                final String nombreSalaCtx = nombreSalaSeleccionada;
+                final int mesaCtx = numMesa;
+                btnMesa.addMouseListener(new java.awt.event.MouseAdapter() {
+                    private void intentarMenu(java.awt.event.MouseEvent ev) {
+                        if (ev.isPopupTrigger()) {
+                            mostrarMenuOperacionesMesa(btnMesa, pedCtx, salaCtx, nombreSalaCtx, mesaCtx, ev.getX(), ev.getY());
+                        }
+                    }
+                    @Override public void mousePressed(java.awt.event.MouseEvent ev) { intentarMenu(ev); }
+                    @Override public void mouseReleased(java.awt.event.MouseEvent ev) { intentarMenu(ev); }
+                });
+            }
             panelGrillaMesas.add(btnMesa);
         }
 
@@ -1506,6 +1536,11 @@ public class PanelAtencionMesasSplit extends JPanel {
                 && politicaAcceso.permite(PoliticaAcceso.Accion.APLICAR_CORTESIA));
         if (btnFuga != null) btnFuga.setEnabled(idPedidoActivo > 0
                 && politicaAcceso.permite(PoliticaAcceso.Accion.CANCELAR_CUENTA_PENDIENTE));
+        if (btnOperacionesMesa != null) {
+            boolean puedeOperar = politicaAcceso.permite(PoliticaAcceso.Accion.OPERAR_MESAS);
+            btnOperacionesMesa.setVisible(puedeOperar);
+            btnOperacionesMesa.setEnabled(idPedidoActivo > 0 && puedeOperar);
+        }
         actualizarTooltipsBotonesDeshabilitados();
     }
 
@@ -2908,6 +2943,118 @@ public class PanelAtencionMesasSplit extends JPanel {
 
     public void seleccionarMesa(int numMesa, String codigoMesa) {
         seleccionarMesaParaComanda(numMesa, codigoMesa, -1);
+    }
+
+    private void mostrarMenuOperacionesMesa(java.awt.Component invoker, int idPedido,
+            int idSalaOrig, String nombreSalaOrig, int numMesaOrig) {
+        mostrarMenuOperacionesMesa(invoker, idPedido, idSalaOrig, nombreSalaOrig, numMesaOrig, 0, invoker.getHeight());
+    }
+
+    private void mostrarMenuOperacionesMesa(java.awt.Component invoker, int idPedido,
+            int idSalaOrig, String nombreSalaOrig, int numMesaOrig, int x, int y) {
+        if (idPedido <= 0 || !politicaAcceso.permite(PoliticaAcceso.Accion.OPERAR_MESAS)) {
+            return;
+        }
+        javax.swing.JPopupMenu menu = new javax.swing.JPopupMenu();
+        javax.swing.JMenuItem miCambiar = new javax.swing.JMenuItem("Cambiar de mesa...");
+        miCambiar.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        miCambiar.addActionListener(ev -> iniciarCambioDeMesa(idPedido, idSalaOrig, nombreSalaOrig, numMesaOrig));
+        menu.add(miCambiar);
+        menu.show(invoker, x, y);
+    }
+
+    private void iniciarCambioDeMesa(int idPedido, int idSalaOrig, String nombreSalaOrig, int numMesaOrig) {
+        if (idPedido <= 0 || !politicaAcceso.permite(PoliticaAcceso.Accion.OPERAR_MESAS)) {
+            return;
+        }
+        record DatosCambioMesa(int version, boolean tieneComandas, List<Salas> salas) {}
+        String actor = sistema != null ? sistema.getNombreUsuarioActual() : "Sistema";
+
+        new javax.swing.SwingWorker<DatosCambioMesa, Void>() {
+            @Override
+            protected DatosCambioMesa doInBackground() {
+                Pedidos ped = pedidosControlador.verPedido(idPedido);
+                int version = ped != null && ped.getVersionPrecio() > 0 ? ped.getVersionPrecio() : 1;
+                boolean tieneComandas = false;
+                try {
+                    List<Modelo.ComandaMarcha> marchas = pedidosControlador.listarComandasMarchas(idPedido);
+                    tieneComandas = marchas != null && !marchas.isEmpty();
+                } catch (Exception ignored) { }
+                if (!tieneComandas) {
+                    try {
+                        List<DetallePedido> dets = pedidosControlador.verPedidoDetalle(idPedido);
+                        tieneComandas = dets != null && !dets.isEmpty();
+                    } catch (Exception ignored) { }
+                }
+                List<Salas> salas = salasControlador.listar();
+                return new DatosCambioMesa(version, tieneComandas, salas != null ? salas : List.of());
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    DatosCambioMesa datos = get();
+                    java.awt.Window owner = SwingUtilities.getWindowAncestor(PanelAtencionMesasSplit.this);
+                    DialogoCambiarMesa dlg = new DialogoCambiarMesa(
+                            owner,
+                            idPedido,
+                            idSalaOrig,
+                            nombreSalaOrig,
+                            numMesaOrig,
+                            datos.version(),
+                            datos.tieneComandas(),
+                            datos.salas(),
+                            idSala -> {
+                                Map<Integer, Modelo.PedidosRepositorio.InfoMesaResumen> det =
+                                        pedidosControlador.consultarDetalleMesasPendientes(idSala);
+                                Map<Integer, Integer> ocup = new HashMap<>();
+                                if (det != null) {
+                                    det.forEach((m, info) -> ocup.put(m, info != null ? info.idPedido() : 1));
+                                }
+                                return ocup;
+                            },
+                            (idSalaDest, numMesaDest, motivo) -> pedidosControlador.cambiarMesa(
+                                    idPedido, idSalaDest, numMesaDest, datos.version(), motivo, actor)
+                    );
+                    dlg.setVisible(true);
+
+                    com.restaurante.shared.dto.ResultadoCambiarMesaDto res = dlg.getResultado();
+                    if (res != null) {
+                        if (dlg.debeAvisarCocina()) {
+                            Servicio.ServicioComandaCocina.imprimirAvisoCambioMesaAsync(res, actor, err ->
+                                    SwingUtilities.invokeLater(() -> {
+                                        if (sistema != null) {
+                                            sistema.mostrarAvisoEnBanda(
+                                                    "Mesa trasladada, pero no se pudo imprimir aviso a cocina: " + err);
+                                        }
+                                    }));
+                        }
+                        if (sistema != null) {
+                            sistema.mostrarAvisoEnBanda("Cuenta #" + res.idPedido() + " trasladada a "
+                                    + res.nombreSalaDestino() + " · Mesa " + res.numeroMesaDestino());
+                        }
+                        // Refrescar y mover la selección hacia la mesa destino
+                        Salas salaDestinoObj = datos.salas().stream()
+                                .filter(s -> s.getId() == res.idSalaDestino())
+                                .findFirst().orElse(null);
+                        if (salaDestinoObj != null) {
+                            seleccionarSala(salaDestinoObj);
+                        }
+                        String pref = prefijosPorSala.getOrDefault(res.idSalaDestino(),
+                                ServicioMesa.sugerirPrefijoBase(res.nombreSalaDestino(),
+                                        salaDestinoObj != null && salaDestinoObj.esBarra()));
+                        String codigoDest = ServicioMesa.formatearCodigo(pref, res.numeroMesaDestino());
+                        seleccionarMesaParaComanda(res.numeroMesaDestino(), codigoDest, res.idPedido());
+                    }
+                } catch (Exception ex) {
+                    Throwable causa = ex.getCause() != null ? ex.getCause() : ex;
+                    JOptionPane.showMessageDialog(PanelAtencionMesasSplit.this,
+                            "No se pudo preparar el cambio de mesa:\n"
+                                    + (causa.getMessage() != null ? causa.getMessage() : "Error inesperado"),
+                            "Cambiar de mesa", JOptionPane.WARNING_MESSAGE);
+                }
+            }
+        }.execute();
     }
 
     public int getCantidadItemsEnCarrito() {
