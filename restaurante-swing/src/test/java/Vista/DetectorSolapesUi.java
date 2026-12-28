@@ -191,6 +191,7 @@ final class DetectorSolapesUi {
         Rectangle rect = new Rectangle(componente.getLocationOnScreen(), componente.getSize());
         Component actual = componente.getParent();
         while (actual != null) {
+            if (!actual.isShowing()) return null;
             if (actual instanceof JViewport || actual instanceof java.awt.Window) {
                 Rectangle clip = new Rectangle(actual.getLocationOnScreen(), actual.getSize());
                 rect = rect.intersection(clip);
@@ -202,6 +203,8 @@ final class DetectorSolapesUi {
     }
 
     private static boolean esCandidatoSolape(Component c) {
+        // 2-3 px horizontal divider bars (e.g. jPanel31/jPanel33/jPanel41..45 underline panels)
+        if (c instanceof JPanel && c.getHeight() <= 3) return false;
         if (c instanceof JViewport || c instanceof JScrollBar || c instanceof CellRendererPane
                 || c instanceof BasicArrowButton || c instanceof JSeparator && c.getHeight() <= 3) return false;
         if (c.getParent() instanceof JComboBox<?> || c.getParent() instanceof JScrollBar

@@ -1622,18 +1622,13 @@ public final class Sistema extends javax.swing.JFrame {
 
         comanda.add(jScrollPane11, java.awt.BorderLayout.CENTER);
 
-        javax.swing.JPanel comandaSur = new javax.swing.JPanel(new java.awt.BorderLayout(8, 4));
+        // WrapLayout evita colisión WEST/EAST entre Quitar y Total/Realizar Pedido a 150 % (P2).
+        javax.swing.JPanel comandaSur = new javax.swing.JPanel(new WrapLayout(java.awt.FlowLayout.RIGHT, 8, 4));
         comandaSur.setOpaque(false);
-        javax.swing.JPanel filaQuitar = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 4, 0));
-        filaQuitar.setOpaque(false);
-        filaQuitar.add(btnEliminarTempPlato);
-        comandaSur.add(filaQuitar, java.awt.BorderLayout.WEST);
-        javax.swing.JPanel bloqueTotal = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 8, 0));
-        bloqueTotal.setOpaque(false);
-        bloqueTotal.add(jLabel11);
-        bloqueTotal.add(totalMenu);
-        bloqueTotal.add(btnGenerarPedido);
-        comandaSur.add(bloqueTotal, java.awt.BorderLayout.EAST);
+        comandaSur.add(btnEliminarTempPlato);
+        comandaSur.add(jLabel11);
+        comandaSur.add(totalMenu);
+        comandaSur.add(btnGenerarPedido);
         comanda.add(comandaSur, java.awt.BorderLayout.SOUTH);
 
         // ── Columna derecha: CATÁLOGO Y CAPTURA ────────────────────────────
@@ -1660,7 +1655,7 @@ public final class Sistema extends javax.swing.JFrame {
         catalogoSur.setOpaque(false);
         // Una sola fila: [- 1 +] y teclado 1-10 juntos a la izquierda, Agregar a la
         // derecha; libera el alto que antes ocupaba el apilado vertical.
-        pnlBotonesCantidad.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 6, 0));
+        pnlBotonesCantidad.setLayout(new WrapLayout(java.awt.FlowLayout.LEFT, 6, 0));
         catalogoSur.add(pnlBotonesCantidad, java.awt.BorderLayout.CENTER);
         javax.swing.JPanel filaAgregar = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 4, 0));
         filaAgregar.setOpaque(false);
@@ -2529,13 +2524,21 @@ public final class Sistema extends javax.swing.JFrame {
                     restaurarEncabezadoAviso();
                 }
                 if (vista instanceof java.awt.Container contenedor) {
-                    javax.swing.JLabel titulo = buscarTituloEncabezado(contenedor);
-                    if (titulo != null) {
-                        if (titulo.getClientProperty("ux.tituloOriginal") == null) {
-                            titulo.putClientProperty("ux.tituloOriginal", titulo.getText());
+                    // Mostrar el aviso transitorio en la descripción truncable (CENTER),
+                    // nunca reemplazando uxTituloEncabezado (WEST), para no pisar ControlEscalaTexto.
+                    javax.swing.JLabel destino = buscarEtiquetaPorNombre(contenedor, "uxDescEncabezado");
+                    if (destino == null) destino = buscarTituloEncabezado(contenedor);
+                    if (destino != null) {
+                        if (destino.getClientProperty("ux.tituloOriginal") == null) {
+                            destino.putClientProperty("ux.tituloOriginal", destino.getText());
                         }
-                        titulo.setText("✓ " + mensaje);
-                        encabezadoAvisoActual = titulo;
+                        if (destino.getClientProperty("ux.tooltipOriginal") == null) {
+                            destino.putClientProperty("ux.tooltipOriginal", destino.getToolTipText());
+                        }
+                        String aviso = "✓ " + mensaje;
+                        destino.setText(aviso);
+                        destino.setToolTipText(aviso);
+                        encabezadoAvisoActual = destino;
                     }
                 }
             }
@@ -2569,6 +2572,23 @@ public final class Sistema extends javax.swing.JFrame {
             titulo.setText(original.toString());
             titulo.putClientProperty("ux.tituloOriginal", null);
         }
+        Object tipOriginal = titulo.getClientProperty("ux.tooltipOriginal");
+        if (tipOriginal != null) {
+            titulo.setToolTipText(tipOriginal.toString());
+            titulo.putClientProperty("ux.tooltipOriginal", null);
+        }
+    }
+
+    private static javax.swing.JLabel buscarEtiquetaPorNombre(java.awt.Container raiz, String nombre) {
+        if (raiz == null || nombre == null) return null;
+        for (java.awt.Component c : raiz.getComponents()) {
+            if (c instanceof javax.swing.JLabel lbl && nombre.equals(lbl.getName())) return lbl;
+            if (c instanceof java.awt.Container sub) {
+                javax.swing.JLabel hallado = buscarEtiquetaPorNombre(sub, nombre);
+                if (hallado != null) return hallado;
+            }
+        }
+        return null;
     }
 
     /** Muestra una alerta roja junto al campo sin interrumpir el trabajo con un diálogo. */
@@ -8214,6 +8234,7 @@ public final class Sistema extends javax.swing.JFrame {
         String tituloPestana = idx >= 0 ? jTabbedPane1.getTitleAt(idx) : null;
         String descPestana = tituloPestana != null ? obtenerTooltipTab(tituloPestana) : null;
         javax.swing.JLabel lblDesc = new javax.swing.JLabel(descPestana != null && !descPestana.isEmpty() ? "—  " + descPestana : "");
+        lblDesc.setName("uxDescEncabezado");
         lblDesc.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 12));
         lblDesc.setForeground(new java.awt.Color(71, 85, 105));
         AjusteTextoUi.marcarTruncadoIntencional(lblDesc);
