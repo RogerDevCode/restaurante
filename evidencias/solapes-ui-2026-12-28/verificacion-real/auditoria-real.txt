@@ -1,0 +1,468 @@
+LOGIN detectado: FrmLogin[name=frame0 bounds=631,20 1470x728] bounds=java.awt.Rectangle[x=631,y=20,width=1470,height=728]
+
+--- [01-login-980x620] componentes showing: 48 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=351px [text="Administra tus mesas, pedidos y platos desde un solo lugar." bounds=0,452 298x168 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel <  < JScrollPane(scrollBienvenida) < JViewport < PanelScrollableVertical < JPanel texto="Administra tus mesas, pedidos y platos desde un solo lugar."
+  [01-login-980x620] solapes=0 fueraDePadre=0 textoTruncado=1
+login campos: txt=null/JTextField pass=ok boton=Ingresar
+SISTEMA detectado: Sistema[name=frame1 bounds=751,24 1230x720] bounds=java.awt.Rectangle[x=751,y=24,width=1230,height=720]
+JTabbedPane principal: 13 pestañas nombre=null
+  tab[0] = Panel enabled=true
+  tab[1] = Salas enabled=true
+  tab[2] = Mesas enabled=true
+  tab[3] = Platos enabled=true
+  tab[4] = Finalizar Pedido enabled=true
+  tab[5] = Historial Pedidos enabled=true
+  tab[6] = Datos de la Empresa enabled=true
+  tab[7] = Usuarios enabled=true
+  tab[8] = Catálogo de Platos enabled=true
+  tab[9] = Atención Directa (Split) enabled=true
+  tab[10] = Dashboard enabled=true
+  tab[11] = Acerca de enabled=true
+  tab[12] = Categorías enabled=true
+
+===== TAMAÑO: nativa-maximizada bounds=java.awt.Rectangle[x=751,y=24,width=1230,height=720] =====
+
+--- [nativa-maximizada-tab0-Panel] componentes showing: 64 ---
+  (sin solapes entre componentes no emparentados)
+  [nativa-maximizada-tab0-Panel] solapes=0 fueraDePadre=0 textoTruncado=0
+
+--- [nativa-maximizada-tab1-Salas] componentes showing: 81 ---
+  (sin solapes entre componentes no emparentados)
+  [nativa-maximizada-tab1-Salas] solapes=0 fueraDePadre=0 textoTruncado=0
+
+--- [nativa-maximizada-tab2-Mesas] componentes showing: 88 ---
+  (sin solapes entre componentes no emparentados)
+  [nativa-maximizada-tab2-Mesas] solapes=0 fueraDePadre=0 textoTruncado=0
+
+--- [nativa-maximizada-tab3-Platos] componentes showing: 125 ---
+  (sin solapes entre componentes no emparentados)
+  [nativa-maximizada-tab3-Platos] solapes=0 fueraDePadre=0 textoTruncado=0
+
+--- [nativa-maximizada-tab4-Finalizar_Pedido] componentes showing: 96 ---
+  (sin solapes entre componentes no emparentados)
+  [nativa-maximizada-tab4-Finalizar_Pedido] solapes=0 fueraDePadre=0 textoTruncado=0
+
+--- [nativa-maximizada-tab5-Historial_Pedidos] componentes showing: 97 ---
+  (sin solapes entre componentes no emparentados)
+  [nativa-maximizada-tab5-Historial_Pedidos] solapes=0 fueraDePadre=0 textoTruncado=0
+
+--- [nativa-maximizada-tab6-Datos_de_la_Empresa] componentes showing: 118 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=4px JTextArea[text="Término medio
+Bien cocido
+Sin cebolla
+Bien fría
+Salsa aparte…" bounds=0,-13 699x192 padre=JViewport] ruta: JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JScrollPane < JViewport < JPanel < JScrollPane < JViewport texto="Término medio
+Bien cocido
+Sin cebolla
+Bien fría
+Salsa aparte
+Hielo aparte
+Para llevar"
+  TEXTO-TRUNCADO déficit=2301px [text="• Tickera Térmica (Directa 80mm): Emisión rápida y silencios…" bounds=45,660 720x300 padre=JPanel] ruta: JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JScrollPane < JViewport < JPanel texto="• Tickera Térmica (Directa 80mm): Emisión rápida y silenciosa a la impresora física.
+• Archivo PDF: Genera el ticket y abre el visor predeterminado para guardar/ver.
+• PDF24 Creator: Envía a la impresora virtual PDF24 o abre su asistente para enviar por WhatsApp, correo o guardar con calidad.
+Nota: Si 'PDF24' no está instalado en este equipo, el sistema abrirá automáticamente el visor PDF estándar."
+  [nativa-maximizada-tab6-Datos_de_la_Empresa] solapes=0 fueraDePadre=0 textoTruncado=2
+
+--- [nativa-maximizada-tab6-Datos_de_la_Empresa-sub0-Impresi_n_y_Cocina] componentes showing: 118 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=4px JTextArea[text="Término medio
+Bien cocido
+Sin cebolla
+Bien fría
+Salsa aparte…" bounds=0,-13 699x192 padre=JViewport] ruta: JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JScrollPane < JViewport < JPanel < JScrollPane < JViewport texto="Término medio
+Bien cocido
+Sin cebolla
+Bien fría
+Salsa aparte
+Hielo aparte
+Para llevar"
+  TEXTO-TRUNCADO déficit=2301px [text="• Tickera Térmica (Directa 80mm): Emisión rápida y silencios…" bounds=45,660 720x300 padre=JPanel] ruta: JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JScrollPane < JViewport < JPanel texto="• Tickera Térmica (Directa 80mm): Emisión rápida y silenciosa a la impresora física.
+• Archivo PDF: Genera el ticket y abre el visor predeterminado para guardar/ver.
+• PDF24 Creator: Envía a la impresora virtual PDF24 o abre su asistente para enviar por WhatsApp, correo o guardar con calidad.
+Nota: Si 'PDF24' no está instalado en este equipo, el sistema abrirá automáticamente el visor PDF estándar."
+  [nativa-maximizada-tab6-Datos_de_la_Empresa-sub0-Impresi_n_y_Cocina] solapes=0 fueraDePadre=0 textoTruncado=2
+
+--- [nativa-maximizada-tab6-Datos_de_la_Empresa-sub1-Logo_e_cono] componentes showing: 99 ---
+  (sin solapes entre componentes no emparentados)
+  [nativa-maximizada-tab6-Datos_de_la_Empresa-sub1-Logo_e_cono] solapes=0 fueraDePadre=0 textoTruncado=0
+
+--- [nativa-maximizada-tab6-Datos_de_la_Empresa-sub2-Base_de_Datos_y_Respaldos] componentes showing: 104 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=2973px [text="Proteja toda la información operativa del restaurante (pedid…" bounds=0,40 830x316 padre=JPanel] ruta: JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JScrollPane < JViewport < ScrollableAnchoViewport < JPanel < JPanel texto="Proteja toda la información operativa del restaurante (pedidos, clientes, platos, cierres y auditoría) ante posibles cortes de energía, fallas de equipo o errores de disco.
+
+• Respaldo Manual: Genera un archivo SQL completo con toda la estructura y registros.
+• Respaldo Automático: Se efectúa automáticamente cada día al realizar el Cierre Total (Corte Z).
+• Restauración: Permite recuperar la base de datos a partir de cualquier archivo de respaldo .sql."
+  [nativa-maximizada-tab6-Datos_de_la_Empresa-sub2-Base_de_Datos_y_Respaldos] solapes=0 fueraDePadre=0 textoTruncado=1
+
+--- [nativa-maximizada-tab6-Datos_de_la_Empresa-sub3-Mesoneros] componentes showing: 130 ---
+  (sin solapes entre componentes no emparentados)
+  [nativa-maximizada-tab6-Datos_de_la_Empresa-sub3-Mesoneros] solapes=0 fueraDePadre=0 textoTruncado=0
+
+--- [nativa-maximizada-tab6-Datos_de_la_Empresa-sub4-Roles_y_accesos] componentes showing: 130 ---
+  (sin solapes entre componentes no emparentados)
+  [nativa-maximizada-tab6-Datos_de_la_Empresa-sub4-Roles_y_accesos] solapes=0 fueraDePadre=0 textoTruncado=0
+
+--- [nativa-maximizada-tab7-Usuarios] componentes showing: 92 ---
+  (sin solapes entre componentes no emparentados)
+  [nativa-maximizada-tab7-Usuarios] solapes=0 fueraDePadre=0 textoTruncado=0
+
+--- [nativa-maximizada-tab8-Cat_logo_de_Platos] componentes showing: 115 ---
+  (sin solapes entre componentes no emparentados)
+  [nativa-maximizada-tab8-Cat_logo_de_Platos] solapes=0 fueraDePadre=0 textoTruncado=0
+
+--- [nativa-maximizada-tab9-Atenci_n_Directa_Split_] componentes showing: 161 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=186px JLabel[name=uxDescEncabezado text="—  Punto de venta táctil: mapa de mesas y comanda en una sol…" bounds=389,0 438x37 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JPanel < JPanel texto="—  Punto de venta táctil: mapa de mesas y comanda en una sola pantalla"
+  [nativa-maximizada-tab9-Atenci_n_Directa_Split_] solapes=0 fueraDePadre=0 textoTruncado=1
+
+--- [nativa-maximizada-tab10-Dashboard] componentes showing: 135 ---
+  (sin solapes entre componentes no emparentados)
+  [nativa-maximizada-tab10-Dashboard] solapes=0 fueraDePadre=0 textoTruncado=0
+
+--- [nativa-maximizada-tab10-Dashboard-sub0-Ventas_y_M_tricas] componentes showing: 135 ---
+  (sin solapes entre componentes no emparentados)
+  [nativa-maximizada-tab10-Dashboard-sub0-Ventas_y_M_tricas] solapes=0 fueraDePadre=0 textoTruncado=0
+
+--- [nativa-maximizada-tab10-Dashboard-sub1-Directorio_de_Clientes] componentes showing: 106 ---
+  (sin solapes entre componentes no emparentados)
+  [nativa-maximizada-tab10-Dashboard-sub1-Directorio_de_Clientes] solapes=0 fueraDePadre=0 textoTruncado=0
+
+--- [nativa-maximizada-tab10-Dashboard-sub2-Rendimiento] componentes showing: 98 ---
+  (sin solapes entre componentes no emparentados)
+  [nativa-maximizada-tab10-Dashboard-sub2-Rendimiento] solapes=0 fueraDePadre=0 textoTruncado=0
+
+--- [nativa-maximizada-tab11-Acerca_de] componentes showing: 111 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=38px [text="Sistema de Gestión Gastronómica & Punto de Venta (POS)" bounds=0,50 498x58 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JScrollPane < JViewport < JPanel <  < JPanel texto="Sistema de Gestión Gastronómica & Punto de Venta (POS)"
+  TEXTO-TRUNCADO déficit=153px [text="Derechos Reservados: Todos los derechos reservados © 2026, 2…" bounds=0,36 425x56 padre=JPanel] ruta: JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JScrollPane < JViewport < JPanel <  < JPanel < JPanel texto="Derechos Reservados: Todos los derechos reservados © 2026, 2027"
+  TEXTO-TRUNCADO déficit=91px [text="Criptografía asimétrica y verificación de integridad HMAC SH…" bounds=0,159 425x50 padre=JPanel] ruta: JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JScrollPane < JViewport < JPanel <  < JPanel < JPanel texto="Criptografía asimétrica y verificación de integridad HMAC SHA-256."
+  TEXTO-TRUNCADO déficit=3207px [text="1. Conecte la laptop y el teléfono a la misma red Wi-Fi.
+Si …" bounds=21,57 908x234 padre=] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JScrollPane < JViewport < JPanel texto="1. Conecte la laptop y el teléfono a la misma red Wi-Fi.
+Si no hay Wi-Fi: active Zona Wi-Fi (Hotspot) en la laptop o en el teléfono y conecte el otro equipo.
+2. Inicie el servidor del sistema en la laptop.
+3. Abra el navegador web en el teléfono o la tablet.
+4. Escriba una de estas direcciones:
+• Comandera (Mesoneros): http://172.18.0.1:8080/
+• Cocina (KDS): http://172.18.0.1:8080/cocina
+• Gerencia: http://172.18.0.1:8080/gerencia
+5. Ingrese su usuario o PIN de mesonero.
+Nota: Si el teléfono no conecta, permita el puerto TCP 8080 en el Firewall de Windows."
+  [nativa-maximizada-tab11-Acerca_de] solapes=0 fueraDePadre=0 textoTruncado=4
+
+--- [nativa-maximizada-tab12-Categor_as] componentes showing: 94 ---
+  (sin solapes entre componentes no emparentados)
+  [nativa-maximizada-tab12-Categor_as] solapes=0 fueraDePadre=0 textoTruncado=0
+
+===== TAMAÑO: 1366x768 bounds=java.awt.Rectangle[x=20,y=20,width=1366,height=768] =====
+
+--- [1366x768-tab0-Panel] componentes showing: 63 ---
+  (sin solapes entre componentes no emparentados)
+  [1366x768-tab0-Panel] solapes=0 fueraDePadre=0 textoTruncado=0
+
+--- [1366x768-tab1-Salas] componentes showing: 78 ---
+  (sin solapes entre componentes no emparentados)
+  [1366x768-tab1-Salas] solapes=0 fueraDePadre=0 textoTruncado=0
+
+--- [1366x768-tab2-Mesas] componentes showing: 88 ---
+  (sin solapes entre componentes no emparentados)
+  [1366x768-tab2-Mesas] solapes=0 fueraDePadre=0 textoTruncado=0
+
+--- [1366x768-tab3-Platos] componentes showing: 121 ---
+  (sin solapes entre componentes no emparentados)
+  [1366x768-tab3-Platos] solapes=0 fueraDePadre=0 textoTruncado=0
+
+--- [1366x768-tab4-Finalizar_Pedido] componentes showing: 96 ---
+  (sin solapes entre componentes no emparentados)
+  [1366x768-tab4-Finalizar_Pedido] solapes=0 fueraDePadre=0 textoTruncado=0
+
+--- [1366x768-tab5-Historial_Pedidos] componentes showing: 97 ---
+  (sin solapes entre componentes no emparentados)
+  [1366x768-tab5-Historial_Pedidos] solapes=0 fueraDePadre=0 textoTruncado=0
+
+--- [1366x768-tab6-Datos_de_la_Empresa] componentes showing: 118 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=4px JTextArea[text="Término medio
+Bien cocido
+Sin cebolla
+Bien fría
+Salsa aparte…" bounds=0,-13 699x192 padre=JViewport] ruta: JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JScrollPane < JViewport < JPanel < JScrollPane < JViewport texto="Término medio
+Bien cocido
+Sin cebolla
+Bien fría
+Salsa aparte
+Hielo aparte
+Para llevar"
+  TEXTO-TRUNCADO déficit=2301px [text="• Tickera Térmica (Directa 80mm): Emisión rápida y silencios…" bounds=45,660 720x300 padre=JPanel] ruta: JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JScrollPane < JViewport < JPanel texto="• Tickera Térmica (Directa 80mm): Emisión rápida y silenciosa a la impresora física.
+• Archivo PDF: Genera el ticket y abre el visor predeterminado para guardar/ver.
+• PDF24 Creator: Envía a la impresora virtual PDF24 o abre su asistente para enviar por WhatsApp, correo o guardar con calidad.
+Nota: Si 'PDF24' no está instalado en este equipo, el sistema abrirá automáticamente el visor PDF estándar."
+  [1366x768-tab6-Datos_de_la_Empresa] solapes=0 fueraDePadre=0 textoTruncado=2
+
+--- [1366x768-tab6-Datos_de_la_Empresa-sub0-Impresi_n_y_Cocina] componentes showing: 118 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=4px JTextArea[text="Término medio
+Bien cocido
+Sin cebolla
+Bien fría
+Salsa aparte…" bounds=0,-13 699x192 padre=JViewport] ruta: JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JScrollPane < JViewport < JPanel < JScrollPane < JViewport texto="Término medio
+Bien cocido
+Sin cebolla
+Bien fría
+Salsa aparte
+Hielo aparte
+Para llevar"
+  TEXTO-TRUNCADO déficit=2301px [text="• Tickera Térmica (Directa 80mm): Emisión rápida y silencios…" bounds=45,660 720x300 padre=JPanel] ruta: JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JScrollPane < JViewport < JPanel texto="• Tickera Térmica (Directa 80mm): Emisión rápida y silenciosa a la impresora física.
+• Archivo PDF: Genera el ticket y abre el visor predeterminado para guardar/ver.
+• PDF24 Creator: Envía a la impresora virtual PDF24 o abre su asistente para enviar por WhatsApp, correo o guardar con calidad.
+Nota: Si 'PDF24' no está instalado en este equipo, el sistema abrirá automáticamente el visor PDF estándar."
+  [1366x768-tab6-Datos_de_la_Empresa-sub0-Impresi_n_y_Cocina] solapes=0 fueraDePadre=0 textoTruncado=2
+
+--- [1366x768-tab6-Datos_de_la_Empresa-sub1-Logo_e_cono] componentes showing: 99 ---
+  (sin solapes entre componentes no emparentados)
+  [1366x768-tab6-Datos_de_la_Empresa-sub1-Logo_e_cono] solapes=0 fueraDePadre=0 textoTruncado=0
+
+--- [1366x768-tab6-Datos_de_la_Empresa-sub2-Base_de_Datos_y_Respaldos] componentes showing: 104 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=2973px [text="Proteja toda la información operativa del restaurante (pedid…" bounds=0,40 830x316 padre=JPanel] ruta: JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JScrollPane < JViewport < ScrollableAnchoViewport < JPanel < JPanel texto="Proteja toda la información operativa del restaurante (pedidos, clientes, platos, cierres y auditoría) ante posibles cortes de energía, fallas de equipo o errores de disco.
+
+• Respaldo Manual: Genera un archivo SQL completo con toda la estructura y registros.
+• Respaldo Automático: Se efectúa automáticamente cada día al realizar el Cierre Total (Corte Z).
+• Restauración: Permite recuperar la base de datos a partir de cualquier archivo de respaldo .sql."
+  [1366x768-tab6-Datos_de_la_Empresa-sub2-Base_de_Datos_y_Respaldos] solapes=0 fueraDePadre=0 textoTruncado=1
+
+--- [1366x768-tab6-Datos_de_la_Empresa-sub3-Mesoneros] componentes showing: 130 ---
+  (sin solapes entre componentes no emparentados)
+  [1366x768-tab6-Datos_de_la_Empresa-sub3-Mesoneros] solapes=0 fueraDePadre=0 textoTruncado=0
+
+--- [1366x768-tab6-Datos_de_la_Empresa-sub4-Roles_y_accesos] componentes showing: 130 ---
+  (sin solapes entre componentes no emparentados)
+  [1366x768-tab6-Datos_de_la_Empresa-sub4-Roles_y_accesos] solapes=0 fueraDePadre=0 textoTruncado=0
+
+--- [1366x768-tab7-Usuarios] componentes showing: 89 ---
+  (sin solapes entre componentes no emparentados)
+  [1366x768-tab7-Usuarios] solapes=0 fueraDePadre=0 textoTruncado=0
+
+--- [1366x768-tab8-Cat_logo_de_Platos] componentes showing: 112 ---
+  (sin solapes entre componentes no emparentados)
+  [1366x768-tab8-Cat_logo_de_Platos] solapes=0 fueraDePadre=0 textoTruncado=0
+
+--- [1366x768-tab9-Atenci_n_Directa_Split_] componentes showing: 161 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=50px JLabel[name=uxDescEncabezado text="—  Punto de venta táctil: mapa de mesas y comanda en una sol…" bounds=389,0 574x37 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JPanel < JPanel texto="—  Punto de venta táctil: mapa de mesas y comanda en una sola pantalla"
+  [1366x768-tab9-Atenci_n_Directa_Split_] solapes=0 fueraDePadre=0 textoTruncado=1
+
+--- [1366x768-tab10-Dashboard] componentes showing: 135 ---
+  (sin solapes entre componentes no emparentados)
+  [1366x768-tab10-Dashboard] solapes=0 fueraDePadre=0 textoTruncado=0
+
+--- [1366x768-tab10-Dashboard-sub0-Ventas_y_M_tricas] componentes showing: 135 ---
+  (sin solapes entre componentes no emparentados)
+  [1366x768-tab10-Dashboard-sub0-Ventas_y_M_tricas] solapes=0 fueraDePadre=0 textoTruncado=0
+
+--- [1366x768-tab10-Dashboard-sub1-Directorio_de_Clientes] componentes showing: 106 ---
+  (sin solapes entre componentes no emparentados)
+  [1366x768-tab10-Dashboard-sub1-Directorio_de_Clientes] solapes=0 fueraDePadre=0 textoTruncado=0
+
+--- [1366x768-tab10-Dashboard-sub2-Rendimiento] componentes showing: 98 ---
+  (sin solapes entre componentes no emparentados)
+  [1366x768-tab10-Dashboard-sub2-Rendimiento] solapes=0 fueraDePadre=0 textoTruncado=0
+
+--- [1366x768-tab11-Acerca_de] componentes showing: 108 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=38px [text="Sistema de Gestión Gastronómica & Punto de Venta (POS)" bounds=0,50 498x58 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JScrollPane < JViewport < JPanel <  < JPanel texto="Sistema de Gestión Gastronómica & Punto de Venta (POS)"
+  TEXTO-TRUNCADO déficit=153px [text="Derechos Reservados: Todos los derechos reservados © 2026, 2…" bounds=0,36 425x56 padre=JPanel] ruta: JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JScrollPane < JViewport < JPanel <  < JPanel < JPanel texto="Derechos Reservados: Todos los derechos reservados © 2026, 2027"
+  TEXTO-TRUNCADO déficit=91px [text="Criptografía asimétrica y verificación de integridad HMAC SH…" bounds=0,159 425x50 padre=JPanel] ruta: JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JScrollPane < JViewport < JPanel <  < JPanel < JPanel texto="Criptografía asimétrica y verificación de integridad HMAC SHA-256."
+  TEXTO-TRUNCADO déficit=3207px [text="1. Conecte la laptop y el teléfono a la misma red Wi-Fi.
+Si …" bounds=21,57 908x234 padre=] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JScrollPane < JViewport < JPanel texto="1. Conecte la laptop y el teléfono a la misma red Wi-Fi.
+Si no hay Wi-Fi: active Zona Wi-Fi (Hotspot) en la laptop o en el teléfono y conecte el otro equipo.
+2. Inicie el servidor del sistema en la laptop.
+3. Abra el navegador web en el teléfono o la tablet.
+4. Escriba una de estas direcciones:
+• Comandera (Mesoneros): http://172.18.0.1:8080/
+• Cocina (KDS): http://172.18.0.1:8080/cocina
+• Gerencia: http://172.18.0.1:8080/gerencia
+5. Ingrese su usuario o PIN de mesonero.
+Nota: Si el teléfono no conecta, permita el puerto TCP 8080 en el Firewall de Windows."
+  [1366x768-tab11-Acerca_de] solapes=0 fueraDePadre=0 textoTruncado=4
+
+--- [1366x768-tab12-Categor_as] componentes showing: 94 ---
+  (sin solapes entre componentes no emparentados)
+  [1366x768-tab12-Categor_as] solapes=0 fueraDePadre=0 textoTruncado=0
+
+===== TAMAÑO: 1024x640 bounds=java.awt.Rectangle[x=20,y=20,width=1024,height=640] =====
+
+--- [1024x640-tab0-Panel] componentes showing: 64 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=206px JLabel[name=uxDescEncabezado text="—  Vista general de salas y mesas del restaurante" bounds=405,0 216x37 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JPanel < JPanel texto="—  Vista general de salas y mesas del restaurante"
+  TEXTO-TRUNCADO déficit=45px JLabel[text="👤 Administrador (Administrador)" bounds=10,0 212x34 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel texto="👤 Administrador (Administrador)"
+  [1024x640-tab0-Panel] solapes=0 fueraDePadre=0 textoTruncado=2
+
+--- [1024x640-tab1-Salas] componentes showing: 81 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=99px JLabel[name=uxDescEncabezado text="—  Administración y configuración de salas del local" bounds=276,0 345x37 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JPanel < JPanel texto="—  Administración y configuración de salas del local"
+  TEXTO-TRUNCADO déficit=45px JLabel[text="👤 Administrador (Administrador)" bounds=10,0 212x34 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel texto="👤 Administrador (Administrador)"
+  [1024x640-tab1-Salas] solapes=0 fueraDePadre=0 textoTruncado=2
+
+--- [1024x640-tab2-Mesas] componentes showing: 88 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=19px JLabel[name=uxDescEncabezado text="—  Mapa interactivo de mesas por sala" bounds=310,0 311x37 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JPanel < JPanel texto="—  Mapa interactivo de mesas por sala"
+  TEXTO-TRUNCADO déficit=45px JLabel[text="👤 Administrador (Administrador)" bounds=10,0 212x34 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel texto="👤 Administrador (Administrador)"
+  [1024x640-tab2-Mesas] solapes=0 fueraDePadre=0 textoTruncado=2
+
+--- [1024x640-tab3-Platos] componentes showing: 125 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=45px JLabel[text="👤 Administrador (Administrador)" bounds=10,0 212x34 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel texto="👤 Administrador (Administrador)"
+  [1024x640-tab3-Platos] solapes=0 fueraDePadre=0 textoTruncado=1
+
+--- [1024x640-tab4-Finalizar_Pedido] componentes showing: 96 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=202px JLabel[name=uxDescEncabezado text="—  Facturación, cobro y cierre de cuentas" bounds=472,0 149x57 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JPanel < JPanel texto="—  Facturación, cobro y cierre de cuentas"
+  TEXTO-TRUNCADO déficit=45px JLabel[text="👤 Administrador (Administrador)" bounds=10,0 212x34 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel texto="👤 Administrador (Administrador)"
+  [1024x640-tab4-Finalizar_Pedido] solapes=0 fueraDePadre=0 textoTruncado=2
+
+--- [1024x640-tab5-Historial_Pedidos] componentes showing: 97 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=105px JLabel[name=uxDescEncabezado text="—  Historial de ventas, reimpresiones y auditoría" bounds=311,0 310x37 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JPanel < JPanel texto="—  Historial de ventas, reimpresiones y auditoría"
+  TEXTO-TRUNCADO déficit=45px JLabel[text="👤 Administrador (Administrador)" bounds=10,0 212x34 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel texto="👤 Administrador (Administrador)"
+  [1024x640-tab5-Historial_Pedidos] solapes=0 fueraDePadre=0 textoTruncado=2
+
+--- [1024x640-tab6-Datos_de_la_Empresa] componentes showing: 118 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=146px JLabel[name=uxDescEncabezado text="—  Configuración fiscal, impresoras, respaldos y mesoneros" bounds=258,0 363x37 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JPanel < JPanel texto="—  Configuración fiscal, impresoras, respaldos y mesoneros"
+  TEXTO-TRUNCADO déficit=4px JTextArea[text="Término medio
+Bien cocido
+Sin cebolla
+Bien fría
+Salsa aparte…" bounds=0,-13 699x192 padre=JViewport] ruta: JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JScrollPane < JViewport < JPanel < JScrollPane < JViewport texto="Término medio
+Bien cocido
+Sin cebolla
+Bien fría
+Salsa aparte
+Hielo aparte
+Para llevar"
+  TEXTO-TRUNCADO déficit=2301px [text="• Tickera Térmica (Directa 80mm): Emisión rápida y silencios…" bounds=45,660 720x300 padre=JPanel] ruta: JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JScrollPane < JViewport < JPanel texto="• Tickera Térmica (Directa 80mm): Emisión rápida y silenciosa a la impresora física.
+• Archivo PDF: Genera el ticket y abre el visor predeterminado para guardar/ver.
+• PDF24 Creator: Envía a la impresora virtual PDF24 o abre su asistente para enviar por WhatsApp, correo o guardar con calidad.
+Nota: Si 'PDF24' no está instalado en este equipo, el sistema abrirá automáticamente el visor PDF estándar."
+  TEXTO-TRUNCADO déficit=45px JLabel[text="👤 Administrador (Administrador)" bounds=10,0 212x34 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel texto="👤 Administrador (Administrador)"
+  [1024x640-tab6-Datos_de_la_Empresa] solapes=0 fueraDePadre=0 textoTruncado=4
+
+--- [1024x640-tab6-Datos_de_la_Empresa-sub0-Impresi_n_y_Cocina] componentes showing: 118 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=146px JLabel[name=uxDescEncabezado text="—  Configuración fiscal, impresoras, respaldos y mesoneros" bounds=258,0 363x37 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JPanel < JPanel texto="—  Configuración fiscal, impresoras, respaldos y mesoneros"
+  TEXTO-TRUNCADO déficit=4px JTextArea[text="Término medio
+Bien cocido
+Sin cebolla
+Bien fría
+Salsa aparte…" bounds=0,-13 699x192 padre=JViewport] ruta: JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JScrollPane < JViewport < JPanel < JScrollPane < JViewport texto="Término medio
+Bien cocido
+Sin cebolla
+Bien fría
+Salsa aparte
+Hielo aparte
+Para llevar"
+  TEXTO-TRUNCADO déficit=2301px [text="• Tickera Térmica (Directa 80mm): Emisión rápida y silencios…" bounds=45,660 720x300 padre=JPanel] ruta: JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JScrollPane < JViewport < JPanel texto="• Tickera Térmica (Directa 80mm): Emisión rápida y silenciosa a la impresora física.
+• Archivo PDF: Genera el ticket y abre el visor predeterminado para guardar/ver.
+• PDF24 Creator: Envía a la impresora virtual PDF24 o abre su asistente para enviar por WhatsApp, correo o guardar con calidad.
+Nota: Si 'PDF24' no está instalado en este equipo, el sistema abrirá automáticamente el visor PDF estándar."
+  TEXTO-TRUNCADO déficit=45px JLabel[text="👤 Administrador (Administrador)" bounds=10,0 212x34 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel texto="👤 Administrador (Administrador)"
+  [1024x640-tab6-Datos_de_la_Empresa-sub0-Impresi_n_y_Cocina] solapes=0 fueraDePadre=0 textoTruncado=4
+
+--- [1024x640-tab6-Datos_de_la_Empresa-sub1-Logo_e_cono] componentes showing: 99 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=146px JLabel[name=uxDescEncabezado text="—  Configuración fiscal, impresoras, respaldos y mesoneros" bounds=258,0 363x37 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JPanel < JPanel texto="—  Configuración fiscal, impresoras, respaldos y mesoneros"
+  TEXTO-TRUNCADO déficit=45px JLabel[text="👤 Administrador (Administrador)" bounds=10,0 212x34 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel texto="👤 Administrador (Administrador)"
+  [1024x640-tab6-Datos_de_la_Empresa-sub1-Logo_e_cono] solapes=0 fueraDePadre=0 textoTruncado=2
+
+--- [1024x640-tab6-Datos_de_la_Empresa-sub2-Base_de_Datos_y_Respaldos] componentes showing: 104 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=146px JLabel[name=uxDescEncabezado text="—  Configuración fiscal, impresoras, respaldos y mesoneros" bounds=258,0 363x37 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JPanel < JPanel texto="—  Configuración fiscal, impresoras, respaldos y mesoneros"
+  TEXTO-TRUNCADO déficit=2973px [text="Proteja toda la información operativa del restaurante (pedid…" bounds=0,40 830x316 padre=JPanel] ruta: JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JScrollPane < JViewport < ScrollableAnchoViewport < JPanel < JPanel texto="Proteja toda la información operativa del restaurante (pedidos, clientes, platos, cierres y auditoría) ante posibles cortes de energía, fallas de equipo o errores de disco.
+
+• Respaldo Manual: Genera un archivo SQL completo con toda la estructura y registros.
+• Respaldo Automático: Se efectúa automáticamente cada día al realizar el Cierre Total (Corte Z).
+• Restauración: Permite recuperar la base de datos a partir de cualquier archivo de respaldo .sql."
+  TEXTO-TRUNCADO déficit=45px JLabel[text="👤 Administrador (Administrador)" bounds=10,0 212x34 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel texto="👤 Administrador (Administrador)"
+  [1024x640-tab6-Datos_de_la_Empresa-sub2-Base_de_Datos_y_Respaldos] solapes=0 fueraDePadre=0 textoTruncado=3
+
+--- [1024x640-tab6-Datos_de_la_Empresa-sub3-Mesoneros] componentes showing: 130 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=146px JLabel[name=uxDescEncabezado text="—  Configuración fiscal, impresoras, respaldos y mesoneros" bounds=258,0 363x37 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JPanel < JPanel texto="—  Configuración fiscal, impresoras, respaldos y mesoneros"
+  TEXTO-TRUNCADO déficit=45px JLabel[text="👤 Administrador (Administrador)" bounds=10,0 212x34 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel texto="👤 Administrador (Administrador)"
+  [1024x640-tab6-Datos_de_la_Empresa-sub3-Mesoneros] solapes=0 fueraDePadre=0 textoTruncado=2
+
+--- [1024x640-tab6-Datos_de_la_Empresa-sub4-Roles_y_accesos] componentes showing: 130 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=146px JLabel[name=uxDescEncabezado text="—  Configuración fiscal, impresoras, respaldos y mesoneros" bounds=258,0 363x37 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JPanel < JPanel texto="—  Configuración fiscal, impresoras, respaldos y mesoneros"
+  TEXTO-TRUNCADO déficit=45px JLabel[text="👤 Administrador (Administrador)" bounds=10,0 212x34 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel texto="👤 Administrador (Administrador)"
+  [1024x640-tab6-Datos_de_la_Empresa-sub4-Roles_y_accesos] solapes=0 fueraDePadre=0 textoTruncado=2
+
+--- [1024x640-tab7-Usuarios] componentes showing: 92 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=30px JLabel[name=uxDescEncabezado text="—  Gestión de operadores, roles y credenciales de acceso" bounds=163,0 458x37 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JPanel < JPanel texto="—  Gestión de operadores, roles y credenciales de acceso"
+  TEXTO-TRUNCADO déficit=45px JLabel[text="👤 Administrador (Administrador)" bounds=10,0 212x34 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel texto="👤 Administrador (Administrador)"
+  [1024x640-tab7-Usuarios] solapes=0 fueraDePadre=0 textoTruncado=2
+
+--- [1024x640-tab8-Cat_logo_de_Platos] componentes showing: 115 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=174px JLabel[name=uxDescEncabezado text="—  Gestión del menú maestro, precios y clasificación fiscal" bounds=296,0 325x37 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JPanel < JPanel texto="—  Gestión del menú maestro, precios y clasificación fiscal"
+  TEXTO-TRUNCADO déficit=45px JLabel[text="👤 Administrador (Administrador)" bounds=10,0 212x34 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel texto="👤 Administrador (Administrador)"
+  [1024x640-tab8-Cat_logo_de_Platos] solapes=0 fueraDePadre=0 textoTruncado=2
+
+--- [1024x640-tab9-Atenci_n_Directa_Split_] componentes showing: 161 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=392px JLabel[name=uxDescEncabezado text="—  Punto de venta táctil: mapa de mesas y comanda en una sol…" bounds=389,0 232x37 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JPanel < JPanel texto="—  Punto de venta táctil: mapa de mesas y comanda en una sola pantalla"
+  TEXTO-TRUNCADO déficit=45px JLabel[text="👤 Administrador (Administrador)" bounds=10,0 212x34 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel texto="👤 Administrador (Administrador)"
+  [1024x640-tab9-Atenci_n_Directa_Split_] solapes=0 fueraDePadre=0 textoTruncado=2
+
+--- [1024x640-tab10-Dashboard] componentes showing: 135 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=45px JLabel[text="👤 Administrador (Administrador)" bounds=10,0 212x34 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel texto="👤 Administrador (Administrador)"
+  [1024x640-tab10-Dashboard] solapes=0 fueraDePadre=0 textoTruncado=1
+
+--- [1024x640-tab10-Dashboard-sub0-Ventas_y_M_tricas] componentes showing: 135 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=45px JLabel[text="👤 Administrador (Administrador)" bounds=10,0 212x34 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel texto="👤 Administrador (Administrador)"
+  [1024x640-tab10-Dashboard-sub0-Ventas_y_M_tricas] solapes=0 fueraDePadre=0 textoTruncado=1
+
+--- [1024x640-tab10-Dashboard-sub1-Directorio_de_Clientes] componentes showing: 106 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=45px JLabel[text="👤 Administrador (Administrador)" bounds=10,0 212x34 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel texto="👤 Administrador (Administrador)"
+  [1024x640-tab10-Dashboard-sub1-Directorio_de_Clientes] solapes=0 fueraDePadre=0 textoTruncado=1
+
+--- [1024x640-tab10-Dashboard-sub2-Rendimiento] componentes showing: 98 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=45px JLabel[text="👤 Administrador (Administrador)" bounds=10,0 212x34 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel texto="👤 Administrador (Administrador)"
+  [1024x640-tab10-Dashboard-sub2-Rendimiento] solapes=0 fueraDePadre=0 textoTruncado=1
+
+--- [1024x640-tab11-Acerca_de] componentes showing: 111 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=39px [text="Sistema de Gestión Gastronómica & Punto de Venta (POS)" bounds=0,50 497x58 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JScrollPane < JViewport < JPanel <  < JPanel texto="Sistema de Gestión Gastronómica & Punto de Venta (POS)"
+  TEXTO-TRUNCADO déficit=154px [text="Derechos Reservados: Todos los derechos reservados © 2026, 2…" bounds=0,36 424x56 padre=JPanel] ruta: JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JScrollPane < JViewport < JPanel <  < JPanel < JPanel texto="Derechos Reservados: Todos los derechos reservados © 2026, 2027"
+  TEXTO-TRUNCADO déficit=92px [text="Criptografía asimétrica y verificación de integridad HMAC SH…" bounds=0,159 424x50 padre=JPanel] ruta: JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JScrollPane < JViewport < JPanel <  < JPanel < JPanel texto="Criptografía asimétrica y verificación de integridad HMAC SHA-256."
+  TEXTO-TRUNCADO déficit=3208px [text="1. Conecte la laptop y el teléfono a la misma red Wi-Fi.
+Si …" bounds=21,57 907x234 padre=] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JScrollPane < JViewport < JPanel texto="1. Conecte la laptop y el teléfono a la misma red Wi-Fi.
+Si no hay Wi-Fi: active Zona Wi-Fi (Hotspot) en la laptop o en el teléfono y conecte el otro equipo.
+2. Inicie el servidor del sistema en la laptop.
+3. Abra el navegador web en el teléfono o la tablet.
+4. Escriba una de estas direcciones:
+• Comandera (Mesoneros): http://172.18.0.1:8080/
+• Cocina (KDS): http://172.18.0.1:8080/cocina
+• Gerencia: http://172.18.0.1:8080/gerencia
+5. Ingrese su usuario o PIN de mesonero.
+Nota: Si el teléfono no conecta, permita el puerto TCP 8080 en el Firewall de Windows."
+  TEXTO-TRUNCADO déficit=45px JLabel[text="👤 Administrador (Administrador)" bounds=10,0 212x34 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel texto="👤 Administrador (Administrador)"
+  [1024x640-tab11-Acerca_de] solapes=0 fueraDePadre=0 textoTruncado=5
+
+--- [1024x640-tab12-Categor_as] componentes showing: 94 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=181px JLabel[name=uxDescEncabezado text="—  Organización de platos en categorías y favoritos" bounds=364,0 257x37 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JPanel < JPanel texto="—  Organización de platos en categorías y favoritos"
+  TEXTO-TRUNCADO déficit=45px JLabel[text="👤 Administrador (Administrador)" bounds=10,0 212x34 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel texto="👤 Administrador (Administrador)"
+  [1024x640-tab12-Categor_as] solapes=0 fueraDePadre=0 textoTruncado=2
+
+TOTAL SOLAPES (ambos tamaños, ver detalle): 0
+FIN -> /tmp/opencode/solapes/auditoria.txt

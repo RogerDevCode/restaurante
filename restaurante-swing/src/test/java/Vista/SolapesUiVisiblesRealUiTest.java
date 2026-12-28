@@ -46,18 +46,14 @@ class SolapesUiVisiblesRealUiTest extends UiTestBase {
                         tabs.setSelectedIndex(idx);
                         sistema.validate();
                     });
-                    JLabel desc = esperarDescripcionEncabezado(tabs, idx);
-                    boolean cabe = enEdt(() -> {
-                        FontMetrics fm = desc.getFontMetrics(desc.getFont());
-                        Insets in = desc.getInsets();
-                        int necesario = fm.stringWidth(desc.getText())
-                                + (in == null ? 0 : in.left + in.right);
-                        return desc.getWidth() >= necesario;
-                    });
-                    assertThat(cabe).as("subtítulo completo tab '%s' %dx%d: width=%d pref=%d texto=%s",
-                            enEdt(() -> tabs.getTitleAt(idx)), tam[0], tam[1],
-                            ejecutarEnEdt(desc::getWidth), enEdt(() -> desc.getPreferredSize().width),
-                            ejecutarEnEdt(desc::getText)).isTrue();
+                    Object[] medicion = esperarMedicionSubtitulo(tabs, idx);
+                    String textoSub = (String) medicion[0];
+                    int ancho = (Integer) medicion[1];
+                    int necesario = (Integer) medicion[2];
+                    assertThat(ancho >= necesario).as(
+                            "subtítulo completo tab '%s' %dx%d: width=%d necesario=%d texto=%s",
+                            ejecutarEnEdt(() -> tabs.getTitleAt(idx)), tam[0], tam[1],
+                            ancho, necesario, textoSub).isTrue();
                 }
             }
         } finally {
@@ -227,8 +223,8 @@ class SolapesUiVisiblesRealUiTest extends UiTestBase {
                 ejecutarEnEdt(cabecera::getHeight), enEdt(() -> cabecera.getPreferredSize().height)).isTrue();
     }
 
-    private JLabel esperarDescripcionEncabezado(JTabbedPane tabs, int idx) throws Exception {
-        JLabel[] ref = new JLabel[1];
+    private Object[] esperarMedicionSubtitulo(JTabbedPane tabs, int idx) throws Exception {
+        Object[][] ref = new Object[1][];
         esperarCondicionOfallar(() -> seguro(() -> {
             Component pagina = tabs.getComponentAt(idx);
             JLabel desc = buscarEtiqueta(pagina, "uxDescEncabezado");
@@ -236,9 +232,13 @@ class SolapesUiVisiblesRealUiTest extends UiTestBase {
                     || desc.getText() == null || !desc.getText().startsWith("—")) {
                 return false;
             }
-            ref[0] = desc;
+            FontMetrics fm = desc.getFontMetrics(desc.getFont());
+            Insets in = desc.getInsets();
+            int necesario = fm.stringWidth(desc.getText())
+                    + (in == null ? 0 : in.left + in.right);
+            ref[0] = new Object[]{desc.getText(), desc.getWidth(), necesario};
             return true;
-        }), Duration.ofSeconds(6), "subtítulo estable tab " + idx);
+        }), Duration.ofSeconds(8), "subtítulo estable tab " + idx);
         return ref[0];
     }
 

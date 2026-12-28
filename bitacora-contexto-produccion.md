@@ -1,5 +1,19 @@
 # Bitácora de continuidad — preparación para producción
 
+snapshot 28/12/2026 18:10
+
+## Mitigación de hallazgos de verificación real (login Nimbus + textos visibles)
+
+- Plan: `~/.commandcode/plans/2026-12-28-mitigacion-verificacion-real-ui.md` · Fuente: `docs/reporte-solapes-ui-verificacion-2026-12-28.html`, evidencia en `evidencias/solapes-ui-2026-12-28/verificacion-real/`.
+- Commits en `main`: `7876891` (helpers HTML envolventes en `AjusteTextoUi`), `49080fb` (login real en Nimbus: A−/A+, título, descripción transparente; re-medición tras escala inicial), `fedadd1` (subtítulo en 2ª fila, prioridad de usuario en barra de estado, combo modo dimensionado, cabecera Split HTML envolvente), más cierre de evidencia (medición atómica del subtítulo en Nimbus, reporte y capturas post).
+- `DISPLAY=:99 ./mvnw -q -pl restaurante-swing -am test -Dtest='LoginArranqueRealUiTest,SolapesUiLoginTest,FrmLoginYBootstrapUiTest'` → `/tmp/opencode/mitigacion_task2_verde5.log` → **PASS** (4 + 1 + 7).
+- `DISPLAY=:99 ./mvnw -q -pl restaurante-swing -am test -Dtest='SolapesUiVisiblesRealUiTest,SolapesUiSplitTest'` → `/tmp/opencode/mitigacion_task3_verde.log` → **PASS** (4 + 5).
+- Regresión UI amplia (`SolapesUiCromoTest, SolapesUiEncabezadosTest, SolapesUiMatrizTest, SolapesUiTextosTest, EscalaTexto150PantallasUiTest, PanelAtencionMesasSplitUiTest, SolapesUiAcercaDeTest, SolapesUiCaracterizacionTest, SolapesUiLoginTest`) → `/tmp/opencode/mitigacion_task3_regresion.log` → **PASS**.
+- `DISPLAY=:99 ./mvnw test` → `/tmp/opencode/mitigacion_task4_full2.log` → **PASS** (shared 119, backend 186, swing 396, launcher 5 = **706/706**, 0 fallos, 0 errores). Primer intento `/tmp/opencode/mitigacion_task4_full.log`: fallo de carrera en el nuevo test de subtítulo (aviso transitorio de BD); corregido con medición atómica en EDT y suite verde.
+- JaCoCo `Vista`: **15.435/24.981 líneas (61,79 %)** y **4.050/11.509 ramas (35,19 %)** (subió desde 61,50 % / 34,83 %).
+- `ant -q compile jar` → `/tmp/opencode/mitigacion_task4_ant.log` → **BUILD SUCCESSFUL**.
+- Capturas post en `evidencias/solapes-ui-2026-12-28/verificacion-real/`: `post-login-nimbus-150.png`, `post-sistema-1024x640.png`, `post-sistema-1024x640-panel.png`.
+
 snapshot 28/12/2026 16:58
 
 ## Actualización de video tutorial — Operaciones de Mesa (1 a 5)

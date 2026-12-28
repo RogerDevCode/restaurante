@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Verificación en ejecución real — Solapes y textos truncados (Swing)</title>
+<style>
+body{font-family:Segoe UI,system-ui,sans-serif;margin:0;background:#f4f6f8;color:#17212b}
+header{background:#063f3f;color:#fff;padding:26px 34px}header h1{margin:0 0 6px;font-size:25px}
+header p{margin:3px 0;opacity:.92}
+main{max-width:1120px;margin:24px auto;padding:0 18px 40px}
+.card{background:#fff;border:1px solid #d9e2e2;border-radius:10px;padding:20px 24px;margin:16px 0;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+h2{color:#065a5a;border-bottom:2px solid #cfe3e1;padding-bottom:6px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:12px 0}
+th,td{border:1px solid #cfd8dc;padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#e6f2f1}code{background:#eef2f3;padding:1px 5px;border-radius:4px;font-size:12px}
+.pill{display:inline-block;padding:2px 9px;border-radius:20px;color:#fff;font-size:12px;font-weight:600}
+.alta{background:#c0392b}.media{background:#d4820a}.baja{background:#5d6d7e}.okbg{background:#1e8449}
+img{max-width:100%;border:1px solid #b0bec5;border-radius:6px;margin:8px 0}
+.small{font-size:12.5px;color:#546e7a}.veredicto{border-left:6px solid #d4820a;background:#fdf6ee}
+.ok{border-left:6px solid #1e8449;background:#eefaf2}.bad{border-left:6px solid #c0392b;background:#fdf0ee}
+</style></head><body>
+<header><h1>Verificación en ejecución real — solapes, colisiones y textos «…»</h1>
+<p>Proyecto Restaurante 2026 · Swing monolítico (<code>Restaurante.jar</code> real, BD operativa, login <code>admin/admin</code>) en Xvfb <code>:99</code> · 28/12/2026</p>
+<p>Pregunta: ¿siguen existiendo solapamientos / botones que tapan etiquetas / textos cortados con «…» al ejecutar el proyecto?</p></header>
+<main>
+
+<div class="card veredicto"><h2>Veredicto (respuesta corta)</h2>
+<ul>
+<li><b>Solapes geométricos entre componentes: NO en esta ejecución.</b> 0 intersecciones entre componentes no emparentados y 0 fuera-de-padre en <b>64 estados</b> medidos por bounds en vivo (login + 13 pestañas + subtabs de Empresa y Dashboard, a tamaño nativo, 1366×768 y 1024×640, escala 150 %). Lo corregido en H1–H7 (ver reporte anterior) se mantiene en la app real, no solo en tests.</li>
+<li><b>Textos que se ven cortados («…»): SÍ, pero son truncamientos declarados intencionales</b> (con tooltip), concentrados a 1024 px: el subtítulo de encabezado de cada pestaña, la etiqueta de usuario de la barra de estado (45 px de déficit <i>en todos los tamaños</i>), el combo «Modo de Atención» y la cabecera «MESA: …» del Split. El detector automático los excluye por diseño (<code>ui.truncadoIntencional</code>); el usuario los percibe como recortes, y a 1024×640 el subtítulo del Split pierde 392 px de texto.</li>
+<li><b>Defecto nuevo en la app real, no cubierto por los tests: el login.</b> Arrancando por <code>Restaurante.main</code> (1470×728), los botones <code>A−</code>/<code>A+</code> se pintan «…», el título «Todo listo para servir.» se recorta a la izquierda y la descripción queda clara sobre fondo blanco casi ilegible. En el fixture de tests (980×620 con <code>revalidate()</code> extra) se ve bien: hay una <b>discrepancia fixture vs arranque real</b> que los tests no detectan.</li>
+</ul></div>
+
+<div class="card"><h2>Cómo se midió (bounds en ejecución real)</h2>
+<ul>
+<li>Harness en el <b>mismo JVM</b> que <code>restaurante.Restaurante.main</code> (hilo «app-principal»), login real por <code>setText("admin"/"admin")</code> + clic en «Ingresar».</li>
+<li>Por estado: componentes <code>isShowing() &amp;&amp; isVisible()</code>, rect global con <code>getLocationOnScreen()</code> recortado (clipping) por cada <code>JViewport</code> ancestro y por la ventana; se excluyen pares ancestro/descendiente.</li>
+<li><b>Solape:</b> intersección ≥2×2 px y área ≥24 px² entre componentes no emparentados. <b>Fuera-de-padre:</b> sobresale del <code>Container</code> padre (fuera de scroll). <b>Texto truncado (medición ingenua):</b> <code>FontMetrics.stringWidth(texto)</code> + icono + insets &gt; ancho asignado. Esta medición no conoce «intencional» ni HTML envolvente: sirve para listar qué ve el usuario; luego se clasifica cada caso.</li>
+<li>Captura de pantalla (<code>Robot</code>) de login y de las 13 pestañas en cada tamaño + probe en vivo del login (bounds/fuente/insets/<code>preferredSize</code> reales).</li>
+<li>Complemento: suite existente <code>DetectorSolapesUiTest + SolapesUi{Matriz,Textos,Login,AcercaDe,Split,Cromo,Encabezados,Caracterizacion}Test</code> en <code>DISPLAY=:99</code> → <b>24/24 PASS</b> (incluye scroll vertical por pasos, 3 tamaños × 150/100 %, y 12 diálogos).</li>
+</ul></div>
+
+<div class="card ok"><h2>Resultado 1 · Sin solapes geométricos en la app real</h2>
+<table>
+<tr><th>Tamaño</th><th>Estados auditados</th><th>Solapes</th><th>Fuera-de-padre</th><th>Truncados (medición ingenua)</th></tr>
+<tr><td>Nativa maximizada (≈1230×720 en Xvfb)</td><td>21 (13 pestañas + 8 subtabs)</td><td><b>0</b></td><td><b>0</b></td><td>10</td></tr>
+<tr><td>1366×768</td><td>21</td><td><b>0</b></td><td><b>0</b></td><td>10</td></tr>
+<tr><td>1024×640</td><td>21</td><td><b>0</b></td><td><b>0</b></td><td>45</td></tr>
+<tr><td>Login 1470×728</td><td>1</td><td><b>0</b></td><td><b>0</b></td><td>1 (falso positivo HTML/envolvente, ver abajo)</td></tr>
+</table>
+<p class="small">Totales: <b>64 estados, 0 solapes, 0 fuera-de-padre</b>. Log completo bounds por estado en <code>evidencias/solapes-ui-2026-12-28/verificacion-real/auditoria-real.txt</code>. Antes de la corrección H1–H7 el mismo harness midió p. ej. 27 solapes en Split a 1024 y 4 en Acerca de a cualquier tamaño; eso ya no ocurre.</p>
+<img src="../evidencias/solapes-ui-2026-12-28/verificacion-real/1366x768-tab0-Panel.png" alt="Panel a 1366 sin solapes">
+</div>
+
+<div class="card"><h2>Resultado 2 · Los «…» que todavía se ven (truncamiento intencional declarado) <span class="pill media">MEDIA</span></h2>
+<p>Son componentes marcados con <code>AjusteTextoUi.marcarTruncadoIntencional</code> (el <code>DetectorSolapesUi</code> los excluye y pone el texto completo en el tooltip). Medidos en vivo a 1024×640, escala 150 %:</p>
+<table>
+<tr><th>Componente</th><th>Qué se ve</th><th>Déficit medido</th><th>¿Dónde?</th></tr>
+<tr><td>Subtítulo de encabezado (<code>uxDescEncabezado</code>)</td><td>«— Punto de venta táctil: …»</td><td>392 px (Split), 181 px (Categorías), 174 px (Catálogo), 146 px (Empresa), 105 px (Historial), 99–202 px resto</td><td>todas las pestañas a 1024; a 1366 solo Empresa (146 px)</td></tr>
+<tr><td>Etiqueta de usuario, barra de estado</td><td>«👤 Administrador (Administr…»</td><td>45 px en <b>los 21 estados</b> y en los 3 tamaños (ancho asignado fijo 212 px)</td><td>global, pie de ventana</td></tr>
+<tr><td>Combo «Modo de Atención» (cabecera)</td><td>«Opción C (Pantalla Divi…»</td><td>visible en captura a 1024 y a 1366 entra justo</td><td>cabecera global</td></tr>
+<tr><td>Cabecera de mesa del Split (<code>lblCabeceraMesa</code>)</td><td>«MESA: Ninguna seleccionada (Haga clic en una» (cortado a la derecha, sin «…» visible)</td><td>truncado intencional con tooltip actualizado en cada <code>setText</code></td><td>Split a 1024</td></tr>
+</table>
+<img src="../evidencias/solapes-ui-2026-12-28/verificacion-real/1024x640-tab9-Atenci_n_Directa_Split_.png" alt="Split a 1024 con truncamientos intencionales visibles">
+<p><b>Lectura:</b> no es un botón «tapando» una etiqueta — es el propio componente acortando su texto. Si se quiere eliminar el síntoma percibido, hay que decidir por componente: subtítulo en dos líneas / fuente menor, usuario de la barra de estado con ancho desde <code>FontMetrics</code> (hoy fijo), o aceptar el «…» + tooltip como diseño.</p></div>
+
+<div class="card bad"><h2>Resultado 3 · Hallazgo nuevo: login roto solo en el arranque real <span class="pill alta">ALTA</span></h2>
+<p>En el fixture (<code>new FrmLogin(...)</code> a 980×620) la captura post-fix es correcta. En <code>Restaurante.main</code> real (1470×728, 150 %) se ve esto — probe en vivo entre paréntesis:</p>
+<ul>
+<li><b>Botones <code>A−</code>/<code>A+</code> se pintan «…».</b> Cada botón mide 59×34 px, pero sus insets ya escalados suman 20+20 px y el texto «A−»/«A+» mide 21/20 px: necesita ≈65 px y el LAF lo recorta a «…» (visible como puntos en la parte baja del botón). <code>ControlEscalaTexto.actualizar()</code> re-mide, pero en el arranque real la medición queda antes de escalar fuente+insets; el test lo compensa con un <code>revalidate()</code> extra tras mostrar que el arranque real no hace.</li>
+<li><b>Título «Todo listo para servir.» recortado a la izquierda</b> (la «T»/«p»/«s» tocan el borde). El <code>JLabel</code> HTML mide <code>preferredSize</code> 335 px pero el layout le asigna 298 px (fuente ya escalada Serif bold 56).</li>
+<li><b>Descripción «Administra tus mesas…» casi ilegible:</b> texto claro (SansSerif 23 ya escalada) sobre un rectángulo blanco opaco en captura. El área mide 298×168 px con <code>preferredSize</code> 298×100 y <code>preferredSize.width</code> mínimo 307 px &gt; 298 px asignados; en el probe su <code>background</code> es el verde del panel y <code>opaque=false</code>, así que el blanco de la captura no se explica por el color declarado — hay que reproducirlo en el arranque real para encontrar qué lo pinta (sospecha: orden de escala/repintado al mostrar, ausente en el fixture).</li>
+</ul>
+<img src="../evidencias/solapes-ui-2026-12-28/verificacion-real/01-login.png" alt="Login real con defectos">
+<img src="../evidencias/solapes-ui-2026-12-28/verificacion-real/login-escala.png" alt="Detalle botones de escala del login">
+<img src="../evidencias/solapes-ui-2026-12-28/verificacion-real/login-izq.png" alt="Detalle panel de bienvenida del login">
+<p class="small">Evidencia: captura + probe (<code>bounds</code>, fuente, insets, <code>preferred/minimumSize</code>) en <code>verificacion-real/probe-login-real.log</code>. El test <code>SolapesUiLoginTest</code> solo afirma <i>foreground</i> claro de la descripción, no fondo/contraste ni el ancho asignado a los botones tras el arranque real.</p></div>
+
+<div class="card"><h2>Resultado 4 · Falsos positivos descartados (se envuelven, no se cortan)</h2>
+<ul>
+<li><code>JLabel</code> HTML y <code>JTextArea</code> envolventes de Acerca de («Sistema de Gestión… &amp; (POS)», descensos de licencia, guía móvil) y de Empresa (impresoras, respaldos): la medición ingenua por <code>stringWidth</code> da déficits enormes (p. ej. 3208 px) porque el texto <b>envuelve</b> en varias líneas; en captura se lee completo. El detector real los excluye correctamente.</li>
+<li>Contenido de Acerca de a 1024 que «se corta» a la derecha (correo, «Empresaria…») es el <i>viewport</i> de su scroll horizontal: hay scroll, no solape.</li>
+</ul>
+<img src="../evidencias/solapes-ui-2026-12-28/verificacion-real/1024x640-tab11-Acerca_de.png" alt="Acerca de a 1024 dentro de su scroll">
+</div>
+
+<div class="card ok"><h2>Mitigación aplicada (28/12/2026)</h2>
+<p>Los hallazgos de este reporte se corrigieron y quedaron cubiertos con tests que reproducen el <b>arranque real</b> (LAF Nimbus activo, nivel 150 % ya aplicado y <b>sin <code>revalidate()</code> extra</b>):</p>
+<table>
+<tr><th>Hallazgo</th><th>Mitigación aplicada</th><th>Test de regresión</th></tr>
+<tr><td><span class="pill alta">ALTA</span> Login: A−/A+ pintados «…»</td><td>Re-medición de botones marcados tras <code>EscalaTexto.aplicar</code> inicial (<code>EscalaTexto.vincularVentana</code>) y recálculo diferido en <code>ControlEscalaTexto.addNotify</code>.</td><td><code>LoginArranqueRealUiTest#botonesEscalaNoSeRecortanEnArranqueReal</code></td></tr>
+<tr><td><span class="pill alta">ALTA</span> Login: título recortado</td><td>Columna de bienvenida responsive (ancho escalado con tope para reservar el formulario) y ajuste de fuente del título al ancho real; reajuste tras <code>windowOpened</code>/resize.</td><td><code>LoginArranqueRealUiTest#tituloBienvenidaCabeSinRecorte</code></td></tr>
+<tr><td><span class="pill alta">ALTA</span> Login: descripción blanca/ilegible</td><td>La descripción pasa a etiqueta HTML envolvente transparente (<code>AjusteTextoUi.crearEtiquetaEnvolventeHtml</code>), evitando el fondo blanco de <code>JTextArea</code> bajo Synth/Nimbus; contraste y fondo verde verificados por píxel.</td><td><code>LoginArranqueRealUiTest#descripcionTransparenteYLeguibleEnNimbus</code>, <code>SolapesUiLoginTest</code></td></tr>
+<tr><td><span class="pill media">MEDIA</span> Subtítulo de encabezado truncado a 1024</td><td><code>uxDescEncabezado</code> pasa a segunda fila de ancho completo en <code>envolverConEncabezado</code>.</td><td><code>SolapesUiVisiblesRealUiTest#subtituloEncabezadoCompletoEnTodasLasPestanas</code></td></tr>
+<tr><td><span class="pill media">MEDIA</span> Usuario de barra de estado truncado</td><td>El ancho del usuario tiene prioridad: se oculta la tasa si no deja espacio; el tooltip conserva el texto completo.</td><td><code>SolapesUiVisiblesRealUiTest#usuarioBarraEstadoCompletoEn1024</code></td></tr>
+<tr><td><span class="pill media">MEDIA</span> Combo «Modo de Atención» truncado</td><td>Ancho mínimo calculado con <code>FontMetrics</code> del texto más largo al nivel de letra vigente (+ flecha/padding); se cede ancho de la tasa y, si no alcanza, se oculta el banner de tasa. Los nombres mostrados no cambian (E2E intactos).</td><td><code>SolapesUiVisiblesRealUiTest#comboModoAtencionMuestraCadaNombreCompleto</code></td></tr>
+<tr><td><span class="pill media">MEDIA</span> Cabecera de mesa del Split cortada</td><td><code>lblCabeceraMesa</code> como etiqueta HTML envolvente (tooltip = texto completo) refrescada en resize y cambio de escala.</td><td><code>SolapesUiVisiblesRealUiTest#cabeceraMesaSplitEnvuelveSinCorte</code>, <code>SolapesUiSplitTest#cabeceraMesaEnvuelveSinCorteYActualizaTooltip</code></td></tr>
+</table>
+<p class="small"><b>Verificación:</b> <code>DISPLAY=:99 ./mvnw test</code> → <b>706/706 PASS</b> (shared 119, backend 186, swing 396, launcher 5); JaCoCo <code>Vista</code> 61,79 % líneas / 35,19 % ramas (subió desde 61,50 / 34,83); <code>ant -q compile jar</code> BUILD SUCCESSFUL.</p>
+<img src="../evidencias/solapes-ui-2026-12-28/verificacion-real/post-login-nimbus-150.png" alt="Login real en Nimbus 150% tras mitigación: A−/A+, título y descripción legibles">
+<img src="../evidencias/solapes-ui-2026-12-28/verificacion-real/post-sistema-1024x640-panel.png" alt="Sistema 1024x640 tras mitigación: subtítulo en segunda fila y combo completo">
+<p class="small">Capturas post: <code>post-login-nimbus-150.png</code>, <code>post-sistema-1024x640.png</code>, <code>post-sistema-1024x640-panel.png</code>.</p></div>
+
+<div class="card"><h2>Limitaciones</h2>
+<ul>
+<li>La auditoría en app real recorrió las 13 pestañas + subtabs en los 3 tamaños sin desplazar scrolls internos paso a paso (eso sí lo hace la matriz de tests, 24/24 PASS, que usa fixture con mocks en vez de la BD real).</li>
+<li>Diálogos no abiertos en la app real (cobro, variantes, operaciones de mesa, etc.); cubiertos solo por fixture en la matriz.</li>
+<li>Una corrida por tamaño; datos reales de la BD operativa (1 mesa ocupada P-1, tasa no actualizada) — con otros datos (nombres largos de cliente/plato) pueden aparecer truncamientos dependientes del contenido que este recorrido no ejercita.</li>
+<li>Escala de texto al 150 % en toda la medición real (el nivel por defecto al arrancar).</li>
+</ul>
+<p class="small">Artefactos en <code>evidencias/solapes-ui-2026-12-28/verificacion-real/</code>: <code>auditoria-real.txt</code> (bounds por estado), <code>probe-login-real.log</code>, <code>maven-solapes.log</code> y capturas. Este reporte es solo diagnóstico: no se modificó código de producción. Orden de corrección sugerido: (1) login real — re-medir <code>ControlEscalaTexto</code> tras escalar al mostrar y dar al título/descripción el ancho de su <code>preferredSize</code>; añadir aserción de fondo/contraste y de botones al test; (2) decidir destino de los truncamientos intencionales visibles a 1024 (subtítulo, usuario de barra de estado, combo, cabecera del Split).</p></div>
+
+</main></body></html>
