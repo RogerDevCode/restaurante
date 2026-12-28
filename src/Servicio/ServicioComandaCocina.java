@@ -266,4 +266,141 @@ public final class ServicioComandaCocina {
             }
         });
     }
+
+    /** Resuelve los destinos de cocina/barra que deben recibir aviso de cambio de mesa. */
+    public static List<String> resolverDestinosAvisoCambioMesa(
+            com.restaurante.shared.dto.ResultadoCambiarMesaDto resultado) {
+        if (resultado == null || !resultado.tieneComandasEnviadas()) {
+            return List.of();
+        }
+        List<String> destinos = resultado.destinosCocinaAfectados();
+        if (destinos == null || destinos.isEmpty()) {
+            return List.of("COCINA");
+        }
+        return destinos.stream()
+                .filter(d -> d != null && !d.isBlank())
+                .map(d -> d.trim().toUpperCase(java.util.Locale.ROOT))
+                .distinct()
+                .toList();
+    }
+
+    /** Construye el texto estructurado del ticket corto de aviso de cambio de mesa. */
+    public static String formatearAvisoCambioMesa(
+            com.restaurante.shared.dto.ResultadoCambiarMesaDto resultado,
+            String destino,
+            String actor,
+            LocalDateTime fechaHora) {
+        if (resultado == null) {
+            throw new IllegalArgumentException("El resultado del cambio de mesa es obligatorio.");
+        }
+        String dest = (destino != null && !destino.isBlank()) ? destino.trim().toUpperCase(java.util.Locale.ROOT) : "COCINA";
+        String salaOrig = !resultado.nombreSalaOrigen().isBlank() ? resultado.nombreSalaOrigen() : ("Sala " + resultado.idSalaOrigen());
+        String salaDest = !resultado.nombreSalaDestino().isBlank() ? resultado.nombreSalaDestino() : ("Sala " + resultado.idSalaDestino());
+        String mesonero = !resultado.nombreMesonero().isBlank() ? resultado.nombreMesonero() : "No asignado";
+        String operador = (actor != null && !actor.isBlank()) ? actor.trim() : "Sistema";
+        String fecha = (fechaHora != null ? fechaHora : LocalDateTime.now()).format(FORMATO_FECHA);
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("*** CAMBIO DE MESA ***\n");
+        sb.append("DESTINO: ").append(dest).append('\n');
+        sb.append("------------------------------\n");
+        sb.append("DE: ").append(salaOrig).append(" - Mesa ").append(resultado.numeroMesaOrigen()).append('\n');
+        sb.append("A:  ").append(salaDest).append(" - Mesa ").append(resultado.numeroMesaDestino()).append('\n');
+        sb.append("------------------------------\n");
+        sb.append("Pedido #").append(resultado.idPedido()).append(" | Mesonero: ").append(mesonero).append('\n');
+        sb.append("Por: ").append(operador).append(" | ").append(fecha).append('\n');
+        if (!resultado.motivo().isBlank()) {
+            sb.append("Motivo: ").append(resultado.motivo()).append('\n');
+        }
+        return sb.toString();
+    }
+
+    /** Genera el PDF térmico de 80 mm para el aviso corto de cambio de mesa. */
+    public static Path generarDocumentoAvisoCambioMesa(
+            com.restaurante.shared.dto.ResultadoCambiarMesaDto resultado,
+            String destino,
+            String actor,
+            LocalDateTime fechaHora) throws IOException {
+        String texto = formatearAvisoCambioMesa(resultado, destino, actor, fechaHora);
+        Path dirSalida = Paths.get("tickets", "comandas");
+        Files.createDirectories(dirSalida);
+        String destSlug = (destino != null && !destino.isBlank())
+                ? destino.trim().toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9]+", "_")
+                : "cocina";
+        String timestamp = (fechaHora != null ? fechaHora : LocalDateTime.now())
+                .format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
+        Path archivoPdf = dirSalida.resolve("aviso_cambio_mesa-" + resultado.idPedido()
+                + "_" + destSlug + "_" + timestamp + ".pdf");
+
+        Rectangle tamanoTicket = new Rectangle(ANCHO_80MM, 190f);
+        Document doc = new Document(tamanoTicket, 8f, 8f, 10f, 12f);
+        try (OutputStream os = Files.newOutputStream(archivoPdf)) {
+            PdfWriter.getInstance(doc, os);
+            doc.open();
+            Font fTitulo = new Font(Font.FontFamily.HELVETICA, 11, Font.BOLD);
+            Font fTexto = new Font(Font.FontFamily.COURIER, 8.5f, Font.NORMAL);
+            String[] lineas = texto.split("\n");
+            for (int i = 0; i < lineas.length; i++) {
+                Paragraph p = new Paragraph(lineas[i], i == 0 ? fTitulo : fTexto);
+                if (i == 0) {
+                    p.setAlignment(Element.ALIGN_CENTER);
+                    p.setSpacingAfter(4f);
+                }
+                doc.add(p);
+            }
+            doc.close();
+        } catch (DocumentException ex) {
+            throw new IOException("Error generando PDF de aviso de cambio de mesa: " + ex.getMessage(), ex);
+        }
+        return archivoPdf;
+    }
+
+    /** Imprime de forma asíncrona el aviso corto de cambio de mesa a los destinos de cocina/barra afectados. */
+    public static void imprimirAvisoCambioMesaAsync(
+            com.restaurante.shared.dto.ResultadoCambiarMesaDto resultado,
+            String actor,
+            java.util.function.Consumer<String> onError) {
+        imprimirAvisoCambioMesaAsync(resultado, actor, (destino, texto) -> {
+            try {
+                Path pdf = generarDocumentoAvisoCambioMesa(resultado, destino, actor, LocalDateTime.now());
+                boolean ok = ServicioImpresionTicket.procesarSalida(pdf);
+                if (ok) {
+                    LOGGER.info(() -> "Aviso de cambio de mesa #" + resultado.idPedido()
+                            + " enviado a " + destino + ".");
+                } else {
+                    LOGGER.warning(() -> "Aviso de cambio de mesa #" + resultado.idPedido()
+                            + " (" + destino + ") despachado a visor alternativo.");
+                }
+            } catch (Exception ex) {
+                throw new IllegalStateException("No se pudo imprimir aviso para " + destino + ": " + ex.getMessage(), ex);
+            }
+        }, onError);
+    }
+
+    /** Sobrecarga con despachador inyectable para pruebas deterministas fuera de impresoras físicas. */
+    public static void imprimirAvisoCambioMesaAsync(
+            com.restaurante.shared.dto.ResultadoCambiarMesaDto resultado,
+            String actor,
+            java.util.function.BiConsumer<String, String> despachador,
+            java.util.function.Consumer<String> onError) {
+        List<String> destinos = resolverDestinosAvisoCambioMesa(resultado);
+        if (destinos.isEmpty() || despachador == null) {
+            return;
+        }
+        LocalDateTime ahora = LocalDateTime.now();
+        Thread.ofVirtual().name("Hilo-Aviso-Cambio-Mesa").start(() -> {
+            for (String destino : destinos) {
+                try {
+                    String texto = formatearAvisoCambioMesa(resultado, destino, actor, ahora);
+                    despachador.accept(destino, texto);
+                } catch (Exception ex) {
+                    LOGGER.log(Level.WARNING, "Fallo al imprimir aviso de cambio de mesa #"
+                            + resultado.idPedido() + " (" + destino + "): " + ex.getMessage(), ex);
+                    if (onError != null) {
+                        onError.accept(ex.getMessage() != null ? ex.getMessage() : "Error al imprimir aviso.");
+                    }
+                }
+            }
+        });
+    }
 }
