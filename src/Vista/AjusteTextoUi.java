@@ -20,6 +20,7 @@ public final class AjusteTextoUi {
 
     public static final String PROP_TRUNCADO_INTENCIONAL = "ui.truncadoIntencional";
     public static final String PROP_MEDIDA_ESTANDAR = "ui.medidaEstandar";
+    public static final String PROP_TEXTO_ENVOLVENTE = "ui.textoEnvolventeHtml";
 
     private AjusteTextoUi() {}
 
@@ -77,6 +78,65 @@ public final class AjusteTextoUi {
         if (c instanceof JLabel lbl) texto = lbl.getText();
         else if (c instanceof AbstractButton btn) texto = btn.getText();
         if (texto != null && !texto.isEmpty()) c.setToolTipText(texto);
+    }
+
+    /**
+     * Etiqueta HTML envolvente y transparente (no la pinta con fondo de LAF como
+     * los JTextArea de Synth/Nimbus). El ancho se fija con
+     * {@link #actualizarEtiquetaEnvolventeHtml(JLabel, int)}.
+     */
+    public static JLabel crearEtiquetaEnvolventeHtml(String textoPlano, Font fuente, Color color) {
+        JLabel etiqueta = new JLabel();
+        etiqueta.setOpaque(false);
+        etiqueta.setAlignmentX(Component.LEFT_ALIGNMENT);
+        etiqueta.setVerticalAlignment(javax.swing.SwingConstants.TOP);
+        String plano = textoPlano == null ? "" : textoPlano;
+        etiqueta.putClientProperty(PROP_TEXTO_ENVOLVENTE, plano);
+        etiqueta.setText("<html>" + escaparHtml(plano) + "</html>");
+        if (fuente != null) etiqueta.setFont(fuente);
+        if (color != null) etiqueta.setForeground(color);
+        return etiqueta;
+    }
+
+    public static void actualizarEtiquetaEnvolventeHtml(JLabel etiqueta, int anchoDisponible) {
+        if (etiqueta == null) return;
+        Object guardado = etiqueta.getClientProperty(PROP_TEXTO_ENVOLVENTE);
+        String plano;
+        if (guardado instanceof String s) {
+            plano = s;
+        } else {
+            plano = etiqueta.getText() == null ? "" : etiqueta.getText();
+            etiqueta.putClientProperty(PROP_TEXTO_ENVOLVENTE, plano);
+        }
+        int ancho = Math.max(1, anchoDisponible);
+        String html = "<html><body style='width:" + ancho + "px'>"
+                + escaparHtml(plano) + "</body></html>";
+        if (!html.equals(etiqueta.getText())) {
+            etiqueta.setText(html);
+            etiqueta.revalidate();
+        }
+    }
+
+    public static int anchoNecesarioEtiqueta(JLabel etiqueta) {
+        if (etiqueta == null) return 0;
+        Object guardado = etiqueta.getClientProperty(PROP_TEXTO_ENVOLVENTE);
+        String texto = guardado instanceof String s ? s : etiqueta.getText();
+        Font font = etiqueta.getFont();
+        FontMetrics fm = font != null ? etiqueta.getFontMetrics(font) : null;
+        int anchoTexto = (texto == null || fm == null) ? 0 : fm.stringWidth(texto);
+        Icon icono = etiqueta.getIcon();
+        int anchoIcono = icono == null ? 0 : icono.getIconWidth() + etiqueta.getIconTextGap();
+        Insets in = etiqueta.getInsets();
+        int izq = in == null ? 0 : in.left;
+        int der = in == null ? 0 : in.right;
+        return anchoTexto + anchoIcono + izq + der;
+    }
+
+    private static String escaparHtml(String texto) {
+        return texto.replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;")
+                .replace("\n", "<br>");
     }
 
     public static void reajustarBotonesMarcados(Container raiz, Set<Component> excluidos) {

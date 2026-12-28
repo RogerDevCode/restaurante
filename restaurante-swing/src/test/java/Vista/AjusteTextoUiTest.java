@@ -107,4 +107,50 @@ class AjusteTextoUiTest extends UiTestBase {
         assertThat(enEdt(() -> lbl.getClientProperty(AjusteTextoUi.PROP_TRUNCADO_INTENCIONAL)))
                 .isEqualTo(Boolean.TRUE);
     }
+
+    @Test
+    void etiquetaHtmlEnvuelveYCambiaAltoConAncho() throws Exception {
+        JLabel etiqueta = enEdt(() -> {
+            JLabel lbl = AjusteTextoUi.crearEtiquetaEnvolventeHtml(
+                    "texto envolvente ".repeat(20),
+                    new Font("SansSerif", Font.PLAIN, 14),
+                    new Color(30, 40, 50));
+            return lbl;
+        });
+        assertThat(enEdt(etiqueta::isOpaque)).isFalse();
+        assertThat(enEdt(() -> etiqueta.getFont().getSize())).isEqualTo(14);
+        assertThat(enEdt(() -> etiqueta.getForeground().getRGB()))
+                .isEqualTo(new Color(30, 40, 50).getRGB());
+
+        enEdt(() -> AjusteTextoUi.actualizarEtiquetaEnvolventeHtml(etiqueta, 180));
+        int altoAngosto = enEdt(() -> etiqueta.getPreferredSize().height);
+        int fmAlto = enEdt(() -> etiqueta.getFontMetrics(etiqueta.getFont()).getHeight());
+        assertThat(altoAngosto).isGreaterThan(fmAlto * 3);
+
+        enEdt(() -> AjusteTextoUi.actualizarEtiquetaEnvolventeHtml(etiqueta, 600));
+        int altoAncho = enEdt(() -> etiqueta.getPreferredSize().height);
+        assertThat(altoAncho).isLessThan(altoAngosto);
+    }
+
+    @Test
+    void etiquetaHtmlEscapaCaracteresEspeciales() throws Exception {
+        String plano = "A < B & C > D";
+        JLabel etiqueta = enEdt(() -> AjusteTextoUi.crearEtiquetaEnvolventeHtml(
+                plano, new Font("SansSerif", Font.PLAIN, 12), Color.BLACK));
+        enEdt(() -> AjusteTextoUi.actualizarEtiquetaEnvolventeHtml(etiqueta, 220));
+        String html = enEdt(etiqueta::getText);
+        assertThat(html).contains("&lt;", "&amp;", "&gt;").doesNotContain("< B");
+        assertThat(enEdt(() -> etiqueta.getClientProperty(AjusteTextoUi.PROP_TEXTO_ENVOLVENTE)))
+                .isEqualTo(plano);
+    }
+
+    @Test
+    void anchoNecesarioEtiquetaIncluyeInsets() throws Exception {
+        JLabel etiqueta = new JLabel("Hola mundo");
+        enEdt(() -> etiqueta.setBorder(javax.swing.BorderFactory.createEmptyBorder(2, 6, 2, 6)));
+        int anchoTexto = enEdt(() -> etiqueta.getFontMetrics(etiqueta.getFont())
+                .stringWidth("Hola mundo"));
+        int necesario = enEdt(() -> AjusteTextoUi.anchoNecesarioEtiqueta(etiqueta));
+        assertThat(necesario).isGreaterThanOrEqualTo(anchoTexto + 12);
+    }
 }
