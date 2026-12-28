@@ -3169,6 +3169,25 @@ public final class Sistema extends javax.swing.JFrame {
     private javax.swing.ImageIcon iconoTituloOriginal;
     private javax.swing.ImageIcon iconoTituloEscalado48;
 
+    private static final int TAM_TITULO_MIN = 12;
+    private static final int TAM_TITULO_MAX = 48;
+    // Constante L * S ≈ C (calibrada para que nombres <= 10 chars usen 48 px y >= 40 chars lleguen al piso de 12 px).
+    private static final double CONSTANTE_ANCHO_TITULO = 480.0;
+
+    /**
+     * Fórmula inversa continua entre largo del nombre y tamaño base de fuente:
+     * S(L) = clamp(round(480 / max(L, 1)), 12, 48).
+     * Monótona decreciente y proporcional al ancho visual estimado.
+     */
+    static int calcularTamanoBaseTitulo(String texto) {
+        String limpio = (texto != null) ? texto.trim() : "";
+        if (limpio.isEmpty()) {
+            return TAM_TITULO_MAX;
+        }
+        int calculado = (int) Math.round(CONSTANTE_ANCHO_TITULO / limpio.length());
+        return Math.clamp(calculado, TAM_TITULO_MIN, TAM_TITULO_MAX);
+    }
+
     /** Ubica icono+texto del título según el ancho disponible real (H6).
      *  No descuenta el icono antes de llamar a AjusteTextoUi.tamanoFuenteQueCabe
      *  porque esa utilidad ya incluye icono + iconTextGap + insets (evita doble conteo). */
@@ -3184,8 +3203,8 @@ public final class Sistema extends javax.swing.JFrame {
             jLabel38.setText(anchoDisp < 24 ? "" : completo);
         }
         Object baseObj = jLabel38.getClientProperty("ui.tamFuenteBaseTitulo");
-        int base = baseObj instanceof Integer tamBase ? tamBase : 48;
-        int tope = Math.min(52, Math.round(base * EscalaTexto.factor()));
+        int base = baseObj instanceof Integer tamBase ? tamBase : calcularTamanoBaseTitulo(completo);
+        int tope = Math.max(TAM_TITULO_MIN, Math.min(52, Math.round(base * EscalaTexto.factor())));
         java.awt.Font fuenteBase = new java.awt.Font("Zilla Slab",
                 java.awt.Font.BOLD | java.awt.Font.ITALIC, base);
 
@@ -3204,20 +3223,20 @@ public final class Sistema extends javax.swing.JFrame {
             jLabel38.setIcon(iconoTituloEscalado48);
             cabe = AjusteTextoUi.tamanoFuenteQueCabe(jLabel38, fuenteBase, 14, tope, anchoDisp);
         }
-        // 3) Sin icono: todo el ancho disponible para el nombre completo (hasta 12 pt)
+        // 3) Sin icono: todo el ancho disponible para el nombre completo (hasta TAM_TITULO_MIN = 12)
         if (cabe < 0) {
             jLabel38.setIcon(null);
             if (anchoDisp > 0) {
-                cabe = AjusteTextoUi.tamanoFuenteQueCabe(jLabel38, fuenteBase, 12, tope, anchoDisp);
+                cabe = AjusteTextoUi.tamanoFuenteQueCabe(jLabel38, fuenteBase, TAM_TITULO_MIN, tope, anchoDisp);
             }
         }
-        // 4) Nombre muy largo en ventana estrecha: 2 líneas HTML sin truncar
+        // 4) Nombre muy largo en ventana estrecha: 2 líneas HTML sin truncar (mínimo 12 px)
         boolean usoHtml = false;
         if (cabe < 0 && !completo.isEmpty() && anchoDisp >= 90) {
             String esc = completo.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
             int anchoHtml = Math.max(40, anchoDisp - jLabel38.getInsets().left - jLabel38.getInsets().right - 4);
             jLabel38.setText("<html><div style='width:" + anchoHtml + "px;text-align:right;'>" + esc + "</div></html>");
-            int tamHtml = 13;
+            int tamHtml = Math.max(TAM_TITULO_MIN, Math.min(13, tope));
             jLabel38.setFont(new java.awt.Font("Zilla Slab",
                     java.awt.Font.BOLD | java.awt.Font.ITALIC, tamHtml));
             javax.swing.text.View view = (javax.swing.text.View) jLabel38.getClientProperty(
@@ -3225,7 +3244,7 @@ public final class Sistema extends javax.swing.JFrame {
             if (view != null) {
                 view.setSize(anchoHtml, 0);
                 if (view.getPreferredSpan(javax.swing.text.View.Y_AXIS) > altoCab - 4) {
-                    tamHtml = 11;
+                    tamHtml = TAM_TITULO_MIN;
                     jLabel38.setFont(new java.awt.Font("Zilla Slab",
                             java.awt.Font.BOLD | java.awt.Font.ITALIC, tamHtml));
                 }
@@ -3237,7 +3256,7 @@ public final class Sistema extends javax.swing.JFrame {
             usoHtml = true;
         }
         if (!usoHtml) {
-            int tam = cabe > 0 ? cabe : 12;
+            int tam = cabe > 0 ? cabe : TAM_TITULO_MIN;
             java.awt.Font fuenteFit = new java.awt.Font("Zilla Slab",
                     java.awt.Font.BOLD | java.awt.Font.ITALIC, tam);
             jLabel38.setFont(fuenteFit);
@@ -9188,17 +9207,7 @@ public final class Sistema extends javax.swing.JFrame {
         if (jLabel38 != null) {
             jLabel38.setText(texto);
             jLabel38.setToolTipText(texto);
-            int longitud = texto.length();
-            int tamFuente = 48;
-            if (longitud > 28) {
-                tamFuente = 24;
-            } else if (longitud > 22) {
-                tamFuente = 28;
-            } else if (longitud > 16) {
-                tamFuente = 34;
-            } else if (longitud > 12) {
-                tamFuente = 40;
-            }
+            int tamFuente = calcularTamanoBaseTitulo(texto);
             java.awt.Font fuenteTitulo = new java.awt.Font("Zilla Slab", java.awt.Font.BOLD | java.awt.Font.ITALIC, tamFuente);
             jLabel38.setFont(fuenteTitulo);
             jLabel38.putClientProperty("ui.tituloCompleto", texto);

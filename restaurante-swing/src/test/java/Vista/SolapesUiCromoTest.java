@@ -12,6 +12,24 @@ import static org.assertj.core.api.Assertions.assertThat;
 class SolapesUiCromoTest extends UiTestBase {
 
     @Test
+    void formulaTamanoTituloEsMonotonaYHastaMinimo12() {
+        assertThat(Sistema.calcularTamanoBaseTitulo(null)).isEqualTo(48);
+        assertThat(Sistema.calcularTamanoBaseTitulo("   ")).isEqualTo(48);
+        assertThat(Sistema.calcularTamanoBaseTitulo("Café")).isEqualTo(48);
+        assertThat(Sistema.calcularTamanoBaseTitulo("La Esquina")).isEqualTo(48);
+        assertThat(Sistema.calcularTamanoBaseTitulo("Restaurante RedTeam")).isEqualTo(25);
+        assertThat(Sistema.calcularTamanoBaseTitulo("Restaurante Las Delicias del Llano Venezolano")).isEqualTo(12);
+        assertThat(Sistema.calcularTamanoBaseTitulo("X".repeat(120))).isEqualTo(12);
+        int previo = 48;
+        for (int len = 1; len <= 80; len++) {
+            int actual = Sistema.calcularTamanoBaseTitulo("A".repeat(len));
+            assertThat(actual).isBetween(12, 48);
+            assertThat(actual).isLessThanOrEqualTo(previo);
+            previo = actual;
+        }
+    }
+
+    @Test
     void cabeceraNoSaleDelPanelConNombreCortoYLargo() throws Exception {
         Sistema sistema = SistemaUiFixture.crearSistema(this);
         JLabel titulo = enEdt(sistema::getLabelTituloRestaurante);
@@ -55,6 +73,9 @@ class SolapesUiCromoTest extends UiTestBase {
                     assertThat(enEdt(() -> titulo.getIcon() == null
                                     || titulo.getIcon().getIconWidth() <= titulo.getWidth()))
                             .as("icono cabe en el ancho asignado").isTrue();
+                    assertThat(enEdt(() -> titulo.getFont().getSize()))
+                            .as("tamaño mínimo de fuente 12 px para %s a %dx%d %d%%", nombre, tam[0], tam[1], escala)
+                            .isGreaterThanOrEqualTo(12);
                     // El nombre del restaurante nunca debe marcarse truncado ni cortarse con "…"
                     assertThat(enEdt(() -> titulo.getClientProperty(AjusteTextoUi.PROP_TRUNCADO_INTENCIONAL)))
                             .as("nombre sin truncar %dx%d escala %d%% nombre=%s bounds=%s",
