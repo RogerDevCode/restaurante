@@ -784,4 +784,97 @@ class RepositorioPedidosJdbcIT {
                 .isInstanceOf(ExcepcionApi.class)
                 .extracting(ex -> ((ExcepcionApi) ex).getCodigo()).isEqualTo(CodigoErrorApi.CONFLICTO);
     }
+
+    @Test
+    void unirMesasValidaConcurrenciaTotalesAuditoriaYHerencia() throws Exception {
+        MysqlDataSource ds = dataSourceIntegracion();
+        RepositorioPedidosJdbc repo = new RepositorioPedidosJdbc(ds);
+        int salaBarra = crearSalaUnica(ds, "Barra Fusion");
+        int salaSalon = crearSalaUnica(ds, "Salon Fusion");
+        int plato = primerPlatoClasificado(ds);
+
+        // Abrir cuenta origen (Barra M-1, 1 unidad) y destino (Salon M-2, 2 unidades)
+        var cmdOrig = repo.registrarComanda(new SolicitudComandaDto(salaBarra, 1,
+                List.of(new ItemComandaDto(plato, 1, "sin hielo")), 0, true),
+                UUID.randomUUID().toString(), "it-maitre", null);
+        var cmdDest = repo.registrarComanda(new SolicitudComandaDto(salaSalon, 2,
+                List.of(new ItemComandaDto(plato, 2, "normal")), 0, true),
+                UUID.randomUUID().toString(), "it-maitre", null);
+
+        int idOrig = cmdOrig.idPedido();
+        int idDest = cmdDest.idPedido();
+        var pedOrigAntes = repo.obtenerPendiente(idOrig);
+        var pedDestAntes = repo.obtenerPendiente(idDest);
+        BigDecimal sumaEsperadaUsd = pedOrigAntes.total().add(pedDestAntes.total());
+
+        // Asignar cliente fiscal al origen para verificar herencia cuando destino es Consumidor Final
+        try (Connection con = ds.getConnection(); PreparedStatement ps = con.prepareStatement(
+                "UPDATE pedidos SET cliente_nombre='Empresa ABC', cliente_documento='J-12345678-0' WHERE id=?")) {
+            ps.setInt(1, idOrig);
+            ps.executeUpdate();
+        }
+
+        // 1. Versión desactualizada -> CONFLICTO (409)
+        assertThatThrownBy(() -> repo.unirMesas(idOrig,
+                new com.restaurante.shared.dto.SolicitudUnirMesasDto(idDest, pedOrigAntes.version() + 5, pedDestAntes.version(), ""),
+                "Maitre Ana"))
+                .isInstanceOf(ExcepcionApi.class)
+                .extracting(ex -> ((ExcepcionApi) ex).getCodigo()).isEqualTo(CodigoErrorApi.CONFLICTO);
+
+        // 2. Bloqueo de cobro activo en destino -> CONFLICTO (409)
+        String leaseDest = "1|caja-1|Cajero|" + System.currentTimeMillis() + "|tok-dest";
+        assertThat(repo.compararYMutarBloqueoCobro(idDest, null, leaseDest)).isTrue();
+        assertThatThrownBy(() -> repo.unirMesas(idOrig,
+                new com.restaurante.shared.dto.SolicitudUnirMesasDto(idDest, pedOrigAntes.version(), pedDestAntes.version(), ""),
+                "Maitre Ana"))
+                .isInstanceOf(ExcepcionApi.class)
+                .extracting(ex -> ((ExcepcionApi) ex).getCodigo()).isEqualTo(CodigoErrorApi.CONFLICTO);
+        assertThat(repo.compararYMutarBloqueoCobro(idDest, leaseDest, null)).isTrue();
+
+        // 3. Fusión exitosa Barra M-1 -> Salon M-2
+        var res = repo.unirMesas(idOrig,
+                new com.restaurante.shared.dto.SolicitudUnirMesasDto(idDest, pedOrigAntes.version(), pedDestAntes.version(), "Mismo grupo"),
+                "Maitre Ana");
+        assertThat(res.idPedidoOrigen()).isEqualTo(idOrig);
+        assertThat(res.idPedidoDestino()).isEqualTo(idDest);
+        assertThat(res.itemsTransferidos()).isEqualTo(1);
+        assertThat(res.nuevaVersionDestino()).isEqualTo(pedDestAntes.version() + 1);
+        assertThat(res.nuevoTotalUsd()).isEqualByComparingTo(sumaEsperadaUsd);
+        assertThat(res.tieneComandasEnviadas()).isTrue();
+
+        // 4. Verificar BD: destino conserva todas las líneas y heredó cliente; origen quedó ANULADO en 0.00 y mesa libre
+        var pedDestDespues = repo.obtenerPendiente(idDest);
+        assertThat(pedDestDespues.total()).isEqualByComparingTo(sumaEsperadaUsd);
+        assertThat(pedDestDespues.detalles()).hasSize(2);
+        assertThat(repo.listarPendientes(salaBarra)).isEmpty();
+
+        try (Connection con = ds.getConnection()) {
+            try (PreparedStatement ps = con.prepareStatement("SELECT estado, total, total_bs FROM pedidos WHERE id=?")) {
+                ps.setInt(1, idOrig);
+                try (ResultSet rs = ps.executeQuery()) {
+                    assertThat(rs.next()).isTrue();
+                    assertThat(rs.getString("estado")).isEqualTo("ANULADO");
+                    assertThat(rs.getBigDecimal("total")).isEqualByComparingTo(BigDecimal.ZERO);
+                    assertThat(rs.getBigDecimal("total_bs")).isEqualByComparingTo(BigDecimal.ZERO);
+                }
+            }
+            try (PreparedStatement ps = con.prepareStatement("SELECT cliente_nombre, cliente_documento FROM pedidos WHERE id=?")) {
+                ps.setInt(1, idDest);
+                try (ResultSet rs = ps.executeQuery()) {
+                    assertThat(rs.next()).isTrue();
+                    assertThat(rs.getString("cliente_nombre")).isEqualTo("Empresa ABC");
+                    assertThat(rs.getString("cliente_documento")).isEqualTo("J-12345678-0");
+                }
+            }
+            try (PreparedStatement ps = con.prepareStatement(
+                    "SELECT COUNT(*) FROM auditoria_pedidos WHERE id_pedido IN (?,?) AND accion='FUSION_MESA'")) {
+                ps.setInt(1, idOrig);
+                ps.setInt(2, idDest);
+                try (ResultSet rs = ps.executeQuery()) {
+                    assertThat(rs.next()).isTrue();
+                    assertThat(rs.getInt(1)).isEqualTo(2);
+                }
+            }
+        }
+    }
 }

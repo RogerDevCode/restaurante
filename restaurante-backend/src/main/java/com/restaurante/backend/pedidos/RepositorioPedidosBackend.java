@@ -38,6 +38,11 @@ public interface RepositorioPedidosBackend {
         throw new ExcepcionApi(CodigoErrorApi.SERVICIO_NO_DISPONIBLE,
                 "El cambio de mesa no está implementado en este repositorio.");
     }
+    default com.restaurante.shared.dto.ResultadoUnirMesasDto unirMesas(
+            int idPedidoOrigen, com.restaurante.shared.dto.SolicitudUnirMesasDto solicitud, String actor) {
+        throw new ExcepcionApi(CodigoErrorApi.SERVICIO_NO_DISPONIBLE,
+                "La unión de mesas no está implementada en este repositorio.");
+    }
     ResultadoComandaDto ajustarComanda(int idPedido, SolicitudAjustarComandaDto solicitud,
             String claveIdempotencia, String actor, Integer idMesonero);
     default String obtenerBloqueoCobro(int idPedido) {
