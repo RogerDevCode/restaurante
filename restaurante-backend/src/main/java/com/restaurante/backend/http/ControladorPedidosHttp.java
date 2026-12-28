@@ -43,6 +43,7 @@ public final class ControladorPedidosHttp {
         routes.post("/api/v1/pedidos/{id}/cambiar-mesa", this::cambiarMesa, RolRuta.OPERAR_MESAS);
         routes.post("/api/v1/pedidos/{id}/unir-mesa", this::unirMesas, RolRuta.OPERAR_MESAS);
         routes.post("/api/v1/pedidos/{id}/transferir-items", this::transferirItems, RolRuta.OPERAR_MESAS);
+        routes.post("/api/v1/pedidos/{id}/dividir-cuenta", this::dividirCuenta, RolRuta.OPERAR_MESAS);
         routes.post("/api/v1/pedidos/{id}/cobrar", this::cobrar, RolRuta.COBRAR_PEDIDOS);
         routes.get("/api/v1/pedidos/{id}/bloqueo-cobro", this::obtenerBloqueoCobro, RolRuta.COBRAR_PEDIDOS);
         routes.put("/api/v1/pedidos/{id}/bloqueo-cobro", this::mutarBloqueoCobro, RolRuta.COBRAR_PEDIDOS);
@@ -194,6 +195,18 @@ public final class ControladorPedidosHttp {
             throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO, "Se requiere sesión de usuario.");
         }
         ctx.status(200).json(servicio.transferirItems(idOrigen, solicitud, sesion.nombre()));
+    }
+
+    private void dividirCuenta(Context ctx) {
+        requerirServicio();
+        int idOrigen = enteroRequerido(ctx.pathParam("id"), "id");
+        com.restaurante.shared.dto.SolicitudDividirCuentaDto solicitud =
+                ctx.bodyAsClass(com.restaurante.shared.dto.SolicitudDividirCuentaDto.class);
+        UsuarioSesionDto sesion = ManejadorAccesoHttp.sesionActual(ctx);
+        if (sesion == null) {
+            throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO, "Se requiere sesión de usuario.");
+        }
+        ctx.status(201).json(servicio.dividirCuenta(idOrigen, solicitud, sesion.nombre()));
     }
 
     private void ajustarComanda(Context ctx) {

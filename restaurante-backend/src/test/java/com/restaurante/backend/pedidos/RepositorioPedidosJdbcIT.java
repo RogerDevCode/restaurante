@@ -942,4 +942,68 @@ class RepositorioPedidosJdbcIT {
             }
         }
     }
+
+    @Test
+    void dividirCuentaEnSubcuentaRapidaYEnMesaLibreValidaTotalesYAuditoria() throws Exception {
+        MysqlDataSource ds = dataSourceIntegracion();
+        RepositorioPedidosJdbc repo = new RepositorioPedidosJdbc(ds);
+        int sala = crearSalaUnica(ds, "Salon Division");
+        int plato = primerPlatoClasificado(ds);
+
+        // Mesa 1 con 4 unidades
+        var cmd = repo.registrarComanda(new SolicitudComandaDto(sala, 1,
+                List.of(new ItemComandaDto(plato, 4, "para compartir")), 0, true),
+                UUID.randomUUID().toString(), "it-maitre", null);
+        int idOrig = cmd.idPedido();
+        var pedAntes = repo.obtenerPendiente(idOrig);
+        int idDet = pedAntes.detalles().get(0).id();
+        BigDecimal totalOriginal = pedAntes.total();
+
+        // 1. Intentar separar TODAS las 4 unidades -> VALIDACION (400)
+        assertThatThrownBy(() -> repo.dividirCuenta(idOrig,
+                new com.restaurante.shared.dto.SolicitudDividirCuentaDto(
+                        pedAntes.version(),
+                        List.of(new com.restaurante.shared.dto.ItemTransferenciaDto(idDet, 4)),
+                        null, null, ""),
+                "Maitre Ana"))
+                .isInstanceOf(ExcepcionApi.class)
+                .extracting(ex -> ((ExcepcionApi) ex).getCodigo()).isEqualTo(CodigoErrorApi.VALIDACION);
+
+        // 2. Dividir 1 unidad hacia cuenta independiente (RAPIDO, sin ocupar otra mesa)
+        var resRapido = repo.dividirCuenta(idOrig,
+                new com.restaurante.shared.dto.SolicitudDividirCuentaDto(
+                        pedAntes.version(),
+                        List.of(new com.restaurante.shared.dto.ItemTransferenciaDto(idDet, 1)),
+                        null, null, "Factura separada 1"),
+                "Maitre Ana");
+        assertThat(resRapido.tipoPedidoNuevo()).isEqualTo("RAPIDO");
+        assertThat(resRapido.idPedidoNuevo()).isPositive();
+        assertThat(resRapido.nuevoTotalOrigenUsd().add(resRapido.totalNuevoUsd()))
+                .isEqualByComparingTo(totalOriginal);
+
+        // 3. Dividir 1 unidad más hacia Mesa 2 libre (tipo MESA)
+        var resMesaLibre = repo.dividirCuenta(idOrig,
+                new com.restaurante.shared.dto.SolicitudDividirCuentaDto(
+                        resRapido.nuevaVersionOrigen(),
+                        List.of(new com.restaurante.shared.dto.ItemTransferenciaDto(idDet, 1)),
+                        sala, 2, "Se sentaron aparte"),
+                "Maitre Ana");
+        assertThat(resMesaLibre.tipoPedidoNuevo()).isEqualTo("MESA");
+        assertThat(resMesaLibre.numeroMesaDestino()).isEqualTo(2);
+        assertThat(resMesaLibre.nuevoTotalOrigenUsd()
+                .add(resRapido.totalNuevoUsd())
+                .add(resMesaLibre.totalNuevoUsd()))
+                .isEqualByComparingTo(totalOriginal);
+
+        try (Connection con = ds.getConnection(); PreparedStatement ps = con.prepareStatement(
+                "SELECT COUNT(*) FROM auditoria_pedidos WHERE id_pedido IN (?,?,?) AND accion='DIVISION_CUENTA'")) {
+            ps.setInt(1, idOrig);
+            ps.setInt(2, resRapido.idPedidoNuevo());
+            ps.setInt(3, resMesaLibre.idPedidoNuevo());
+            try (ResultSet rs = ps.executeQuery()) {
+                assertThat(rs.next()).isTrue();
+                assertThat(rs.getInt(1)).isEqualTo(4);
+            }
+        }
+    }
 }
