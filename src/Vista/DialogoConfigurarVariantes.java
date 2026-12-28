@@ -185,7 +185,7 @@ public class DialogoConfigurarVariantes extends JDialog {
         barraAsistente.setOpaque(false);
         barraAsistente.setBorder(BorderFactory.createEmptyBorder(6, 14, 8, 14));
 
-        JPanel pnlPlantillas = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 2));
+        JPanel pnlPlantillas = new JPanel(new WrapLayout(FlowLayout.LEFT, 6, 2));
         pnlPlantillas.setOpaque(false);
         JLabel lblPlantillas = new JLabel("Plantillas 1 clic:");
         lblPlantillas.setFont(new Font("Segoe UI", Font.BOLD, 12));
@@ -256,7 +256,7 @@ public class DialogoConfigurarVariantes extends JDialog {
         btnCerrar = new JButton("Listo / Cerrar (ESC)");
         btnCerrar.setName("btnCerrarVariantes");
         btnCerrar.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        btnCerrar.setPreferredSize(new Dimension(175, 36));
+        btnCerrar.setMargin(new Insets(6, 14, 6, 14));
         btnCerrar.setCursor(new Cursor(Cursor.HAND_CURSOR));
         Sistema.botonSolido(btnCerrar, IconosSistema.GRIS_OSCURO, Color.WHITE);
         IconosSistema.aplicar(btnCerrar, IconosSistema.Tipo.CERRAR, 16, Color.WHITE);
@@ -272,12 +272,13 @@ public class DialogoConfigurarVariantes extends JDialog {
                 BorderFactory.createLineBorder(new Color(203, 213, 225), 1),
                 BorderFactory.createEmptyBorder(10, 10, 10, 10)));
 
-        JPanel cabecera = new JPanel(new BorderLayout());
+        JPanel cabecera = new JPanel(new BorderLayout(6, 0));
         cabecera.setOpaque(false);
         JLabel lbl = new JLabel("1. Grupos de variantes");
         lbl.setFont(new Font("Segoe UI", Font.BOLD, 13));
         lbl.setForeground(IconosSistema.TEAL_MARCA);
-        cabecera.add(lbl, BorderLayout.WEST);
+        AjusteTextoUi.marcarTruncadoIntencional(lbl);
+        cabecera.add(lbl, BorderLayout.CENTER);
 
         JPanel ordenBtns = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
         ordenBtns.setOpaque(false);
@@ -342,10 +343,12 @@ public class DialogoConfigurarVariantes extends JDialog {
         g.gridwidth = 1;
         rbUnica = new JRadioButton("1 opción — OR (ej. Término)", true);
         rbUnica.setName("rbSeleccionUnica");
+        rbUnica.putClientProperty(AjusteTextoUi.PROP_TRUNCADO_INTENCIONAL, Boolean.TRUE);
         rbUnica.setToolTipText("Selección única (OR): solo se puede elegir una opción, ej. término de la carne");
         rbUnica.setOpaque(false);
         rbMultiple = new JRadioButton("Varias — AND (ej. Extras/Contornos)");
         rbMultiple.setName("rbSeleccionMultiple");
+        rbMultiple.putClientProperty(AjusteTextoUi.PROP_TRUNCADO_INTENCIONAL, Boolean.TRUE);
         rbMultiple.setToolTipText("Selección múltiple (AND): se pueden sumar varias opciones a la vez, ej. arroz, ensalada, tajada");
         rbMultiple.setOpaque(false);
         ButtonGroup bgSel = new ButtonGroup();
@@ -366,7 +369,7 @@ public class DialogoConfigurarVariantes extends JDialog {
         form.add(chkGrupoActivo, g);
 
         g.gridy = 4;
-        JPanel pnlAcc = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 2));
+        JPanel pnlAcc = new JPanel(new WrapLayout(FlowLayout.LEFT, 6, 2));
         pnlAcc.setOpaque(false);
 
         btnGuardarGrupo = new JButton("Guardar");
