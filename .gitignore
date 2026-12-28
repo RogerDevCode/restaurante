@@ -22,7 +22,9 @@ scratch*
 *.class
 *.bak
 debug.log
+Restaurante2026_DIAGNOSTICO_FALLO.log.txt
 target.txt
+graphify-out/
 tablet.txt
 tickets/
 respaldo_*.sql

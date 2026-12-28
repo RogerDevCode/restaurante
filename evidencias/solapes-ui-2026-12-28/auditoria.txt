@@ -1,0 +1,708 @@
+LOGIN detectado: FrmLogin[name=frame0 bounds=8,3 1350x728] bounds=java.awt.Rectangle[x=8,y=3,width=1350,height=728]
+
+--- [01-login-980x620] componentes showing: 45 ---
+  SOLAPE area=7072 fracDelMenor=1.00 inter=272x26 | A=JPanel[bounds=42,54 272x632 padre=] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=JLabel[text="Una experiencia simple, cada día." bounds=42,626 272x26 padre=] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel
+  SOLAPE area=7072 fracDelMenor=1.00 inter=272x26 | A=JLabel[text="<html>Administra tus mesas, pedidos y<br>platos desde un sol…" bounds=0,504 272x128 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel <  < JPanel | B=JLabel[text="Una experiencia simple, cada día." bounds=42,626 272x26 padre=] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel
+  TEXTO-TRUNCADO déficit=6px JLabel[text="Panel de administración" bounds=0,37 200x26 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel <  < JPanel < JPanel < JPanel texto="Panel de administración"
+  TEXTO-TRUNCADO déficit=13px JLabel[text="Una experiencia simple, cada día." bounds=42,626 272x26 padre=] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel texto="Una experiencia simple, cada día."
+  [01-login-980x620] solapes=2 fueraDePadre=0 textoTruncado=2
+login campos: txt=null/JTextField pass=ok boton=Ingresar
+SISTEMA detectado: Sistema[name=frame1 bounds=-5,-5 1376x745] bounds=java.awt.Rectangle[x=-5,y=-5,width=1376,height=745]
+JTabbedPane principal: 13 pestañas nombre=null
+  tab[0] = Panel enabled=true
+  tab[1] = Salas enabled=true
+  tab[2] = Mesas enabled=true
+  tab[3] = Platos enabled=true
+  tab[4] = Finalizar Pedido enabled=true
+  tab[5] = Historial Pedidos enabled=true
+  tab[6] = Datos de la Empresa enabled=true
+  tab[7] = Usuarios enabled=true
+  tab[8] = Catálogo de Platos enabled=true
+  tab[9] = Atención Directa (Split) enabled=true
+  tab[10] = Dashboard enabled=true
+  tab[11] = Acerca de enabled=true
+  tab[12] = Categorías enabled=true
+
+===== TAMAÑO: nativa-maximizada bounds=java.awt.Rectangle[x=-5,y=-5,width=1376,height=745] =====
+
+--- [nativa-maximizada-tab0-Panel] componentes showing: 66 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=88px JLabel[text="Restaurante RedTeam" bounds=988,0 368x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  [nativa-maximizada-tab0-Panel] solapes=0 fueraDePadre=0 textoTruncado=1
+
+--- [nativa-maximizada-tab1-Salas] componentes showing: 80 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=88px JLabel[text="Restaurante RedTeam" bounds=988,0 368x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  [nativa-maximizada-tab1-Salas] solapes=0 fueraDePadre=0 textoTruncado=1
+
+--- [nativa-maximizada-tab2-Mesas] componentes showing: 88 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=88px JLabel[text="Restaurante RedTeam" bounds=988,0 368x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  [nativa-maximizada-tab2-Mesas] solapes=0 fueraDePadre=0 textoTruncado=1
+
+--- [nativa-maximizada-tab3-Platos] componentes showing: 130 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=88px JLabel[text="Restaurante RedTeam" bounds=988,0 368x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  TEXTO-TRUNCADO déficit=51px JButton[text="Realizar Pedido" bounds=285,0 114x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JSplitPane < JPanel < JPanel < JPanel texto="Realizar Pedido"
+  [nativa-maximizada-tab3-Platos] solapes=0 fueraDePadre=0 textoTruncado=2
+
+--- [nativa-maximizada-tab4-Finalizar_Pedido] componentes showing: 98 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=88px JLabel[text="Restaurante RedTeam" bounds=988,0 368x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  [nativa-maximizada-tab4-Finalizar_Pedido] solapes=0 fueraDePadre=0 textoTruncado=1
+
+--- [nativa-maximizada-tab5-Historial_Pedidos] componentes showing: 99 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=88px JLabel[text="Restaurante RedTeam" bounds=988,0 368x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  [nativa-maximizada-tab5-Historial_Pedidos] solapes=0 fueraDePadre=0 textoTruncado=1
+
+--- [nativa-maximizada-tab6-Datos_de_la_Empresa] componentes showing: 120 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=88px JLabel[text="Restaurante RedTeam" bounds=988,0 368x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  TEXTO-TRUNCADO déficit=4px JTextArea[text="Término medio
+Bien cocido
+Sin cebolla
+Bien fría
+Salsa aparte…" bounds=0,-13 699x192 padre=JViewport] ruta: JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JScrollPane < JViewport < JPanel < JScrollPane < JViewport texto="Término medio
+Bien cocido
+Sin cebolla
+Bien fría
+Salsa aparte
+Hielo aparte
+Para llevar"
+  TEXTO-TRUNCADO déficit=2305px JTextArea[text="• Tickera Térmica (Directa 80mm): Emisión rápida y silencios…" bounds=45,660 720x165 padre=JPanel] ruta: JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JScrollPane < JViewport < JPanel texto="• Tickera Térmica (Directa 80mm): Emisión rápida y silenciosa a la impresora física.
+• Archivo PDF: Genera el ticket y abre el visor predeterminado para guardar/ver.
+• PDF24 Creator: Envía a la impresora virtual PDF24 o abre su asistente para enviar por WhatsApp, correo o guardar con calidad.
+Nota: Si 'PDF24' no está instalado en este equipo, el sistema abrirá automáticamente el visor PDF estándar."
+  [nativa-maximizada-tab6-Datos_de_la_Empresa] solapes=0 fueraDePadre=0 textoTruncado=3
+
+--- [nativa-maximizada-tab6-Datos_de_la_Empresa-sub0-Impresi_n_y_Cocina] componentes showing: 120 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=88px JLabel[text="Restaurante RedTeam" bounds=988,0 368x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  TEXTO-TRUNCADO déficit=4px JTextArea[text="Término medio
+Bien cocido
+Sin cebolla
+Bien fría
+Salsa aparte…" bounds=0,-13 699x192 padre=JViewport] ruta: JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JScrollPane < JViewport < JPanel < JScrollPane < JViewport texto="Término medio
+Bien cocido
+Sin cebolla
+Bien fría
+Salsa aparte
+Hielo aparte
+Para llevar"
+  TEXTO-TRUNCADO déficit=2305px JTextArea[text="• Tickera Térmica (Directa 80mm): Emisión rápida y silencios…" bounds=45,660 720x165 padre=JPanel] ruta: JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JScrollPane < JViewport < JPanel texto="• Tickera Térmica (Directa 80mm): Emisión rápida y silenciosa a la impresora física.
+• Archivo PDF: Genera el ticket y abre el visor predeterminado para guardar/ver.
+• PDF24 Creator: Envía a la impresora virtual PDF24 o abre su asistente para enviar por WhatsApp, correo o guardar con calidad.
+Nota: Si 'PDF24' no está instalado en este equipo, el sistema abrirá automáticamente el visor PDF estándar."
+  [nativa-maximizada-tab6-Datos_de_la_Empresa-sub0-Impresi_n_y_Cocina] solapes=0 fueraDePadre=0 textoTruncado=3
+
+--- [nativa-maximizada-tab6-Datos_de_la_Empresa-sub1-Logo_e_cono] componentes showing: 101 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=88px JLabel[text="Restaurante RedTeam" bounds=988,0 368x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  [nativa-maximizada-tab6-Datos_de_la_Empresa-sub1-Logo_e_cono] solapes=0 fueraDePadre=0 textoTruncado=1
+
+--- [nativa-maximizada-tab6-Datos_de_la_Empresa-sub2-Base_de_Datos_y_Respaldos] componentes showing: 98 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=88px JLabel[text="Restaurante RedTeam" bounds=988,0 368x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  TEXTO-TRUNCADO déficit=30px JLabel[text="Copias de Seguridad y Restauración de Base de Datos" bounds=25,20 520x25 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JPanel texto="Copias de Seguridad y Restauración de Base de Datos"
+  TEXTO-TRUNCADO déficit=3282px JTextArea[text="Proteja toda la información operativa del restaurante (pedid…" bounds=25,55 525x110 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JPanel texto="Proteja toda la información operativa del restaurante (pedidos, clientes, platos, cierres y auditoría) ante posibles cortes de energía, fallas de equipo o errores de disco.
+
+• Respaldo Manual: Genera un archivo SQL completo con toda la estructura y registros.
+• Respaldo Automático: Se efectúa automáticamente cada día al realizar el Cierre Total (Corte Z).
+• Restauración: Permite recuperar la base de datos a partir de cualquier archivo de respaldo .sql."
+  TEXTO-TRUNCADO déficit=56px JButton[text="Crear Respaldo Ahora (.sql)" bounds=25,180 235x42 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JPanel texto="Crear Respaldo Ahora (.sql)"
+  TEXTO-TRUNCADO déficit=6px JButton[text="Restaurar Copia (.sql)" bounds=275,180 235x42 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JPanel texto="Restaurar Copia (.sql)"
+  TEXTO-TRUNCADO déficit=31px JLabel[text="Los respaldos se almacenan de forma organizada en la carpeta…" bounds=25,235 520x20 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JPanel texto="Los respaldos se almacenan de forma organizada en la carpeta 'respaldos/'."
+  [nativa-maximizada-tab6-Datos_de_la_Empresa-sub2-Base_de_Datos_y_Respaldos] solapes=0 fueraDePadre=0 textoTruncado=6
+
+--- [nativa-maximizada-tab6-Datos_de_la_Empresa-sub3-Mesoneros] componentes showing: 114 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=88px JLabel[text="Restaurante RedTeam" bounds=988,0 368x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  TEXTO-TRUNCADO déficit=42px JLabel[text="Gestión de Mesoneros / Personal de Atención" bounds=15,10 400x20 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JPanel texto="Gestión de Mesoneros / Personal de Atención"
+  TEXTO-TRUNCADO déficit=29px JLabel[text="Nombre Completo *:" bounds=15,35 130x18 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JPanel texto="Nombre Completo *:"
+  TEXTO-TRUNCADO déficit=33px JLabel[text="Cédula / Documento *:" bounds=215,35 140x18 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JPanel texto="Cédula / Documento *:"
+  TEXTO-TRUNCADO déficit=23px JLabel[text="PIN PWA * (4-40 dígitos):" bounds=15,86 165x18 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JPanel texto="PIN PWA * (4-40 dígitos):"
+  TEXTO-TRUNCADO déficit=71px JLabel[text="Obligatorio al crear (único). Vacío al modificar conserva PI…" bounds=215,109 360x18 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JPanel texto="Obligatorio al crear (único). Vacío al modificar conserva PIN"
+  TEXTO-TRUNCADO déficit=18px JButton[text="Guardar" bounds=10,138 100x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JPanel texto="Guardar"
+  TEXTO-TRUNCADO déficit=28px JButton[text="Modificar" bounds=114,138 100x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JPanel texto="Modificar"
+  TEXTO-TRUNCADO déficit=34px JButton[text="Vacaciones" bounds=218,138 110x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JPanel texto="Vacaciones"
+  TEXTO-TRUNCADO déficit=54px JButton[text="Limpiar Campos" bounds=436,138 134x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JPanel texto="Limpiar Campos"
+  [nativa-maximizada-tab6-Datos_de_la_Empresa-sub3-Mesoneros] solapes=0 fueraDePadre=0 textoTruncado=10
+
+--- [nativa-maximizada-tab6-Datos_de_la_Empresa-sub4-Roles_y_accesos] componentes showing: 132 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=88px JLabel[text="Restaurante RedTeam" bounds=988,0 368x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  [nativa-maximizada-tab6-Datos_de_la_Empresa-sub4-Roles_y_accesos] solapes=0 fueraDePadre=0 textoTruncado=1
+
+--- [nativa-maximizada-tab7-Usuarios] componentes showing: 93 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=88px JLabel[text="Restaurante RedTeam" bounds=988,0 368x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  TEXTO-TRUNCADO déficit=62px JButton[text="Cambiar contraseña" bounds=193,5 148x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JPanel < JPanel texto="Cambiar contraseña"
+  TEXTO-TRUNCADO déficit=23px JButton[text="Desactivar" bounds=351,5 100x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JPanel < JPanel texto="Desactivar"
+  [nativa-maximizada-tab7-Usuarios] solapes=0 fueraDePadre=0 textoTruncado=3
+
+--- [nativa-maximizada-tab8-Cat_logo_de_Platos] componentes showing: 114 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=88px JLabel[text="Restaurante RedTeam" bounds=988,0 368x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  TEXTO-TRUNCADO déficit=33px JButton[text="Exportar PDF" bounds=173,0 100x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JPanel < JPanel < JPanel texto="Exportar PDF"
+  [nativa-maximizada-tab8-Cat_logo_de_Platos] solapes=0 fueraDePadre=0 textoTruncado=2
+
+--- [nativa-maximizada-tab9-Atenci_n_Directa_Split_] componentes showing: 163 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=88px JLabel[text="Restaurante RedTeam" bounds=988,0 368x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  TEXTO-TRUNCADO déficit=9px JButton[text="SALON PRINCIPAL (P)" bounds=0,0 137x32 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < PanelAtencionMesasSplit < JSplitPane < JPanel < JPanel < JScrollPane < JViewport < JPanel texto="SALON PRINCIPAL (P)"
+  TEXTO-TRUNCADO déficit=109px JLabel[text="MESA: Ninguna seleccionada (Haga clic en una mesa a la izqui…" bounds=11,7 547x35 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < PanelAtencionMesasSplit < JSplitPane < JPanel < JPanel texto="MESA: Ninguna seleccionada (Haga clic en una mesa a la izquierda)"
+  [nativa-maximizada-tab9-Atenci_n_Directa_Split_] solapes=0 fueraDePadre=0 textoTruncado=3
+
+--- [nativa-maximizada-tab10-Dashboard] componentes showing: 134 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=88px JLabel[text="Restaurante RedTeam" bounds=988,0 368x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  TEXTO-TRUNCADO déficit=37px JButton[text="Informe PDF" bounds=549,7 104x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JPanel < JPanel texto="Informe PDF"
+  TEXTO-TRUNCADO déficit=31px JButton[text="Por Producto" bounds=880,4 101x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JPanel < JPanel < JPanel texto="Por Producto"
+  [nativa-maximizada-tab10-Dashboard] solapes=0 fueraDePadre=0 textoTruncado=3
+
+--- [nativa-maximizada-tab10-Dashboard-sub0-Ventas_y_M_tricas] componentes showing: 134 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=88px JLabel[text="Restaurante RedTeam" bounds=988,0 368x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  TEXTO-TRUNCADO déficit=37px JButton[text="Informe PDF" bounds=549,7 104x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JPanel < JPanel texto="Informe PDF"
+  TEXTO-TRUNCADO déficit=31px JButton[text="Por Producto" bounds=880,4 101x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JPanel < JPanel < JPanel texto="Por Producto"
+  [nativa-maximizada-tab10-Dashboard-sub0-Ventas_y_M_tricas] solapes=0 fueraDePadre=0 textoTruncado=3
+
+--- [nativa-maximizada-tab10-Dashboard-sub1-Directorio_de_Clientes] componentes showing: 105 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=88px JLabel[text="Restaurante RedTeam" bounds=988,0 368x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  TEXTO-TRUNCADO déficit=37px JButton[text="Informe PDF" bounds=549,7 104x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JPanel < JPanel texto="Informe PDF"
+  TEXTO-TRUNCADO déficit=30px JButton[text="Ver Facturas" bounds=930,4 100x38 padre=JPanel] ruta: JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JPanel < JSplitPane < JPanel < JPanel texto="Ver Facturas"
+  [nativa-maximizada-tab10-Dashboard-sub1-Directorio_de_Clientes] solapes=0 fueraDePadre=0 textoTruncado=3
+
+--- [nativa-maximizada-tab10-Dashboard-sub2-Rendimiento] componentes showing: 97 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=88px JLabel[text="Restaurante RedTeam" bounds=988,0 368x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  TEXTO-TRUNCADO déficit=37px JButton[text="Informe PDF" bounds=549,7 104x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JPanel < JPanel texto="Informe PDF"
+  [nativa-maximizada-tab10-Dashboard-sub2-Rendimiento] solapes=0 fueraDePadre=0 textoTruncado=2
+
+--- [nativa-maximizada-tab11-Acerca_de] componentes showing: 103 ---
+  SOLAPE area=7820 fracDelMenor=0.53 inter=391x20 | A=JLabel[text="<html>Ventas, soporte técnico, asesoría y nuevas terminales.…" bounds=0,96 425x48 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < JPanel < JPanel < JPanel < JPanel | B=JPanel[bounds=21,185 425x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < JPanel < JPanel < JPanel
+  SOLAPE area=2180 fracDelMenor=0.53 inter=109x20 | A=JLabel[text="<html>Ventas, soporte técnico, asesoría y nuevas terminales.…" bounds=0,96 425x48 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < JPanel < JPanel < JPanel < JPanel | B=JButton[text="Escribir Correo" bounds=121,0 109x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < JPanel < JPanel < JPanel < JPanel
+  SOLAPE area=2100 fracDelMenor=0.53 inter=105x20 | A=JLabel[text="<html>Ventas, soporte técnico, asesoría y nuevas terminales.…" bounds=0,96 425x48 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < JPanel < JPanel < JPanel < JPanel | B=JButton[text="Copiar Correo" bounds=8,0 105x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < JPanel < JPanel < JPanel < JPanel
+  SOLAPE area=96 fracDelMenor=0.02 inter=3x32 | A=JLabel[text="Licencia de Software" bounds=0,0 233x32 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < JPanel < JPanel < JPanel < JPanel | B=JLabel[text="  LICENCIA COMERCIAL  " bounds=230,0 195x32 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < JPanel < JPanel < JPanel < JPanel
+  TEXTO-TRUNCADO déficit=88px JLabel[text="Restaurante RedTeam" bounds=988,0 368x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  TEXTO-TRUNCADO déficit=30px JLabel[text="Sistema de Gestión Gastronómica & Punto de Venta (POS)" bounds=0,50 498x27 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < JPanel < JPanel < JPanel texto="Sistema de Gestión Gastronómica & Punto de Venta (POS)"
+  TEXTO-TRUNCADO déficit=35px JButton[text="Copiar Correo" bounds=8,0 105x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < JPanel < JPanel < JPanel < JPanel texto="Copiar Correo"
+  TEXTO-TRUNCADO déficit=37px JButton[text="Escribir Correo" bounds=121,0 109x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < JPanel < JPanel < JPanel < JPanel texto="Escribir Correo"
+  TEXTO-TRUNCADO déficit=46px JButton[text="Copiar URL Móvil" bounds=8,0 120x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < JPanel < JPanel < JPanel texto="Copiar URL Móvil"
+  [nativa-maximizada-tab11-Acerca_de] solapes=4 fueraDePadre=0 textoTruncado=5
+
+--- [nativa-maximizada-tab12-Categor_as] componentes showing: 96 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=88px JLabel[text="Restaurante RedTeam" bounds=988,0 368x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  TEXTO-TRUNCADO déficit=56px JButton[text="Guardar cambios" bounds=112,0 125x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JPanel < JPanel texto="Guardar cambios"
+  TEXTO-TRUNCADO déficit=13px JButton[text="Reactivar" bounds=349,0 100x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JPanel < JPanel texto="Reactivar"
+  TEXTO-TRUNCADO déficit=53px JButton[text="Limpiar campos" bounds=455,0 117x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JPanel < JPanel texto="Limpiar campos"
+  TEXTO-TRUNCADO déficit=50px JButton[text="Aplicar al plato" bounds=18,372 111x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JPanel texto="Aplicar al plato"
+  [nativa-maximizada-tab12-Categor_as] solapes=0 fueraDePadre=0 textoTruncado=5
+
+===== TAMAÑO: 1366x768 bounds=java.awt.Rectangle[x=20,y=20,width=1366,height=768] =====
+
+--- [1366x768-tab0-Panel] componentes showing: 66 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=98px JLabel[text="Restaurante RedTeam" bounds=988,0 358x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  [1366x768-tab0-Panel] solapes=0 fueraDePadre=0 textoTruncado=1
+
+--- [1366x768-tab1-Salas] componentes showing: 80 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=98px JLabel[text="Restaurante RedTeam" bounds=988,0 358x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  [1366x768-tab1-Salas] solapes=0 fueraDePadre=0 textoTruncado=1
+
+--- [1366x768-tab2-Mesas] componentes showing: 88 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=98px JLabel[text="Restaurante RedTeam" bounds=988,0 358x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  [1366x768-tab2-Mesas] solapes=0 fueraDePadre=0 textoTruncado=1
+
+--- [1366x768-tab3-Platos] componentes showing: 127 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=98px JLabel[text="Restaurante RedTeam" bounds=988,0 358x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  TEXTO-TRUNCADO déficit=51px JButton[text="Realizar Pedido" bounds=285,0 114x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JSplitPane < JPanel < JPanel < JPanel texto="Realizar Pedido"
+  [1366x768-tab3-Platos] solapes=0 fueraDePadre=0 textoTruncado=2
+
+--- [1366x768-tab4-Finalizar_Pedido] componentes showing: 98 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=98px JLabel[text="Restaurante RedTeam" bounds=988,0 358x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  [1366x768-tab4-Finalizar_Pedido] solapes=0 fueraDePadre=0 textoTruncado=1
+
+--- [1366x768-tab5-Historial_Pedidos] componentes showing: 99 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=98px JLabel[text="Restaurante RedTeam" bounds=988,0 358x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  [1366x768-tab5-Historial_Pedidos] solapes=0 fueraDePadre=0 textoTruncado=1
+
+--- [1366x768-tab6-Datos_de_la_Empresa] componentes showing: 120 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=98px JLabel[text="Restaurante RedTeam" bounds=988,0 358x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  TEXTO-TRUNCADO déficit=4px JTextArea[text="Término medio
+Bien cocido
+Sin cebolla
+Bien fría
+Salsa aparte…" bounds=0,-13 699x192 padre=JViewport] ruta: JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JScrollPane < JViewport < JPanel < JScrollPane < JViewport texto="Término medio
+Bien cocido
+Sin cebolla
+Bien fría
+Salsa aparte
+Hielo aparte
+Para llevar"
+  TEXTO-TRUNCADO déficit=2305px JTextArea[text="• Tickera Térmica (Directa 80mm): Emisión rápida y silencios…" bounds=45,660 720x165 padre=JPanel] ruta: JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JScrollPane < JViewport < JPanel texto="• Tickera Térmica (Directa 80mm): Emisión rápida y silenciosa a la impresora física.
+• Archivo PDF: Genera el ticket y abre el visor predeterminado para guardar/ver.
+• PDF24 Creator: Envía a la impresora virtual PDF24 o abre su asistente para enviar por WhatsApp, correo o guardar con calidad.
+Nota: Si 'PDF24' no está instalado en este equipo, el sistema abrirá automáticamente el visor PDF estándar."
+  [1366x768-tab6-Datos_de_la_Empresa] solapes=0 fueraDePadre=0 textoTruncado=3
+
+--- [1366x768-tab6-Datos_de_la_Empresa-sub0-Impresi_n_y_Cocina] componentes showing: 120 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=98px JLabel[text="Restaurante RedTeam" bounds=988,0 358x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  TEXTO-TRUNCADO déficit=4px JTextArea[text="Término medio
+Bien cocido
+Sin cebolla
+Bien fría
+Salsa aparte…" bounds=0,-13 699x192 padre=JViewport] ruta: JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JScrollPane < JViewport < JPanel < JScrollPane < JViewport texto="Término medio
+Bien cocido
+Sin cebolla
+Bien fría
+Salsa aparte
+Hielo aparte
+Para llevar"
+  TEXTO-TRUNCADO déficit=2305px JTextArea[text="• Tickera Térmica (Directa 80mm): Emisión rápida y silencios…" bounds=45,660 720x165 padre=JPanel] ruta: JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JScrollPane < JViewport < JPanel texto="• Tickera Térmica (Directa 80mm): Emisión rápida y silenciosa a la impresora física.
+• Archivo PDF: Genera el ticket y abre el visor predeterminado para guardar/ver.
+• PDF24 Creator: Envía a la impresora virtual PDF24 o abre su asistente para enviar por WhatsApp, correo o guardar con calidad.
+Nota: Si 'PDF24' no está instalado en este equipo, el sistema abrirá automáticamente el visor PDF estándar."
+  [1366x768-tab6-Datos_de_la_Empresa-sub0-Impresi_n_y_Cocina] solapes=0 fueraDePadre=0 textoTruncado=3
+
+--- [1366x768-tab6-Datos_de_la_Empresa-sub1-Logo_e_cono] componentes showing: 101 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=98px JLabel[text="Restaurante RedTeam" bounds=988,0 358x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  [1366x768-tab6-Datos_de_la_Empresa-sub1-Logo_e_cono] solapes=0 fueraDePadre=0 textoTruncado=1
+
+--- [1366x768-tab6-Datos_de_la_Empresa-sub2-Base_de_Datos_y_Respaldos] componentes showing: 98 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=98px JLabel[text="Restaurante RedTeam" bounds=988,0 358x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  TEXTO-TRUNCADO déficit=30px JLabel[text="Copias de Seguridad y Restauración de Base de Datos" bounds=25,20 520x25 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JPanel texto="Copias de Seguridad y Restauración de Base de Datos"
+  TEXTO-TRUNCADO déficit=3282px JTextArea[text="Proteja toda la información operativa del restaurante (pedid…" bounds=25,55 525x110 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JPanel texto="Proteja toda la información operativa del restaurante (pedidos, clientes, platos, cierres y auditoría) ante posibles cortes de energía, fallas de equipo o errores de disco.
+
+• Respaldo Manual: Genera un archivo SQL completo con toda la estructura y registros.
+• Respaldo Automático: Se efectúa automáticamente cada día al realizar el Cierre Total (Corte Z).
+• Restauración: Permite recuperar la base de datos a partir de cualquier archivo de respaldo .sql."
+  TEXTO-TRUNCADO déficit=56px JButton[text="Crear Respaldo Ahora (.sql)" bounds=25,180 235x42 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JPanel texto="Crear Respaldo Ahora (.sql)"
+  TEXTO-TRUNCADO déficit=6px JButton[text="Restaurar Copia (.sql)" bounds=275,180 235x42 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JPanel texto="Restaurar Copia (.sql)"
+  TEXTO-TRUNCADO déficit=31px JLabel[text="Los respaldos se almacenan de forma organizada en la carpeta…" bounds=25,235 520x20 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JPanel texto="Los respaldos se almacenan de forma organizada en la carpeta 'respaldos/'."
+  [1366x768-tab6-Datos_de_la_Empresa-sub2-Base_de_Datos_y_Respaldos] solapes=0 fueraDePadre=0 textoTruncado=6
+
+--- [1366x768-tab6-Datos_de_la_Empresa-sub3-Mesoneros] componentes showing: 114 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=98px JLabel[text="Restaurante RedTeam" bounds=988,0 358x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  TEXTO-TRUNCADO déficit=42px JLabel[text="Gestión de Mesoneros / Personal de Atención" bounds=15,10 400x20 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JPanel texto="Gestión de Mesoneros / Personal de Atención"
+  TEXTO-TRUNCADO déficit=29px JLabel[text="Nombre Completo *:" bounds=15,35 130x18 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JPanel texto="Nombre Completo *:"
+  TEXTO-TRUNCADO déficit=33px JLabel[text="Cédula / Documento *:" bounds=215,35 140x18 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JPanel texto="Cédula / Documento *:"
+  TEXTO-TRUNCADO déficit=23px JLabel[text="PIN PWA * (4-40 dígitos):" bounds=15,86 165x18 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JPanel texto="PIN PWA * (4-40 dígitos):"
+  TEXTO-TRUNCADO déficit=71px JLabel[text="Obligatorio al crear (único). Vacío al modificar conserva PI…" bounds=215,109 360x18 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JPanel texto="Obligatorio al crear (único). Vacío al modificar conserva PIN"
+  TEXTO-TRUNCADO déficit=18px JButton[text="Guardar" bounds=10,138 100x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JPanel texto="Guardar"
+  TEXTO-TRUNCADO déficit=28px JButton[text="Modificar" bounds=114,138 100x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JPanel texto="Modificar"
+  TEXTO-TRUNCADO déficit=34px JButton[text="Vacaciones" bounds=218,138 110x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JPanel texto="Vacaciones"
+  TEXTO-TRUNCADO déficit=54px JButton[text="Limpiar Campos" bounds=436,138 134x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JPanel texto="Limpiar Campos"
+  [1366x768-tab6-Datos_de_la_Empresa-sub3-Mesoneros] solapes=0 fueraDePadre=0 textoTruncado=10
+
+--- [1366x768-tab6-Datos_de_la_Empresa-sub4-Roles_y_accesos] componentes showing: 132 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=98px JLabel[text="Restaurante RedTeam" bounds=988,0 358x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  [1366x768-tab6-Datos_de_la_Empresa-sub4-Roles_y_accesos] solapes=0 fueraDePadre=0 textoTruncado=1
+
+--- [1366x768-tab7-Usuarios] componentes showing: 93 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=98px JLabel[text="Restaurante RedTeam" bounds=988,0 358x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  TEXTO-TRUNCADO déficit=62px JButton[text="Cambiar contraseña" bounds=183,5 148x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JPanel < JPanel texto="Cambiar contraseña"
+  TEXTO-TRUNCADO déficit=23px JButton[text="Desactivar" bounds=341,5 100x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JPanel < JPanel texto="Desactivar"
+  [1366x768-tab7-Usuarios] solapes=0 fueraDePadre=0 textoTruncado=3
+
+--- [1366x768-tab8-Cat_logo_de_Platos] componentes showing: 114 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=98px JLabel[text="Restaurante RedTeam" bounds=988,0 358x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  TEXTO-TRUNCADO déficit=33px JButton[text="Exportar PDF" bounds=173,0 100x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JPanel < JPanel < JPanel texto="Exportar PDF"
+  [1366x768-tab8-Cat_logo_de_Platos] solapes=0 fueraDePadre=0 textoTruncado=2
+
+--- [1366x768-tab9-Atenci_n_Directa_Split_] componentes showing: 163 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=98px JLabel[text="Restaurante RedTeam" bounds=988,0 358x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  TEXTO-TRUNCADO déficit=9px JButton[text="SALON PRINCIPAL (P)" bounds=0,0 137x32 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < PanelAtencionMesasSplit < JSplitPane < JPanel < JPanel < JScrollPane < JViewport < JPanel texto="SALON PRINCIPAL (P)"
+  TEXTO-TRUNCADO déficit=119px JLabel[text="MESA: Ninguna seleccionada (Haga clic en una mesa a la izqui…" bounds=11,7 537x35 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < PanelAtencionMesasSplit < JSplitPane < JPanel < JPanel texto="MESA: Ninguna seleccionada (Haga clic en una mesa a la izquierda)"
+  [1366x768-tab9-Atenci_n_Directa_Split_] solapes=0 fueraDePadre=0 textoTruncado=3
+
+--- [1366x768-tab10-Dashboard] componentes showing: 134 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=98px JLabel[text="Restaurante RedTeam" bounds=988,0 358x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  TEXTO-TRUNCADO déficit=37px JButton[text="Informe PDF" bounds=549,7 104x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JPanel < JPanel texto="Informe PDF"
+  TEXTO-TRUNCADO déficit=31px JButton[text="Por Producto" bounds=880,4 101x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JPanel < JPanel < JPanel texto="Por Producto"
+  [1366x768-tab10-Dashboard] solapes=0 fueraDePadre=0 textoTruncado=3
+
+--- [1366x768-tab10-Dashboard-sub0-Ventas_y_M_tricas] componentes showing: 134 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=98px JLabel[text="Restaurante RedTeam" bounds=988,0 358x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  TEXTO-TRUNCADO déficit=37px JButton[text="Informe PDF" bounds=549,7 104x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JPanel < JPanel texto="Informe PDF"
+  TEXTO-TRUNCADO déficit=31px JButton[text="Por Producto" bounds=880,4 101x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JPanel < JPanel < JPanel texto="Por Producto"
+  [1366x768-tab10-Dashboard-sub0-Ventas_y_M_tricas] solapes=0 fueraDePadre=0 textoTruncado=3
+
+--- [1366x768-tab10-Dashboard-sub1-Directorio_de_Clientes] componentes showing: 105 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=98px JLabel[text="Restaurante RedTeam" bounds=988,0 358x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  TEXTO-TRUNCADO déficit=37px JButton[text="Informe PDF" bounds=549,7 104x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JPanel < JPanel texto="Informe PDF"
+  TEXTO-TRUNCADO déficit=30px JButton[text="Ver Facturas" bounds=930,4 100x38 padre=JPanel] ruta: JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JPanel < JSplitPane < JPanel < JPanel texto="Ver Facturas"
+  [1366x768-tab10-Dashboard-sub1-Directorio_de_Clientes] solapes=0 fueraDePadre=0 textoTruncado=3
+
+--- [1366x768-tab10-Dashboard-sub2-Rendimiento] componentes showing: 97 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=98px JLabel[text="Restaurante RedTeam" bounds=988,0 358x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  TEXTO-TRUNCADO déficit=37px JButton[text="Informe PDF" bounds=549,7 104x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JPanel < JPanel texto="Informe PDF"
+  [1366x768-tab10-Dashboard-sub2-Rendimiento] solapes=0 fueraDePadre=0 textoTruncado=2
+
+--- [1366x768-tab11-Acerca_de] componentes showing: 103 ---
+  SOLAPE area=7620 fracDelMenor=0.53 inter=381x20 | A=JLabel[text="<html>Ventas, soporte técnico, asesoría y nuevas terminales.…" bounds=0,96 425x48 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < JPanel < JPanel < JPanel < JPanel | B=JPanel[bounds=21,185 425x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < JPanel < JPanel < JPanel
+  SOLAPE area=2180 fracDelMenor=0.53 inter=109x20 | A=JLabel[text="<html>Ventas, soporte técnico, asesoría y nuevas terminales.…" bounds=0,96 425x48 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < JPanel < JPanel < JPanel < JPanel | B=JButton[text="Escribir Correo" bounds=121,0 109x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < JPanel < JPanel < JPanel < JPanel
+  SOLAPE area=2100 fracDelMenor=0.53 inter=105x20 | A=JLabel[text="<html>Ventas, soporte técnico, asesoría y nuevas terminales.…" bounds=0,96 425x48 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < JPanel < JPanel < JPanel < JPanel | B=JButton[text="Copiar Correo" bounds=8,0 105x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < JPanel < JPanel < JPanel < JPanel
+  SOLAPE area=96 fracDelMenor=0.02 inter=3x32 | A=JLabel[text="Licencia de Software" bounds=0,0 233x32 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < JPanel < JPanel < JPanel < JPanel | B=JLabel[text="  LICENCIA COMERCIAL  " bounds=230,0 195x32 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < JPanel < JPanel < JPanel < JPanel
+  TEXTO-TRUNCADO déficit=98px JLabel[text="Restaurante RedTeam" bounds=988,0 358x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  TEXTO-TRUNCADO déficit=30px JLabel[text="Sistema de Gestión Gastronómica & Punto de Venta (POS)" bounds=0,50 498x27 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < JPanel < JPanel < JPanel texto="Sistema de Gestión Gastronómica & Punto de Venta (POS)"
+  TEXTO-TRUNCADO déficit=35px JButton[text="Copiar Correo" bounds=8,0 105x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < JPanel < JPanel < JPanel < JPanel texto="Copiar Correo"
+  TEXTO-TRUNCADO déficit=37px JButton[text="Escribir Correo" bounds=121,0 109x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < JPanel < JPanel < JPanel < JPanel texto="Escribir Correo"
+  TEXTO-TRUNCADO déficit=46px JButton[text="Copiar URL Móvil" bounds=8,0 120x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < JPanel < JPanel < JPanel texto="Copiar URL Móvil"
+  [1366x768-tab11-Acerca_de] solapes=4 fueraDePadre=0 textoTruncado=5
+
+--- [1366x768-tab12-Categor_as] componentes showing: 96 ---
+  (sin solapes entre componentes no emparentados)
+  TEXTO-TRUNCADO déficit=98px JLabel[text="Restaurante RedTeam" bounds=988,0 358x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  TEXTO-TRUNCADO déficit=56px JButton[text="Guardar cambios" bounds=112,0 125x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JPanel < JPanel texto="Guardar cambios"
+  TEXTO-TRUNCADO déficit=13px JButton[text="Reactivar" bounds=349,0 100x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JPanel < JPanel texto="Reactivar"
+  TEXTO-TRUNCADO déficit=53px JButton[text="Limpiar campos" bounds=455,0 117x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JPanel < JPanel texto="Limpiar campos"
+  TEXTO-TRUNCADO déficit=50px JButton[text="Aplicar al plato" bounds=18,372 111x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JPanel texto="Aplicar al plato"
+  [1366x768-tab12-Categor_as] solapes=0 fueraDePadre=0 textoTruncado=5
+
+===== TAMAÑO: 1024x640 bounds=java.awt.Rectangle[x=20,y=20,width=1024,height=640] =====
+
+--- [1024x640-tab0-Panel] componentes showing: 66 ---
+  (sin solapes entre componentes no emparentados)
+  FUERA-DE-PADRE JLabel[text="Restaurante RedTeam" bounds=988,0 120x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) padre=JPanel[name=null.contentPane bounds=0,0 1014x606 padre=JLayeredPane(null.layeredPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) hijo=(988,0 120x110 de 1014x606)
+  TEXTO-TRUNCADO déficit=336px JLabel[text="Restaurante RedTeam" bounds=988,0 120x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  FUERA-DE-PADRE JLabel[text="🟢 BD: Operativa" bounds=58,23 127x23 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel padre=JPanel[bounds=295,3 243x34 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel hijo=(58,23 127x23 de 243x34)
+  [1024x640-tab0-Panel] solapes=0 fueraDePadre=2 textoTruncado=1
+
+--- [1024x640-tab1-Salas] componentes showing: 83 ---
+  (sin solapes entre componentes no emparentados)
+  FUERA-DE-PADRE JLabel[text="Restaurante RedTeam" bounds=988,0 120x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) padre=JPanel[name=null.contentPane bounds=0,0 1014x606 padre=JLayeredPane(null.layeredPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) hijo=(988,0 120x110 de 1014x606)
+  TEXTO-TRUNCADO déficit=336px JLabel[text="Restaurante RedTeam" bounds=988,0 120x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  FUERA-DE-PADRE JLabel[text="🟢 BD: Operativa" bounds=58,23 127x23 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel padre=JPanel[bounds=295,3 243x34 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel hijo=(58,23 127x23 de 243x34)
+  [1024x640-tab1-Salas] solapes=0 fueraDePadre=2 textoTruncado=1
+
+--- [1024x640-tab2-Mesas] componentes showing: 88 ---
+  (sin solapes entre componentes no emparentados)
+  FUERA-DE-PADRE JLabel[text="Restaurante RedTeam" bounds=988,0 120x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) padre=JPanel[name=null.contentPane bounds=0,0 1014x606 padre=JLayeredPane(null.layeredPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) hijo=(988,0 120x110 de 1014x606)
+  TEXTO-TRUNCADO déficit=336px JLabel[text="Restaurante RedTeam" bounds=988,0 120x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  FUERA-DE-PADRE JLabel[text="🟢 BD: Operativa" bounds=58,23 127x23 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel padre=JPanel[bounds=295,3 243x34 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel hijo=(58,23 127x23 de 243x34)
+  [1024x640-tab2-Mesas] solapes=0 fueraDePadre=2 textoTruncado=1
+
+--- [1024x640-tab3-Platos] componentes showing: 130 ---
+  (sin solapes entre componentes no emparentados)
+  FUERA-DE-PADRE JLabel[text="Restaurante RedTeam" bounds=988,0 120x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) padre=JPanel[name=null.contentPane bounds=0,0 1014x606 padre=JLayeredPane(null.layeredPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) hijo=(988,0 120x110 de 1014x606)
+  TEXTO-TRUNCADO déficit=336px JLabel[text="Restaurante RedTeam" bounds=988,0 120x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  TEXTO-TRUNCADO déficit=51px JButton[text="Realizar Pedido" bounds=285,0 114x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JSplitPane < JPanel < JPanel < JPanel texto="Realizar Pedido"
+  FUERA-DE-PADRE JLabel[text="🟢 BD: Operativa" bounds=58,23 127x23 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel padre=JPanel[bounds=295,3 243x34 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel hijo=(58,23 127x23 de 243x34)
+  [1024x640-tab3-Platos] solapes=0 fueraDePadre=2 textoTruncado=2
+
+--- [1024x640-tab4-Finalizar_Pedido] componentes showing: 98 ---
+  (sin solapes entre componentes no emparentados)
+  FUERA-DE-PADRE JLabel[text="Restaurante RedTeam" bounds=988,0 120x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) padre=JPanel[name=null.contentPane bounds=0,0 1014x606 padre=JLayeredPane(null.layeredPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) hijo=(988,0 120x110 de 1014x606)
+  TEXTO-TRUNCADO déficit=336px JLabel[text="Restaurante RedTeam" bounds=988,0 120x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  FUERA-DE-PADRE JLabel[text="🟢 BD: Operativa" bounds=58,23 127x23 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel padre=JPanel[bounds=295,3 243x34 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel hijo=(58,23 127x23 de 243x34)
+  [1024x640-tab4-Finalizar_Pedido] solapes=0 fueraDePadre=2 textoTruncado=1
+
+--- [1024x640-tab5-Historial_Pedidos] componentes showing: 99 ---
+  SOLAPE area=2300 fracDelMenor=0.25 inter=46x50 | A=JPanel[bounds=16,0 621x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=JPanel[bounds=591,0 187x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel
+  SOLAPE area=1554 fracDelMenor=0.23 inter=42x37 | A=JPanel[bounds=16,0 621x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=ControlEscalaTexto[bounds=4,2 179x37 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel
+  SOLAPE area=1480 fracDelMenor=0.66 inter=40x37 | A=JPanel[bounds=16,0 621x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=JButton[name=btnEscalaTextoMenos text="A−" bounds=2,0 61x37 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  SOLAPE area=988 fracDelMenor=0.11 inter=38x26 | A=JLabel[text="—  Historial de ventas, reimpresiones y auditoría" bounds=198,6 415x26 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel | B=JPanel[bounds=591,0 187x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel
+  SOLAPE area=884 fracDelMenor=0.13 inter=34x26 | A=JLabel[text="—  Historial de ventas, reimpresiones y auditoría" bounds=198,6 415x26 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel | B=ControlEscalaTexto[bounds=4,2 179x37 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel
+  SOLAPE area=832 fracDelMenor=0.37 inter=32x26 | A=JLabel[text="—  Historial de ventas, reimpresiones y auditoría" bounds=198,6 415x26 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel | B=JButton[name=btnEscalaTextoMenos text="A−" bounds=2,0 61x37 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  FUERA-DE-PADRE JLabel[text="Restaurante RedTeam" bounds=988,0 120x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) padre=JPanel[name=null.contentPane bounds=0,0 1014x606 padre=JLayeredPane(null.layeredPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) hijo=(988,0 120x110 de 1014x606)
+  TEXTO-TRUNCADO déficit=336px JLabel[text="Restaurante RedTeam" bounds=988,0 120x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  FUERA-DE-PADRE JLabel[text="🟢 BD: Operativa" bounds=58,23 127x23 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel padre=JPanel[bounds=295,3 243x34 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel hijo=(58,23 127x23 de 243x34)
+  [1024x640-tab5-Historial_Pedidos] solapes=6 fueraDePadre=2 textoTruncado=1
+
+--- [1024x640-tab6-Datos_de_la_Empresa] componentes showing: 120 ---
+  SOLAPE area=8950 fracDelMenor=0.96 inter=179x50 | A=JPanel[bounds=16,0 754x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=JPanel[bounds=591,0 187x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel
+  SOLAPE area=6475 fracDelMenor=0.98 inter=175x37 | A=JPanel[bounds=16,0 754x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=ControlEscalaTexto[bounds=4,2 179x37 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel
+  SOLAPE area=4446 fracDelMenor=0.48 inter=171x26 | A=JLabel[text="—  Configuración fiscal, impresoras, respaldos y mesoneros" bounds=237,6 509x26 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel | B=JPanel[bounds=591,0 187x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel
+  SOLAPE area=4342 fracDelMenor=0.66 inter=167x26 | A=JLabel[text="—  Configuración fiscal, impresoras, respaldos y mesoneros" bounds=237,6 509x26 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel | B=ControlEscalaTexto[bounds=4,2 179x37 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel
+  SOLAPE area=2257 fracDelMenor=1.00 inter=61x37 | A=JPanel[bounds=16,0 754x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=JButton[name=btnEscalaTextoMenos text="A−" bounds=2,0 61x37 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  SOLAPE area=2146 fracDelMenor=0.97 inter=58x37 | A=JPanel[bounds=16,0 754x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=JButton[name=btnEscalaTextoMas text="A+" bounds=117,0 60x37 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  SOLAPE area=1586 fracDelMenor=0.70 inter=61x26 | A=JLabel[text="—  Configuración fiscal, impresoras, respaldos y mesoneros" bounds=237,6 509x26 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel | B=JButton[name=btnEscalaTextoMenos text="A−" bounds=2,0 61x37 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  SOLAPE area=1300 fracDelMenor=0.59 inter=50x26 | A=JLabel[text="—  Configuración fiscal, impresoras, respaldos y mesoneros" bounds=237,6 509x26 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel | B=JButton[name=btnEscalaTextoMas text="A+" bounds=117,0 60x37 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  SOLAPE area=1150 fracDelMenor=1.00 inter=50x23 | A=JPanel[bounds=16,0 754x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=JLabel[name=lblEscalaTexto text="150%" bounds=65,7 50x23 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  SOLAPE area=1150 fracDelMenor=1.00 inter=50x23 | A=JLabel[text="—  Configuración fiscal, impresoras, respaldos y mesoneros" bounds=237,6 509x26 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel | B=JLabel[name=lblEscalaTexto text="150%" bounds=65,7 50x23 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  FUERA-DE-PADRE JLabel[text="Restaurante RedTeam" bounds=988,0 120x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) padre=JPanel[name=null.contentPane bounds=0,0 1014x606 padre=JLayeredPane(null.layeredPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) hijo=(988,0 120x110 de 1014x606)
+  TEXTO-TRUNCADO déficit=336px JLabel[text="Restaurante RedTeam" bounds=988,0 120x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  TEXTO-TRUNCADO déficit=4px JTextArea[text="Término medio
+Bien cocido
+Sin cebolla
+Bien fría
+Salsa aparte…" bounds=0,-13 699x192 padre=JViewport] ruta: JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JScrollPane < JViewport < JPanel < JScrollPane < JViewport texto="Término medio
+Bien cocido
+Sin cebolla
+Bien fría
+Salsa aparte
+Hielo aparte
+Para llevar"
+  TEXTO-TRUNCADO déficit=2305px JTextArea[text="• Tickera Térmica (Directa 80mm): Emisión rápida y silencios…" bounds=45,660 720x165 padre=JPanel] ruta: JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JScrollPane < JViewport < JPanel texto="• Tickera Térmica (Directa 80mm): Emisión rápida y silenciosa a la impresora física.
+• Archivo PDF: Genera el ticket y abre el visor predeterminado para guardar/ver.
+• PDF24 Creator: Envía a la impresora virtual PDF24 o abre su asistente para enviar por WhatsApp, correo o guardar con calidad.
+Nota: Si 'PDF24' no está instalado en este equipo, el sistema abrirá automáticamente el visor PDF estándar."
+  FUERA-DE-PADRE JLabel[text="🟢 BD: Operativa" bounds=58,23 127x23 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel padre=JPanel[bounds=295,3 243x34 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel hijo=(58,23 127x23 de 243x34)
+  [1024x640-tab6-Datos_de_la_Empresa] solapes=10 fueraDePadre=2 textoTruncado=3
+
+--- [1024x640-tab6-Datos_de_la_Empresa-sub0-Impresi_n_y_Cocina] componentes showing: 120 ---
+  SOLAPE area=8950 fracDelMenor=0.96 inter=179x50 | A=JPanel[bounds=16,0 754x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=JPanel[bounds=591,0 187x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel
+  SOLAPE area=6475 fracDelMenor=0.98 inter=175x37 | A=JPanel[bounds=16,0 754x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=ControlEscalaTexto[bounds=4,2 179x37 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel
+  SOLAPE area=4446 fracDelMenor=0.48 inter=171x26 | A=JLabel[text="—  Configuración fiscal, impresoras, respaldos y mesoneros" bounds=237,6 509x26 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel | B=JPanel[bounds=591,0 187x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel
+  SOLAPE area=4342 fracDelMenor=0.66 inter=167x26 | A=JLabel[text="—  Configuración fiscal, impresoras, respaldos y mesoneros" bounds=237,6 509x26 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel | B=ControlEscalaTexto[bounds=4,2 179x37 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel
+  SOLAPE area=2257 fracDelMenor=1.00 inter=61x37 | A=JPanel[bounds=16,0 754x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=JButton[name=btnEscalaTextoMenos text="A−" bounds=2,0 61x37 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  SOLAPE area=2146 fracDelMenor=0.97 inter=58x37 | A=JPanel[bounds=16,0 754x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=JButton[name=btnEscalaTextoMas text="A+" bounds=117,0 60x37 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  SOLAPE area=1586 fracDelMenor=0.70 inter=61x26 | A=JLabel[text="—  Configuración fiscal, impresoras, respaldos y mesoneros" bounds=237,6 509x26 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel | B=JButton[name=btnEscalaTextoMenos text="A−" bounds=2,0 61x37 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  SOLAPE area=1300 fracDelMenor=0.59 inter=50x26 | A=JLabel[text="—  Configuración fiscal, impresoras, respaldos y mesoneros" bounds=237,6 509x26 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel | B=JButton[name=btnEscalaTextoMas text="A+" bounds=117,0 60x37 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  SOLAPE area=1150 fracDelMenor=1.00 inter=50x23 | A=JPanel[bounds=16,0 754x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=JLabel[name=lblEscalaTexto text="150%" bounds=65,7 50x23 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  SOLAPE area=1150 fracDelMenor=1.00 inter=50x23 | A=JLabel[text="—  Configuración fiscal, impresoras, respaldos y mesoneros" bounds=237,6 509x26 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel | B=JLabel[name=lblEscalaTexto text="150%" bounds=65,7 50x23 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  FUERA-DE-PADRE JLabel[text="Restaurante RedTeam" bounds=988,0 120x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) padre=JPanel[name=null.contentPane bounds=0,0 1014x606 padre=JLayeredPane(null.layeredPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) hijo=(988,0 120x110 de 1014x606)
+  TEXTO-TRUNCADO déficit=336px JLabel[text="Restaurante RedTeam" bounds=988,0 120x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  TEXTO-TRUNCADO déficit=4px JTextArea[text="Término medio
+Bien cocido
+Sin cebolla
+Bien fría
+Salsa aparte…" bounds=0,-13 699x192 padre=JViewport] ruta: JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JScrollPane < JViewport < JPanel < JScrollPane < JViewport texto="Término medio
+Bien cocido
+Sin cebolla
+Bien fría
+Salsa aparte
+Hielo aparte
+Para llevar"
+  TEXTO-TRUNCADO déficit=2305px JTextArea[text="• Tickera Térmica (Directa 80mm): Emisión rápida y silencios…" bounds=45,660 720x165 padre=JPanel] ruta: JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JScrollPane < JViewport < JPanel texto="• Tickera Térmica (Directa 80mm): Emisión rápida y silenciosa a la impresora física.
+• Archivo PDF: Genera el ticket y abre el visor predeterminado para guardar/ver.
+• PDF24 Creator: Envía a la impresora virtual PDF24 o abre su asistente para enviar por WhatsApp, correo o guardar con calidad.
+Nota: Si 'PDF24' no está instalado en este equipo, el sistema abrirá automáticamente el visor PDF estándar."
+  FUERA-DE-PADRE JLabel[text="🟢 BD: Operativa" bounds=58,23 127x23 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel padre=JPanel[bounds=295,3 243x34 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel hijo=(58,23 127x23 de 243x34)
+  [1024x640-tab6-Datos_de_la_Empresa-sub0-Impresi_n_y_Cocina] solapes=10 fueraDePadre=2 textoTruncado=3
+
+--- [1024x640-tab6-Datos_de_la_Empresa-sub1-Logo_e_cono] componentes showing: 101 ---
+  SOLAPE area=8950 fracDelMenor=0.96 inter=179x50 | A=JPanel[bounds=16,0 754x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=JPanel[bounds=591,0 187x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel
+  SOLAPE area=6475 fracDelMenor=0.98 inter=175x37 | A=JPanel[bounds=16,0 754x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=ControlEscalaTexto[bounds=4,2 179x37 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel
+  SOLAPE area=4446 fracDelMenor=0.48 inter=171x26 | A=JLabel[text="—  Configuración fiscal, impresoras, respaldos y mesoneros" bounds=237,6 509x26 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel | B=JPanel[bounds=591,0 187x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel
+  SOLAPE area=4342 fracDelMenor=0.66 inter=167x26 | A=JLabel[text="—  Configuración fiscal, impresoras, respaldos y mesoneros" bounds=237,6 509x26 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel | B=ControlEscalaTexto[bounds=4,2 179x37 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel
+  SOLAPE area=2257 fracDelMenor=1.00 inter=61x37 | A=JPanel[bounds=16,0 754x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=JButton[name=btnEscalaTextoMenos text="A−" bounds=2,0 61x37 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  SOLAPE area=2146 fracDelMenor=0.97 inter=58x37 | A=JPanel[bounds=16,0 754x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=JButton[name=btnEscalaTextoMas text="A+" bounds=117,0 60x37 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  SOLAPE area=1586 fracDelMenor=0.70 inter=61x26 | A=JLabel[text="—  Configuración fiscal, impresoras, respaldos y mesoneros" bounds=237,6 509x26 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel | B=JButton[name=btnEscalaTextoMenos text="A−" bounds=2,0 61x37 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  SOLAPE area=1300 fracDelMenor=0.59 inter=50x26 | A=JLabel[text="—  Configuración fiscal, impresoras, respaldos y mesoneros" bounds=237,6 509x26 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel | B=JButton[name=btnEscalaTextoMas text="A+" bounds=117,0 60x37 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  SOLAPE area=1150 fracDelMenor=1.00 inter=50x23 | A=JPanel[bounds=16,0 754x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=JLabel[name=lblEscalaTexto text="150%" bounds=65,7 50x23 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  SOLAPE area=1150 fracDelMenor=1.00 inter=50x23 | A=JLabel[text="—  Configuración fiscal, impresoras, respaldos y mesoneros" bounds=237,6 509x26 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel | B=JLabel[name=lblEscalaTexto text="150%" bounds=65,7 50x23 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  FUERA-DE-PADRE JLabel[text="Restaurante RedTeam" bounds=988,0 120x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) padre=JPanel[name=null.contentPane bounds=0,0 1014x606 padre=JLayeredPane(null.layeredPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) hijo=(988,0 120x110 de 1014x606)
+  TEXTO-TRUNCADO déficit=336px JLabel[text="Restaurante RedTeam" bounds=988,0 120x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  FUERA-DE-PADRE JLabel[text="🟢 BD: Operativa" bounds=58,23 127x23 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel padre=JPanel[bounds=295,3 243x34 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel hijo=(58,23 127x23 de 243x34)
+  [1024x640-tab6-Datos_de_la_Empresa-sub1-Logo_e_cono] solapes=10 fueraDePadre=2 textoTruncado=1
+
+--- [1024x640-tab6-Datos_de_la_Empresa-sub2-Base_de_Datos_y_Respaldos] componentes showing: 98 ---
+  SOLAPE area=8950 fracDelMenor=0.96 inter=179x50 | A=JPanel[bounds=16,0 754x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=JPanel[bounds=591,0 187x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel
+  SOLAPE area=6475 fracDelMenor=0.98 inter=175x37 | A=JPanel[bounds=16,0 754x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=ControlEscalaTexto[bounds=4,2 179x37 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel
+  SOLAPE area=4446 fracDelMenor=0.48 inter=171x26 | A=JLabel[text="—  Configuración fiscal, impresoras, respaldos y mesoneros" bounds=237,6 509x26 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel | B=JPanel[bounds=591,0 187x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel
+  SOLAPE area=4342 fracDelMenor=0.66 inter=167x26 | A=JLabel[text="—  Configuración fiscal, impresoras, respaldos y mesoneros" bounds=237,6 509x26 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel | B=ControlEscalaTexto[bounds=4,2 179x37 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel
+  SOLAPE area=2257 fracDelMenor=1.00 inter=61x37 | A=JPanel[bounds=16,0 754x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=JButton[name=btnEscalaTextoMenos text="A−" bounds=2,0 61x37 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  SOLAPE area=2146 fracDelMenor=0.97 inter=58x37 | A=JPanel[bounds=16,0 754x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=JButton[name=btnEscalaTextoMas text="A+" bounds=117,0 60x37 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  SOLAPE area=1586 fracDelMenor=0.70 inter=61x26 | A=JLabel[text="—  Configuración fiscal, impresoras, respaldos y mesoneros" bounds=237,6 509x26 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel | B=JButton[name=btnEscalaTextoMenos text="A−" bounds=2,0 61x37 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  SOLAPE area=1300 fracDelMenor=0.59 inter=50x26 | A=JLabel[text="—  Configuración fiscal, impresoras, respaldos y mesoneros" bounds=237,6 509x26 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel | B=JButton[name=btnEscalaTextoMas text="A+" bounds=117,0 60x37 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  SOLAPE area=1150 fracDelMenor=1.00 inter=50x23 | A=JPanel[bounds=16,0 754x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=JLabel[name=lblEscalaTexto text="150%" bounds=65,7 50x23 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  SOLAPE area=1150 fracDelMenor=1.00 inter=50x23 | A=JLabel[text="—  Configuración fiscal, impresoras, respaldos y mesoneros" bounds=237,6 509x26 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel | B=JLabel[name=lblEscalaTexto text="150%" bounds=65,7 50x23 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  FUERA-DE-PADRE JLabel[text="Restaurante RedTeam" bounds=988,0 120x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) padre=JPanel[name=null.contentPane bounds=0,0 1014x606 padre=JLayeredPane(null.layeredPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) hijo=(988,0 120x110 de 1014x606)
+  TEXTO-TRUNCADO déficit=336px JLabel[text="Restaurante RedTeam" bounds=988,0 120x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  TEXTO-TRUNCADO déficit=30px JLabel[text="Copias de Seguridad y Restauración de Base de Datos" bounds=25,20 520x25 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JPanel texto="Copias de Seguridad y Restauración de Base de Datos"
+  TEXTO-TRUNCADO déficit=3282px JTextArea[text="Proteja toda la información operativa del restaurante (pedid…" bounds=25,55 525x110 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JPanel texto="Proteja toda la información operativa del restaurante (pedidos, clientes, platos, cierres y auditoría) ante posibles cortes de energía, fallas de equipo o errores de disco.
+
+• Respaldo Manual: Genera un archivo SQL completo con toda la estructura y registros.
+• Respaldo Automático: Se efectúa automáticamente cada día al realizar el Cierre Total (Corte Z).
+• Restauración: Permite recuperar la base de datos a partir de cualquier archivo de respaldo .sql."
+  TEXTO-TRUNCADO déficit=56px JButton[text="Crear Respaldo Ahora (.sql)" bounds=25,180 235x42 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JPanel texto="Crear Respaldo Ahora (.sql)"
+  TEXTO-TRUNCADO déficit=6px JButton[text="Restaurar Copia (.sql)" bounds=275,180 235x42 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JPanel texto="Restaurar Copia (.sql)"
+  TEXTO-TRUNCADO déficit=31px JLabel[text="Los respaldos se almacenan de forma organizada en la carpeta…" bounds=25,235 520x20 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JPanel texto="Los respaldos se almacenan de forma organizada en la carpeta 'respaldos/'."
+  FUERA-DE-PADRE JLabel[text="🟢 BD: Operativa" bounds=58,23 127x23 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel padre=JPanel[bounds=295,3 243x34 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel hijo=(58,23 127x23 de 243x34)
+  [1024x640-tab6-Datos_de_la_Empresa-sub2-Base_de_Datos_y_Respaldos] solapes=10 fueraDePadre=2 textoTruncado=6
+
+--- [1024x640-tab6-Datos_de_la_Empresa-sub3-Mesoneros] componentes showing: 114 ---
+  SOLAPE area=8950 fracDelMenor=0.96 inter=179x50 | A=JPanel[bounds=16,0 754x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=JPanel[bounds=591,0 187x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel
+  SOLAPE area=6475 fracDelMenor=0.98 inter=175x37 | A=JPanel[bounds=16,0 754x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=ControlEscalaTexto[bounds=4,2 179x37 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel
+  SOLAPE area=4446 fracDelMenor=0.48 inter=171x26 | A=JLabel[text="—  Configuración fiscal, impresoras, respaldos y mesoneros" bounds=237,6 509x26 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel | B=JPanel[bounds=591,0 187x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel
+  SOLAPE area=4342 fracDelMenor=0.66 inter=167x26 | A=JLabel[text="—  Configuración fiscal, impresoras, respaldos y mesoneros" bounds=237,6 509x26 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel | B=ControlEscalaTexto[bounds=4,2 179x37 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel
+  SOLAPE area=2257 fracDelMenor=1.00 inter=61x37 | A=JPanel[bounds=16,0 754x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=JButton[name=btnEscalaTextoMenos text="A−" bounds=2,0 61x37 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  SOLAPE area=2146 fracDelMenor=0.97 inter=58x37 | A=JPanel[bounds=16,0 754x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=JButton[name=btnEscalaTextoMas text="A+" bounds=117,0 60x37 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  SOLAPE area=1586 fracDelMenor=0.70 inter=61x26 | A=JLabel[text="—  Configuración fiscal, impresoras, respaldos y mesoneros" bounds=237,6 509x26 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel | B=JButton[name=btnEscalaTextoMenos text="A−" bounds=2,0 61x37 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  SOLAPE area=1300 fracDelMenor=0.59 inter=50x26 | A=JLabel[text="—  Configuración fiscal, impresoras, respaldos y mesoneros" bounds=237,6 509x26 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel | B=JButton[name=btnEscalaTextoMas text="A+" bounds=117,0 60x37 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  SOLAPE area=1150 fracDelMenor=1.00 inter=50x23 | A=JPanel[bounds=16,0 754x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=JLabel[name=lblEscalaTexto text="150%" bounds=65,7 50x23 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  SOLAPE area=1150 fracDelMenor=1.00 inter=50x23 | A=JLabel[text="—  Configuración fiscal, impresoras, respaldos y mesoneros" bounds=237,6 509x26 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel | B=JLabel[name=lblEscalaTexto text="150%" bounds=65,7 50x23 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  FUERA-DE-PADRE JLabel[text="Restaurante RedTeam" bounds=988,0 120x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) padre=JPanel[name=null.contentPane bounds=0,0 1014x606 padre=JLayeredPane(null.layeredPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) hijo=(988,0 120x110 de 1014x606)
+  TEXTO-TRUNCADO déficit=336px JLabel[text="Restaurante RedTeam" bounds=988,0 120x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  TEXTO-TRUNCADO déficit=42px JLabel[text="Gestión de Mesoneros / Personal de Atención" bounds=15,10 400x20 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JPanel texto="Gestión de Mesoneros / Personal de Atención"
+  TEXTO-TRUNCADO déficit=29px JLabel[text="Nombre Completo *:" bounds=15,35 130x18 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JPanel texto="Nombre Completo *:"
+  TEXTO-TRUNCADO déficit=33px JLabel[text="Cédula / Documento *:" bounds=215,35 140x18 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JPanel texto="Cédula / Documento *:"
+  TEXTO-TRUNCADO déficit=23px JLabel[text="PIN PWA * (4-40 dígitos):" bounds=15,86 165x18 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JPanel texto="PIN PWA * (4-40 dígitos):"
+  TEXTO-TRUNCADO déficit=71px JLabel[text="Obligatorio al crear (único). Vacío al modificar conserva PI…" bounds=215,109 360x18 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JPanel texto="Obligatorio al crear (único). Vacío al modificar conserva PIN"
+  TEXTO-TRUNCADO déficit=18px JButton[text="Guardar" bounds=10,138 100x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JPanel texto="Guardar"
+  TEXTO-TRUNCADO déficit=28px JButton[text="Modificar" bounds=114,138 100x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JPanel texto="Modificar"
+  TEXTO-TRUNCADO déficit=34px JButton[text="Vacaciones" bounds=218,138 110x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JPanel texto="Vacaciones"
+  TEXTO-TRUNCADO déficit=54px JButton[text="Limpiar Campos" bounds=436,138 134x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JPanel texto="Limpiar Campos"
+  FUERA-DE-PADRE JLabel[text="🟢 BD: Operativa" bounds=58,23 127x23 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel padre=JPanel[bounds=295,3 243x34 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel hijo=(58,23 127x23 de 243x34)
+  [1024x640-tab6-Datos_de_la_Empresa-sub3-Mesoneros] solapes=10 fueraDePadre=2 textoTruncado=10
+
+--- [1024x640-tab6-Datos_de_la_Empresa-sub4-Roles_y_accesos] componentes showing: 132 ---
+  SOLAPE area=8950 fracDelMenor=0.96 inter=179x50 | A=JPanel[bounds=16,0 754x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=JPanel[bounds=591,0 187x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel
+  SOLAPE area=6475 fracDelMenor=0.98 inter=175x37 | A=JPanel[bounds=16,0 754x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=ControlEscalaTexto[bounds=4,2 179x37 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel
+  SOLAPE area=4446 fracDelMenor=0.48 inter=171x26 | A=JLabel[text="—  Configuración fiscal, impresoras, respaldos y mesoneros" bounds=237,6 509x26 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel | B=JPanel[bounds=591,0 187x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel
+  SOLAPE area=4342 fracDelMenor=0.66 inter=167x26 | A=JLabel[text="—  Configuración fiscal, impresoras, respaldos y mesoneros" bounds=237,6 509x26 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel | B=ControlEscalaTexto[bounds=4,2 179x37 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel
+  SOLAPE area=2257 fracDelMenor=1.00 inter=61x37 | A=JPanel[bounds=16,0 754x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=JButton[name=btnEscalaTextoMenos text="A−" bounds=2,0 61x37 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  SOLAPE area=2146 fracDelMenor=0.97 inter=58x37 | A=JPanel[bounds=16,0 754x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=JButton[name=btnEscalaTextoMas text="A+" bounds=117,0 60x37 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  SOLAPE area=1586 fracDelMenor=0.70 inter=61x26 | A=JLabel[text="—  Configuración fiscal, impresoras, respaldos y mesoneros" bounds=237,6 509x26 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel | B=JButton[name=btnEscalaTextoMenos text="A−" bounds=2,0 61x37 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  SOLAPE area=1300 fracDelMenor=0.59 inter=50x26 | A=JLabel[text="—  Configuración fiscal, impresoras, respaldos y mesoneros" bounds=237,6 509x26 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel | B=JButton[name=btnEscalaTextoMas text="A+" bounds=117,0 60x37 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  SOLAPE area=1150 fracDelMenor=1.00 inter=50x23 | A=JPanel[bounds=16,0 754x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=JLabel[name=lblEscalaTexto text="150%" bounds=65,7 50x23 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  SOLAPE area=1150 fracDelMenor=1.00 inter=50x23 | A=JLabel[text="—  Configuración fiscal, impresoras, respaldos y mesoneros" bounds=237,6 509x26 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel | B=JLabel[name=lblEscalaTexto text="150%" bounds=65,7 50x23 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  FUERA-DE-PADRE JLabel[text="Restaurante RedTeam" bounds=988,0 120x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) padre=JPanel[name=null.contentPane bounds=0,0 1014x606 padre=JLayeredPane(null.layeredPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) hijo=(988,0 120x110 de 1014x606)
+  TEXTO-TRUNCADO déficit=336px JLabel[text="Restaurante RedTeam" bounds=988,0 120x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  FUERA-DE-PADRE JLabel[text="🟢 BD: Operativa" bounds=58,23 127x23 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel padre=JPanel[bounds=295,3 243x34 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel hijo=(58,23 127x23 de 243x34)
+  [1024x640-tab6-Datos_de_la_Empresa-sub4-Roles_y_accesos] solapes=10 fueraDePadre=2 textoTruncado=1
+
+--- [1024x640-tab7-Usuarios] componentes showing: 96 ---
+  SOLAPE area=2350 fracDelMenor=0.25 inter=47x50 | A=JPanel[bounds=16,0 622x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=JPanel[bounds=591,0 187x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel
+  SOLAPE area=1591 fracDelMenor=0.24 inter=43x37 | A=JPanel[bounds=16,0 622x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=ControlEscalaTexto[bounds=4,2 179x37 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel
+  SOLAPE area=1517 fracDelMenor=0.67 inter=41x37 | A=JPanel[bounds=16,0 622x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=JButton[name=btnEscalaTextoMenos text="A−" bounds=2,0 61x37 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  SOLAPE area=1014 fracDelMenor=0.11 inter=39x26 | A=JLabel[text="—  Gestión de operadores, roles y credenciales de acceso" bounds=126,6 488x26 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel | B=JPanel[bounds=591,0 187x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel
+  SOLAPE area=910 fracDelMenor=0.14 inter=35x26 | A=JLabel[text="—  Gestión de operadores, roles y credenciales de acceso" bounds=126,6 488x26 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel | B=ControlEscalaTexto[bounds=4,2 179x37 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel
+  SOLAPE area=858 fracDelMenor=0.38 inter=33x26 | A=JLabel[text="—  Gestión de operadores, roles y credenciales de acceso" bounds=126,6 488x26 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel | B=JButton[name=btnEscalaTextoMenos text="A−" bounds=2,0 61x37 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  FUERA-DE-PADRE JLabel[text="Restaurante RedTeam" bounds=988,0 120x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) padre=JPanel[name=null.contentPane bounds=0,0 1014x606 padre=JLayeredPane(null.layeredPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) hijo=(988,0 120x110 de 1014x606)
+  TEXTO-TRUNCADO déficit=336px JLabel[text="Restaurante RedTeam" bounds=988,0 120x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  TEXTO-TRUNCADO déficit=62px JButton[text="Cambiar contraseña" bounds=78,5 148x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JPanel < JPanel texto="Cambiar contraseña"
+  TEXTO-TRUNCADO déficit=23px JButton[text="Desactivar" bounds=236,5 100x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JPanel < JPanel texto="Desactivar"
+  FUERA-DE-PADRE JLabel[text="🟢 BD: Operativa" bounds=58,23 127x23 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel padre=JPanel[bounds=295,3 243x34 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel hijo=(58,23 127x23 de 243x34)
+  [1024x640-tab7-Usuarios] solapes=6 fueraDePadre=2 textoTruncado=3
+
+--- [1024x640-tab8-Cat_logo_de_Platos] componentes showing: 117 ---
+  SOLAPE area=7550 fracDelMenor=0.81 inter=151x50 | A=JPanel[bounds=16,0 726x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=JPanel[bounds=591,0 187x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel
+  SOLAPE area=5439 fracDelMenor=0.82 inter=147x37 | A=JPanel[bounds=16,0 726x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=ControlEscalaTexto[bounds=4,2 179x37 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel
+  SOLAPE area=3718 fracDelMenor=0.40 inter=143x26 | A=JLabel[text="—  Gestión del menú maestro, precios y clasificación fiscal" bounds=219,6 499x26 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel | B=JPanel[bounds=591,0 187x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel
+  SOLAPE area=3614 fracDelMenor=0.55 inter=139x26 | A=JLabel[text="—  Gestión del menú maestro, precios y clasificación fiscal" bounds=219,6 499x26 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel | B=ControlEscalaTexto[bounds=4,2 179x37 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel
+  SOLAPE area=2257 fracDelMenor=1.00 inter=61x37 | A=JPanel[bounds=16,0 726x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=JButton[name=btnEscalaTextoMenos text="A−" bounds=2,0 61x37 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  SOLAPE area=1586 fracDelMenor=0.70 inter=61x26 | A=JLabel[text="—  Gestión del menú maestro, precios y clasificación fiscal" bounds=219,6 499x26 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel | B=JButton[name=btnEscalaTextoMenos text="A−" bounds=2,0 61x37 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  SOLAPE area=1150 fracDelMenor=1.00 inter=50x23 | A=JPanel[bounds=16,0 726x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=JLabel[name=lblEscalaTexto text="150%" bounds=65,7 50x23 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  SOLAPE area=1150 fracDelMenor=1.00 inter=50x23 | A=JLabel[text="—  Gestión del menú maestro, precios y clasificación fiscal" bounds=219,6 499x26 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel | B=JLabel[name=lblEscalaTexto text="150%" bounds=65,7 50x23 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  SOLAPE area=1110 fracDelMenor=0.50 inter=30x37 | A=JPanel[bounds=16,0 726x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=JButton[name=btnEscalaTextoMas text="A+" bounds=117,0 60x37 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  SOLAPE area=572 fracDelMenor=0.26 inter=22x26 | A=JLabel[text="—  Gestión del menú maestro, precios y clasificación fiscal" bounds=219,6 499x26 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel | B=JButton[name=btnEscalaTextoMas text="A+" bounds=117,0 60x37 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  FUERA-DE-PADRE JLabel[text="Restaurante RedTeam" bounds=988,0 120x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) padre=JPanel[name=null.contentPane bounds=0,0 1014x606 padre=JLayeredPane(null.layeredPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) hijo=(988,0 120x110 de 1014x606)
+  TEXTO-TRUNCADO déficit=336px JLabel[text="Restaurante RedTeam" bounds=988,0 120x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  TEXTO-TRUNCADO déficit=33px JButton[text="Exportar PDF" bounds=173,0 100x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JPanel < JPanel < JPanel texto="Exportar PDF"
+  FUERA-DE-PADRE JLabel[text="🟢 BD: Operativa" bounds=58,23 127x23 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel padre=JPanel[bounds=295,3 243x34 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel hijo=(58,23 127x23 de 243x34)
+  [1024x640-tab8-Cat_logo_de_Platos] solapes=10 fueraDePadre=2 textoTruncado=2
+
+--- [1024x640-tab9-Atenci_n_Directa_Split_] componentes showing: 163 ---
+  SOLAPE area=10718 fracDelMenor=0.97 inter=233x46 | A=JPanel[bounds=0,0 463x46 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < PanelAtencionMesasSplit < JSplitPane < JPanel < JPanel < JPanel | B=JPanel[bounds=230,0 241x46 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < PanelAtencionMesasSplit < JSplitPane < JPanel < JPanel < JPanel
+  SOLAPE area=9350 fracDelMenor=1.00 inter=187x50 | A=JPanel[bounds=16,0 892x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=JPanel[bounds=591,0 187x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel
+  SOLAPE area=6623 fracDelMenor=1.00 inter=179x37 | A=JPanel[bounds=16,0 892x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=ControlEscalaTexto[bounds=4,2 179x37 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel
+  SOLAPE area=5358 fracDelMenor=0.80 inter=141x38 | A=JCheckBox[text="Imprimir Comanda" bounds=0,0 176x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < PanelAtencionMesasSplit < JSplitPane < JPanel < JPanel < JPanel | B=JPanel[bounds=35,0 436x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < PanelAtencionMesasSplit < JSplitPane < JPanel < JPanel < JPanel
+  SOLAPE area=5250 fracDelMenor=0.50 inter=125x42 | A=JComboBox[bounds=103,2 252x42 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < PanelAtencionMesasSplit < JSplitPane < JPanel < JPanel < JPanel < JPanel | B=JPanel[bounds=230,0 241x46 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < PanelAtencionMesasSplit < JSplitPane < JPanel < JPanel < JPanel
+  SOLAPE area=5130 fracDelMenor=0.77 inter=135x38 | A=JCheckBox[text="Imprimir Comanda" bounds=0,0 176x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < PanelAtencionMesasSplit < JSplitPane < JPanel < JPanel < JPanel | B=JButton[text="Operaciones de mesa ▾" bounds=6,0 215x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < PanelAtencionMesasSplit < JSplitPane < JPanel < JPanel < JPanel < JPanel
+  SOLAPE area=4862 fracDelMenor=0.52 inter=187x26 | A=JLabel[text="—  Punto de venta táctil: mapa de mesas y comanda en una sol…" bounds=260,6 624x26 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel | B=JPanel[bounds=591,0 187x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel
+  SOLAPE area=4654 fracDelMenor=0.70 inter=179x26 | A=JLabel[text="—  Punto de venta táctil: mapa de mesas y comanda en una sol…" bounds=260,6 624x26 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel | B=ControlEscalaTexto[bounds=4,2 179x37 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel
+  SOLAPE area=3800 fracDelMenor=1.00 inter=100x38 | A=JButton[text="Quitar" bounds=359,4 100x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < PanelAtencionMesasSplit < JSplitPane < JPanel < JPanel < JPanel < JPanel | B=JPanel[bounds=230,0 241x46 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < PanelAtencionMesasSplit < JSplitPane < JPanel < JPanel < JPanel
+  SOLAPE area=3712 fracDelMenor=1.00 inter=116x32 | A=JPanel[bounds=0,0 463x46 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < PanelAtencionMesasSplit < JSplitPane < JPanel < JPanel < JPanel | B=JLabel[text="USD $ 0.00" bounds=6,2 116x32 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < PanelAtencionMesasSplit < JSplitPane < JPanel < JPanel < JPanel < JPanel
+  SOLAPE area=3712 fracDelMenor=1.00 inter=116x32 | A=JComboBox[bounds=103,2 252x42 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < PanelAtencionMesasSplit < JSplitPane < JPanel < JPanel < JPanel < JPanel | B=JLabel[text="USD $ 0.00" bounds=6,2 116x32 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < PanelAtencionMesasSplit < JSplitPane < JPanel < JPanel < JPanel < JPanel
+  SOLAPE area=3360 fracDelMenor=0.98 inter=105x32 | A=JPanel[bounds=0,0 463x46 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < PanelAtencionMesasSplit < JSplitPane < JPanel < JPanel < JPanel | B=JLabel[text=" | Bs. 0.00" bounds=128,2 107x32 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < PanelAtencionMesasSplit < JSplitPane < JPanel < JPanel < JPanel < JPanel
+  SOLAPE area=3000 fracDelMenor=0.88 inter=100x30 | A=JButton[text="Quitar" bounds=359,4 100x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < PanelAtencionMesasSplit < JSplitPane < JPanel < JPanel < JPanel < JPanel | B=JLabel[text=" | Bs. 0.00" bounds=128,2 107x32 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < PanelAtencionMesasSplit < JSplitPane < JPanel < JPanel < JPanel < JPanel
+  SOLAPE area=2257 fracDelMenor=1.00 inter=61x37 | A=JPanel[bounds=16,0 892x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=JButton[name=btnEscalaTextoMenos text="A−" bounds=2,0 61x37 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  SOLAPE area=2220 fracDelMenor=1.00 inter=60x37 | A=JPanel[bounds=16,0 892x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=JButton[name=btnEscalaTextoMas text="A+" bounds=117,0 60x37 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  SOLAPE area=1586 fracDelMenor=0.70 inter=61x26 | A=JLabel[text="—  Punto de venta táctil: mapa de mesas y comanda en una sol…" bounds=260,6 624x26 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel | B=JButton[name=btnEscalaTextoMenos text="A−" bounds=2,0 61x37 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  SOLAPE area=1560 fracDelMenor=0.70 inter=60x26 | A=JLabel[text="—  Punto de venta táctil: mapa de mesas y comanda en una sol…" bounds=260,6 624x26 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel | B=JButton[name=btnEscalaTextoMas text="A+" bounds=117,0 60x37 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  SOLAPE area=1150 fracDelMenor=1.00 inter=50x23 | A=JPanel[bounds=16,0 892x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=JLabel[name=lblEscalaTexto text="150%" bounds=65,7 50x23 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  SOLAPE area=1150 fracDelMenor=1.00 inter=50x23 | A=JLabel[text="—  Punto de venta táctil: mapa de mesas y comanda en una sol…" bounds=260,6 624x26 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel | B=JLabel[name=lblEscalaTexto text="150%" bounds=65,7 50x23 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  SOLAPE area=959 fracDelMenor=0.15 inter=137x7 | A=JPanel[bounds=328,108 137x48 padre=] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < PanelAtencionMesasSplit < JSplitPane < JPanel < JPanel | B=JPanel[bounds=220,567 794x39 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane)
+  SOLAPE area=959 fracDelMenor=0.15 inter=137x7 | A=JButton[text="Cobrar [F12]" bounds=0,0 137x48 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < PanelAtencionMesasSplit < JSplitPane < JPanel < JPanel <  < JPanel | B=JPanel[bounds=220,567 794x39 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane)
+  SOLAPE area=798 fracDelMenor=1.00 inter=19x42 | A=SynthArrowButton[name=ComboBox.arrowButton bounds=233,0 19x42 padre=JComboBox] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < PanelAtencionMesasSplit < JSplitPane < JPanel < JPanel < JPanel < JPanel < JComboBox | B=JPanel[bounds=230,0 241x46 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < PanelAtencionMesasSplit < JSplitPane < JPanel < JPanel < JPanel
+  SOLAPE area=548 fracDelMenor=0.08 inter=137x4 | A=JPanel[bounds=328,108 137x48 padre=] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < PanelAtencionMesasSplit < JSplitPane < JPanel < JPanel | B=JPanel[bounds=546,3 238x34 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel
+  SOLAPE area=548 fracDelMenor=0.08 inter=137x4 | A=JButton[text="Cobrar [F12]" bounds=0,0 137x48 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < PanelAtencionMesasSplit < JSplitPane < JPanel < JPanel <  < JPanel | B=JPanel[bounds=546,3 238x34 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel
+  SOLAPE area=536 fracDelMenor=0.11 inter=134x4 | A=JPanel[bounds=328,108 137x48 padre=] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < PanelAtencionMesasSplit < JSplitPane < JPanel < JPanel | B=JButton[text="❓ Atajos [F11]" bounds=95,0 135x35 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel
+  SOLAPE area=536 fracDelMenor=0.11 inter=134x4 | A=JButton[text="Cobrar [F12]" bounds=0,0 137x48 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < PanelAtencionMesasSplit < JSplitPane < JPanel < JPanel <  < JPanel | B=JButton[text="❓ Atajos [F11]" bounds=95,0 135x35 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel
+  SOLAPE area=512 fracDelMenor=0.64 inter=16x32 | A=SynthArrowButton[name=ComboBox.arrowButton bounds=233,0 19x42 padre=JComboBox] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < PanelAtencionMesasSplit < JSplitPane < JPanel < JPanel < JPanel < JPanel < JComboBox | B=JLabel[text="USD $ 0.00" bounds=6,2 116x32 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < PanelAtencionMesasSplit < JSplitPane < JPanel < JPanel < JPanel < JPanel
+  FUERA-DE-PADRE JLabel[text="Restaurante RedTeam" bounds=988,0 120x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) padre=JPanel[name=null.contentPane bounds=0,0 1014x606 padre=JLayeredPane(null.layeredPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) hijo=(988,0 120x110 de 1014x606)
+  TEXTO-TRUNCADO déficit=336px JLabel[text="Restaurante RedTeam" bounds=988,0 120x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  TEXTO-TRUNCADO déficit=9px JButton[text="SALON PRINCIPAL (P)" bounds=0,0 137x32 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < PanelAtencionMesasSplit < JSplitPane < JPanel < JPanel < JScrollPane < JViewport < JPanel texto="SALON PRINCIPAL (P)"
+  TEXTO-TRUNCADO déficit=461px JLabel[text="MESA: Ninguna seleccionada (Haga clic en una mesa a la izqui…" bounds=11,7 195x35 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < PanelAtencionMesasSplit < JSplitPane < JPanel < JPanel texto="MESA: Ninguna seleccionada (Haga clic en una mesa a la izquierda)"
+  FUERA-DE-PADRE JPanel[bounds=328,108 137x48 padre=] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < PanelAtencionMesasSplit < JSplitPane < JPanel < JPanel padre=[bounds=4,89 471x136 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < PanelAtencionMesasSplit < JSplitPane < JPanel < JPanel hijo=(328,108 137x48 de 471x136)
+  FUERA-DE-PADRE JLabel[text="🟢 BD: Operativa" bounds=58,23 127x23 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel padre=JPanel[bounds=295,3 243x34 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel hijo=(58,23 127x23 de 243x34)
+  FUERA-DE-PADRE JPanel[bounds=16,0 892x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel padre=JPanel[bounds=220,114 794x51 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) hijo=(16,0 892x50 de 794x51)
+  [1024x640-tab9-Atenci_n_Directa_Split_] solapes=27 fueraDePadre=4 textoTruncado=3
+
+--- [1024x640-tab10-Dashboard] componentes showing: 137 ---
+  SOLAPE area=150 fracDelMenor=0.02 inter=3x50 | A=JPanel[bounds=16,0 578x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=JPanel[bounds=591,0 187x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel
+  FUERA-DE-PADRE JLabel[text="Restaurante RedTeam" bounds=988,0 120x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) padre=JPanel[name=null.contentPane bounds=0,0 1014x606 padre=JLayeredPane(null.layeredPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) hijo=(988,0 120x110 de 1014x606)
+  TEXTO-TRUNCADO déficit=336px JLabel[text="Restaurante RedTeam" bounds=988,0 120x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  TEXTO-TRUNCADO déficit=37px JButton[text="Informe PDF" bounds=549,7 104x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JPanel < JPanel texto="Informe PDF"
+  TEXTO-TRUNCADO déficit=31px JButton[text="Por Producto" bounds=880,4 101x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JPanel < JPanel < JPanel texto="Por Producto"
+  FUERA-DE-PADRE JLabel[text="🟢 BD: Operativa" bounds=58,23 127x23 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel padre=JPanel[bounds=295,3 243x34 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel hijo=(58,23 127x23 de 243x34)
+  [1024x640-tab10-Dashboard] solapes=1 fueraDePadre=2 textoTruncado=3
+
+--- [1024x640-tab10-Dashboard-sub0-Ventas_y_M_tricas] componentes showing: 137 ---
+  SOLAPE area=150 fracDelMenor=0.02 inter=3x50 | A=JPanel[bounds=16,0 578x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=JPanel[bounds=591,0 187x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel
+  FUERA-DE-PADRE JLabel[text="Restaurante RedTeam" bounds=988,0 120x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) padre=JPanel[name=null.contentPane bounds=0,0 1014x606 padre=JLayeredPane(null.layeredPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) hijo=(988,0 120x110 de 1014x606)
+  TEXTO-TRUNCADO déficit=336px JLabel[text="Restaurante RedTeam" bounds=988,0 120x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  TEXTO-TRUNCADO déficit=37px JButton[text="Informe PDF" bounds=549,7 104x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JPanel < JPanel texto="Informe PDF"
+  TEXTO-TRUNCADO déficit=31px JButton[text="Por Producto" bounds=880,4 101x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JPanel < JPanel < JPanel texto="Por Producto"
+  FUERA-DE-PADRE JLabel[text="🟢 BD: Operativa" bounds=58,23 127x23 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel padre=JPanel[bounds=295,3 243x34 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel hijo=(58,23 127x23 de 243x34)
+  [1024x640-tab10-Dashboard-sub0-Ventas_y_M_tricas] solapes=1 fueraDePadre=2 textoTruncado=3
+
+--- [1024x640-tab10-Dashboard-sub1-Directorio_de_Clientes] componentes showing: 108 ---
+  SOLAPE area=150 fracDelMenor=0.02 inter=3x50 | A=JPanel[bounds=16,0 578x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=JPanel[bounds=591,0 187x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel
+  FUERA-DE-PADRE JLabel[text="Restaurante RedTeam" bounds=988,0 120x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) padre=JPanel[name=null.contentPane bounds=0,0 1014x606 padre=JLayeredPane(null.layeredPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) hijo=(988,0 120x110 de 1014x606)
+  TEXTO-TRUNCADO déficit=336px JLabel[text="Restaurante RedTeam" bounds=988,0 120x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  TEXTO-TRUNCADO déficit=37px JButton[text="Informe PDF" bounds=549,7 104x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JPanel < JPanel texto="Informe PDF"
+  TEXTO-TRUNCADO déficit=30px JButton[text="Ver Facturas" bounds=930,4 100x38 padre=JPanel] ruta: JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JTabbedPane < JPanel < JSplitPane < JPanel < JPanel texto="Ver Facturas"
+  FUERA-DE-PADRE JLabel[text="🟢 BD: Operativa" bounds=58,23 127x23 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel padre=JPanel[bounds=295,3 243x34 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel hijo=(58,23 127x23 de 243x34)
+  [1024x640-tab10-Dashboard-sub1-Directorio_de_Clientes] solapes=1 fueraDePadre=2 textoTruncado=3
+
+--- [1024x640-tab10-Dashboard-sub2-Rendimiento] componentes showing: 100 ---
+  SOLAPE area=150 fracDelMenor=0.02 inter=3x50 | A=JPanel[bounds=16,0 578x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=JPanel[bounds=591,0 187x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel
+  FUERA-DE-PADRE JLabel[text="Restaurante RedTeam" bounds=988,0 120x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) padre=JPanel[name=null.contentPane bounds=0,0 1014x606 padre=JLayeredPane(null.layeredPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) hijo=(988,0 120x110 de 1014x606)
+  TEXTO-TRUNCADO déficit=336px JLabel[text="Restaurante RedTeam" bounds=988,0 120x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  TEXTO-TRUNCADO déficit=37px JButton[text="Informe PDF" bounds=549,7 104x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JPanel < JPanel texto="Informe PDF"
+  FUERA-DE-PADRE JLabel[text="🟢 BD: Operativa" bounds=58,23 127x23 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel padre=JPanel[bounds=295,3 243x34 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel hijo=(58,23 127x23 de 243x34)
+  [1024x640-tab10-Dashboard-sub2-Rendimiento] solapes=1 fueraDePadre=2 textoTruncado=2
+
+--- [1024x640-tab11-Acerca_de] componentes showing: 103 ---
+  SOLAPE area=96 fracDelMenor=0.02 inter=3x32 | A=JLabel[text="Licencia de Software" bounds=0,0 233x32 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < JPanel < JPanel < JPanel < JPanel | B=JLabel[text="  LICENCIA COMERCIAL  " bounds=230,0 195x32 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < JPanel < JPanel < JPanel < JPanel
+  FUERA-DE-PADRE JLabel[text="Restaurante RedTeam" bounds=988,0 120x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) padre=JPanel[name=null.contentPane bounds=0,0 1014x606 padre=JLayeredPane(null.layeredPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) hijo=(988,0 120x110 de 1014x606)
+  TEXTO-TRUNCADO déficit=336px JLabel[text="Restaurante RedTeam" bounds=988,0 120x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  TEXTO-TRUNCADO déficit=30px JLabel[text="Sistema de Gestión Gastronómica & Punto de Venta (POS)" bounds=0,50 498x27 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < JPanel < JPanel < JPanel texto="Sistema de Gestión Gastronómica & Punto de Venta (POS)"
+  TEXTO-TRUNCADO déficit=35px JButton[text="Copiar Correo" bounds=8,0 105x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < JPanel < JPanel < JPanel < JPanel texto="Copiar Correo"
+  TEXTO-TRUNCADO déficit=37px JButton[text="Escribir Correo" bounds=121,0 109x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < JPanel < JPanel < JPanel < JPanel texto="Escribir Correo"
+  TEXTO-TRUNCADO déficit=46px JButton[text="Copiar URL Móvil" bounds=8,0 120x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < JPanel < JPanel < JPanel texto="Copiar URL Móvil"
+  FUERA-DE-PADRE JLabel[text="🟢 BD: Operativa" bounds=58,23 127x23 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel padre=JPanel[bounds=295,3 243x34 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel hijo=(58,23 127x23 de 243x34)
+  [1024x640-tab11-Acerca_de] solapes=1 fueraDePadre=2 textoTruncado=5
+
+--- [1024x640-tab12-Categor_as] componentes showing: 96 ---
+  SOLAPE area=750 fracDelMenor=0.08 inter=15x50 | A=JPanel[bounds=16,0 590x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=JPanel[bounds=591,0 187x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel
+  SOLAPE area=407 fracDelMenor=0.06 inter=11x37 | A=JPanel[bounds=16,0 590x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=ControlEscalaTexto[bounds=4,2 179x37 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel
+  SOLAPE area=333 fracDelMenor=0.15 inter=9x37 | A=JPanel[bounds=16,0 590x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel | B=JButton[name=btnEscalaTextoMenos text="A−" bounds=2,0 61x37 padre=ControlEscalaTexto] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel < ControlEscalaTexto
+  SOLAPE area=182 fracDelMenor=0.02 inter=7x26 | A=JLabel[text="—  Organización de platos en categorías y favoritos" bounds=144,6 438x26 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel | B=JPanel[bounds=591,0 187x50 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel
+  SOLAPE area=78 fracDelMenor=0.01 inter=3x26 | A=JLabel[text="—  Organización de platos en categorías y favoritos" bounds=144,6 438x26 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel | B=ControlEscalaTexto[bounds=4,2 179x37 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel
+  FUERA-DE-PADRE JLabel[text="Restaurante RedTeam" bounds=988,0 120x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) padre=JPanel[name=null.contentPane bounds=0,0 1014x606 padre=JLayeredPane(null.layeredPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) hijo=(988,0 120x110 de 1014x606)
+  TEXTO-TRUNCADO déficit=336px JLabel[text="Restaurante RedTeam" bounds=988,0 120x110 padre=JPanel(null.contentPane)] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) texto="Restaurante RedTeam"
+  TEXTO-TRUNCADO déficit=56px JButton[text="Guardar cambios" bounds=112,0 125x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JPanel < JPanel texto="Guardar cambios"
+  TEXTO-TRUNCADO déficit=13px JButton[text="Reactivar" bounds=349,0 100x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JPanel < JPanel texto="Reactivar"
+  TEXTO-TRUNCADO déficit=53px JButton[text="Limpiar campos" bounds=455,0 117x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JPanel < JPanel texto="Limpiar campos"
+  TEXTO-TRUNCADO déficit=50px JButton[text="Aplicar al plato" bounds=18,372 111x38 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JTabbedPane < JPanel < JScrollPane < JViewport < PanelScrollable < JPanel < JPanel texto="Aplicar al plato"
+  FUERA-DE-PADRE JLabel[text="🟢 BD: Operativa" bounds=58,23 127x23 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel < JPanel padre=JPanel[bounds=295,3 243x34 padre=JPanel] ruta: JRootPane < JLayeredPane(null.layeredPane) < JPanel(null.contentPane) < JPanel hijo=(58,23 127x23 de 243x34)
+  [1024x640-tab12-Categor_as] solapes=5 fueraDePadre=2 textoTruncado=5
+
+TOTAL SOLAPES (ambos tamaños, ver detalle): 129
+FIN -> /tmp/opencode/solapes/auditoria.txt

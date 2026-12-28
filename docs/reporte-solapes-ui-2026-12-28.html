@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Reporte — Solapamientos y colisiones UI (Swing)</title>
+<style>
+body{font-family:Segoe UI,system-ui,sans-serif;margin:0;background:#f4f6f8;color:#17212b}
+header{background:#063f3f;color:#fff;padding:26px 34px}header h1{margin:0 0 6px;font-size:26px}
+header p{margin:3px 0;opacity:.9}
+main{max-width:1120px;margin:24px auto;padding:0 18px 40px}
+.card{background:#fff;border:1px solid #d9e2e2;border-radius:10px;padding:20px 24px;margin:16px 0;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+h2{color:#065a5a;border-bottom:2px solid #cfe3e1;padding-bottom:6px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:12px 0}
+th,td{border:1px solid #cfd8dc;padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#e6f2f1}
+code{background:#eef2f3;padding:1px 5px;border-radius:4px;font-size:12px}
+.pill{display:inline-block;padding:2px 9px;border-radius:20px;color:#fff;font-size:12px;font-weight:600}
+.alta{background:#c0392b}.media{background:#d4820a}.baja{background:#5d6d7e}
+img{max-width:100%;border:1px solid #b0bec5;border-radius:6px;margin:8px 0}
+.small{font-size:12.5px;color:#546e7a}
+.veredicto{border-left:6px solid #c0392b;background:#fdf0ee}
+.ok{border-left:6px solid #1e8449;background:#eefaf2}
+</style></head><body>
+<header><h1>Solapamientos y colisiones de componentes — Auditoría en ejecución real</h1>
+<p>Proyecto Restaurante 2026 · Swing monolítico (modo automático, BD operativa) · 28/12/2026</p>
+<p>Método: harness Java en el <b>mismo JVM</b> que la app real (<code>Restaurante.main</code>), login real <code>admin/admin</code>, recorrido de las 13 pestañas del <code>JTabbedPane</code> principal + sub-pestañas de Empresa (5) y Dashboard (3).</p></header>
+<main>
+
+<div class="card veredicto"><h2>Veredicto</h2>
+<p><b>Sí hay solapamientos reales</b>, y reproducen exactamente el síntoma descrito («un botón tapa parcialmente un <code>JLabel</code>»). Se concentran en 3 zonas:</p>
+<ul>
+<li><b>A cualquier tamaño (también maximizada):</b> pestaña <b>Acerca de</b> (sus botones tapan el texto de contacto), el pie del panel de bienvenida del <b>login</b> (dos etiquetas superpuestas) y <b>textos truncados con «…»</b> en botones y etiquetas de casi todas las pantallas (33 textos únicos), ligados a la escala de texto 150 %.</li>
+<li><b>Por debajo de ≈1150 px de ancho de ventana</b> (medido a 1024×640): la barra de migas —los botones <code>A−</code>/<code>A+</code> de escala tapan el subtítulo— en Historial, Empresa, Usuarios, Catálogo, Categorías y Split; la pantalla <b>Atención Directa (Split)</b> sufre colisiones severas entre sí (checkbox, combos, botones «Quitar»/«Operaciones de mesa», botón Cobrar cortado); y la barra de estado inferior recorta «🟢 BD: Operativa».</li>
+<li><b>A 1366×768 y maximizada</b> el resto de pestañas principales miden <b>0 solapes</b> entre componentes no emparentados: ahí el defecto visible dominante es el texto truncado («Realiza…», «Quit…»), no el tapado.</li>
+</ul></div>
+
+<div class="card"><h2>Cómo se midió (bounds en vivo, no lectura de código)</h2>
+<ul>
+<li>Para cada estado se recolectaron los componentes <code>isShowing() &amp;&amp; isVisible()</code> y su rect global con <code>getLocationOnScreen()</code>.</li>
+<li>El rect se <b>recorta (clipping)</b> por cada <code>JViewport</code> ancestro y por la ventana —así un componente dentro de un scroll no genera falsos positivos fuera del área pintada— y se excluyen pares ancestro/descendiente (p. ej. la flecha interna de un <code>JComboBox</code>).</li>
+<li><b>Solape:</b> intersección de rects de componentes no emparentados con área ≥ 24 px² e intersección ≥ 2×2 px; se reporta área y fracción del componente menor.</li>
+<li><b>Fuera-de-padre:</b> componente que sobresale del <code>Container</code> padre (fuera de scroll).</li>
+<li><b>Texto truncado:</b> <code>FontMetrics.stringWidth(texto)</code> + insets + icono &gt; ancho real. Los 2 únicos <code>JTextArea</code> detectados se descartan (envuelven/scroll propio).</li>
+<li>Captura de pantalla (<code>Robot</code>) de cada ventana/pestaña en cada tamaño, para confirmar visualmente cada hallazgo de bounds.</li>
+<li>Tamaños: maximizada nativa (2732×768), <b>1366×768</b> y <b>1024×640</b>. Escala de texto activa durante la medición: <b>150 %</b> (nivel por defecto al arrancar, <code>EscalaTexto.java:29</code>).</li>
+</ul>
+<p class="small">Artefactos: <code>evidencias/solapes-ui-2026-12-28/auditoria.txt</code> (log completo bounds por estado) y las capturas citadas. Harness desechable en <code>/tmp/opencode/AuditoriaSolapes.java</code> (1ª pasada descartada por duplicar componentes al recolectar; las cifras de este reporte son de la 2ª pasada, verificada).</p></div>
+
+<div class="card"><h2>Resumen por tamaño (pestañas principales)</h2>
+<table>
+<tr><th>Pestaña</th><th>Nativa max.</th><th>1366×768</th><th>1024×640</th><th>Texto truncado (únicos aprox.)</th></tr>
+<tr><td>Panel / Salas / Mesas</td><td>0</td><td>0</td><td>0 (−2 fuera-de-padre de cromo)</td><td>1 c/u (cabecera)</td></tr>
+<tr><td>Platos</td><td>0</td><td>0</td><td>0</td><td>2 («Realizar Pedido» −51 px)</td></tr>
+<tr><td>Finalizar Pedido</td><td>0</td><td>0</td><td>0</td><td>1</td></tr>
+<tr><td>Historial Pedidos</td><td>0</td><td>0</td><td><b>6</b> (migajas)</td><td>1</td></tr>
+<tr><td>Datos de la Empresa (5 sub)</td><td>0</td><td>0</td><td><b>10</b> (migajas)</td><td>3–10 (Mesoneros: 10)</td></tr>
+<tr><td>Usuarios</td><td>0</td><td>0</td><td><b>6</b> (migajas)</td><td>3 («Cambiar contraseña» −62 px)</td></tr>
+<tr><td>Catálogo de Platos</td><td>0</td><td>0</td><td><b>10</b> (migajas)</td><td>2</td></tr>
+<tr><td>Atención Directa (Split)</td><td>0</td><td>0</td><td><b>27</b> + 2 fuera-de-padre</td><td>3</td></tr>
+<tr><td>Dashboard (+3 sub)</td><td>0</td><td>0</td><td>1 (migajas)</td><td>3</td></tr>
+<tr><td>Acerca de</td><td><b>4</b></td><td><b>4</b></td><td>1 (+ fuera-de-padre)</td><td>5</td></tr>
+<tr><td>Categorías</td><td>0</td><td>0</td><td>5 (migajas)</td><td>5</td></tr>
+<tr><td>Login</td><td colspan="3"><b>2</b> + 2 textos truncados (ventana 1350×728 real)</td><td>2</td></tr>
+</table>
+<p class="small">«Fuera-de-padre» a 1024 en todas las pestañas: 2 de cromo global (etiqueta de cabecera y «🟢 BD: Operativa») — no son de cada pestaña.</p></div>
+
+<div class="card"><h2>H1 · Login: etiqueta de pie sobre la descripción <span class="pill alta">ALTA</span></h2>
+<p><code>FrmLogin.crearPanelBienvenida</code> (<code>src/Vista/FrmLogin.java:99-183</code>): el contenido (<code>BorderLayout.NORTH</code>, <code>BoxLayout</code> Y con struts de 72/17/18 px) mide <b>272×632</b> y el pie (<code>SOUTH</code>, «Una experiencia simple, cada día.», línea 177) se pinta encima a <code>y=626..652</code>.</p>
+<ul><li>Solape medido: <b>área 7072 px², intersección 272×26, fracción del menor = 1,00</b> (el pie queda 100 % sobre la descripción «Administra tus mesas…», línea 144).</li>
+<li>Agravante: «Panel de administración» se trunca a «Panel de administraci…» (déficit 6 px, medido).</li></ul>
+<img src="../evidencias/solapes-ui-2026-12-28/01-login.png" alt="Login: pie solapado">
+<p><b>Corrección sugerida:</b> dar al contenido su altura preferida real tras aplicar la escala y reservar el pie en el layout (p. ej. <code>BorderLayout</code> con contenido en <code>CENTER</code> desplazable, o reducir los struts en función de <code>EscalaTexto</code>).</p></div>
+
+<div class="card"><h2>H2 · Acerca de → «Ventas y Soporte»: los botones tapan el texto <span class="pill alta">ALTA</span></h2>
+<p>Tarjeta de soporte en <code>Sistema.java:9784-9859</code> (<code>BoxLayout</code> Y_AXIS): la etiqueta HTML «Ventas, soporte técnico, asesoría y nuevas terminales.» (línea 9800) ocupa <code>425×48</code> pero el área disponible antes del panel de botones (<code>pnlBotonesSoporte</code>, <code>SOUTH</code>) es menor.</p>
+<ul><li>Solape medido a tamaño nativo y a 1366: <b>área 7820 px², intersección 391×20, fracción 0,53</b> — debajo de «Copiar Correo» (2180 px²) y «Escribir Correo» (2100 px²).</li>
+<li>Ambos botones se truncan («Copiar …», «Escribir …»): déficit <b>35 y 37 px</b> medidos.</li>
+<li>Menor: la insignia «LICENCIA COMERCIAL» toca la etiqueta «Licencia de Software» en 3×32 px (96 px²).</li></ul>
+<img src="../evidencias/solapes-ui-2026-12-28/nativa-maximizada-tab11-Acerca_de.png" alt="Acerca de">
+<p><b>Corrección sugerida:</b> altura de la tarjeta según <code>preferredSize</code> del <code>BoxLayout</code> a la escala activa (hoy la tarjeta tiene alto fijo menor que la suma de hijos) y ancho de botones desde <code>FontMetrics</code>.</p></div>
+
+<div class="card"><h2>H3 · Barra de migas (todas las pestañas): <code>A−</code>/<code>A+</code> tapan el subtítulo <span class="pill alta">ALTA</span> <span class="small">&lt; ≈1150 px</span></h2>
+<p><code>Sistema.inicializarBarraBreadcrumb</code> (<code>src/Vista/Sistema.java:1710-1739</code>): panel <code>BorderLayout</code> con el subtítulo a la izquierda (<code>FlowLayout</code>, sin recorte) y <code>ControlEscalaTexto</code> a la derecha; el ancho lo fija <code>reacomodarComponentes</code> (líneas 3123-3125).</p>
+<ul><li>A 1024×640 la zona izquierda disponible ≈591 px y título+subtítulo miden hasta 746 px: el subtítulo <b>se derrama bajo los botones de escala</b> (p. ej. Historial 38×26 px / 884 px², fracción 0,13–0,66; Empresa «Configuración fiscal…» 167×26 px / 4446 px², fracción 0,66; Split 187×26 px / 4862 px²).</li>
+<li>El mismo defecto se repite en las 5 sub-pestañas de Empresa y en Split (−1, 6, 10… solapes según pestaña; ver tabla).</li></ul>
+<img src="../evidencias/solapes-ui-2026-12-28/1024x640-tab5-Historial_Pedidos.png" alt="Historial a 1024: migajas tapadas">
+<p><b>Corrección sugerida:</b> que el subtítulo se abrevie/recorte (eliminar texto con «…» cuando <code>anchoDisponible &lt; preferred</code>) o mover el control de escala fuera de la fila de migajas a anchos pequeños.</p></div>
+
+<div class="card"><h2>H4 · Atención Directa (Split) a 1024×640: colisiones múltiples <span class="pill alta">GRAVE</span></h2>
+<p><code>PanelAtencionMesasSplit</code> monta las filas de totales/opciones para el ancho del <code>JSplitPane</code> derecho y no envuelve al estrecharse. Medido a 1024: <b>27 solapes + 2 fuera-de-padre</b> (a 1366/nativa: 0).</p>
+<ul>
+<li><code>JCheckBox «Imprimir Comanda»</code> (línea 750) bajo «Operaciones de mesa ▾» (línea 814): <b>5130 px², 135×38</b>.</li>
+<li>Fila de totales: el combo de mesonero (línea 703) y «Quitar» (línea 718) quedan bajo el panel de totales USD/Bs (líneas 731-742): hasta <b>3800 px²</b> («Quitar») y 3712 px² sobre «USD $ 0.00».</li>
+<li>El panel del botón <b>«Cobrar [F12]» sobresale de su padre</b> (<code>137×48</code> en <code>328,108</code> dentro de un panel de <code>471×136</code>) y queda cortado por el borde inferior.</li>
+<li>La etiqueta «MESA: Ninguna seleccionada…» se trunca entre 109 y 461 px de déficit según el ancho.</li></ul>
+<img src="../evidencias/solapes-ui-2026-12-28/1024x640-tab9-Atenci_n_Directa_Split_.png" alt="Split a 1024">
+<p><b>Corrección sugerida:</b> filas con <code>WrapLayout</code>/salto adaptativo ya usado en la fila de botones (líneas 831-844) para totales y opciones, y reservar el alto del botón Cobrar en el cálculo de alturas del panel derecho.</p></div>
+
+<div class="card"><h2>H5 · Textos truncados con «…» en toda la app (escala 150 %) <span class="pill media">MEDIA</span></h2>
+<p><b>33 textos únicos</b> (JButton/JLabel) cuyo <code>stringWidth</code> supera el ancho asignado. Causa raíz: los anchos salen de <code>AbsoluteLayout</code>/tamaños fijos de la época en que la fuente era menor, y <code>EscalaTexto</code> (150 % por defecto) agranda la fuente sin agrandar esos anchos. Hay un ajuste <code>ajustarBotonesTeclado</code> (<code>Sistema.java:1683</code>) pero solo aplica al teclado numérico y con tope de 64 px.</p>
+<table>
+<tr><th>Texto</th><th>Dónde</th><th>Déficit medido</th></tr>
+<tr><td>Realizar Pedido</td><td>Platos (toma rápida)</td><td>51 px → «Realiza…»</td></tr>
+<tr><td>Cambiar contraseña</td><td>Usuarios</td><td>62 px</td></tr>
+<tr><td>Limpiar Campos / Limpiar campos</td><td>Mesoneros / Usuarios</td><td>54 / 53 px</td></tr>
+<tr><td>Guardar cambios</td><td>Empresa</td><td>56 px</td></tr>
+<tr><td>Crear Respaldo Ahora (.sql)</td><td>Empresa → BD y Respaldos</td><td>56 px</td></tr>
+<tr><td>Copiar Correo / Escribir Correo</td><td>Acerca de</td><td>35 / 37 px</td></tr>
+<tr><td>Aplicar al plato · Copiar URL Móvil · Exportar PDF · Informe PDF · Por Producto · Ver Facturas · Vacaciones · Modificar · Guardar · Desactivar · Reactivar</td><td>varias</td><td>13–62 px c/u</td></tr>
+<tr><td>Nombre Completo *: · Cédula / Documento *: · PIN PWA * … · Obligatorio al crear…</td><td>Empresa → Mesoneros</td><td>23–71 px</td></tr>
+<tr><td>Copias de Seguridad… · Gestión de Mesoneros… · Los respaldos se almacenan…</td><td>Empresa</td><td>30–42 px</td></tr>
+<tr><td>Restaurante RedTeam (cabecera)</td><td>global, todas las pestañas</td><td>88 px a 1366; <b>336 px a 1024</b> (ver H6)</td></tr>
+<tr><td>MESA: Ninguna seleccionada…</td><td>Split</td><td>109–461 px según ancho</td></tr>
+<tr><td>SALON PRINCIPAL (P) · Una experiencia simple… (login) · Panel de administración (login)</td><td>Split · Login</td><td>9–13 px</td></tr>
+</table>
+<img src="../evidencias/solapes-ui-2026-12-28/nativa-maximizada-tab3-Platos.png" alt="Platos: Realiza…">
+<p><b>Corrección sugerida:</b> generalizar el cálculo de <code>ajustarBotonesTeclado</code> (sin el tope de 64 px) a todos los botones al aplicar la escala, y dar a las etiquetas de formularios el ancho desde <code>FontMetrics</code> al cambiar la escala.</p></div>
+
+<div class="card"><h2>H6 · Cabecera global: «Restaurante R…» recortada y fuera de su panel <span class="pill media">MEDIA</span></h2>
+<p><code>Sistema.java:3116-3120</code>: la etiqueta del nombre se acota a <code>min(540, anchoDisp)</code> pero a escala 150 % el texto mide ≈628 px; a 1024 el ancho disponible cae a 120 px y la etiqueta (<code>988,0 120×110</code>) <b>sobresale de su padre</b> (panel de 1014 px).</p>
+<p class="small">En las capturas a 1024 solo se ven «•&bull;&bull;» junto al icono de comida. Es el elemento truncado en las 13 pestañas (contado una vez por pestaña en el log).</p></div>
+
+<div class="card"><h2>H7 · Barra de estado: «🟢 BD: Operativa» cortada a 1024 <span class="pill baja">BAJA</span></h2>
+<p>La etiqueta de estado ocupa <code>(58,23) 127×23</code> dentro de un panel de <code>243×34</code> (23+23 &gt; 34): el texto queda recortado por el panel padre a 1024×640 (visible en las capturas de H3/H4). A 1366+ entra completa (0 fuera-de-padre).</p></div>
+
+<div class="card ok"><h2>Lo que está bien (verificado, sin solapes)</h2>
+<ul>
+<li>Panel, Salas, Mesas, Platos, Finalizar Pedido, Historial, Empresa (5 sub), Usuarios, Catálogo, Dashboard (3 sub) y Categorías: <b>0 solapes</b> a 1366×768 y a tamaño nativo maximizado.</li>
+<li>El interior de tablas (<code>JTable</code>) no genera componentes: no hay solapes de celdas medibles por bounds (los textos cortos de columnas son preferencia de ancho de columna, fuera de este método).</li>
+<li>Los <code>JScrollPane</code> con <code>PanelScrollable</code> recortan correctamente: no aparecieron falsos solapes del contenido desplazado tras aplicar el clipping por <code>JViewport</code>.</li></ul></div>
+
+<div class="card"><h2>Limitaciones de esta auditoría</h2>
+<ul>
+<li><b>Diálogos no abiertos:</b> Cobro/multimétodo, variantes, inventario, operaciones de mesa (cambiar/unir/transferir/dividir), anulación asistida, libro de ventas, credenciales MySQL. El método es reutilizable abriéndolos; no se afirma nada sobre ellos.</li>
+<li>Se midió la ventana principal y el login en <b>3 tamaños</b>, con la escala de texto en 150 %. A 100 % los truncamientos de H5 bajarían — <b>no medido</b>.</li>
+<li>Solo se audita lo <code>isShowing()</code> en el viewport actual: contenido fuera de la zona visible de un scroll vertical/horizontal no se evalúa hasta desplazarlo.</li>
+<li>Una corrida por tamaño (sin repetición): los datos cargados por <code>SwingWorker</code> ya estaban estables (espera de 1,6 s por pestaña), pero no se hizo doble pasada.</li></ul>
+<p class="small">Este reporte es solo diagnóstico: no se modificó código de producción. Orden de corrección recomendado: H2/H1 (visibles siempre) → H3/H4 (ventanas estrechas) → H5 (borradores de ancho por escala) → H6/H7.</p></div>
+
+<div class="card ok"><h2>Estado post-corrección (28/12/2026) <span class="pill" style="background:#1e8449">CERRADO</span></h2>
+<p>Todos los hallazgos H1–H7, la reorganización de <code>ControlEscalaTexto</code> en los encabezados de las 13 pestañas y 3 diálogos con recortes a 150 % quedaron resueltos y protegidos con tests automáticos en <code>DISPLAY=:99</code>.</p>
+<table>
+<tr><th>Ítem</th><th>Estado</th><th>Commit principal</th><th>Test de regresión</th></tr>
+<tr><td>H1 · Login (pie sobre descripción y color texto)</td><td>Resuelto</td><td><code>74734b2</code> + fix visual</td><td><code>SolapesUiLoginTest</code></td></tr>
+<tr><td>H2 · Acerca de (4 tarjetas, botones y alineación)</td><td>Resuelto</td><td><code>a3b98c3</code> + fix visual</td><td><code>SolapesUiAcercaDeTest</code>, <code>SolapesUiCaracterizacionTest</code></td></tr>
+<tr><td>H3 · ControlEscalaTexto en encabezados y fusión de migas</td><td>Resuelto</td><td><code>0ff4898</code></td><td><code>SolapesUiEncabezadosTest</code></td></tr>
+<tr><td>H4 · Split (WrapLayout, btnTab, scroll real)</td><td>Resuelto</td><td><code>2b2807f</code></td><td><code>SolapesUiSplitTest</code>, <code>PanelAtencionMesasSplitUiTest</code></td></tr>
+<tr><td>H5 · Textos truncados + Respaldos/Mesoneros + doble conteo insets/margin</td><td>Resuelto</td><td><code>b5b17a5</code></td><td><code>SolapesUiTextosTest</code>, <code>DetectorSolapesUiTest</code></td></tr>
+<tr><td>H6 / H7 · Cabecera responsive y barra de estado en 1 fila</td><td>Resuelto</td><td><code>31968e1</code></td><td><code>SolapesUiCromoTest</code></td></tr>
+<tr><td>Matriz global (13 pestañas + 8 subtabs + 12 diálogos)</td><td>3/3 PASS</td><td><code>fef27a5</code>, <code>8d40221</code>, <code>e267dd3</code>, <code>c2b3be4</code></td><td><code>SolapesUiMatrizTest</code></td></tr>
+</table>
+<p><b>Verificación final:</b> Maven 4 módulos <b>683 tests, 0 fallos</b> (shared 119, backend 186, swing 373, launcher 5); JaCoCo <code>Vista</code> <b>61,13 % líneas / 34,30 % ramas</b> (vs línea base 59,14 % / 31,88 %); <code>ant compile jar</code> OK; <code>0</code> referencias <code>com/mysql/</code> en <code>restaurante-swing-2.0.0-SNAPSHOT.jar</code> y <code>dist/RestauranteCliente.jar</code>.</p>
+<p class="small">Capturas post-fix en <code>evidencias/solapes-ui-2026-12-28/post/</code> (login, Acerca de, Split, Historial, Usuarios, Empresa→Mesoneros y Empresa→Respaldos a 150 %).</p>
+<img src="../evidencias/solapes-ui-2026-12-28/post/login-980x620-150.png" alt="Login corregido a 150%">
+<img src="../evidencias/solapes-ui-2026-12-28/post/acerca-1366x768-150.png" alt="Acerca de corregido a 150%">
+<img src="../evidencias/solapes-ui-2026-12-28/post/split-1024x640-150.png" alt="Split corregido a 1024x640 150%"></div>
+
+</main></body></html>
