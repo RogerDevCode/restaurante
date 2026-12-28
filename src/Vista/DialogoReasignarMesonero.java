@@ -155,7 +155,7 @@ public final class DialogoReasignarMesonero extends JDialog {
         root.add(pnlBotones, BorderLayout.SOUTH);
 
         setContentPane(root);
-        getRootPane().registerKeyboardAction(e -> dispose(),
+        getRootPane().registerKeyboardAction(e -> { if (!ejecutando) dispose(); },
                 KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), JComponent.WHEN_IN_FOCUSED_WINDOW);
         getRootPane().setDefaultButton(btnConfirmar);
 

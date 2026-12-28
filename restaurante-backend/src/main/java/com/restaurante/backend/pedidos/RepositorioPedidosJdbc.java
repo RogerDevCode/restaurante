@@ -1666,7 +1666,7 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
 
                 String nombreMesNuevo;
                 try (PreparedStatement ps = con.prepareStatement(
-                        "SELECT nombre_completo FROM mesoneros WHERE id=? AND activo=1 AND eliminado=0")) {
+                        "SELECT nombre_completo FROM mesoneros WHERE id=? AND activo=1 AND eliminado=0 FOR SHARE")) {
                     ps.setInt(1, solicitud.idMesoneroDestino());
                     try (ResultSet rs = ps.executeQuery()) {
                         if (!rs.next()) {
