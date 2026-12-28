@@ -877,4 +877,69 @@ class RepositorioPedidosJdbcIT {
             }
         }
     }
+
+    @Test
+    void transferirItemsParcialYTotalValidaTotalesConcurrenciaYAuditoria() throws Exception {
+        MysqlDataSource ds = dataSourceIntegracion();
+        RepositorioPedidosJdbc repo = new RepositorioPedidosJdbc(ds);
+        int sala = crearSalaUnica(ds, "Salon Transferencia");
+        int plato = primerPlatoClasificado(ds);
+
+        // Mesa 1: 3 unidades; Mesa 2: 1 unidad
+        var cmd1 = repo.registrarComanda(new SolicitudComandaDto(sala, 1,
+                List.of(new ItemComandaDto(plato, 3, "término medio")), 0, true),
+                UUID.randomUUID().toString(), "it-maitre", null);
+        var cmd2 = repo.registrarComanda(new SolicitudComandaDto(sala, 2,
+                List.of(new ItemComandaDto(plato, 1, "")), 0, true),
+                UUID.randomUUID().toString(), "it-maitre", null);
+
+        int idOrig = cmd1.idPedido();
+        int idDest = cmd2.idPedido();
+        var ped1 = repo.obtenerPendiente(idOrig);
+        var ped2 = repo.obtenerPendiente(idDest);
+        int idDetOrig = ped1.detalles().get(0).id();
+        BigDecimal sumaTotalAntes = ped1.total().add(ped2.total());
+
+        // 1. Transferencia parcial: 1 de 3 unidades pasa de Mesa 1 -> Mesa 2
+        var resParcial = repo.transferirItems(idOrig,
+                new com.restaurante.shared.dto.SolicitudTransferirItemsDto(
+                        idDest, ped1.version(), ped2.version(),
+                        List.of(new com.restaurante.shared.dto.ItemTransferenciaDto(idDetOrig, 1)),
+                        "Cliente se movió"),
+                "Maitre Ana");
+
+        assertThat(resParcial.origenCerradoPorVacio()).isFalse();
+        assertThat(resParcial.itemsTransferidos()).singleElement()
+                .satisfies(it -> assertThat(it.cantidad()).isEqualTo(1));
+        assertThat(resParcial.nuevoTotalOrigenUsd().add(resParcial.nuevoTotalDestinoUsd()))
+                .isEqualByComparingTo(sumaTotalAntes);
+
+        var ped1TrasParcial = repo.obtenerPendiente(idOrig);
+        var ped2TrasParcial = repo.obtenerPendiente(idDest);
+        assertThat(ped1TrasParcial.detalles()).singleElement()
+                .satisfies(d -> assertThat(d.cantidad()).isEqualTo(2));
+        assertThat(ped2TrasParcial.detalles()).hasSize(2);
+
+        // 2. Transferencia del resto (2 unidades) -> cierra origen automáticamente como ANULADO en 0.00
+        var resTotal = repo.transferirItems(idOrig,
+                new com.restaurante.shared.dto.SolicitudTransferirItemsDto(
+                        idDest, ped1TrasParcial.version(), ped2TrasParcial.version(),
+                        List.of(new com.restaurante.shared.dto.ItemTransferenciaDto(idDetOrig, 2)),
+                        "Resto transferido"),
+                "Maitre Ana");
+
+        assertThat(resTotal.origenCerradoPorVacio()).isTrue();
+        assertThat(resTotal.nuevoTotalOrigenUsd()).isEqualByComparingTo(BigDecimal.ZERO);
+        assertThat(resTotal.nuevoTotalDestinoUsd()).isEqualByComparingTo(sumaTotalAntes);
+
+        try (Connection con = ds.getConnection(); PreparedStatement ps = con.prepareStatement(
+                "SELECT COUNT(*) FROM auditoria_pedidos WHERE id_pedido IN (?,?) AND accion='TRANSFERENCIA_ITEMS'")) {
+            ps.setInt(1, idOrig);
+            ps.setInt(2, idDest);
+            try (ResultSet rs = ps.executeQuery()) {
+                assertThat(rs.next()).isTrue();
+                assertThat(rs.getInt(1)).isEqualTo(4);
+            }
+        }
+    }
 }

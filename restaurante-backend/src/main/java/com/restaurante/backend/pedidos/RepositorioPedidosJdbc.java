@@ -1089,6 +1089,290 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
     }
 
     @Override
+    public com.restaurante.shared.dto.ResultadoTransferirItemsDto transferirItems(
+            int idPedidoOrigen, com.restaurante.shared.dto.SolicitudTransferirItemsDto solicitud, String actor) {
+        int idPedidoDestino = solicitud.idPedidoDestino();
+        if (idPedidoOrigen <= 0 || idPedidoDestino <= 0 || idPedidoOrigen == idPedidoDestino) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION,
+                    "Los pedidos origen y destino deben ser válidos y distintos.");
+        }
+        record FilaPedTrf(int id, int idSala, int numMesa, String tipoPedido, String estado, int version,
+                boolean cerrada, BigDecimal tasaCambio, BigDecimal ivaPorcentaje, String mesoneroNombre) {}
+
+        try (Connection con = dataSource.getConnection()) {
+            con.setAutoCommit(false);
+            try {
+                int primero = Math.min(idPedidoOrigen, idPedidoDestino);
+                int segundo = Math.max(idPedidoOrigen, idPedidoDestino);
+                Map<Integer, FilaPedTrf> filas = new LinkedHashMap<>();
+                for (int idLock : new int[]{primero, segundo}) {
+                    try (PreparedStatement ps = con.prepareStatement(
+                            "SELECT id, id_sala, num_mesa, tipo_pedido, estado, version_precio, cerrada_en, "
+                                    + "tasa_cambio, iva_porcentaje, mesonero_nombre FROM pedidos WHERE id=? FOR UPDATE")) {
+                        ps.setInt(1, idLock);
+                        try (ResultSet rs = ps.executeQuery()) {
+                            if (!rs.next()) {
+                                throw new ExcepcionApi(CodigoErrorApi.NO_ENCONTRADO, "Pedido no encontrado: #" + idLock);
+                            }
+                            filas.put(idLock, new FilaPedTrf(
+                                    rs.getInt("id"), rs.getInt("id_sala"), rs.getInt("num_mesa"),
+                                    rs.getString("tipo_pedido"), rs.getString("estado"),
+                                    rs.getInt("version_precio"), rs.getTimestamp("cerrada_en") != null,
+                                    rs.getBigDecimal("tasa_cambio"), rs.getBigDecimal("iva_porcentaje"),
+                                    rs.getString("mesonero_nombre")));
+                        }
+                    }
+                }
+                FilaPedTrf orig = filas.get(idPedidoOrigen);
+                FilaPedTrf dest = filas.get(idPedidoDestino);
+
+                if (!"MESA".equalsIgnoreCase(orig.tipoPedido()) || !"MESA".equalsIgnoreCase(dest.tipoPedido())) {
+                    throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "Solo se pueden transferir ítems entre mesas.");
+                }
+                if (!"PENDIENTE".equalsIgnoreCase(orig.estado()) || orig.cerrada()) {
+                    throw new ExcepcionApi(CodigoErrorApi.CONFLICTO, "La cuenta origen ya no está pendiente abierta.");
+                }
+                if (!"PENDIENTE".equalsIgnoreCase(dest.estado()) || dest.cerrada()) {
+                    throw new ExcepcionApi(CodigoErrorApi.CONFLICTO, "La cuenta destino ya no está pendiente abierta.");
+                }
+                if (orig.version() != solicitud.versionEsperadaOrigen()) {
+                    throw new ExcepcionApi(CodigoErrorApi.CONFLICTO, "La cuenta origen cambió; actualiza antes de transferir.");
+                }
+                if (dest.version() != solicitud.versionEsperadaDestino()) {
+                    throw new ExcepcionApi(CodigoErrorApi.CONFLICTO, "La cuenta destino cambió; actualiza antes de transferir.");
+                }
+
+                verificarSinBloqueoCobroActivo(con, primero);
+                verificarSinBloqueoCobroActivo(con, segundo);
+
+                for (int idCheck : new int[]{primero, segundo}) {
+                    for (String tablaFin : new String[]{"pedido_pagos", "pedido_liquidaciones", "pedido_saldos_movimientos"}) {
+                        try (PreparedStatement ps = con.prepareStatement("SELECT COUNT(*) FROM " + tablaFin + " WHERE id_pedido=?")) {
+                            ps.setInt(1, idCheck);
+                            try (ResultSet rs = ps.executeQuery()) {
+                                rs.next();
+                                if (rs.getInt(1) > 0) {
+                                    throw new ExcepcionApi(CodigoErrorApi.CONFLICTO,
+                                            "La cuenta #" + idCheck + " tiene movimientos financieros y no permite transferir ítems.");
+                                }
+                            }
+                        }
+                    }
+                }
+
+                String nombreSalaOrigen = consultarNombreSala(con, orig.idSala());
+                String nombreSalaDestino = consultarNombreSala(con, dest.idSala());
+
+                List<com.restaurante.shared.dto.ItemTransferidoResumenDto> transferidos = new ArrayList<>();
+                boolean tieneCocina = false;
+                boolean tieneBarra = false;
+
+                for (var item : solicitud.items()) {
+                    String nombre;
+                    int cantActual;
+                    String variantes;
+                    String comentario;
+                    int enviarCocina;
+                    try (PreparedStatement ps = con.prepareStatement(
+                            "SELECT nombre, cantidad, variantes, comentario, enviar_cocina "
+                                    + "FROM detalle_pedidos WHERE id=? AND id_pedido=? FOR UPDATE")) {
+                        ps.setInt(1, item.idDetalle());
+                        ps.setInt(2, idPedidoOrigen);
+                        try (ResultSet rs = ps.executeQuery()) {
+                            if (!rs.next()) {
+                                throw new ExcepcionApi(CodigoErrorApi.VALIDACION,
+                                        "El detalle #" + item.idDetalle() + " no pertenece al pedido origen.");
+                            }
+                            nombre = rs.getString("nombre");
+                            cantActual = rs.getInt("cantidad");
+                            variantes = rs.getString("variantes");
+                            comentario = rs.getString("comentario");
+                            enviarCocina = rs.getInt("enviar_cocina");
+                        }
+                    }
+                    if (item.cantidad() > cantActual) {
+                        throw new ExcepcionApi(CodigoErrorApi.VALIDACION,
+                                "Cantidad solicitada (" + item.cantidad() + ") supera la disponible ("
+                                        + cantActual + ") para '" + nombre + "'.");
+                    }
+                    if (item.cantidad() == cantActual) {
+                        try (PreparedStatement ps = con.prepareStatement(
+                                "UPDATE detalle_pedidos SET id_pedido=? WHERE id=? AND id_pedido=?")) {
+                            ps.setInt(1, idPedidoDestino);
+                            ps.setInt(2, item.idDetalle());
+                            ps.setInt(3, idPedidoOrigen);
+                            if (ps.executeUpdate() != 1) {
+                                throw new ExcepcionApi(CodigoErrorApi.CONFLICTO, "La línea cambió durante la transferencia.");
+                            }
+                        }
+                    } else {
+                        try (PreparedStatement ps = con.prepareStatement(
+                                "INSERT INTO detalle_pedidos (nombre, precio, id_plato, moneda_base, precio_incluye_iva, "
+                                        + "iva_porcentaje, precio_congelado, congelado_motivo, congelado_por, congelado_en, "
+                                        + "cantidad, comentario, variantes, enviar_cocina, id_pedido, aplica_iva) "
+                                        + "SELECT nombre, precio, id_plato, moneda_base, precio_incluye_iva, "
+                                        + "iva_porcentaje, precio_congelado, congelado_motivo, congelado_por, congelado_en, "
+                                        + "?, comentario, variantes, enviar_cocina, ?, aplica_iva "
+                                        + "FROM detalle_pedidos WHERE id=? AND id_pedido=?")) {
+                            ps.setInt(1, item.cantidad());
+                            ps.setInt(2, idPedidoDestino);
+                            ps.setInt(3, item.idDetalle());
+                            ps.setInt(4, idPedidoOrigen);
+                            ps.executeUpdate();
+                        }
+                        try (PreparedStatement ps = con.prepareStatement(
+                                "UPDATE detalle_pedidos SET cantidad=cantidad-? WHERE id=? AND id_pedido=?")) {
+                            ps.setInt(1, item.cantidad());
+                            ps.setInt(2, item.idDetalle());
+                            ps.setInt(3, idPedidoOrigen);
+                            if (ps.executeUpdate() != 1) {
+                                throw new ExcepcionApi(CodigoErrorApi.CONFLICTO, "La línea cambió durante la transferencia.");
+                            }
+                        }
+                    }
+                    if (enviarCocina == 1) tieneCocina = true; else tieneBarra = true;
+                    transferidos.add(new com.restaurante.shared.dto.ItemTransferidoResumenDto(
+                            nombre, item.cantidad(), variantes, comentario));
+                }
+
+                // Recalcular totales destino
+                BigDecimal tasaDest = dest.tasaCambio() != null && dest.tasaCambio().signum() > 0
+                        ? dest.tasaCambio() : BigDecimal.ONE;
+                BigDecimal ivaDest = dest.ivaPorcentaje() != null ? dest.ivaPorcentaje() : BigDecimal.ZERO;
+                var lineasDest = leerLineasParaCalculo(con, idPedidoDestino, ivaDest);
+                var calcDest = CalculadoraMonetariaPedido.calcularPedido(lineasDest, tasaDest);
+                try (PreparedStatement ps = con.prepareStatement(
+                        "UPDATE pedidos SET subtotal=?, iva_monto=?, total=?, subtotal_bs=?, iva_bs=?, total_bs=?, "
+                                + "version_precio=version_precio+1 WHERE id=? AND estado='PENDIENTE' AND version_precio=?")) {
+                    ps.setBigDecimal(1, calcDest.subtotalUsd());
+                    ps.setBigDecimal(2, calcDest.ivaUsd());
+                    ps.setBigDecimal(3, calcDest.totalUsd());
+                    ps.setBigDecimal(4, calcDest.subtotalVes());
+                    ps.setBigDecimal(5, calcDest.ivaVes());
+                    ps.setBigDecimal(6, calcDest.totalVes());
+                    ps.setInt(7, idPedidoDestino);
+                    ps.setInt(8, solicitud.versionEsperadaDestino());
+                    if (ps.executeUpdate() != 1) {
+                        throw new ExcepcionApi(CodigoErrorApi.CONFLICTO, "La cuenta destino cambió durante la transferencia.");
+                    }
+                }
+
+                // Recalcular totales origen (o cerrar como ANULADO en 0.00 si quedó sin líneas)
+                BigDecimal tasaOrig = orig.tasaCambio() != null && orig.tasaCambio().signum() > 0
+                        ? orig.tasaCambio() : tasaDest;
+                BigDecimal ivaOrig = orig.ivaPorcentaje() != null ? orig.ivaPorcentaje() : BigDecimal.ZERO;
+                var lineasOrig = leerLineasParaCalculo(con, idPedidoOrigen, ivaOrig);
+                boolean origenCerradoPorVacio = lineasOrig.isEmpty();
+                BigDecimal nuevoTotalOrigUsd;
+                if (origenCerradoPorVacio) {
+                    nuevoTotalOrigUsd = BigDecimal.ZERO.setScale(2);
+                    try (PreparedStatement ps = con.prepareStatement(
+                            "UPDATE pedidos SET estado='ANULADO', subtotal=0.00, iva_monto=0.00, total=0.00, "
+                                    + "subtotal_bs=0.00, iva_bs=0.00, total_bs=0.00, version_precio=version_precio+1 "
+                                    + "WHERE id=? AND estado='PENDIENTE' AND version_precio=?")) {
+                        ps.setInt(1, idPedidoOrigen);
+                        ps.setInt(2, solicitud.versionEsperadaOrigen());
+                        if (ps.executeUpdate() != 1) {
+                            throw new ExcepcionApi(CodigoErrorApi.CONFLICTO, "La cuenta origen cambió durante la transferencia.");
+                        }
+                    }
+                } else {
+                    var calcOrig = CalculadoraMonetariaPedido.calcularPedido(lineasOrig, tasaOrig);
+                    nuevoTotalOrigUsd = calcOrig.totalUsd();
+                    try (PreparedStatement ps = con.prepareStatement(
+                            "UPDATE pedidos SET subtotal=?, iva_monto=?, total=?, subtotal_bs=?, iva_bs=?, total_bs=?, "
+                                    + "version_precio=version_precio+1 WHERE id=? AND estado='PENDIENTE' AND version_precio=?")) {
+                        ps.setBigDecimal(1, calcOrig.subtotalUsd());
+                        ps.setBigDecimal(2, calcOrig.ivaUsd());
+                        ps.setBigDecimal(3, calcOrig.totalUsd());
+                        ps.setBigDecimal(4, calcOrig.subtotalVes());
+                        ps.setBigDecimal(5, calcOrig.ivaVes());
+                        ps.setBigDecimal(6, calcOrig.totalVes());
+                        ps.setInt(7, idPedidoOrigen);
+                        ps.setInt(8, solicitud.versionEsperadaOrigen());
+                        if (ps.executeUpdate() != 1) {
+                            throw new ExcepcionApi(CodigoErrorApi.CONFLICTO, "La cuenta origen cambió durante la transferencia.");
+                        }
+                    }
+                }
+
+                int totalUnidades = transferidos.stream().mapToInt(com.restaurante.shared.dto.ItemTransferidoResumenDto::cantidad).sum();
+                String sufijo = solicitud.motivo().isBlank() ? "" : (" | " + solicitud.motivo());
+                String audOrig = "Transfirió " + totalUnidades + " ítem(s) a #" + idPedidoDestino
+                        + " (" + nombreSalaDestino + " M-" + dest.numMesa() + ")" + sufijo;
+                if (audOrig.length() > 255) audOrig = audOrig.substring(0, 255);
+                String audDest = "Recibió " + totalUnidades + " ítem(s) desde #" + idPedidoOrigen
+                        + " (" + nombreSalaOrigen + " M-" + orig.numMesa() + ")" + sufijo;
+                if (audDest.length() > 255) audDest = audDest.substring(0, 255);
+
+                try (PreparedStatement ps = con.prepareStatement(
+                        "INSERT INTO auditoria_pedidos(id_pedido,accion,motivo,usuario,fecha_hora) "
+                                + "VALUES(?,'TRANSFERENCIA_ITEMS',?,?,CURRENT_TIMESTAMP)")) {
+                    ps.setInt(1, idPedidoOrigen); ps.setString(2, audOrig); ps.setString(3, actor); ps.executeUpdate();
+                    ps.setInt(1, idPedidoDestino); ps.setString(2, audDest); ps.setString(3, actor); ps.executeUpdate();
+                }
+
+                boolean tieneComandas = false;
+                try (PreparedStatement ps = con.prepareStatement(
+                        "SELECT 1 FROM comandas_marchas WHERE id_pedido IN (?,?) LIMIT 1")) {
+                    ps.setInt(1, idPedidoOrigen);
+                    ps.setInt(2, idPedidoDestino);
+                    try (ResultSet rs = ps.executeQuery()) { tieneComandas = rs.next(); }
+                }
+                if (tieneCocina) tieneComandas = true;
+                List<String> destinosCocina = new ArrayList<>();
+                if (tieneComandas) {
+                    if (tieneCocina) destinosCocina.add("COCINA");
+                    if (tieneBarra) destinosCocina.add("BARRA");
+                    if (destinosCocina.isEmpty()) destinosCocina.add("COCINA");
+                }
+
+                con.commit();
+                return new com.restaurante.shared.dto.ResultadoTransferirItemsDto(
+                        idPedidoOrigen, orig.idSala(), nombreSalaOrigen, orig.numMesa(),
+                        origenCerradoPorVacio, orig.version() + 1, nuevoTotalOrigUsd,
+                        idPedidoDestino, dest.idSala(), nombreSalaDestino, dest.numMesa(),
+                        dest.version() + 1, calcDest.totalUsd(), calcDest.totalVes(),
+                        transferidos, dest.mesoneroNombre(), solicitud.motivo(),
+                        tieneComandas, destinosCocina);
+            } catch (SQLException | RuntimeException ex) {
+                try { con.rollback(); } catch (SQLException rollback) { ex.addSuppressed(rollback); }
+                if (ex instanceof ExcepcionApi api) throw api;
+                if (ex instanceof SQLException sql) throw ErroresJdbcBackend.traducirErrorSql("Error transfiriendo ítems", sql);
+                throw ex;
+            } finally {
+                try { con.setAutoCommit(true); } catch (SQLException ignored) { }
+            }
+        } catch (SQLException ex) {
+            throw ErroresJdbcBackend.traducirErrorSql("Error iniciando transferencia de ítems", ex);
+        }
+    }
+
+    private static List<LineaPedidoCalculo> leerLineasParaCalculo(Connection con, int idPedido, BigDecimal ivaDefault) throws SQLException {
+        List<LineaPedidoCalculo> lineas = new ArrayList<>();
+        try (PreparedStatement ps = con.prepareStatement(
+                "SELECT precio, cantidad, moneda_base, aplica_iva, precio_incluye_iva, iva_porcentaje "
+                        + "FROM detalle_pedidos WHERE id_pedido=? AND cantidad > 0")) {
+            ps.setInt(1, idPedido);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    BigDecimal precio = rs.getBigDecimal("precio");
+                    int cant = rs.getInt("cantidad");
+                    String moneda = rs.getString("moneda_base");
+                    if (moneda == null || moneda.isBlank()) moneda = "USD";
+                    boolean aplicaIva = rs.getInt("aplica_iva") == 1;
+                    int incRaw = rs.getInt("precio_incluye_iva");
+                    boolean incluyeIva = !rs.wasNull() && incRaw == 1;
+                    BigDecimal ivaLinea = rs.getBigDecimal("iva_porcentaje");
+                    if (ivaLinea == null) ivaLinea = aplicaIva ? ivaDefault : BigDecimal.ZERO;
+                    lineas.add(new LineaPedidoCalculo(precio, cant, moneda, aplicaIva, incluyeIva, ivaLinea));
+                }
+            }
+        }
+        return lineas;
+    }
+
+    @Override
     public ResultadoComandaDto ajustarComanda(int idPedido, SolicitudAjustarComandaDto solicitud,
             String claveIdempotencia, String actor, Integer idMesonero) {
         String hash = hashSolicitud(idPedido, solicitud);

@@ -211,6 +211,28 @@ public final class ServicioPedidosBackend {
         return resultado;
     }
 
+    public com.restaurante.shared.dto.ResultadoTransferirItemsDto transferirItems(
+            int idPedidoOrigen, com.restaurante.shared.dto.SolicitudTransferirItemsDto solicitud, String actor) {
+        Objects.requireNonNull(solicitud, "solicitud es obligatoria");
+        if (idPedidoOrigen <= 0) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "El identificador del pedido origen debe ser positivo.");
+        }
+        if (idPedidoOrigen == solicitud.idPedidoDestino()) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "No se pueden transferir ítems a la misma mesa.");
+        }
+        if (actor == null || actor.isBlank()) {
+            throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO, "La sesión no identifica al usuario.");
+        }
+        var resultado = repositorio.transferirItems(idPedidoOrigen, solicitud, actor.trim());
+        publicarEvento(TopicosEventos.PEDIDOS, Map.of(
+                "idPedidoOrigen", idPedidoOrigen,
+                "idPedidoDestino", resultado.idPedidoDestino()));
+        publicarEvento(TopicosEventos.MESAS, Map.of(
+                "idSalaOrigen", resultado.idSalaOrigen(),
+                "idSalaDestino", resultado.idSalaDestino()));
+        return resultado;
+    }
+
     public ResultadoComandaDto ajustarComanda(int idPedido, SolicitudAjustarComandaDto solicitud,
             String claveIdempotencia, String actor, Integer idMesonero) {
         Objects.requireNonNull(solicitud, "solicitud es obligatoria");
