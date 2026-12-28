@@ -24,6 +24,7 @@ scratch*
 debug.log
 Restaurante2026_DIAGNOSTICO_FALLO.log.txt
 target.txt
+# Salida generada de graphify (no versionar)
 graphify-out/
 tablet.txt
 tickets/
@@ -81,3 +82,4 @@ config/
 
 # Carpeta local de capturas y videos (nunca versionar ni empaquetar)
 media/
+videos/
