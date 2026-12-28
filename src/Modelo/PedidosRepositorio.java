@@ -100,6 +100,12 @@ public interface PedidosRepositorio {
         throw new UnsupportedOperationException("El cambio de mesa no está implementado en este repositorio.");
     }
 
+    /** Fusiona atómicamente una cuenta pendiente (origen) dentro de otra cuenta pendiente (destino). */
+    default com.restaurante.shared.dto.ResultadoUnirMesasDto unirMesas(
+            int idPedidoOrigen, com.restaurante.shared.dto.SolicitudUnirMesasDto solicitud, String actor) {
+        throw new UnsupportedOperationException("La unión de mesas no está implementada en este repositorio.");
+    }
+
     /** Devuelve el identificador pendiente de una mesa o cero cuando no tiene pedido abierto. */
     int verificarStado(int mesa, int idSala);
 

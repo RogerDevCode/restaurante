@@ -358,6 +358,12 @@ public final class AdaptadorPedidosHttp implements PedidosRepositorio {
         return cliente.cambiarMesa(tokenActual(), idPedido, solicitud);
     }
 
+    @Override
+    public com.restaurante.shared.dto.ResultadoUnirMesasDto unirMesas(
+            int idPedidoOrigen, com.restaurante.shared.dto.SolicitudUnirMesasDto solicitud, String actor) {
+        return cliente.unirMesas(tokenActual(), idPedidoOrigen, solicitud);
+    }
+
     @Override public com.restaurante.shared.dto.ResultadoCobroDto cobrarFiscal(int idPedido, String clave,
             SolicitudCobroDto solicitud) {
         return cliente.cobrarPedido(tokenActual(), idPedido, clave, solicitud);

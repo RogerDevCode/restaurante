@@ -120,6 +120,16 @@ public final class PedidoServicio {
         return repositorio.cambiarMesa(idPedido, solicitud, usr);
     }
 
+    public com.restaurante.shared.dto.ResultadoUnirMesasDto unirMesas(
+            int idPedidoOrigen, com.restaurante.shared.dto.SolicitudUnirMesasDto solicitud, String actor) {
+        exigir(PoliticaAcceso.Accion.OPERAR_MESAS);
+        if (idPedidoOrigen <= 0 || solicitud == null || idPedidoOrigen == solicitud.idPedidoDestino()) {
+            throw ErrorAplicacionException.validacion("Los pedidos origen y destino deben ser válidos y distintos.");
+        }
+        String usr = (actor != null && !actor.isBlank()) ? actor.trim() : "Sistema";
+        return repositorio.unirMesas(idPedidoOrigen, solicitud, usr);
+    }
+
     private void exigir(PoliticaAcceso.Accion accion) {
         if (!politica.permite(accion)) {
             throw ErrorAplicacionException.validacion("Tu rol no permite realizar esta acción.");

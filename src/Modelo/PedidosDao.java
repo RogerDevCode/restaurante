@@ -3021,5 +3021,243 @@ public class PedidosDao implements PedidosRepositorio {
             }
         }
     }
+
+    @Override
+    public com.restaurante.shared.dto.ResultadoUnirMesasDto unirMesas(
+            int idPedidoOrigen, com.restaurante.shared.dto.SolicitudUnirMesasDto solicitud, String actor) {
+        if (idPedidoOrigen <= 0 || solicitud == null || idPedidoOrigen == solicitud.idPedidoDestino()) {
+            throw ErrorAplicacionException.validacion(
+                    "Los pedidos origen y destino deben ser válidos y distintos.");
+        }
+        int idPedidoDestino = solicitud.idPedidoDestino();
+        String usr = (actor != null && !actor.isBlank()) ? actor.trim() : "Sistema";
+        record FilaFusion(int id, int idSala, int numMesa, String tipoPedido, String estado, int version,
+                boolean cerrada, BigDecimal tasaCambio, BigDecimal ivaPorcentaje,
+                String clienteNombre, String clienteDocumento, Integer idMesonero, String mesoneroNombre) {}
+
+        try (Connection con = conexiones.getConnection()) {
+            boolean autoCommitPrevio = con.getAutoCommit();
+            con.setAutoCommit(false);
+            try {
+                int primero = Math.min(idPedidoOrigen, idPedidoDestino);
+                int segundo = Math.max(idPedidoOrigen, idPedidoDestino);
+                Map<Integer, FilaFusion> filas = new java.util.LinkedHashMap<>();
+                for (int idLock : new int[]{primero, segundo}) {
+                    try (PreparedStatement ps = con.prepareStatement(
+                            "SELECT id, id_sala, num_mesa, tipo_pedido, estado, version_precio, cerrada_en, "
+                                    + "tasa_cambio, iva_porcentaje, cliente_nombre, cliente_documento, "
+                                    + "id_mesonero, mesonero_nombre FROM pedidos WHERE id=? FOR UPDATE")) {
+                        ps.setInt(1, idLock);
+                        try (ResultSet rs = ps.executeQuery()) {
+                            if (!rs.next()) {
+                                throw ErrorAplicacionException.validacion("Pedido no encontrado: #" + idLock);
+                            }
+                            int rawMes = rs.getInt("id_mesonero");
+                            Integer idMes = rs.wasNull() ? null : rawMes;
+                            filas.put(idLock, new FilaFusion(
+                                    rs.getInt("id"), rs.getInt("id_sala"), rs.getInt("num_mesa"),
+                                    rs.getString("tipo_pedido"), rs.getString("estado"),
+                                    rs.getInt("version_precio"), rs.getTimestamp("cerrada_en") != null,
+                                    rs.getBigDecimal("tasa_cambio"), rs.getBigDecimal("iva_porcentaje"),
+                                    rs.getString("cliente_nombre"), rs.getString("cliente_documento"),
+                                    idMes, rs.getString("mesonero_nombre")));
+                        }
+                    }
+                }
+                FilaFusion orig = filas.get(idPedidoOrigen);
+                FilaFusion dest = filas.get(idPedidoDestino);
+
+                if (!"MESA".equalsIgnoreCase(orig.tipoPedido()) || !"MESA".equalsIgnoreCase(dest.tipoPedido())) {
+                    throw ErrorAplicacionException.validacion("Solo se pueden unir pedidos de tipo MESA.");
+                }
+                if (!"PENDIENTE".equalsIgnoreCase(orig.estado()) || orig.cerrada()) {
+                    throw ErrorAplicacionException.validacion(
+                            "La cuenta origen (#" + idPedidoOrigen + ") ya no está pendiente abierta.");
+                }
+                if (!"PENDIENTE".equalsIgnoreCase(dest.estado()) || dest.cerrada()) {
+                    throw ErrorAplicacionException.validacion(
+                            "La cuenta destino (#" + idPedidoDestino + ") ya no está pendiente abierta.");
+                }
+                if (orig.version() != solicitud.versionEsperadaOrigen()) {
+                    throw ErrorAplicacionException.validacion(
+                            "La cuenta origen cambió en otra estación; actualiza antes de unir mesas.");
+                }
+                if (dest.version() != solicitud.versionEsperadaDestino()) {
+                    throw ErrorAplicacionException.validacion(
+                            "La cuenta destino cambió en otra estación; actualiza antes de unir mesas.");
+                }
+
+                verificarSinBloqueoCobroActivoDao(con, primero);
+                verificarSinBloqueoCobroActivoDao(con, segundo);
+
+                for (int idCheck : new int[]{primero, segundo}) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT COUNT(*) FROM pedido_pagos WHERE id_pedido=?")) {
+                        ps.setInt(1, idCheck);
+                        try (ResultSet rs = ps.executeQuery()) {
+                            rs.next();
+                            if (rs.getInt(1) > 0) {
+                                throw ErrorAplicacionException.validacion(
+                                        "No se puede unir la cuenta #" + idCheck + " porque ya tiene pagos registrados.");
+                            }
+                        }
+                    }
+                }
+
+                String nombreSalaOrigen = consultarNombreSalaDao(con, orig.idSala());
+                String nombreSalaDestino = consultarNombreSalaDao(con, dest.idSala());
+
+                int itemsTransferidos;
+                try (PreparedStatement ps = con.prepareStatement(
+                        "UPDATE detalle_pedidos SET id_pedido=? WHERE id_pedido=?")) {
+                    ps.setInt(1, idPedidoDestino);
+                    ps.setInt(2, idPedidoOrigen);
+                    itemsTransferidos = ps.executeUpdate();
+                }
+
+                BigDecimal tasaDestino = dest.tasaCambio() != null && dest.tasaCambio().signum() > 0
+                        ? dest.tasaCambio()
+                        : (orig.tasaCambio() != null && orig.tasaCambio().signum() > 0 ? orig.tasaCambio() : BigDecimal.ONE);
+                BigDecimal ivaDefault = dest.ivaPorcentaje() != null ? dest.ivaPorcentaje() : BigDecimal.ZERO;
+                List<com.restaurante.shared.finanzas.LineaPedidoCalculo> lineasCalculo = new ArrayList<>();
+                boolean tieneCocina = false;
+                boolean tieneBarra = false;
+                try (PreparedStatement ps = con.prepareStatement(
+                        "SELECT precio, cantidad, moneda_base, aplica_iva, precio_incluye_iva, iva_porcentaje, enviar_cocina "
+                                + "FROM detalle_pedidos WHERE id_pedido=? AND cantidad > 0")) {
+                    ps.setInt(1, idPedidoDestino);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        while (rs.next()) {
+                            BigDecimal precio = rs.getBigDecimal("precio");
+                            int cant = rs.getInt("cantidad");
+                            String moneda = rs.getString("moneda_base");
+                            if (moneda == null || moneda.isBlank()) moneda = "USD";
+                            boolean aplicaIva = rs.getInt("aplica_iva") == 1;
+                            int incRaw = rs.getInt("precio_incluye_iva");
+                            boolean incluyeIva = !rs.wasNull() && incRaw == 1;
+                            BigDecimal ivaLinea = rs.getBigDecimal("iva_porcentaje");
+                            if (ivaLinea == null) ivaLinea = aplicaIva ? ivaDefault : BigDecimal.ZERO;
+                            lineasCalculo.add(new com.restaurante.shared.finanzas.LineaPedidoCalculo(
+                                    precio, cant, moneda, aplicaIva, incluyeIva, ivaLinea));
+                            if (rs.getInt("enviar_cocina") == 1) tieneCocina = true;
+                            else tieneBarra = true;
+                        }
+                    }
+                }
+                var calculo = com.restaurante.shared.finanzas.CalculadoraMonetariaPedido.calcularPedido(lineasCalculo, tasaDestino);
+
+                String clienteNombreFinal = dest.clienteNombre();
+                String clienteDocFinal = dest.clienteDocumento();
+                boolean destClienteGenerico = clienteNombreFinal == null || clienteNombreFinal.isBlank()
+                        || "Consumidor Final".equalsIgnoreCase(clienteNombreFinal.trim());
+                boolean origTieneCliente = orig.clienteNombre() != null && !orig.clienteNombre().isBlank()
+                        && !"Consumidor Final".equalsIgnoreCase(orig.clienteNombre().trim());
+                if (destClienteGenerico && origTieneCliente) {
+                    clienteNombreFinal = orig.clienteNombre();
+                    clienteDocFinal = orig.clienteDocumento();
+                }
+                Integer idMesoneroFinal = dest.idMesonero();
+                String mesoneroNombreFinal = dest.mesoneroNombre();
+                if (idMesoneroFinal == null && orig.idMesonero() != null) {
+                    idMesoneroFinal = orig.idMesonero();
+                    mesoneroNombreFinal = orig.mesoneroNombre();
+                }
+
+                try (PreparedStatement ps = con.prepareStatement(
+                        "UPDATE pedidos SET subtotal=?, iva_monto=?, total=?, subtotal_bs=?, iva_bs=?, total_bs=?, "
+                                + "cliente_nombre=?, cliente_documento=?, id_mesonero=?, mesonero_nombre=?, "
+                                + "version_precio=version_precio+1 "
+                                + "WHERE id=? AND estado='PENDIENTE' AND cerrada_en IS NULL AND version_precio=?")) {
+                    ps.setBigDecimal(1, calculo.subtotalUsd());
+                    ps.setBigDecimal(2, calculo.ivaUsd());
+                    ps.setBigDecimal(3, calculo.totalUsd());
+                    ps.setBigDecimal(4, calculo.subtotalVes());
+                    ps.setBigDecimal(5, calculo.ivaVes());
+                    ps.setBigDecimal(6, calculo.totalVes());
+                    ps.setString(7, clienteNombreFinal != null ? clienteNombreFinal : "Consumidor Final");
+                    ps.setString(8, clienteDocFinal != null ? clienteDocFinal : "V-00000000");
+                    if (idMesoneroFinal == null) ps.setNull(9, Types.INTEGER); else ps.setInt(9, idMesoneroFinal);
+                    if (mesoneroNombreFinal == null) ps.setNull(10, Types.VARCHAR); else ps.setString(10, mesoneroNombreFinal);
+                    ps.setInt(11, idPedidoDestino);
+                    ps.setInt(12, solicitud.versionEsperadaDestino());
+                    if (ps.executeUpdate() != 1) {
+                        throw ErrorAplicacionException.validacion("La cuenta destino cambió durante la fusión.");
+                    }
+                }
+
+                try (PreparedStatement ps = con.prepareStatement(
+                        "UPDATE pedidos SET estado='ANULADO', subtotal=0.00, iva_monto=0.00, total=0.00, "
+                                + "subtotal_bs=0.00, iva_bs=0.00, total_bs=0.00, version_precio=version_precio+1 "
+                                + "WHERE id=? AND estado='PENDIENTE' AND cerrada_en IS NULL AND version_precio=?")) {
+                    ps.setInt(1, idPedidoOrigen);
+                    ps.setInt(2, solicitud.versionEsperadaOrigen());
+                    if (ps.executeUpdate() != 1) {
+                        throw ErrorAplicacionException.validacion("La cuenta origen cambió durante la fusión.");
+                    }
+                }
+
+                String sufijoMotivo = solicitud.motivo().isBlank() ? "" : (" | " + solicitud.motivo());
+                String audDestino = "Absorbió cuenta #" + idPedidoOrigen + " (" + nombreSalaOrigen + " M-" + orig.numMesa()
+                        + ") -> " + nombreSalaDestino + " M-" + dest.numMesa() + " (+" + itemsTransferidos + " líneas)" + sufijoMotivo;
+                if (audDestino.length() > 255) audDestino = audDestino.substring(0, 255);
+                String audOrigen = "Fusionada en cuenta #" + idPedidoDestino + " (" + nombreSalaDestino + " M-" + dest.numMesa() + ")" + sufijoMotivo;
+                if (audOrigen.length() > 255) audOrigen = audOrigen.substring(0, 255);
+
+                try (PreparedStatement ps = con.prepareStatement(
+                        "INSERT INTO auditoria_pedidos (id_pedido, accion, motivo, usuario, fecha_hora) "
+                                + "VALUES (?, 'FUSION_MESA', ?, ?, CURRENT_TIMESTAMP)")) {
+                    ps.setInt(1, idPedidoDestino);
+                    ps.setString(2, audDestino);
+                    ps.setString(3, usr);
+                    ps.executeUpdate();
+
+                    ps.setInt(1, idPedidoOrigen);
+                    ps.setString(2, audOrigen);
+                    ps.setString(3, usr);
+                    ps.executeUpdate();
+                }
+
+                boolean tieneComandas = false;
+                try (PreparedStatement ps = con.prepareStatement(
+                        "SELECT 1 FROM comandas_marchas WHERE id_pedido IN (?,?) LIMIT 1")) {
+                    ps.setInt(1, idPedidoOrigen);
+                    ps.setInt(2, idPedidoDestino);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        tieneComandas = rs.next();
+                    }
+                }
+                if (tieneCocina) tieneComandas = true;
+                List<String> destinosCocina = new ArrayList<>();
+                if (tieneComandas) {
+                    if (tieneCocina) destinosCocina.add("COCINA");
+                    if (tieneBarra) destinosCocina.add("BARRA");
+                    if (destinosCocina.isEmpty()) destinosCocina.add("COCINA");
+                }
+
+                con.commit();
+                return new com.restaurante.shared.dto.ResultadoUnirMesasDto(
+                        idPedidoOrigen, orig.idSala(), nombreSalaOrigen, orig.numMesa(),
+                        idPedidoDestino, dest.idSala(), nombreSalaDestino, dest.numMesa(),
+                        dest.version() + 1,
+                        itemsTransferidos,
+                        calculo.totalUsd(),
+                        calculo.totalVes(),
+                        mesoneroNombreFinal,
+                        solicitud.motivo(),
+                        tieneComandas,
+                        destinosCocina);
+            } catch (SQLException | RuntimeException ex) {
+                try { con.rollback(); } catch (SQLException rollback) { ex.addSuppressed(rollback); }
+                if (ex instanceof ErrorAplicacionException app) throw app;
+                if (ex instanceof SQLException sql) {
+                    throw new ErrorAplicacionException("No se pudieron unir las mesas #" + idPedidoOrigen + " y #" + idPedidoDestino + ".", sql);
+                }
+                throw ex;
+            } finally {
+                try { con.setAutoCommit(autoCommitPrevio); } catch (SQLException ignored) { }
+            }
+        } catch (SQLException ex) {
+            throw new ErrorAplicacionException("No se pudo iniciar la unión de mesas.", ex);
+        }
+    }
 }
 
