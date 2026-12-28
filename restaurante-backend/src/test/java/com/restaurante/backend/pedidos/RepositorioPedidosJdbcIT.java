@@ -685,4 +685,103 @@ class RepositorioPedidosJdbcIT {
                 .extracting(ex -> ((ExcepcionApi) ex).getCodigo()).isEqualTo(CodigoErrorApi.VALIDACION);
         assertThat(repo.reimprimirComanda(cerrado.idPedido(), 1, "it").secuenciaMarcha()).isEqualTo(1);
     }
+
+    @Test
+    void cambiarMesaValidaConcurrenciaBloqueoCobroAuditoriaYDestinos() throws Exception {
+        MysqlDataSource ds = dataSourceIntegracion();
+        RepositorioPedidosJdbc repo = new RepositorioPedidosJdbc(ds);
+        int salaOrigen = crearSalaUnica(ds, "Salon Cambio");
+        int salaDestino = crearSalaUnica(ds, "Terraza Cambio");
+        int plato = primerPlatoClasificado(ds);
+
+        // Abrir cuenta en salaOrigen mesa 1
+        var comanda1 = repo.registrarComanda(new SolicitudComandaDto(salaOrigen, 1,
+                List.of(new ItemComandaDto(plato, 2, "sin cebolla")), 0, true),
+                UUID.randomUUID().toString(), "it-maitre", null);
+        int idPedido = comanda1.idPedido();
+        int versionInicial = repo.obtenerPendiente(idPedido).version();
+
+        // Ocupar mesa 2 en salaDestino para probar conflicto 409
+        repo.registrarComanda(new SolicitudComandaDto(salaDestino, 2,
+                List.of(new ItemComandaDto(plato, 1, "")), 0, true),
+                UUID.randomUUID().toString(), "it-maitre", null);
+
+        // 1. Mesa ocupada -> CONFLICTO (409)
+        assertThatThrownBy(() -> repo.cambiarMesa(idPedido,
+                new com.restaurante.shared.dto.SolicitudCambiarMesaDto(salaDestino, 2, versionInicial, "ocupada"),
+                "Maitre Ana"))
+                .isInstanceOf(ExcepcionApi.class)
+                .extracting(ex -> ((ExcepcionApi) ex).getCodigo()).isEqualTo(CodigoErrorApi.CONFLICTO);
+
+        // 2. Versión desactualizada -> CONFLICTO (409)
+        assertThatThrownBy(() -> repo.cambiarMesa(idPedido,
+                new com.restaurante.shared.dto.SolicitudCambiarMesaDto(salaOrigen, 3, versionInicial + 9, ""),
+                "Maitre Ana"))
+                .isInstanceOf(ExcepcionApi.class)
+                .extracting(ex -> ((ExcepcionApi) ex).getCodigo()).isEqualTo(CodigoErrorApi.CONFLICTO);
+
+        // 3. Misma mesa origen -> VALIDACION (400)
+        assertThatThrownBy(() -> repo.cambiarMesa(idPedido,
+                new com.restaurante.shared.dto.SolicitudCambiarMesaDto(salaOrigen, 1, versionInicial, ""),
+                "Maitre Ana"))
+                .isInstanceOf(ExcepcionApi.class)
+                .extracting(ex -> ((ExcepcionApi) ex).getCodigo()).isEqualTo(CodigoErrorApi.VALIDACION);
+
+        // 4. Bloqueo de cobro vigente -> CONFLICTO (409)
+        String leaseVigente = "1|caja-1|Cajero Pedro|" + System.currentTimeMillis() + "|tok-vigente";
+        assertThat(repo.compararYMutarBloqueoCobro(idPedido, null, leaseVigente)).isTrue();
+        assertThatThrownBy(() -> repo.cambiarMesa(idPedido,
+                new com.restaurante.shared.dto.SolicitudCambiarMesaDto(salaOrigen, 3, versionInicial, ""),
+                "Maitre Ana"))
+                .isInstanceOf(ExcepcionApi.class)
+                .extracting(ex -> ((ExcepcionApi) ex).getCodigo()).isEqualTo(CodigoErrorApi.CONFLICTO);
+
+        // 5. Bloqueo de cobro vencido (> 180s) -> permite traslado dentro de misma sala
+        String leaseVencido = "1|caja-1|Cajero Pedro|" + (System.currentTimeMillis() - 240_000L) + "|tok-viejo";
+        assertThat(repo.compararYMutarBloqueoCobro(idPedido, leaseVigente, leaseVencido)).isTrue();
+        var resMismaSala = repo.cambiarMesa(idPedido,
+                new com.restaurante.shared.dto.SolicitudCambiarMesaDto(salaOrigen, 3, versionInicial, "Piden mesa mas grande"),
+                "Maitre Ana");
+        assertThat(resMismaSala.idPedido()).isEqualTo(idPedido);
+        assertThat(resMismaSala.idSalaOrigen()).isEqualTo(salaOrigen);
+        assertThat(resMismaSala.numeroMesaOrigen()).isEqualTo(1);
+        assertThat(resMismaSala.idSalaDestino()).isEqualTo(salaOrigen);
+        assertThat(resMismaSala.numeroMesaDestino()).isEqualTo(3);
+        assertThat(resMismaSala.nuevaVersion()).isEqualTo(versionInicial + 1);
+        assertThat(resMismaSala.tieneComandasEnviadas()).isTrue();
+        assertThat(resMismaSala.destinosCocinaAfectados()).contains("COCINA");
+
+        // 6. Traslado entre salas (salaOrigen M-3 -> salaDestino M-4)
+        var resOtraSala = repo.cambiarMesa(idPedido,
+                new com.restaurante.shared.dto.SolicitudCambiarMesaDto(salaDestino, 4, resMismaSala.nuevaVersion(), ""),
+                "Maitre Ana");
+        assertThat(resOtraSala.idSalaDestino()).isEqualTo(salaDestino);
+        assertThat(resOtraSala.numeroMesaDestino()).isEqualTo(4);
+        assertThat(repo.obtenerPendiente(idPedido).idSala()).isEqualTo(salaDestino);
+        assertThat(repo.obtenerPendiente(idPedido).numeroMesa()).isEqualTo(4);
+        // Comandas intactas (sigue habiendo exactamente 1 marcha)
+        assertThat(repo.listarComandasEnviadas(idPedido)).hasSize(1);
+
+        // Verificar 2 registros de auditoría CAMBIO_MESA
+        try (Connection con = ds.getConnection(); PreparedStatement ps = con.prepareStatement(
+                "SELECT COUNT(*) FROM auditoria_pedidos WHERE id_pedido=? AND accion='CAMBIO_MESA'")) {
+            ps.setInt(1, idPedido);
+            try (ResultSet rs = ps.executeQuery()) {
+                assertThat(rs.next()).isTrue();
+                assertThat(rs.getInt(1)).isEqualTo(2);
+            }
+        }
+
+        // 7. Pedido finalizado -> CONFLICTO (409)
+        try (Connection con = ds.getConnection(); PreparedStatement ps = con.prepareStatement(
+                "UPDATE pedidos SET estado='FINALIZADO', cerrada_en=NOW() WHERE id=?")) {
+            ps.setInt(1, idPedido);
+            ps.executeUpdate();
+        }
+        assertThatThrownBy(() -> repo.cambiarMesa(idPedido,
+                new com.restaurante.shared.dto.SolicitudCambiarMesaDto(salaOrigen, 2, resOtraSala.nuevaVersion(), ""),
+                "Maitre Ana"))
+                .isInstanceOf(ExcepcionApi.class)
+                .extracting(ex -> ((ExcepcionApi) ex).getCodigo()).isEqualTo(CodigoErrorApi.CONFLICTO);
+    }
 }

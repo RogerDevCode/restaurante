@@ -40,6 +40,7 @@ public final class ControladorPedidosHttp {
         routes.get("/api/v1/pedidos/{id}/documento", this::obtenerDocumento, RolRuta.CONSULTAR_HISTORIAL);
         routes.post("/api/v1/comandas", this::registrarComanda, RolRuta.PEDIDOS_HIBRIDO, RolRuta.REGISTRAR_PEDIDOS);
         routes.post("/api/v1/pedidos/{id}/anular-fuga", this::anularFuga, RolRuta.CANCELAR_CUENTA_PENDIENTE);
+        routes.post("/api/v1/pedidos/{id}/cambiar-mesa", this::cambiarMesa, RolRuta.OPERAR_MESAS);
         routes.post("/api/v1/pedidos/{id}/cobrar", this::cobrar, RolRuta.COBRAR_PEDIDOS);
         routes.get("/api/v1/pedidos/{id}/bloqueo-cobro", this::obtenerBloqueoCobro, RolRuta.COBRAR_PEDIDOS);
         routes.put("/api/v1/pedidos/{id}/bloqueo-cobro", this::mutarBloqueoCobro, RolRuta.COBRAR_PEDIDOS);
@@ -155,6 +156,18 @@ public final class ControladorPedidosHttp {
         if (sesion == null) throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO, "Se requiere sesión de usuario.");
         servicio.anularFuga(id, solicitud.versionEsperada(), solicitud.motivo(), sesion.nombre());
         ctx.status(204);
+    }
+
+    private void cambiarMesa(Context ctx) {
+        requerirServicio();
+        int id = enteroRequerido(ctx.pathParam("id"), "id");
+        com.restaurante.shared.dto.SolicitudCambiarMesaDto solicitud =
+                ctx.bodyAsClass(com.restaurante.shared.dto.SolicitudCambiarMesaDto.class);
+        UsuarioSesionDto sesion = ManejadorAccesoHttp.sesionActual(ctx);
+        if (sesion == null) {
+            throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO, "Se requiere sesión de usuario.");
+        }
+        ctx.status(200).json(servicio.cambiarMesa(id, solicitud, sesion.nombre()));
     }
 
     private void ajustarComanda(Context ctx) {

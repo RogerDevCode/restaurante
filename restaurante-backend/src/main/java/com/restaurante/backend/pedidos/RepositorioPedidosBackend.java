@@ -12,6 +12,8 @@ import com.restaurante.shared.dto.SolicitudAnularFacturaDto;
 import com.restaurante.shared.dto.ArqueoCajaDto;
 import com.restaurante.shared.dto.ResultadoCierreCajaDto;
 import com.restaurante.shared.dto.SolicitudCierreCajaDto;
+import com.restaurante.shared.dto.ResultadoCambiarMesaDto;
+import com.restaurante.shared.dto.SolicitudCambiarMesaDto;
 import com.restaurante.shared.error.CodigoErrorApi;
 import com.restaurante.shared.error.ExcepcionApi;
 
@@ -32,6 +34,10 @@ public interface RepositorioPedidosBackend {
     ResultadoComandaDto registrarComanda(SolicitudComandaDto solicitud, String claveIdempotencia, String actor,
             Integer idMesonero);
     boolean anularFuga(int idPedido, int versionEsperada, String motivo, String actor);
+    default ResultadoCambiarMesaDto cambiarMesa(int idPedido, SolicitudCambiarMesaDto solicitud, String actor) {
+        throw new ExcepcionApi(CodigoErrorApi.SERVICIO_NO_DISPONIBLE,
+                "El cambio de mesa no está implementado en este repositorio.");
+    }
     ResultadoComandaDto ajustarComanda(int idPedido, SolicitudAjustarComandaDto solicitud,
             String claveIdempotencia, String actor, Integer idMesonero);
     default String obtenerBloqueoCobro(int idPedido) {
