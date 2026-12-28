@@ -2965,6 +2965,11 @@ public class PanelAtencionMesasSplit extends JPanel {
         miUnir.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         miUnir.addActionListener(ev -> iniciarUnionDeMesas(idPedido, idSalaOrig, nombreSalaOrig, numMesaOrig));
         menu.add(miUnir);
+
+        javax.swing.JMenuItem miTransferir = new javax.swing.JMenuItem("Transferir ítems...");
+        miTransferir.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        miTransferir.addActionListener(ev -> iniciarTransferenciaDeItems(idPedido, idSalaOrig, nombreSalaOrig, numMesaOrig));
+        menu.add(miTransferir);
         menu.show(invoker, x, y);
     }
 
@@ -3136,6 +3141,87 @@ public class PanelAtencionMesasSplit extends JPanel {
                             "No se pudo preparar la unión de mesas:\n"
                                     + (causa.getMessage() != null ? causa.getMessage() : "Error inesperado"),
                             "Unir mesas", JOptionPane.WARNING_MESSAGE);
+                }
+            }
+        }.execute();
+    }
+
+    private void iniciarTransferenciaDeItems(int idPedidoOrig, int idSalaOrig, String nombreSalaOrig, int numMesaOrig) {
+        if (idPedidoOrig <= 0 || !politicaAcceso.permite(PoliticaAcceso.Accion.OPERAR_MESAS)) {
+            return;
+        }
+        record DatosTransferencia(int versionOrigen, List<DetallePedido> detalles, List<Salas> salas) {}
+        String actor = sistema != null ? sistema.getNombreUsuarioActual() : "Sistema";
+
+        new javax.swing.SwingWorker<DatosTransferencia, Void>() {
+            @Override
+            protected DatosTransferencia doInBackground() {
+                Pedidos ped = pedidosControlador.verPedido(idPedidoOrig);
+                int version = ped != null && ped.getVersionPrecio() > 0 ? ped.getVersionPrecio() : 1;
+                List<DetallePedido> detalles = pedidosControlador.verPedidoDetalle(idPedidoOrig);
+                List<Salas> salas = salasControlador.listar();
+                return new DatosTransferencia(version,
+                        detalles != null ? detalles : List.of(),
+                        salas != null ? salas : List.of());
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    DatosTransferencia datos = get();
+                    java.awt.Window owner = SwingUtilities.getWindowAncestor(PanelAtencionMesasSplit.this);
+                    DialogoTransferirItems dlg = new DialogoTransferirItems(
+                            owner,
+                            idPedidoOrig,
+                            idSalaOrig,
+                            nombreSalaOrig,
+                            numMesaOrig,
+                            datos.detalles(),
+                            true,
+                            datos.salas(),
+                            idSala -> pedidosControlador.consultarDetalleMesasPendientes(idSala),
+                            (idPedidoDest, items, motivo) -> {
+                                Pedidos pedDest = pedidosControlador.verPedido(idPedidoDest);
+                                int versionDest = pedDest != null && pedDest.getVersionPrecio() > 0
+                                        ? pedDest.getVersionPrecio() : 1;
+                                return pedidosControlador.transferirItems(
+                                        idPedidoOrig, idPedidoDest, datos.versionOrigen(), versionDest, items, motivo, actor);
+                            }
+                    );
+                    dlg.setVisible(true);
+
+                    com.restaurante.shared.dto.ResultadoTransferirItemsDto res = dlg.getResultado();
+                    if (res != null) {
+                        if (dlg.debeAvisarCocina()) {
+                            Servicio.ServicioComandaCocina.imprimirAvisoTransferenciaItemsAsync(res, actor, err ->
+                                    SwingUtilities.invokeLater(() -> {
+                                        if (sistema != null) {
+                                            sistema.mostrarAvisoEnBanda(
+                                                    "Ítems transferidos, pero no se pudo imprimir aviso a cocina: " + err);
+                                        }
+                                    }));
+                        }
+                        if (sistema != null) {
+                            sistema.mostrarAvisoEnBanda("Ítems transferidos a " + res.nombreSalaDestino()
+                                    + " · Mesa " + res.numeroMesaDestino()
+                                    + (res.origenCerradoPorVacio() ? " (mesa origen liberada)" : ""));
+                        }
+                        int salaTarget = res.origenCerradoPorVacio() ? res.idSalaDestino() : res.idSalaOrigen();
+                        int mesaTarget = res.origenCerradoPorVacio() ? res.numeroMesaDestino() : res.numeroMesaOrigen();
+                        int pedTarget = res.origenCerradoPorVacio() ? res.idPedidoDestino() : res.idPedidoOrigen();
+                        String nomSalaTarget = res.origenCerradoPorVacio() ? res.nombreSalaDestino() : res.nombreSalaOrigen();
+                        Salas salaObj = datos.salas().stream().filter(s -> s.getId() == salaTarget).findFirst().orElse(null);
+                        if (salaObj != null) seleccionarSala(salaObj);
+                        String pref = prefijosPorSala.getOrDefault(salaTarget,
+                                ServicioMesa.sugerirPrefijoBase(nomSalaTarget, salaObj != null && salaObj.esBarra()));
+                        seleccionarMesaParaComanda(mesaTarget, ServicioMesa.formatearCodigo(pref, mesaTarget), pedTarget);
+                    }
+                } catch (Exception ex) {
+                    Throwable causa = ex.getCause() != null ? ex.getCause() : ex;
+                    JOptionPane.showMessageDialog(PanelAtencionMesasSplit.this,
+                            "No se pudo preparar la transferencia de ítems:\n"
+                                    + (causa.getMessage() != null ? causa.getMessage() : "Error inesperado"),
+                            "Transferir ítems", JOptionPane.WARNING_MESSAGE);
                 }
             }
         }.execute();
