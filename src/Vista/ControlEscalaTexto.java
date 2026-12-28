@@ -60,6 +60,7 @@ public final class ControlEscalaTexto extends JPanel {
         b.setFocusable(false);
         b.setCursor(new Cursor(Cursor.HAND_CURSOR));
         b.setMargin(new java.awt.Insets(1, 6, 1, 6));
+        AjusteTextoUi.ajustarBotonAlTexto(b, 28, 22);
         b.getAccessibleContext().setAccessibleName(accesible);
         return b;
     }

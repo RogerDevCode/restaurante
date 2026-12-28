@@ -155,7 +155,6 @@ public class PanelAtencionMesasSplit extends JPanel {
     private boolean carritoDesdePersistido;
     /** Ancho objetivo por tarjeta (botón 120 + gaps): la grilla ajusta columnas al viewport. */
     private static final int ANCHO_TARJETA_MESA_OBJETIVO = 135;
-    private ControlEscalaTexto controlEscala;
     private JSplitPane splitDerecho;
     private JPanel contenedorSplitDerecho;
     private JScrollPane scrollSplitDerecho;
@@ -321,10 +320,8 @@ public class PanelAtencionMesasSplit extends JPanel {
         btnAtajosSplit.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnAtajosSplit.setToolTipText("Ver mapa completo de atajos de teclado (F11 / Shift+F1)");
         btnAtajosSplit.addActionListener(e -> new DialogoAtajosTeclado(sistema).setVisible(true));
-        controlEscala = new ControlEscalaTexto(new Color(0, 70, 70), Color.WHITE);
         JPanel pnlCabeceraEste = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
         pnlCabeceraEste.setOpaque(false);
-        pnlCabeceraEste.add(controlEscala);
         pnlCabeceraEste.add(btnAtajosSplit);
         pnlCabecera.add(pnlCabeceraEste, BorderLayout.EAST);
 
@@ -1571,9 +1568,6 @@ public class PanelAtencionMesasSplit extends JPanel {
     }
 
     private void aplicarEscalaTexto() {
-        if (controlEscala != null) {
-            controlEscala.actualizar();
-        }
         EscalaTexto.aplicar(this);
         // Ajustar ancho de combo mesonero para evitar truncado ("— Sin mes...") a 150%
         if (cbMesonero != null) {

@@ -137,11 +137,7 @@ public final class Sistema extends javax.swing.JFrame {
     private long versionCargaMesonerosConfig;
     private long versionCargaComboMesoneros;
     private boolean cargandoConfigProgramaticamente;
-    private static final int ALTO_BREADCRUMB = 34;
-    private javax.swing.JPanel pnlBreadcrumbUbicacion;
-    private javax.swing.JLabel lblBreadcrumbTitulo;
-    private javax.swing.JLabel lblBreadcrumbDesc;
-    private ControlEscalaTexto controlEscalaGlobal;
+    private final java.util.List<ControlEscalaTexto> controlesEscalaEncabezados = new java.util.ArrayList<>();
     private javax.swing.JPanel panelLogoConfigRef;
     private javax.swing.JPanel panelImpresionConfigRef;
     private javax.swing.JScrollPane scrollFichaPlato;
@@ -1469,8 +1465,8 @@ public final class Sistema extends javax.swing.JFrame {
     }
 
     private void aplicarEscalaTextoSistema() {
-        if (controlEscalaGlobal != null) {
-            controlEscalaGlobal.actualizar();
+        for (ControlEscalaTexto ctrlEncabezado : controlesEscalaEncabezados) {
+            ctrlEncabezado.actualizar();
         }
         EscalaTexto.aplicar(getContentPane());
         EscalaTexto.escalarContenedorCoordenadas(jPanel11);
@@ -1480,6 +1476,8 @@ public final class Sistema extends javax.swing.JFrame {
         EscalaTexto.escalarContenedorCoordenadas(jPanel7);
         EscalaTexto.escalarContenedorCoordenadas(panelLogoConfigRef);
         EscalaTexto.escalarContenedorCoordenadas(panelImpresionConfigRef);
+        // Tras escalar fuentes (bold + factor), re-medir botones registrados (P1)
+        AjusteTextoUi.reajustarBotonesMarcados(getContentPane(), java.util.Set.of());
 
         if (scrollFichaPlato != null) {
             int w = Math.min(540, EscalaTexto.tamano(356));
@@ -1708,47 +1706,14 @@ public final class Sistema extends javax.swing.JFrame {
      * petróleo, resto en negro suave; se reaplica al cambiar de pestaña.
      */
     private void inicializarBarraBreadcrumb() {
-        if (pnlBreadcrumbUbicacion != null) return;
-        pnlBreadcrumbUbicacion = new javax.swing.JPanel(new java.awt.BorderLayout(12, 0));
-        pnlBreadcrumbUbicacion.setBackground(new java.awt.Color(248, 250, 252));
-        pnlBreadcrumbUbicacion.setBorder(javax.swing.BorderFactory.createCompoundBorder(
-                javax.swing.BorderFactory.createMatteBorder(0, 0, 1, 0, new java.awt.Color(218, 224, 233)),
-                javax.swing.BorderFactory.createEmptyBorder(0, 16, 0, 16)));
-
-        javax.swing.JPanel pnlLeft = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 8, 6));
-        pnlLeft.setOpaque(false);
-
-        lblBreadcrumbTitulo = new javax.swing.JLabel("📍 Inicio");
-        lblBreadcrumbTitulo.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 13));
-        lblBreadcrumbTitulo.setForeground(new java.awt.Color(0, 102, 102));
-
-        lblBreadcrumbDesc = new javax.swing.JLabel("");
-        lblBreadcrumbDesc.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 12));
-        lblBreadcrumbDesc.setForeground(new java.awt.Color(100, 116, 139));
-
-        pnlLeft.add(lblBreadcrumbTitulo);
-        pnlLeft.add(lblBreadcrumbDesc);
-        pnlBreadcrumbUbicacion.add(pnlLeft, java.awt.BorderLayout.WEST);
-
-        controlEscalaGlobal = new ControlEscalaTexto(new java.awt.Color(0, 70, 70), java.awt.Color.WHITE);
-        javax.swing.JPanel pnlRightEscala = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 4, 2));
-        pnlRightEscala.setOpaque(false);
-        pnlRightEscala.add(controlEscalaGlobal);
-        pnlBreadcrumbUbicacion.add(pnlRightEscala, java.awt.BorderLayout.EAST);
-
-        getContentPane().add(pnlBreadcrumbUbicacion, new org.netbeans.lib.awtextra.AbsoluteConstraints(150, 95, 1080, ALTO_BREADCRUMB));
+        // La antigua fila de migas (pnlBreadcrumbUbicacion) se fusionó en el
+        // encabezado de cada pantalla (Task 3, H3): título + descripción +
+        // ControlEscalaTexto viven en envolverConEncabezado. Este método se
+        // conserva como no-op porque el constructor ya lo invocaba.
     }
 
     private void actualizarBreadcrumbYMenuLateral(String titulo) {
         if (titulo == null) return;
-        if (lblBreadcrumbTitulo != null) {
-            String icono = obtenerIconoTab(titulo);
-            lblBreadcrumbTitulo.setText((icono.isEmpty() ? "📍 " : icono + " ") + titulo);
-        }
-        if (lblBreadcrumbDesc != null) {
-            String desc = obtenerTooltipTab(titulo);
-            lblBreadcrumbDesc.setText(desc != null && !desc.isEmpty() ? "—  " + desc : "");
-        }
         javax.swing.JButton activo = switch (titulo) {
             case "Atención Directa (Split)" -> btnAtencionDirecta;
             case "Panel", "Mesas", "Finalizar Pedido" -> btnInicio;
@@ -3092,7 +3057,6 @@ public final class Sistema extends javax.swing.JFrame {
         }
         int anchoBarra = Math.min(220, EscalaTexto.tamano(ANCHO_BARRA_LATERAL));
         int altoCab = Math.min(110, Math.max(ALTO_CABECERA, EscalaTexto.tamano(82)));
-        int altoBread = Math.max(ALTO_BREADCRUMB, EscalaTexto.tamano(ALTO_BREADCRUMB));
         int altoEstado = Math.max(ALTO_BARRA_ESTADO, EscalaTexto.tamano(ALTO_BARRA_ESTADO));
 
         if (scrollBarraLateral != null) {
@@ -3120,11 +3084,6 @@ public final class Sistema extends javax.swing.JFrame {
         }
         if (jTabbedPane1 != null) {
             int yTabs = altoCab + 4;
-            if (pnlBreadcrumbUbicacion != null) {
-                pnlBreadcrumbUbicacion.setBounds(anchoBarra, yTabs,
-                        Math.max(200, ancho - anchoBarra), altoBread);
-                yTabs += altoBread;
-            }
             int altoTabs = Math.max(150, alto - yTabs - altoEstado);
             jTabbedPane1.setBounds(anchoBarra, yTabs,
                     Math.max(200, ancho - anchoBarra), altoTabs);
@@ -3406,9 +3365,10 @@ public final class Sistema extends javax.swing.JFrame {
                 boolean esGlifo = texto == null || texto.trim().length() <= 2;
                 boolean tieneIcono = boton.getIcon() != null;
                 if (!esGlifo && !tieneIcono) {
-                    int ancho = Math.max(boton.getPreferredSize().width, ANCHO_BOTON_ESTANDAR);
-                    boton.setMinimumSize(new java.awt.Dimension(ANCHO_BOTON_ESTANDAR, ALTO_BOTON_ESTANDAR));
-                    boton.setPreferredSize(new java.awt.Dimension(ancho, ALTO_BOTON_ESTANDAR));
+                    // No congelar el tamaño aquí: esta pasada corre antes de
+                    // solidificarBotones (BOLD) y de la escala. Solo se registra
+                    // la medida base; aplicarEscalaTextoSistema re-mide después (P1).
+                    AjusteTextoUi.registrarMedidaEstandar(boton, ANCHO_BOTON_ESTANDAR, ALTO_BOTON_ESTANDAR);
                 }
                 aplicarTooltipsDefecto(boton);
             }
@@ -8098,9 +8058,15 @@ public final class Sistema extends javax.swing.JFrame {
         if (idx == -1) return;
         
         javax.swing.JPanel wrap = new javax.swing.JPanel(new java.awt.BorderLayout());
-        javax.swing.JPanel header = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 15, 10));
+        javax.swing.JPanel header = new javax.swing.JPanel(new java.awt.BorderLayout(12, 0));
         header.setBackground(bg);
-        
+        header.setBorder(javax.swing.BorderFactory.createEmptyBorder(6, 12, 6, 12));
+
+        javax.swing.JPanel pnlIzq = new javax.swing.JPanel(new java.awt.BorderLayout(8, 0));
+        pnlIzq.setOpaque(false);
+        javax.swing.JPanel pnlBtnYTitulo = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 8, 0));
+        pnlBtnYTitulo.setOpaque(false);
+
         if (accionVolver != null) {
             javax.swing.JButton btnVolver = new javax.swing.JButton("⬅ Volver");
             btnVolver.setToolTipText("Volver a la pantalla anterior");
@@ -8110,18 +8076,38 @@ public final class Sistema extends javax.swing.JFrame {
             btnVolver.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
             btnVolver.setFocusable(false);
             btnVolver.addActionListener(e -> accionVolver.run());
-            header.add(btnVolver);
+            AjusteTextoUi.ajustarBotonAlTexto(btnVolver, 92, 34);
+            pnlBtnYTitulo.add(btnVolver);
         }
-        
+
         javax.swing.JLabel lblTitulo = new javax.swing.JLabel(titulo);
         lblTitulo.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 18));
         lblTitulo.setForeground(COLOR_CABECERA);
         lblTitulo.setName("uxTituloEncabezado");
-        header.add(lblTitulo);
+        pnlBtnYTitulo.add(lblTitulo);
+        pnlIzq.add(pnlBtnYTitulo, java.awt.BorderLayout.WEST);
 
+        String tituloPestana = idx >= 0 ? jTabbedPane1.getTitleAt(idx) : null;
+        String descPestana = tituloPestana != null ? obtenerTooltipTab(tituloPestana) : null;
+        javax.swing.JLabel lblDesc = new javax.swing.JLabel(descPestana != null && !descPestana.isEmpty() ? "—  " + descPestana : "");
+        lblDesc.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 12));
+        lblDesc.setForeground(new java.awt.Color(71, 85, 105));
+        AjusteTextoUi.marcarTruncadoIntencional(lblDesc);
         if (extra != null) {
-            header.add(extra);
+            // Platos: el panel de mesa rápida envuelve bajo el título si falta ancho
+            javax.swing.JPanel pnlCentro = new javax.swing.JPanel(new WrapLayout(java.awt.FlowLayout.LEFT, 8, 2));
+            pnlCentro.setOpaque(false);
+            pnlCentro.add(extra);
+            pnlCentro.add(lblDesc);
+            pnlIzq.add(pnlCentro, java.awt.BorderLayout.CENTER);
+        } else {
+            pnlIzq.add(lblDesc, java.awt.BorderLayout.CENTER);
         }
+
+        header.add(pnlIzq, java.awt.BorderLayout.CENTER);
+        ControlEscalaTexto controlEscala = new ControlEscalaTexto(new java.awt.Color(0, 70, 70), java.awt.Color.WHITE);
+        controlesEscalaEncabezados.add(controlEscala);
+        header.add(controlEscala, java.awt.BorderLayout.EAST);
         
         wrap.add(header, java.awt.BorderLayout.NORTH);
         jTabbedPane1.setComponentAt(idx, wrap);
@@ -8440,6 +8426,7 @@ public final class Sistema extends javax.swing.JFrame {
         if(panelCategorias != null) envolverConEncabezado(panelCategorias, "GESTIÓN DE CATEGORÍAS", new java.awt.Color(169, 223, 191), null); // Salvia: clasificar
         if(panelDashboard != null) envolverConEncabezado(panelDashboard, "DASHBOARD", new java.awt.Color(212, 230, 241), null);               // Acero: metricas
         if(panelSplitScreen != null) envolverConEncabezado(panelSplitScreen, "ATENCIÓN DIRECTA (SPLIT)", new java.awt.Color(209, 242, 235), null);
+        if(panelAcercaDe != null) envolverConEncabezado(panelAcercaDe, "ACERCA DE", new java.awt.Color(226, 232, 240), null);
         // -----------------------------------------------------------------
     }
 
@@ -14951,7 +14938,7 @@ public final class Sistema extends javax.swing.JFrame {
     }
 
     private void initCabeceraMesaDirecta() {
-        panelCabeceraMesaDirecta = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 8, 2));
+        panelCabeceraMesaDirecta = new javax.swing.JPanel(new WrapLayout(java.awt.FlowLayout.RIGHT, 8, 2));
         panelCabeceraMesaDirecta.setOpaque(false);
 
         btnSelectorMesaCabecera = new javax.swing.JButton("📍 Mesa: -- ▾");
@@ -14962,6 +14949,8 @@ public final class Sistema extends javax.swing.JFrame {
         btnSelectorMesaCabecera.setFocusable(false);
         btnSelectorMesaCabecera.setToolTipText("Clic para elegir o cambiar de mesa rápidamente");
         btnSelectorMesaCabecera.addActionListener(e -> mostrarMenuSeleccionMesaDirecta(btnSelectorMesaCabecera));
+        // Huérfano hasta aplicarEncabezados: registrar aquí para el reajuste por escala (P1)
+        AjusteTextoUi.ajustarBotonAlTexto(btnSelectorMesaCabecera, ANCHO_BOTON_ESTANDAR, ALTO_BOTON_ESTANDAR);
 
         javax.swing.JLabel lblIr = new javax.swing.JLabel("Mesa rápida:");
         lblIr.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 11));
@@ -14980,10 +14969,7 @@ public final class Sistema extends javax.swing.JFrame {
 
     private void initPanelAtencionSplit() {
         panelSplitScreen = new PanelAtencionMesasSplit(this, salasControlador, platosControlador, pedidosControlador, politicaAcceso);
-        envolverConEncabezado(panelSplitScreen, "ATENCIÓN DIRECTA (SPLIT-SCREEN)", new java.awt.Color(230, 245, 245), () -> {
-            int idx = jTabbedPane1.indexOfTab("Salas");
-            if (idx != -1) jTabbedPane1.setSelectedIndex(idx);
-        });
+        // El encabezado real se aplica en aplicarEncabezados(); aquí solo se registra la pestaña.
         jTabbedPane1.addTab("Atención Directa (Split)", panelSplitScreen);
     }
 
@@ -15323,6 +15309,7 @@ public final class Sistema extends javax.swing.JFrame {
             }
         }
         btnSelectorMesaCabecera.setText("📍 Mesa: " + codigoMesa + " ▾");
+        AjusteTextoUi.ajustarBotonAlTexto(btnSelectorMesaCabecera, ANCHO_BOTON_ESTANDAR, ALTO_BOTON_ESTANDAR);
         if (txtCodigoMesaDirecto != null) {
             txtCodigoMesaDirecto.setText(codigoMesa.equals("--") ? "" : codigoMesa);
         }

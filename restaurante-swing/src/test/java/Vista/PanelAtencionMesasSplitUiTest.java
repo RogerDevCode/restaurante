@@ -68,9 +68,10 @@ class PanelAtencionMesasSplitUiTest extends UiTestBase {
             Sistema sistema = crearSistema(false);
             PanelAtencionMesasSplit split = sistema.getPanelSplitScreen();
             poblarCatalogoYSalas(split, pedidosPendientesMesa2());
-            JButton mas = exigirPorNombre(split, JButton.class, "btnEscalaTextoMas");
-            JButton menos = exigirPorNombre(split, JButton.class, "btnEscalaTextoMenos");
-            JLabel nivel = exigirPorNombre(split, JLabel.class, "lblEscalaTexto");
+            // La escala vive en el encabezado de la pantalla (Task 3), no dentro del Split
+            JButton mas = exigirPorNombre(sistema.getContentPane(), JButton.class, "btnEscalaTextoMas");
+            JButton menos = exigirPorNombre(sistema.getContentPane(), JButton.class, "btnEscalaTextoMenos");
+            JLabel nivel = exigirPorNombre(sistema.getContentPane(), JLabel.class, "lblEscalaTexto");
             JTable catalogo = split.getTablaCatalogo();
             JLabel total = campo(split, "lblTotalUsd", JLabel.class);
             int baseTabla = ejecutarEnEdt(() -> catalogo.getFont().getSize());

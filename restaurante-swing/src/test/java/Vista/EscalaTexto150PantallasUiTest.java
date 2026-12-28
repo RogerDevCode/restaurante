@@ -154,7 +154,7 @@ class EscalaTexto150PantallasUiTest extends UiTestBase {
             sistema.validate();
         });
 
-        ControlEscalaTexto ctrl = campo(sistema, "controlEscalaGlobal", ControlEscalaTexto.class);
+        ControlEscalaTexto ctrl = buscarPrimerControlEscala(sistema.getContentPane());
         assertThat(ctrl).isNotNull();
         JLabel lblEscala = exigirPorNombre(ctrl, JLabel.class, "lblEscalaTexto");
         JButton btnMenos = exigirPorNombre(ctrl, JButton.class, "btnEscalaTextoMenos");
@@ -209,6 +209,18 @@ class EscalaTexto150PantallasUiTest extends UiTestBase {
         assertThat(exigirPorNombre(guia, JButton.class, "btnEscalaTextoMenos")).isNotNull();
         assertThat(exigirPorNombre(guia, JButton.class, "btnEscalaTextoMas")).isNotNull();
         verificarLayoutSinRecortes(guia, 1366, 711);
+    }
+
+    private ControlEscalaTexto buscarPrimerControlEscala(Container raiz) {
+        if (raiz instanceof ControlEscalaTexto ctrl) return ctrl;
+        for (Component c : raiz.getComponents()) {
+            if (c instanceof ControlEscalaTexto ctrl) return ctrl;
+            if (c instanceof Container sub) {
+                ControlEscalaTexto hallado = buscarPrimerControlEscala(sub);
+                if (hallado != null) return hallado;
+            }
+        }
+        return null;
     }
 
     private void verificarSinSolapamientoHermanos(Container contenedor) throws Exception {
