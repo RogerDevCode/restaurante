@@ -3523,6 +3523,274 @@ public class PedidosDao implements PedidosRepositorio {
         }
     }
 
+    @Override
+    public com.restaurante.shared.dto.ResultadoDividirCuentaDto dividirCuenta(
+            int idPedidoOrigen, com.restaurante.shared.dto.SolicitudDividirCuentaDto solicitud, String actor) {
+        if (idPedidoOrigen <= 0 || solicitud == null) {
+            throw ErrorAplicacionException.validacion("El pedido origen y la solicitud son obligatorios.");
+        }
+        String usr = (actor != null && !actor.isBlank()) ? actor.trim() : "Sistema";
+        try (Connection con = conexiones.getConnection()) {
+            boolean autoCommitPrevio = con.getAutoCommit();
+            con.setAutoCommit(false);
+            try {
+                int idSalaOrig;
+                int numMesaOrig;
+                String tipoPedido;
+                String estado;
+                int version;
+                boolean cerrada;
+                BigDecimal tasaCambio;
+                BigDecimal ivaPorcentaje;
+                Integer idMesonero;
+                String mesoneroNombre;
+                try (PreparedStatement ps = con.prepareStatement(
+                        "SELECT id_sala, num_mesa, tipo_pedido, estado, version_precio, cerrada_en, "
+                                + "tasa_cambio, iva_porcentaje, id_mesonero, mesonero_nombre FROM pedidos WHERE id=? FOR UPDATE")) {
+                    ps.setInt(1, idPedidoOrigen);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (!rs.next()) {
+                            throw ErrorAplicacionException.validacion("Pedido no encontrado: #" + idPedidoOrigen);
+                        }
+                        idSalaOrig = rs.getInt("id_sala");
+                        numMesaOrig = rs.getInt("num_mesa");
+                        tipoPedido = rs.getString("tipo_pedido");
+                        estado = rs.getString("estado");
+                        version = rs.getInt("version_precio");
+                        cerrada = rs.getTimestamp("cerrada_en") != null;
+                        tasaCambio = rs.getBigDecimal("tasa_cambio");
+                        ivaPorcentaje = rs.getBigDecimal("iva_porcentaje");
+                        int rawMes = rs.getInt("id_mesonero");
+                        idMesonero = rs.wasNull() ? null : rawMes;
+                        mesoneroNombre = rs.getString("mesonero_nombre");
+                    }
+                }
+                if (!"MESA".equalsIgnoreCase(tipoPedido)) {
+                    throw ErrorAplicacionException.validacion("Solo se pueden dividir cuentas de tipo MESA.");
+                }
+                if (!"PENDIENTE".equalsIgnoreCase(estado) || cerrada) {
+                    throw ErrorAplicacionException.validacion("La cuenta origen ya no está pendiente abierta.");
+                }
+                if (version != solicitud.versionEsperada()) {
+                    throw ErrorAplicacionException.validacion("La cuenta cambió en otra estación; actualiza antes de dividir.");
+                }
+                verificarSinBloqueoCobroActivoDao(con, idPedidoOrigen);
+
+                for (String tablaFin : new String[]{"pedido_pagos", "pedido_liquidaciones", "pedido_saldos_movimientos"}) {
+                    try (PreparedStatement ps = con.prepareStatement("SELECT COUNT(*) FROM " + tablaFin + " WHERE id_pedido=?")) {
+                        ps.setInt(1, idPedidoOrigen);
+                        try (ResultSet rs = ps.executeQuery()) {
+                            rs.next();
+                            if (rs.getInt(1) > 0) {
+                                throw ErrorAplicacionException.validacion(
+                                        "La cuenta ya tiene movimientos financieros registrados y no puede dividirse.");
+                            }
+                        }
+                    }
+                }
+
+                String nombreSalaOrigen = consultarNombreSalaDao(con, idSalaOrig);
+                String tipoNuevo = solicitud.esDestinoMesaLibre() ? "MESA" : "RAPIDO";
+                String nombreSalaDestino = "";
+                if (solicitud.esDestinoMesaLibre()) {
+                    int capacidad;
+                    try (PreparedStatement ps = con.prepareStatement("SELECT nombre, mesas FROM salas WHERE id=?")) {
+                        ps.setInt(1, solicitud.idSalaDestino());
+                        try (ResultSet rs = ps.executeQuery()) {
+                            if (!rs.next()) {
+                                throw ErrorAplicacionException.validacion("La sala destino no existe.");
+                            }
+                            nombreSalaDestino = rs.getString("nombre");
+                            capacidad = rs.getInt("mesas");
+                        }
+                    }
+                    if (solicitud.numeroMesaDestino() < 1 || solicitud.numeroMesaDestino() > capacidad) {
+                        throw ErrorAplicacionException.validacion(
+                                "La mesa destino está fuera del rango de la sala '" + nombreSalaDestino + "'.");
+                    }
+                    try (PreparedStatement ps = con.prepareStatement(
+                            "SELECT id FROM pedidos WHERE id_sala=? AND num_mesa=? AND estado='PENDIENTE' AND cerrada_en IS NULL FOR UPDATE")) {
+                        ps.setInt(1, solicitud.idSalaDestino());
+                        ps.setInt(2, solicitud.numeroMesaDestino());
+                        try (ResultSet rs = ps.executeQuery()) {
+                            if (rs.next()) {
+                                throw ErrorAplicacionException.validacion("La mesa destino ya está ocupada.");
+                            }
+                        }
+                    }
+                }
+
+                BigDecimal tasaSegura = tasaCambio != null && tasaCambio.signum() > 0 ? tasaCambio : BigDecimal.ONE;
+                BigDecimal ivaSeguro = ivaPorcentaje != null ? ivaPorcentaje : BigDecimal.ZERO;
+
+                int idPedidoNuevo;
+                try (PreparedStatement ps = con.prepareStatement(
+                        "INSERT INTO pedidos(id_sala, num_mesa, tipo_pedido, total, estado, usuario, version_precio, "
+                                + "subtotal, iva_porcentaje, iva_monto, tasa_cambio, subtotal_bs, iva_bs, total_bs, "
+                                + "id_mesonero, mesonero_nombre) "
+                                + "VALUES(?, ?, ?, 0.00, 'PENDIENTE', ?, 1, 0.00, ?, 0.00, ?, 0.00, 0.00, 0.00, ?, ?)",
+                        Statement.RETURN_GENERATED_KEYS)) {
+                    if (solicitud.esDestinoMesaLibre()) {
+                        ps.setInt(1, solicitud.idSalaDestino());
+                        ps.setInt(2, solicitud.numeroMesaDestino());
+                    } else {
+                        ps.setNull(1, Types.INTEGER);
+                        ps.setNull(2, Types.INTEGER);
+                    }
+                    ps.setString(3, tipoNuevo);
+                    ps.setString(4, usr);
+                    ps.setBigDecimal(5, ivaSeguro);
+                    ps.setBigDecimal(6, tasaSegura);
+                    if (idMesonero == null) ps.setNull(7, Types.INTEGER); else ps.setInt(7, idMesonero);
+                    if (mesoneroNombre == null) ps.setNull(8, Types.VARCHAR); else ps.setString(8, mesoneroNombre);
+                    ps.executeUpdate();
+                    try (ResultSet rs = ps.getGeneratedKeys()) {
+                        if (!rs.next()) throw new SQLException("No se generó ID para el pedido dividido.");
+                        idPedidoNuevo = rs.getInt(1);
+                    }
+                } catch (java.sql.SQLIntegrityConstraintViolationException dup) {
+                    throw ErrorAplicacionException.validacion("La mesa destino ya está ocupada.");
+                }
+
+                List<com.restaurante.shared.dto.ItemTransferidoResumenDto> separados = new ArrayList<>();
+                for (var item : solicitud.items()) {
+                    String nombre;
+                    int cantActual;
+                    String variantes;
+                    String comentario;
+                    try (PreparedStatement ps = con.prepareStatement(
+                            "SELECT nombre, cantidad, variantes, comentario FROM detalle_pedidos WHERE id=? AND id_pedido=? FOR UPDATE")) {
+                        ps.setInt(1, item.idDetalle());
+                        ps.setInt(2, idPedidoOrigen);
+                        try (ResultSet rs = ps.executeQuery()) {
+                            if (!rs.next()) {
+                                throw ErrorAplicacionException.validacion(
+                                        "El detalle #" + item.idDetalle() + " no pertenece al pedido origen.");
+                            }
+                            nombre = rs.getString("nombre");
+                            cantActual = rs.getInt("cantidad");
+                            variantes = rs.getString("variantes");
+                            comentario = rs.getString("comentario");
+                        }
+                    }
+                    if (item.cantidad() > cantActual) {
+                        throw ErrorAplicacionException.validacion(
+                                "Cantidad solicitada (" + item.cantidad() + ") supera la disponible (" + cantActual + ") para '" + nombre + "'.");
+                    }
+                    if (item.cantidad() == cantActual) {
+                        try (PreparedStatement ps = con.prepareStatement(
+                                "UPDATE detalle_pedidos SET id_pedido=? WHERE id=? AND id_pedido=?")) {
+                            ps.setInt(1, idPedidoNuevo);
+                            ps.setInt(2, item.idDetalle());
+                            ps.setInt(3, idPedidoOrigen);
+                            if (ps.executeUpdate() != 1) {
+                                throw ErrorAplicacionException.validacion("La línea cambió durante la división.");
+                            }
+                        }
+                    } else {
+                        try (PreparedStatement ps = con.prepareStatement(
+                                "INSERT INTO detalle_pedidos (nombre, precio, id_plato, moneda_base, precio_incluye_iva, "
+                                        + "iva_porcentaje, precio_congelado, congelado_motivo, congelado_por, congelado_en, "
+                                        + "cantidad, comentario, variantes, enviar_cocina, id_pedido, aplica_iva) "
+                                        + "SELECT nombre, precio, id_plato, moneda_base, precio_incluye_iva, "
+                                        + "iva_porcentaje, precio_congelado, congelado_motivo, congelado_por, congelado_en, "
+                                        + "?, comentario, variantes, enviar_cocina, ?, aplica_iva "
+                                        + "FROM detalle_pedidos WHERE id=? AND id_pedido=?")) {
+                            ps.setInt(1, item.cantidad());
+                            ps.setInt(2, idPedidoNuevo);
+                            ps.setInt(3, item.idDetalle());
+                            ps.setInt(4, idPedidoOrigen);
+                            ps.executeUpdate();
+                        }
+                        try (PreparedStatement ps = con.prepareStatement(
+                                "UPDATE detalle_pedidos SET cantidad=cantidad-? WHERE id=? AND id_pedido=?")) {
+                            ps.setInt(1, item.cantidad());
+                            ps.setInt(2, item.idDetalle());
+                            ps.setInt(3, idPedidoOrigen);
+                            if (ps.executeUpdate() != 1) {
+                                throw ErrorAplicacionException.validacion("La línea cambió durante la división.");
+                            }
+                        }
+                    }
+                    separados.add(new com.restaurante.shared.dto.ItemTransferidoResumenDto(
+                            nombre, item.cantidad(), variantes, comentario));
+                }
+
+                var lineasOrig = leerLineasCalculoDao(con, idPedidoOrigen, ivaSeguro);
+                if (lineasOrig.isEmpty()) {
+                    throw ErrorAplicacionException.validacion(
+                            "La cuenta original debe conservar al menos un ítem; para mover toda la cuenta use Cambiar de mesa.");
+                }
+                var lineasNuevo = leerLineasCalculoDao(con, idPedidoNuevo, ivaSeguro);
+                var calcOrig = com.restaurante.shared.finanzas.CalculadoraMonetariaPedido.calcularPedido(lineasOrig, tasaSegura);
+                var calcNuevo = com.restaurante.shared.finanzas.CalculadoraMonetariaPedido.calcularPedido(lineasNuevo, tasaSegura);
+
+                try (PreparedStatement ps = con.prepareStatement(
+                        "UPDATE pedidos SET subtotal=?, iva_monto=?, total=?, subtotal_bs=?, iva_bs=?, total_bs=?, "
+                                + "version_precio=version_precio+1 WHERE id=? AND estado='PENDIENTE' AND version_precio=?")) {
+                    ps.setBigDecimal(1, calcOrig.subtotalUsd());
+                    ps.setBigDecimal(2, calcOrig.ivaUsd());
+                    ps.setBigDecimal(3, calcOrig.totalUsd());
+                    ps.setBigDecimal(4, calcOrig.subtotalVes());
+                    ps.setBigDecimal(5, calcOrig.ivaVes());
+                    ps.setBigDecimal(6, calcOrig.totalVes());
+                    ps.setInt(7, idPedidoOrigen);
+                    ps.setInt(8, solicitud.versionEsperada());
+                    if (ps.executeUpdate() != 1) {
+                        throw ErrorAplicacionException.validacion("La cuenta origen cambió durante la división.");
+                    }
+                }
+                try (PreparedStatement ps = con.prepareStatement(
+                        "UPDATE pedidos SET subtotal=?, iva_monto=?, total=?, subtotal_bs=?, iva_bs=?, total_bs=? WHERE id=?")) {
+                    ps.setBigDecimal(1, calcNuevo.subtotalUsd());
+                    ps.setBigDecimal(2, calcNuevo.ivaUsd());
+                    ps.setBigDecimal(3, calcNuevo.totalUsd());
+                    ps.setBigDecimal(4, calcNuevo.subtotalVes());
+                    ps.setBigDecimal(5, calcNuevo.ivaVes());
+                    ps.setBigDecimal(6, calcNuevo.totalVes());
+                    ps.setInt(7, idPedidoNuevo);
+                    ps.executeUpdate();
+                }
+
+                String destDesc = solicitud.esDestinoMesaLibre()
+                        ? (nombreSalaDestino + " M-" + solicitud.numeroMesaDestino())
+                        : "Cuenta independiente (cobro directo)";
+                String sufijo = solicitud.motivo().isBlank() ? "" : (" | " + solicitud.motivo());
+                String audOrig = "Dividió cuenta hacia #" + idPedidoNuevo + " (" + destDesc + ")" + sufijo;
+                if (audOrig.length() > 255) audOrig = audOrig.substring(0, 255);
+                String audNuevo = "Creada por división desde #" + idPedidoOrigen + " (" + nombreSalaOrigen + " M-" + numMesaOrig + ")" + sufijo;
+                if (audNuevo.length() > 255) audNuevo = audNuevo.substring(0, 255);
+
+                try (PreparedStatement ps = con.prepareStatement(
+                        "INSERT INTO auditoria_pedidos (id_pedido, accion, motivo, usuario, fecha_hora) "
+                                + "VALUES (?, 'DIVISION_CUENTA', ?, ?, CURRENT_TIMESTAMP)")) {
+                    ps.setInt(1, idPedidoOrigen); ps.setString(2, audOrig); ps.setString(3, usr); ps.executeUpdate();
+                    ps.setInt(1, idPedidoNuevo); ps.setString(2, audNuevo); ps.setString(3, usr); ps.executeUpdate();
+                }
+
+                con.commit();
+                return new com.restaurante.shared.dto.ResultadoDividirCuentaDto(
+                        idPedidoOrigen, idSalaOrig, nombreSalaOrigen, numMesaOrig,
+                        version + 1, calcOrig.totalUsd(),
+                        idPedidoNuevo, tipoNuevo,
+                        solicitud.idSalaDestino(), nombreSalaDestino, solicitud.numeroMesaDestino(),
+                        calcNuevo.totalUsd(), calcNuevo.totalVes(),
+                        separados, solicitud.motivo());
+            } catch (SQLException | RuntimeException ex) {
+                try { con.rollback(); } catch (SQLException rollback) { ex.addSuppressed(rollback); }
+                if (ex instanceof ErrorAplicacionException app) throw app;
+                if (ex instanceof SQLException sql) {
+                    throw new ErrorAplicacionException("No se pudo dividir la cuenta #" + idPedidoOrigen + ".", sql);
+                }
+                throw ex;
+            } finally {
+                try { con.setAutoCommit(autoCommitPrevio); } catch (SQLException ignored) { }
+            }
+        } catch (SQLException ex) {
+            throw new ErrorAplicacionException("No se pudo iniciar la división de cuenta.", ex);
+        }
+    }
+
     private static List<com.restaurante.shared.finanzas.LineaPedidoCalculo> leerLineasCalculoDao(
             Connection con, int idPedido, BigDecimal ivaDefault) throws SQLException {
         List<com.restaurante.shared.finanzas.LineaPedidoCalculo> lineas = new ArrayList<>();

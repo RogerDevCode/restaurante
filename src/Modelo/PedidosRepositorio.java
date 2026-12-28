@@ -112,6 +112,12 @@ public interface PedidosRepositorio {
         throw new UnsupportedOperationException("La transferencia de ítems no está implementada en este repositorio.");
     }
 
+    /** Divide una cuenta pendiente separando ítems seleccionados en una nueva cuenta independiente o mesa libre. */
+    default com.restaurante.shared.dto.ResultadoDividirCuentaDto dividirCuenta(
+            int idPedidoOrigen, com.restaurante.shared.dto.SolicitudDividirCuentaDto solicitud, String actor) {
+        throw new UnsupportedOperationException("La división de cuenta no está implementada en este repositorio.");
+    }
+
     /** Devuelve el identificador pendiente de una mesa o cero cuando no tiene pedido abierto. */
     int verificarStado(int mesa, int idSala);
 
