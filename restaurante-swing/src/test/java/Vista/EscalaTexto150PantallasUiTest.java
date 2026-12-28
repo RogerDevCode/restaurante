@@ -238,36 +238,7 @@ class EscalaTexto150PantallasUiTest extends UiTestBase {
     }
 
     private Sistema crearSistema() throws Exception {
-        Usuario admin = new Usuario(1, "Admin", "admin", "x", "Administrador");
-        PoliticaAcceso rbac = new PoliticaAcceso(admin);
-        SalasRepositorioMemoria salasRepo = new SalasRepositorioMemoria().sembrar(new Salas(1, "Principal", 4));
-        PlatosRepositorioMemoria platosRepo = new PlatosRepositorioMemoria()
-                .sembrar(plato(1, "Churrasco", "15.00"), plato(2, "Malta", "2.50"));
-        SalasControlador salasCtrl = new SalasControlador(new SalasServicio(salasRepo, rbac));
-        PlatosControlador platosCtrl = new PlatosControlador(new PlatosServicio(platosRepo, rbac));
-        PedidosControlador pedidosCtrl = Mockito.mock(PedidosControlador.class);
-        when(pedidosCtrl.getPoliticaAcceso()).thenReturn(rbac);
-        when(pedidosCtrl.listarPedidos()).thenReturn(List.of());
-        CategoriaControlador catCtrl = Mockito.mock(CategoriaControlador.class);
-        when(catCtrl.listar()).thenReturn(List.of());
-        FavoritoControlador favCtrl = Mockito.mock(FavoritoControlador.class);
-        AdaptadorVariantesHttp varHttp = Mockito.mock(AdaptadorVariantesHttp.class);
-
-        return registrar(ejecutarEnEdt(() -> {
-            Sistema s = new Sistema(admin, salasCtrl, platosCtrl, pedidosCtrl,
-                    catCtrl, favCtrl, null, () -> true, null, null, null, varHttp);
-            Config cfg = new Config();
-            cfg.setTasaDolar(new BigDecimal("36.5000"));
-            cfg.setIvaPorcentaje(new BigDecimal("16.00"));
-            try {
-                Field fConf = Sistema.class.getDeclaredField("conf");
-                fConf.setAccessible(true);
-                fConf.set(s, cfg);
-            } catch (ReflectiveOperationException ex) {
-                throw new RuntimeException(ex);
-            }
-            return s;
-        }));
+        return SistemaUiFixture.crearSistema(this);
     }
 
     private static Platos plato(int id, String nombre, String precio) {

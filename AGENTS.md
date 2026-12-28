@@ -64,6 +64,18 @@ Vigente: `instalacion_completa_un_clic.bat` + `instalador_inteligente_1clic.ps1`
 
 ## Reglas de implementación
 
+### Corrección de solapes y recortes de UI Swing — iniciada 28/12/2026
+
+Plan activo: `docs/superpowers/plans/2026-12-28-correccion-solapes-ui.md` (H1–H7, `ControlEscalaTexto` en encabezados, detector de regresiones y matriz global). El árbol ya estaba con artefactos de auditoría sin rastrear al iniciar; preservarlos y no incluirlos en commits salvo decisión explícita.
+
+- [x] Task 0: `git pull --ff-only origin main` sin cambios; `GRAPHIFY_BACKEND=none graphify update .` completado.
+- [x] Línea base Maven `./mvnw -q -pl restaurante-swing -am test` → `/tmp/opencode/solapes_baseline.log`, exit 0. Paquete `Vista`: 14.330 líneas cubiertas / 9.900 perdidas (**59,14 %**); 3.502 ramas cubiertas / 7.484 perdidas (**31,88 %**).
+- [x] Task 1: `DetectorSolapesUi` (solape con clipping por `JViewport`, fuera-de-padre incl. hijo inalcanzable en scroll, texto truncado con marca intencional, recorte vertical HTML/`JTextArea`), 6 pruebas y `SistemaUiFixture`; `EscalaTexto150PantallasUiTest` migrado al fixture y `SolapesUiCaracterizacionTest` creado `@Disabled` hasta Task 4. Comando `-Dtest='DetectorSolapesUiTest,EscalaTexto150PantallasUiTest'` → `/tmp/opencode/task1.log`, exit 0 (rojo previo: 1 fallo del caso fuera-de-padre-dentro-de-scroll, corregido en el detector).
+- [ ] Tasks 2–10: utilidades, cambios de producción H1–H7, matriz global y cierre integral aún pendientes.
+- [x] Diagnóstico independiente en runtime: `docs/reporte-solapes-ui-2026-12-28.html` + `evidencias/solapes-ui-2026-12-28/auditoria.txt` y capturas. Recorrió las 13 pestañas principales y subtabs de Empresa/Dashboard a 1024×640, 1366×768 y maximizada 2732×768; el reporte registra 129 solapes, truncados, clipping y zonas concretas. Es diagnóstico: no hay fixes de producción en esta tarea todavía.
+- [ ] Próximo paso lineal: Task 2 (`WrapLayout` + `AjusteTextoUi`, TDD) según el plan.
+- Commits directos a `main` según la hoja de ruta. El push requiere confirmación humana según la regla global `ub-mode`.
+
 ### Avance de ejecución — Operaciones de Mesa (1 a 5, solo Swing) — iniciado 28/12/2026
 
 **Hoja de ruta:** implementar una a una en orden 1 → 5, solo en cliente Swing (caja, gerencia, Maître / responsable con permiso `OPERAR_MESAS`), con paridad monolítico + backend HTTP, TDD estricto y revisión adversarial con PAL por entrega.
