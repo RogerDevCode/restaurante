@@ -536,4 +536,141 @@ public final class ServicioComandaCocina {
             }
         });
     }
+
+    /** Resuelve los destinos de cocina/barra para aviso de transferencia de ítems. */
+    public static List<String> resolverDestinosAvisoTransferenciaItems(
+            com.restaurante.shared.dto.ResultadoTransferirItemsDto resultado) {
+        if (resultado == null || !resultado.tieneComandasEnviadas()) {
+            return List.of();
+        }
+        List<String> destinos = resultado.destinosCocinaAfectados();
+        if (destinos == null || destinos.isEmpty()) {
+            return List.of("COCINA");
+        }
+        return destinos.stream()
+                .filter(d -> d != null && !d.isBlank())
+                .map(d -> d.trim().toUpperCase(java.util.Locale.ROOT))
+                .distinct()
+                .toList();
+    }
+
+    /** Construye el texto del ticket corto de aviso de transferencia de ítems. */
+    public static String formatearAvisoTransferenciaItems(
+            com.restaurante.shared.dto.ResultadoTransferirItemsDto resultado,
+            String destino,
+            String actor,
+            LocalDateTime fechaHora) {
+        if (resultado == null) {
+            throw new IllegalArgumentException("El resultado de transferencia es obligatorio.");
+        }
+        String dest = (destino != null && !destino.isBlank()) ? destino.trim().toUpperCase(java.util.Locale.ROOT) : "COCINA";
+        String salaOrig = !resultado.nombreSalaOrigen().isBlank() ? resultado.nombreSalaOrigen() : ("Sala " + resultado.idSalaOrigen());
+        String salaDest = !resultado.nombreSalaDestino().isBlank() ? resultado.nombreSalaDestino() : ("Sala " + resultado.idSalaDestino());
+        String operador = (actor != null && !actor.isBlank()) ? actor.trim() : "Sistema";
+        String fecha = (fechaHora != null ? fechaHora : LocalDateTime.now()).format(FORMATO_FECHA);
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("*** TRANSFERENCIA DE ÍTEMS ***\n");
+        sb.append("DESTINO: ").append(dest).append('\n');
+        sb.append("------------------------------\n");
+        sb.append("DE: ").append(salaOrig).append(" - Mesa ").append(resultado.numeroMesaOrigen())
+                .append(" (Pedido #").append(resultado.idPedidoOrigen()).append(")\n");
+        sb.append("A:  ").append(salaDest).append(" - Mesa ").append(resultado.numeroMesaDestino())
+                .append(" (Pedido #").append(resultado.idPedidoDestino()).append(")\n");
+        sb.append("------------------------------\n");
+        for (var it : resultado.itemsTransferidos()) {
+            sb.append("  ").append(it.cantidad()).append("x ").append(it.nombre()).append('\n');
+            if (!it.variantes().isBlank()) sb.append("     [").append(it.variantes()).append("]\n");
+            if (!it.comentario().isBlank()) sb.append("     Nota: ").append(it.comentario()).append('\n');
+        }
+        sb.append("------------------------------\n");
+        sb.append("Por: ").append(operador).append(" | ").append(fecha).append('\n');
+        if (!resultado.motivo().isBlank()) {
+            sb.append("Motivo: ").append(resultado.motivo()).append('\n');
+        }
+        return sb.toString();
+    }
+
+    /** Genera el PDF térmico de 80 mm para el aviso corto de transferencia de ítems. */
+    public static Path generarDocumentoAvisoTransferenciaItems(
+            com.restaurante.shared.dto.ResultadoTransferirItemsDto resultado,
+            String destino,
+            String actor,
+            LocalDateTime fechaHora) throws IOException {
+        String texto = formatearAvisoTransferenciaItems(resultado, destino, actor, fechaHora);
+        Path dirSalida = Paths.get("tickets", "comandas");
+        Files.createDirectories(dirSalida);
+        String destSlug = (destino != null && !destino.isBlank())
+                ? destino.trim().toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9]+", "_")
+                : "cocina";
+        String timestamp = (fechaHora != null ? fechaHora : LocalDateTime.now())
+                .format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
+        Path archivoPdf = dirSalida.resolve("aviso_transferencia_items-" + resultado.idPedidoDestino()
+                + "_" + destSlug + "_" + timestamp + ".pdf");
+
+        String[] lineas = texto.split("\n");
+        float alto = Math.max(190f, 90f + lineas.length * 13f);
+        Rectangle tamanoTicket = new Rectangle(ANCHO_80MM, alto);
+        Document doc = new Document(tamanoTicket, 8f, 8f, 10f, 12f);
+        try (OutputStream os = Files.newOutputStream(archivoPdf)) {
+            PdfWriter.getInstance(doc, os);
+            doc.open();
+            Font fTitulo = new Font(Font.FontFamily.HELVETICA, 11, Font.BOLD);
+            Font fTexto = new Font(Font.FontFamily.COURIER, 8.5f, Font.NORMAL);
+            for (int i = 0; i < lineas.length; i++) {
+                Paragraph p = new Paragraph(lineas[i], i == 0 ? fTitulo : fTexto);
+                if (i == 0) {
+                    p.setAlignment(Element.ALIGN_CENTER);
+                    p.setSpacingAfter(4f);
+                }
+                doc.add(p);
+            }
+            doc.close();
+        } catch (DocumentException ex) {
+            throw new IOException("Error generando PDF de aviso de transferencia: " + ex.getMessage(), ex);
+        }
+        return archivoPdf;
+    }
+
+    /** Imprime de forma asíncrona el aviso corto de transferencia de ítems a cocina/barra. */
+    public static void imprimirAvisoTransferenciaItemsAsync(
+            com.restaurante.shared.dto.ResultadoTransferirItemsDto resultado,
+            String actor,
+            java.util.function.Consumer<String> onError) {
+        imprimirAvisoTransferenciaItemsAsync(resultado, actor, (destino, texto) -> {
+            try {
+                Path pdf = generarDocumentoAvisoTransferenciaItems(resultado, destino, actor, LocalDateTime.now());
+                ServicioImpresionTicket.procesarSalida(pdf);
+            } catch (Exception ex) {
+                throw new IllegalStateException("No se pudo imprimir aviso de transferencia para " + destino + ": " + ex.getMessage(), ex);
+            }
+        }, onError);
+    }
+
+    /** Sobrecarga con despachador inyectable para pruebas deterministas. */
+    public static void imprimirAvisoTransferenciaItemsAsync(
+            com.restaurante.shared.dto.ResultadoTransferirItemsDto resultado,
+            String actor,
+            java.util.function.BiConsumer<String, String> despachador,
+            java.util.function.Consumer<String> onError) {
+        List<String> destinos = resolverDestinosAvisoTransferenciaItems(resultado);
+        if (destinos.isEmpty() || despachador == null) {
+            return;
+        }
+        LocalDateTime ahora = LocalDateTime.now();
+        Thread.ofVirtual().name("Hilo-Aviso-Transferencia-Items").start(() -> {
+            for (String destino : destinos) {
+                try {
+                    String texto = formatearAvisoTransferenciaItems(resultado, destino, actor, ahora);
+                    despachador.accept(destino, texto);
+                } catch (Exception ex) {
+                    LOGGER.log(Level.WARNING, "Fallo al imprimir aviso de transferencia #"
+                            + resultado.idPedidoDestino() + " (" + destino + "): " + ex.getMessage(), ex);
+                    if (onError != null) {
+                        onError.accept(ex.getMessage() != null ? ex.getMessage() : "Error al imprimir aviso.");
+                    }
+                }
+            }
+        });
+    }
 }
