@@ -3091,13 +3091,15 @@ public class PedidosDao implements PedidosRepositorio {
                 verificarSinBloqueoCobroActivoDao(con, segundo);
 
                 for (int idCheck : new int[]{primero, segundo}) {
-                    try (PreparedStatement ps = con.prepareStatement("SELECT COUNT(*) FROM pedido_pagos WHERE id_pedido=?")) {
-                        ps.setInt(1, idCheck);
-                        try (ResultSet rs = ps.executeQuery()) {
-                            rs.next();
-                            if (rs.getInt(1) > 0) {
-                                throw ErrorAplicacionException.validacion(
-                                        "No se puede unir la cuenta #" + idCheck + " porque ya tiene pagos registrados.");
+                    for (String tablaFin : new String[]{"pedido_pagos", "pedido_liquidaciones", "pedido_saldos_movimientos"}) {
+                        try (PreparedStatement ps = con.prepareStatement("SELECT COUNT(*) FROM " + tablaFin + " WHERE id_pedido=?")) {
+                            ps.setInt(1, idCheck);
+                            try (ResultSet rs = ps.executeQuery()) {
+                                rs.next();
+                                if (rs.getInt(1) > 0) {
+                                    throw ErrorAplicacionException.validacion(
+                                            "No se puede unir la cuenta #" + idCheck + " porque ya tiene movimientos financieros registrados.");
+                                }
                             }
                         }
                     }
