@@ -192,6 +192,7 @@ public class DialogoInventario extends JDialog {
                 "Control de existencias por unidades (bebidas, cigarros y similares). Los platos de cocina no descuentan stock.");
         lblSubtitulo.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         lblSubtitulo.setForeground(new Color(203, 213, 225));
+        AjusteTextoUi.marcarTruncadoIntencional(lblSubtitulo);
         JPanel textosHeader = new JPanel();
         textosHeader.setLayout(new BoxLayout(textosHeader, BoxLayout.Y_AXIS));
         textosHeader.setOpaque(false);
@@ -273,7 +274,7 @@ public class DialogoInventario extends JDialog {
         filtros.add(chkSoloAlertas);
         toolbar.add(filtros, BorderLayout.WEST);
 
-        JPanel acciones = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 2));
+        JPanel acciones = new JPanel(new WrapLayout(FlowLayout.LEFT, 8, 2));
         acciones.setOpaque(false);
         btnEntrada = crearBoton("+ Entrada", COLOR_VERDE);
         IconosSistema.aplicar(btnEntrada, IconosSistema.Tipo.ENTRADA, 16, Color.WHITE);
@@ -326,7 +327,7 @@ public class DialogoInventario extends JDialog {
         acciones.add(btnExportarPdf);
         acciones.add(btnVentasPeriodo);
 
-        JPanel barraAlta = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 2));
+        JPanel barraAlta = new JPanel(new WrapLayout(FlowLayout.LEFT, 8, 2));
         barraAlta.setOpaque(false);
         boolean soportaCatalogo = puedeGestionar && platosControlador != null;
         btnNuevoProducto = crearBoton("+ Nuevo producto", new Color(15, 118, 110));
