@@ -2,6 +2,17 @@
 
 > Contexto (arquitectura, BD, build, estado): ver `CONTEXT.md`. Stack: Java 21 + Swing, MySQL 8.4 (Docker `restaurante-db-1`, `admin/admin`). Ant legado (`src/`, `build.xml`) + Maven 4 módulos (`restaurante-shared`, `restaurante-backend`, `restaurante-swing`, `restaurante-launcher`). `DISPLAY=:0.0`. Git: nunca commitear scratch (`Test*.java`, `test_tab*`, `debug.log`, `target.txt`, capturas/PDF en raíz).
 
+## Coordinación de agentes concurrentes (obligatorio si hay >1 LLM)
+
+Si más de un agente/terminal edita el repo a la vez, cargar el skill `coordinacion-agentes` y cumplir:
+
+1. **Identidad**: usar `COORD_OWNER=<id único>` en los comandos de coordinación y `git commit` (cada shell nuevo no hereda `export`).
+2. **Aislar**: un `git worktree` + rama `agente/<owner>/<tarea>` por agente; no compartir checkout. En modo paralelo, la regla de commit directo a `main` se reemplaza por integración serializada (ver punto 6).
+3. **Reclamar antes de editar**: `scripts/agentes/coord.sh status` y `claim --task "..." --paths "a,b/" --ttl 1800` (id por stdout). Si hay conflicto con otro owner, no editar esas rutas. Renovar con `heartbeat <id>` y liberar con `release <id>` al terminar.
+4. **Archivos calientes con dueño único**: `src/Vista/Sistema.java`, `src/Modelo/PedidosDao.java`, `restaurante-backend/src/main/java/com/restaurante/backend/pedidos/RepositorioPedidosJdbc.java`, `src/infraestructura/MigradorEsquemaJdbc.java`, `BD.sql`, `actualizar_bd.sql`, `db/migrations/actualizar_bd.sql`, `bitacora-contexto-produccion.md`, `AGENTS.md`, `pom.xml`, `build.xml`. Contratos compartidos (`restaurante-shared`, DTOs, SQL) se integran primero y solos.
+5. **Recursos singleton con `flock`**: envolver en `scripts/agentes/coord.sh with-lock <recurso> -- <comando>` los usos de BD 3307/compose, Xvfb/display compartido, puertos `49200`/`8080`, `graphify update`, y `generar_restaurante_ejecutable.sh`/`empaquetar_produccion.sh`/regeneración (desde worktree no tocar `Restaurante_Ejecutable/`, `dist/`, `Restaurante.zip` ni `graphify-out/`).
+6. **Hook y cierre**: `git config core.hooksPath .githooks` (`.githooks/pre-commit` bloquea staged bajo claim ajeno; `--no-verify` solo excepción deliberada). Integrar a `main` de a un agente (`with-lock integracion`), verificar solape con `git merge-tree --write-tree`, correr suite completa sobre el merge y nunca hacer push a `main` sin confirmación humana. No borrar worktrees ni claims ajenos sin confirmación. Detalle y ejemplos: `~/skills-pool/coordinacion-agentes/SKILL.md` (enlazado en `.agents/skills/`).
+
 ## Build / Deploy / Test (Linux, raíz)
 
 | Comando | Uso |

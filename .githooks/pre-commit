@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Hook pre-commit de coordinación entre agentes LLM.
+# Bloquea el commit si un archivo staged está bajo un claim activo de otro owner.
+# Instalación: git config core.hooksPath .githooks
+set -euo pipefail
+
+raiz=$(git rev-parse --show-toplevel 2>/dev/null || true)
+[ -n "$raiz" ] || exit 0
+coord="$raiz/scripts/agentes/coord.sh"
+[ -x "$coord" ] || exit 0
+
+if ! "$coord" check-staged --owner "${COORD_OWNER:-}"; then
+  echo >&2
+  echo "Commit bloqueado por coordinación de agentes." >&2
+  echo "  - Si la tarea es suya: reclame las rutas antes (scripts/agentes/coord.sh claim ...)." >&2
+  echo "  - Si debe saltarse la coordinación de forma deliberada: git commit --no-verify" >&2
+  exit 1
+fi
+exit 0
