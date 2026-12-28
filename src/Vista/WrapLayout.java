@@ -1,0 +1,120 @@
+package Vista;
+
+import java.awt.Component;
+import java.awt.Container;
+import java.awt.Dimension;
+import java.awt.Insets;
+import java.util.ArrayList;
+import java.util.List;
+
+/** FlowLayout que envuelve a una segunda fila calculando alto real (patrón P2). */
+public class WrapLayout extends java.awt.FlowLayout {
+
+    public WrapLayout() {
+        super();
+    }
+
+    public WrapLayout(int align) {
+        super(align);
+    }
+
+    public WrapLayout(int align, int hgap, int vgap) {
+        super(align, hgap, vgap);
+    }
+
+    private int anchoEfectivo(Container target) {
+        int w = target.getWidth();
+        if (w > 0) return w;
+        for (Container p = target.getParent(); p != null; p = p.getParent()) {
+            if (p.getWidth() > 0) return p.getWidth();
+        }
+        return Integer.MAX_VALUE;
+    }
+
+    private List<List<Component>> filas(Container target, int anchoMax) {
+        List<List<Component>> filas = new ArrayList<>();
+        List<Component> actual = new ArrayList<>();
+        int anchoFila = 0;
+        Insets in = target.getInsets();
+        int disponible = anchoMax == Integer.MAX_VALUE ? Integer.MAX_VALUE
+                : Math.max(1, anchoMax - in.left - in.right - 2 * getHgap());
+        for (Component c : target.getComponents()) {
+            if (!c.isVisible()) continue;
+            Dimension pref = c.getPreferredSize();
+            int necesario = actual.isEmpty() ? pref.width : anchoFila + getHgap() + pref.width;
+            if (!actual.isEmpty() && necesario > disponible) {
+                filas.add(actual);
+                actual = new ArrayList<>();
+                anchoFila = pref.width;
+            } else {
+                anchoFila = necesario;
+            }
+            actual.add(c);
+        }
+        if (!actual.isEmpty()) filas.add(actual);
+        return filas;
+    }
+
+    @Override
+    public Dimension preferredLayoutSize(Container target) {
+        return calcular(target, true);
+    }
+
+    @Override
+    public Dimension minimumLayoutSize(Container target) {
+        return calcular(target, false);
+    }
+
+    private Dimension calcular(Container target, boolean preferido) {
+        Insets in = target.getInsets();
+        if (target.getComponentCount() == 0) {
+            return new Dimension(in.left + in.right + 2 * getHgap(), in.top + in.bottom + 2 * getVgap());
+        }
+        int ancho = anchoEfectivo(target);
+        List<List<Component>> filas = filas(target, ancho);
+        int anchoTotal = 0;
+        int altoTotal = in.top + in.bottom + getVgap();
+        for (List<Component> fila : filas) {
+            int anchoFila = 0;
+            int altoFila = 0;
+            for (Component c : fila) {
+                Dimension pref = c.getPreferredSize();
+                anchoFila += pref.width + getHgap();
+                altoFila = Math.max(altoFila, pref.height);
+            }
+            anchoTotal = Math.max(anchoTotal, anchoFila);
+            altoTotal += altoFila + getVgap();
+        }
+        int anchoFinal = preferido ? anchoTotal + in.left + in.right + getHgap()
+                : in.left + in.right + 2 * getHgap();
+        return new Dimension(Math.max(1, anchoFinal), Math.max(1, altoTotal));
+    }
+
+    @Override
+    public void layoutContainer(Container target) {
+        Insets in = target.getInsets();
+        int anchoMax = target.getWidth() > 0 ? target.getWidth() : anchoEfectivo(target);
+        int disponible = anchoMax - in.left - in.right - 2 * getHgap();
+        List<List<Component>> filas = filas(target, anchoMax);
+        int y = in.top + getVgap();
+        for (List<Component> fila : filas) {
+            int anchoFila = 0;
+            int altoFila = 0;
+            for (Component c : fila) {
+                Dimension pref = c.getPreferredSize();
+                anchoFila += pref.width + getHgap();
+                altoFila = Math.max(altoFila, pref.height);
+            }
+            int x = in.left + getHgap();
+            int sobrante = Math.max(0, disponible - anchoFila + getHgap());
+            if (getAlignment() == CENTER) x += sobrante / 2;
+            else if (getAlignment() == RIGHT || getAlignment() == TRAILING) x += sobrante;
+            for (Component c : fila) {
+                Dimension pref = c.getPreferredSize();
+                c.setBounds(x, y + (altoFila - pref.height) / 2, pref.width, pref.height);
+                x += pref.width + getHgap();
+            }
+            y += altoFila + getVgap();
+        }
+    }
+}

@@ -22,7 +22,7 @@ import javax.swing.plaf.basic.BasicHTML;
 /** Geometry and text clipping checks for visible Swing components. Call from the EDT. */
 final class DetectorSolapesUi {
 
-    static final String PROP_TRUNCADO_INTENCIONAL = "ui.truncadoIntencional";
+    static final String PROP_TRUNCADO_INTENCIONAL = AjusteTextoUi.PROP_TRUNCADO_INTENCIONAL;
 
     enum Tipo { SOLAPE, FUERA_DE_PADRE, TEXTO_TRUNCADO, RECORTE_VERTICAL }
 

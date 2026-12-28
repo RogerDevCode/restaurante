@@ -1,0 +1,69 @@
+package Vista;
+
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import javax.swing.JButton;
+import javax.swing.JPanel;
+import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class WrapLayoutTest extends UiTestBase {
+
+    @Test
+    void pasaASegundaFilaYReportaAltoReal() throws Exception {
+        JPanel panel = enEdt(() -> {
+            JPanel p = new JPanel(new WrapLayout(FlowLayout.LEFT, 4, 4));
+            for (int i = 0; i < 5; i++) {
+                JButton b = new JButton("B" + i);
+                b.setPreferredSize(new Dimension(100, 40));
+                p.add(b);
+            }
+            p.setSize(330, 200);
+            p.doLayout();
+            return p;
+        });
+        assertThat(enEdt(() -> panel.getPreferredSize().height)).isEqualTo(92);
+        boolean dentro = enEdt(() -> {
+            for (java.awt.Component c : panel.getComponents()) {
+                if (c.getX() + c.getWidth() > 330) return false;
+            }
+            return true;
+        });
+        assertThat(dentro).isTrue();
+    }
+
+    @Test
+    void usaAnchoDelPadreSiTargetEsCero() throws Exception {
+        JPanel panel = enEdt(() -> {
+            JPanel p = new JPanel(new WrapLayout(FlowLayout.LEFT, 4, 4));
+            for (int i = 0; i < 5; i++) {
+                JButton b = new JButton("B" + i);
+                b.setPreferredSize(new Dimension(100, 40));
+                p.add(b);
+            }
+            JPanel padre = new JPanel(new java.awt.BorderLayout());
+            padre.setSize(330, 200);
+            padre.add(p, java.awt.BorderLayout.NORTH);
+            padre.doLayout();
+            return p;
+        });
+        assertThat(enEdt(() -> panel.getPreferredSize().height)).isEqualTo(92);
+    }
+
+    @Test
+    void unaFilaSiCabe() throws Exception {
+        JPanel panel = enEdt(() -> {
+            JPanel p = new JPanel(new WrapLayout(FlowLayout.LEFT, 4, 4));
+            for (int i = 0; i < 5; i++) {
+                JButton b = new JButton("B" + i);
+                b.setPreferredSize(new Dimension(100, 40));
+                p.add(b);
+            }
+            p.setSize(1000, 200);
+            p.doLayout();
+            return p;
+        });
+        assertThat(enEdt(() -> panel.getPreferredSize().height)).isEqualTo(48);
+    }
+}
