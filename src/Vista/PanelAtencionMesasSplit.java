@@ -2975,6 +2975,11 @@ public class PanelAtencionMesasSplit extends JPanel {
         miDividir.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         miDividir.addActionListener(ev -> iniciarDivisionDeCuenta(idPedido, idSalaOrig, nombreSalaOrig, numMesaOrig));
         menu.add(miDividir);
+
+        javax.swing.JMenuItem miMesonero = new javax.swing.JMenuItem("Cambiar / reasignar mesonero...");
+        miMesonero.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        miMesonero.addActionListener(ev -> iniciarReasignacionMesonero(idPedido, idSalaOrig, nombreSalaOrig, numMesaOrig));
+        menu.add(miMesonero);
         menu.show(invoker, x, y);
     }
 
@@ -3301,6 +3306,63 @@ public class PanelAtencionMesasSplit extends JPanel {
                             "No se pudo preparar la división de cuenta:\n"
                                     + (causa.getMessage() != null ? causa.getMessage() : "Error inesperado"),
                             "Dividir cuenta", JOptionPane.WARNING_MESSAGE);
+                }
+            }
+        }.execute();
+    }
+
+    private void iniciarReasignacionMesonero(int idPedido, int idSalaOrig, String nombreSalaOrig, int numMesaOrig) {
+        if (idPedido <= 0 || !politicaAcceso.permite(PoliticaAcceso.Accion.OPERAR_MESAS)) {
+            return;
+        }
+        record DatosReasig(int version, Integer idMesActual, String nomMesActual, List<Modelo.Mesonero> activos) {}
+        String actor = sistema != null ? sistema.getNombreUsuarioActual() : "Sistema";
+
+        new javax.swing.SwingWorker<DatosReasig, Void>() {
+            @Override
+            protected DatosReasig doInBackground() {
+                Pedidos ped = pedidosControlador.verPedido(idPedido);
+                int version = ped != null && ped.getVersionPrecio() > 0 ? ped.getVersionPrecio() : 1;
+                Integer idMes = ped != null ? ped.getIdMesonero() : null;
+                String nomMes = ped != null ? ped.getMesoneroNombre() : null;
+                List<Modelo.Mesonero> activos = sistema != null ? sistema.listarMesonerosActivos() : List.of();
+                return new DatosReasig(version, idMes, nomMes, activos != null ? activos : List.of());
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    DatosReasig datos = get();
+                    java.awt.Window owner = SwingUtilities.getWindowAncestor(PanelAtencionMesasSplit.this);
+                    DialogoReasignarMesonero dlg = new DialogoReasignarMesonero(
+                            owner,
+                            idPedido,
+                            nombreSalaOrig,
+                            numMesaOrig,
+                            datos.idMesActual(),
+                            datos.nomMesActual(),
+                            datos.activos(),
+                            (idMesDest, motivo) -> pedidosControlador.reasignarMesonero(
+                                    idPedido, idMesDest, datos.version(), motivo, actor)
+                    );
+                    dlg.setVisible(true);
+                    com.restaurante.shared.dto.ResultadoReasignarMesoneroDto res = dlg.getResultado();
+                    if (res != null) {
+                        if (sistema != null) {
+                            sistema.mostrarAvisoEnBanda("Mesonero reasignado en " + res.nombreSala()
+                                    + " · Mesa " + res.numeroMesa() + " → " + res.nombreMesoneroNuevo());
+                        }
+                        Salas salaActualObj = salasCache.stream()
+                                .filter(s -> s.getId() == idSalaOrig).findFirst().orElse(null);
+                        if (salaActualObj != null) seleccionarSala(salaActualObj);
+                        seleccionarMesaParaComanda(numMesaOrig, codigoMesaSeleccionada, idPedido);
+                    }
+                } catch (Exception ex) {
+                    Throwable causa = ex.getCause() != null ? ex.getCause() : ex;
+                    JOptionPane.showMessageDialog(PanelAtencionMesasSplit.this,
+                            "No se pudo preparar la reasignación de mesonero:\n"
+                                    + (causa.getMessage() != null ? causa.getMessage() : "Error inesperado"),
+                            "Reasignar mesonero", JOptionPane.WARNING_MESSAGE);
                 }
             }
         }.execute();

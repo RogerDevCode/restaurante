@@ -14541,6 +14541,10 @@ public final class Sistema extends javax.swing.JFrame {
                             miDividir.addActionListener(a -> abrirDivisionCuentaDesdeMapa(
                                     pedCtx, salaCtx, nombreSalaCtx, mesaCtx, cantCtx, esBarraCtx));
                             menu.add(miDividir);
+                            javax.swing.JMenuItem miMesonero = new javax.swing.JMenuItem("Cambiar / reasignar mesonero...");
+                            miMesonero.addActionListener(a -> abrirReasignacionMesoneroDesdeMapa(
+                                    pedCtx, salaCtx, nombreSalaCtx, mesaCtx, cantCtx, esBarraCtx));
+                            menu.add(miMesonero);
                             menu.show(boton, ev.getX(), ev.getY());
                         }
                     }
@@ -14852,6 +14856,57 @@ public final class Sistema extends javax.swing.JFrame {
         if (idPedido > 0) {
             cargarPedidoEnPantalla(idPedido, true);
         }
+    }
+
+    private void abrirReasignacionMesoneroDesdeMapa(int idPedido, int idSalaOrig, String nombreSalaOrig,
+            int numMesaOrig, int cantMesasOrig, boolean esBarraOrig) {
+        if (idPedido <= 0 || !politicaAcceso.permite(PoliticaAcceso.Accion.OPERAR_MESAS)) {
+            return;
+        }
+        record DatosReasigMapa(int version, Integer idMesActual, String nomMesActual, List<Modelo.Mesonero> activos) {}
+        String actor = getNombreUsuarioActual();
+        new javax.swing.SwingWorker<DatosReasigMapa, Void>() {
+            @Override
+            protected DatosReasigMapa doInBackground() {
+                Pedidos ped = pedidosControlador.verPedido(idPedido);
+                int version = ped != null && ped.getVersionPrecio() > 0 ? ped.getVersionPrecio() : 1;
+                Integer idMes = ped != null ? ped.getIdMesonero() : null;
+                String nomMes = ped != null ? ped.getMesoneroNombre() : null;
+                List<Modelo.Mesonero> activos = listarMesonerosActivos();
+                return new DatosReasigMapa(version, idMes, nomMes, activos != null ? activos : List.of());
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    DatosReasigMapa datos = get();
+                    DialogoReasignarMesonero dlg = new DialogoReasignarMesonero(
+                            Sistema.this,
+                            idPedido,
+                            nombreSalaOrig,
+                            numMesaOrig,
+                            datos.idMesActual(),
+                            datos.nomMesActual(),
+                            datos.activos(),
+                            (idMesDest, motivo) -> pedidosControlador.reasignarMesonero(
+                                    idPedido, idMesDest, datos.version(), motivo, actor)
+                    );
+                    dlg.setVisible(true);
+                    com.restaurante.shared.dto.ResultadoReasignarMesoneroDto res = dlg.getResultado();
+                    if (res != null) {
+                        mostrarAvisoEnBanda("Mesonero reasignado en " + res.nombreSala()
+                                + " · Mesa " + res.numeroMesa() + " → " + res.nombreMesoneroNuevo());
+                        panelMesas(idSalaOrig, nombreSalaOrig, cantMesasOrig, esBarraOrig);
+                    }
+                } catch (Exception ex) {
+                    Throwable causa = ex.getCause() != null ? ex.getCause() : ex;
+                    JOptionPane.showMessageDialog(Sistema.this,
+                            "No se pudo preparar la reasignación de mesonero:\n"
+                                    + (causa.getMessage() != null ? causa.getMessage() : "Error inesperado"),
+                            "Reasignar mesonero", JOptionPane.WARNING_MESSAGE);
+                }
+            }
+        }.execute();
     }
 
     private void mostrarErrorConsultaMesas(Throwable error) {
