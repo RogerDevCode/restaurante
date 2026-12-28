@@ -2972,15 +2972,17 @@ public final class Sistema extends javax.swing.JFrame {
         lblEstadoUsuario = new javax.swing.JLabel("👤 " + nombreUsr + " (" + rolUsr + ")");
         lblEstadoUsuario.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 11));
         lblEstadoUsuario.setForeground(new java.awt.Color(51, 65, 85));
+        AjusteTextoUi.marcarTruncadoIntencional(lblEstadoUsuario);
 
         javax.swing.JPanel pnlIzq = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 10, 0));
         pnlIzq.setOpaque(false);
         pnlIzq.add(lblEstadoUsuario);
-        pnlBarraEstado.add(pnlIzq, java.awt.BorderLayout.WEST);
+        pnlBarraEstado.add(pnlIzq, java.awt.BorderLayout.CENTER);
 
-        // Centro: Tasa Oficial y Estado de BD
-        javax.swing.JPanel pnlCentro = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.CENTER, 14, 0));
-        pnlCentro.setOpaque(false);
+        // Derecha unificada: tasa + BD + reloj + atajos en UNA fila (BoxLayout nunca envuelve)
+        javax.swing.JPanel pnlDerechaUnificada = new javax.swing.JPanel();
+        pnlDerechaUnificada.setLayout(new javax.swing.BoxLayout(pnlDerechaUnificada, javax.swing.BoxLayout.X_AXIS));
+        pnlDerechaUnificada.setOpaque(false);
 
         java.math.BigDecimal tasaActual = getTasaActual();
         String strTasa = (tasaActual != null && tasaActual.signum() > 0)
@@ -2994,13 +2996,9 @@ public final class Sistema extends javax.swing.JFrame {
         lblEstadoBd.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 11));
         lblEstadoBd.setForeground(new java.awt.Color(22, 101, 52));
 
-        pnlCentro.add(lblEstadoTasa);
-        pnlCentro.add(lblEstadoBd);
-        pnlBarraEstado.add(pnlCentro, java.awt.BorderLayout.CENTER);
-
-        // Derecha: Reloj y Botón de Atajos
-        javax.swing.JPanel pnlDer = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 8, 0));
-        pnlDer.setOpaque(false);
+        pnlDerechaUnificada.add(lblEstadoTasa);
+        pnlDerechaUnificada.add(javax.swing.Box.createHorizontalStrut(12));
+        pnlDerechaUnificada.add(lblEstadoBd);
 
         java.time.format.DateTimeFormatter dtf = java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss");
         lblEstadoReloj = new javax.swing.JLabel("🕒 " + java.time.LocalTime.now().format(dtf));
@@ -3019,9 +3017,12 @@ public final class Sistema extends javax.swing.JFrame {
         btnCheatSheetAtajos.setToolTipText("Ver mapa completo de atajos de teclado del sistema (Atajo: F11 / Shift+F1)");
         btnCheatSheetAtajos.addActionListener(e -> mostrarCheatSheetAtajos());
 
-        pnlDer.add(lblEstadoReloj);
-        pnlDer.add(btnCheatSheetAtajos);
-        pnlBarraEstado.add(pnlDer, java.awt.BorderLayout.EAST);
+        AjusteTextoUi.ajustarBotonAlTexto(btnCheatSheetAtajos, 110, 30);
+        pnlDerechaUnificada.add(javax.swing.Box.createHorizontalStrut(12));
+        pnlDerechaUnificada.add(lblEstadoReloj);
+        pnlDerechaUnificada.add(javax.swing.Box.createHorizontalStrut(8));
+        pnlDerechaUnificada.add(btnCheatSheetAtajos);
+        pnlBarraEstado.add(pnlDerechaUnificada, java.awt.BorderLayout.EAST);
 
         getContentPane().add(pnlBarraEstado);
     }
@@ -3039,12 +3040,83 @@ public final class Sistema extends javax.swing.JFrame {
                 lblEstadoBd.setText("🔴 BD: Error de enlace");
                 lblEstadoBd.setForeground(new java.awt.Color(185, 28, 28));
             }
+            reacomodarComponentes();
         }
     }
 
     public void mostrarCheatSheetAtajos() {
         DialogoAtajosTeclado diag = new DialogoAtajosTeclado(this);
         diag.setVisible(true);
+    }
+
+    private int anchoBarraEstado(int ancho, int anchoBarra) {
+        return pnlBarraEstado != null && pnlBarraEstado.getWidth() > 0
+                ? pnlBarraEstado.getWidth() : Math.max(0, ancho - anchoBarra);
+    }
+
+    private void ajustarVisibilidadTasaEstado(int anchoBarraEstado) {
+        if (lblEstadoTasa == null || lblEstadoBd == null || lblEstadoReloj == null
+                || btnCheatSheetAtajos == null) return;
+        int prefConTasa = lblEstadoTasa.getPreferredSize().width + 12
+                + lblEstadoBd.getPreferredSize().width + 12
+                + lblEstadoReloj.getPreferredSize().width + 8
+                + btnCheatSheetAtajos.getPreferredSize().width;
+        boolean mostrar = anchoBarraEstado >= prefConTasa + 180;
+        if (lblEstadoTasa.isVisible() != mostrar) {
+            lblEstadoTasa.setVisible(mostrar);
+            pnlBarraEstado.revalidate();
+        }
+    }
+
+    private javax.swing.ImageIcon iconoTituloOriginal;
+    private javax.swing.ImageIcon iconoTituloEscalado48;
+
+    /** Ubica icono+texto del título según el ancho disponible real (H6). */
+    private void ajustarTituloCabecera(int anchoDisp, int altoCab) {
+        if (iconoTituloOriginal == null && jLabel38.getIcon() != null) {
+            iconoTituloOriginal = jLabel38.getIcon() instanceof javax.swing.ImageIcon img ? img : null;
+        }
+        Object completoObj = jLabel38.getClientProperty("ui.tituloCompleto");
+        if (completoObj instanceof String completo && !completo.isEmpty()) {
+            jLabel38.setToolTipText(completo);
+            jLabel38.setText(anchoDisp < 24 ? "" : completo);
+        }
+        int anchoTextoDisp;
+        if (anchoDisp < 120 && anchoDisp >= 56) {
+            if (iconoTituloEscalado48 == null && iconoTituloOriginal != null) {
+                iconoTituloEscalado48 = new javax.swing.ImageIcon(iconoTituloOriginal.getImage()
+                        .getScaledInstance(48, 48, java.awt.Image.SCALE_SMOOTH));
+            }
+            jLabel38.setIcon(iconoTituloEscalado48);
+            anchoTextoDisp = Math.max(0, anchoDisp - 48 - jLabel38.getIconTextGap());
+        } else if (anchoDisp < 56) {
+            jLabel38.setIcon(null);
+            anchoTextoDisp = anchoDisp;
+        } else {
+            jLabel38.setIcon(iconoTituloOriginal);
+            int anchoIcono = iconoTituloOriginal != null
+                    ? iconoTituloOriginal.getIconWidth() + jLabel38.getIconTextGap() : 0;
+            anchoTextoDisp = Math.max(0, anchoDisp - anchoIcono);
+        }
+        Object baseObj = jLabel38.getClientProperty("ui.tamFuenteBaseTitulo");
+        int base = baseObj instanceof Integer tamBase ? tamBase : 48;
+        int tope = Math.min(52, Math.round(base * EscalaTexto.factor()));
+        java.awt.Font fuenteBase = new java.awt.Font("Zilla Slab",
+                java.awt.Font.BOLD | java.awt.Font.ITALIC, base);
+        int cabe = anchoTextoDisp > 0
+                ? AjusteTextoUi.tamanoFuenteQueCabe(jLabel38, fuenteBase, 14, tope, anchoTextoDisp) : -1;
+        int tam = cabe > 0 ? cabe : 14;
+        java.awt.Font fuenteFit = new java.awt.Font("Zilla Slab",
+                java.awt.Font.BOLD | java.awt.Font.ITALIC, tam);
+        jLabel38.setFont(fuenteFit);
+        int baseParaEscala = Math.max(1, Math.round(tam / Math.max(0.01f, EscalaTexto.factor())));
+        jLabel38.putClientProperty("escalaTexto.baseFont", new java.awt.Font("Zilla Slab",
+                java.awt.Font.BOLD | java.awt.Font.ITALIC, baseParaEscala));
+        if (cabe < 0) {
+            AjusteTextoUi.marcarTruncadoIntencional(jLabel38);
+        } else {
+            jLabel38.putClientProperty(AjusteTextoUi.PROP_TRUNCADO_INTENCIONAL, null);
+        }
     }
 
     /** Reubica los paneles principales (barra lateral, banner, pestañas) al tamano actual. */
@@ -3065,12 +3137,18 @@ public final class Sistema extends javax.swing.JFrame {
             jPanel1.setBounds(0, 0, anchoBarra, alto);
         }
         int wTasa = Math.min(390, EscalaTexto.tamano(305));
+        int wModo = Math.min(360, EscalaTexto.tamano(280));
+        int disponibleCab = Math.max(0, ancho - anchoBarra - 20);
+        if (disponibleCab < 860) {
+            int paraBanner = Math.max(440, disponibleCab - 180);
+            wTasa = Math.min(wTasa, Math.max(210, (int) (paraBanner * 305f / 585f)));
+            wModo = Math.min(wModo, Math.max(220, paraBanner - wTasa - 10));
+        }
         int hBannerItem = Math.max(65, altoCab - 16);
         if (lblBannerTasa != null) {
             lblBannerTasa.setBounds(anchoBarra + 5, 8, wTasa, hBannerItem);
         }
-        int xModo = anchoBarra + wTasa + 10;
-        int wModo = Math.min(360, EscalaTexto.tamano(280));
+        int xModo = anchoBarra + 5 + wTasa + 10;
         if (panelConmutadorModoGlobal != null) {
             panelConmutadorModoGlobal.setBounds(xModo, 8, wModo, hBannerItem);
             try {
@@ -3078,9 +3156,10 @@ public final class Sistema extends javax.swing.JFrame {
             } catch (Exception ignored) {}
         }
         if (jLabel38 != null) {
-            int xTitulo = Math.max(xModo + wModo + 8, ancho - 545);
-            int anchoDisp = Math.max(120, ancho - xTitulo - 10);
-            jLabel38.setBounds(xTitulo, 0, Math.min(540, anchoDisp), altoCab);
+            int xTitulo = xModo + wModo + 8;
+            int anchoDisp = Math.max(0, ancho - xTitulo - 10);
+            ajustarTituloCabecera(anchoDisp, altoCab);
+            jLabel38.setBounds(xTitulo, 0, anchoDisp, altoCab);
         }
         if (jTabbedPane1 != null) {
             int yTabs = altoCab + 4;
@@ -3091,6 +3170,7 @@ public final class Sistema extends javax.swing.JFrame {
         if (pnlBarraEstado != null) {
             pnlBarraEstado.setBounds(anchoBarra, alto - altoEstado,
                     Math.max(200, ancho - anchoBarra), altoEstado);
+            ajustarVisibilidadTasaEstado(anchoBarraEstado(ancho, anchoBarra));
         }
     }
 
@@ -8981,7 +9061,12 @@ public final class Sistema extends javax.swing.JFrame {
             } else if (longitud > 12) {
                 tamFuente = 40;
             }
-            jLabel38.setFont(new java.awt.Font("Zilla Slab", java.awt.Font.BOLD | java.awt.Font.ITALIC, tamFuente));
+            java.awt.Font fuenteTitulo = new java.awt.Font("Zilla Slab", java.awt.Font.BOLD | java.awt.Font.ITALIC, tamFuente);
+            jLabel38.setFont(fuenteTitulo);
+            jLabel38.putClientProperty("ui.tituloCompleto", texto);
+            jLabel38.putClientProperty("ui.tamFuenteBaseTitulo", tamFuente);
+            jLabel38.putClientProperty("escalaTexto.baseFont", fuenteTitulo);
+            reacomodarComponentes();
         }
         String nombreUsuario = (usuarioActual != null && usuarioActual.getNombre() != null && !usuarioActual.getNombre().isBlank())
                 ? usuarioActual.getNombre() : "Usuario";

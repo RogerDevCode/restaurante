@@ -1,0 +1,106 @@
+package Vista;
+
+import java.awt.Component;
+import java.lang.reflect.Field;
+import java.util.List;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class SolapesUiCromoTest extends UiTestBase {
+
+    @Test
+    void cabeceraNoSaleDelPanelConNombreCortoYLargo() throws Exception {
+        Sistema sistema = SistemaUiFixture.crearSistema(this);
+        JLabel titulo = enEdt(sistema::getLabelTituloRestaurante);
+        JPanel conmutador = campo(sistema, "panelConmutadorModoGlobal", JPanel.class);
+        String[] nombres = {"Restaurante RedTeam", "Restaurante Las Delicias del Llano Venezolano"};
+        int[][] tamanos = {{1024, 640}, {1366, 768}};
+        for (int escala : new int[]{150, 100}) {
+            EscalaTexto.fijarNivelParaPruebas(escala);
+            for (String nombre : nombres) {
+                enEdt(() -> sistema.actualizarNombreRestaurante(nombre));
+                for (int[] tam : tamanos) {
+                    enEdt(() -> {
+                        sistema.setBounds(0, 0, tam[0], tam[1]);
+                        sistema.setVisible(true);
+                        sistema.revalidate();
+                    });
+                    Thread.sleep(150);
+                    // Segunda subida/bajada de escala: sin acumular tamaños
+                    EscalaTexto.fijarNivelParaPruebas(escala == 150 ? 100 : 150);
+                    EscalaTexto.fijarNivelParaPruebas(escala);
+                    enEdt(() -> sistema.revalidate());
+                    Thread.sleep(120);
+                    String tooltipTitulo = ejecutarEnEdt(titulo::getToolTipText);
+                    assertThat(tooltipTitulo)
+                            .as("tooltip = nombre completo").isEqualTo(nombre);
+                    boolean dentro = enEdt(() -> titulo.getX() >= 0 && titulo.getY() >= 0
+                            && titulo.getX() + titulo.getWidth() <= sistema.getContentPane().getWidth()
+                            && titulo.getY() + titulo.getHeight() <= sistema.getContentPane().getHeight());
+                    assertThat(dentro).as("título dentro del panel %dx%d escala %d%% nombre=%s bounds=%s",
+                            tam[0], tam[1], escala, nombre, ejecutarEnEdt(titulo::getBounds)).isTrue();
+                    // Sin solape título <-> conmutador de modo
+                    boolean solapa = enEdt(() -> {
+                        java.awt.Rectangle a = new java.awt.Rectangle(
+                                titulo.getLocationOnScreen(), titulo.getSize());
+                        java.awt.Rectangle b = new java.awt.Rectangle(
+                                conmutador.getLocationOnScreen(), conmutador.getSize());
+                        return a.intersects(b) && a.intersection(b).width > 2 && a.intersection(b).height > 2;
+                    });
+                    assertThat(solapa).as("título no tapa el conmutador").isFalse();
+                    // Icono: oculto o escalado si no cabe junto al texto
+                    assertThat(enEdt(() -> titulo.getIcon() == null
+                                    || titulo.getIcon().getIconWidth() <= titulo.getWidth()))
+                            .as("icono cabe en el ancho asignado").isTrue();
+                }
+            }
+        }
+    }
+
+    @Test
+    void barraEstadoUnaSolaFilaInclusoConBdCaidaYUsuarioLargo() throws Exception {
+        EscalaTexto.fijarNivelParaPruebas(150);
+        Sistema sistema = SistemaUiFixture.crearSistema(this);
+        enEdt(() -> {
+            sistema.setBounds(0, 0, 1024, 640);
+            sistema.setVisible(true);
+            sistema.revalidate();
+        });
+        Thread.sleep(250);
+        JLabel usuario = campo(sistema, "lblEstadoUsuario", JLabel.class);
+        JLabel bd = campo(sistema, "lblEstadoBd", JLabel.class);
+        JLabel tasa = campo(sistema, "lblEstadoTasa", JLabel.class);
+        JPanel barra = campo(sistema, "pnlBarraEstado", JPanel.class);
+        enEdt(() -> {
+            usuario.setText("👤 Administradora Principal de Turno Nocturno (Administrador)");
+            sistema.notificarEstadoBd(false);
+            sistema.revalidate();
+        });
+        Thread.sleep(250);
+        String textoBd = ejecutarEnEdt(bd::getText);
+        assertThat(textoBd).contains("Error de enlace");
+        boolean bdDentro = enEdt(() -> bd.getY() >= 0 && bd.getY() + bd.getHeight() <= barra.getHeight());
+        assertThat(bdDentro).as("BD en una sola fila sin recorte vertical bounds=%s barra=%s",
+                ejecutarEnEdt(bd::getBounds), ejecutarEnEdt(barra::getSize)).isTrue();
+        boolean tasaOk = enEdt(() -> !tasa.isVisible()
+                || (tasa.getY() >= 0 && tasa.getY() + tasa.getHeight() <= barra.getHeight()
+                && tasa.getX() + tasa.getWidth() <= barra.getWidth()));
+        assertThat(tasaOk).as("tasa oculta solo si no cabe").isTrue();
+        boolean usuarioOk = enEdt(() -> usuario.getY() >= 0
+                && usuario.getY() + usuario.getHeight() <= barra.getHeight());
+        assertThat(usuarioOk).as("usuario en una sola fila").isTrue();
+    }
+
+    private static <T> T campo(Object contenedor, String nombreCampo, Class<T> tipo) {
+        try {
+            Field f = contenedor.getClass().getDeclaredField(nombreCampo);
+            f.setAccessible(true);
+            return tipo.cast(f.get(contenedor));
+        } catch (ReflectiveOperationException ex) {
+            throw new AssertionError("Sin campo " + nombreCampo, ex);
+        }
+    }
+}
