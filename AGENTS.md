@@ -70,7 +70,7 @@ Vigente: `instalacion_completa_un_clic.bat` + `instalador_inteligente_1clic.ps1`
 
 | # | Operación | Spec / Plan | Estado |
 |---|---|---|---|
-| 1 | **Cambiar de mesa** (misma sala u otra, permiso `OPERAR_MESAS`, aviso opcional a cocina/barra marcado por defecto) | [Spec](docs/superpowers/specs/2026-12-28-operaciones-mesa-cambio-mesa-design.md) · [Plan](docs/superpowers/plans/2026-12-28-operaciones-mesa-cambio-mesa.md) | Plan listo (pendiente ejecución) |
+| 1 | **Cambiar de mesa** (misma sala u otra, permiso `OPERAR_MESAS`, aviso opcional a cocina/barra marcado por defecto) | [Spec](docs/superpowers/specs/2026-12-28-operaciones-mesa-cambio-mesa-design.md) · [Plan](docs/superpowers/plans/2026-12-28-operaciones-mesa-cambio-mesa.md) | **Hecho (28/12/2026)** |
 | 2 | **Unir / fusionar mesas** | Pendiente | Pendiente |
 | 3 | **Transferir ítems entre mesas** | Pendiente | Pendiente |
 | 4 | **Dividir cuenta (split check)** | Pendiente | Pendiente |
@@ -79,12 +79,12 @@ Vigente: `instalacion_completa_un_clic.bat` + `instalador_inteligente_1clic.ps1`
 **Avance detallado — Entrega #1 (Cambiar de mesa):**
 - [x] Diseño aprobado (`Enfoque A`: mutación atómica in-place en las 3 capas + aviso informativo a cocina/barra, sin migración BD).
 - [x] Plan TDD creado en `docs/superpowers/plans/2026-12-28-operaciones-mesa-cambio-mesa.md`.
-- [ ] Task 1: Permiso `OPERAR_MESAS` y DTOs en `restaurante-shared` + `PoliticaAcceso`/`ConfiguracionAccesosServicio`/`RolRuta`.
-- [ ] Task 2: Transacción JDBC + servicio + `POST /api/v1/pedidos/{id}/cambiar-mesa` en `restaurante-backend` + IT MySQL efímero 3307.
-- [ ] Task 3: Ruta monolítica (`PedidosDao`/`PedidosServicio`/`PedidosControlador`) y cliente remoto (`ClienteHttpBackend`/`AdaptadorPedidosHttp`).
-- [ ] Task 4: Ticket corto de aviso a cocina/barra en `ServicioComandaCocina`.
-- [ ] Task 5: UI Swing (`DialogoCambiarMesa`, menú *"Operaciones de mesa"* y clic derecho en mapa de mesas).
-- [ ] Task 6: Revisión adversarial con PAL, suite Maven + JaCoCo, JAR cliente sin `com/mysql/`, y cierre.
+- [x] Task 1: Permiso `OPERAR_MESAS` y DTOs en `restaurante-shared` + `PoliticaAcceso`/`ConfiguracionAccesosServicio`/`RolRuta`.
+- [x] Task 2: Transacción JDBC + servicio + `POST /api/v1/pedidos/{id}/cambiar-mesa` en `restaurante-backend` + IT MySQL efímero 3307.
+- [x] Task 3: Ruta monolítica (`PedidosDao`/`PedidoServicio`/`PedidosControlador`) y cliente remoto (`ClienteHttpBackend`/`AdaptadorPedidosHttp`).
+- [x] Task 4: Ticket corto de aviso a cocina/barra en `ServicioComandaCocina`.
+- [x] Task 5: UI Swing (`DialogoCambiarMesa`, menú *"Operaciones de mesa"* y clic derecho en mapa de mesas).
+- [x] Task 6: Revisión adversarial con PAL (fixes: validación `tipo_pedido = 'MESA'`, `FOR UPDATE` en `lock.cobro.pedido.<id>`, `AtomicLong` token de carga en diálogo), suite Maven 4 módulos + JaCoCo PASS, Ant `compile jar` PASS, JAR cliente 0 refs `com/mysql/`.
 
 - **Ruta de datos nueva:** Shared (DTO) → Backend (controlador/servicio/repo JDBC) → Swing (`Adaptador*Http`) → Vista. El cliente Swing no abre JDBC ni instancia DAOs; verificar `unzip -l RestauranteCliente.jar | grep com/mysql` antes de dar por buena una separación (los E2E remotos se niegan a correr si hay driver).
 - **JaCoCo obligatorio:** JaCoCo está configurado en el pom raíz (executions `prepare-agent` + `report` enlazadas a la fase `test` de shared/backend/swing; reportes en `*/target/site/jacoco/jacoco.csv` e `index.html`). **Ningún cambio a código de producción (ni de tests) se cierra sin regenerar el reporte JaCoCo** y sin que bajen la cobertura de líneas/ramas de los paquetes tocados respecto de la línea base de `docs/plan_cobertura_tests_pantallas.html`. Umbrales meta (Fase 6): paquete `Vista` ≥70% líneas / ≥60% ramas; rutas P0 de dinero ≥90% / ≥80%. Nunca empaquetar ni distribuir artefactos generados bajo `-Plegacy-tests` (lleva `mysql-connector-j` en scope test); tras `package`, `unzip -l *Cliente.jar | grep com/mysql/` debe ser vacío. El perfil `legacy-tests` exige la guardia **RT-01** (`restaurante_test` en 3307; aborta en `validate` en cualquier otro caso).

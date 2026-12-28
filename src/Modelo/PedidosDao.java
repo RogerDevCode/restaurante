@@ -2826,12 +2826,13 @@ public class PedidosDao implements PedidosRepositorio {
             try {
                 int idSalaOrigen;
                 int numMesaOrigen;
+                String tipoPedido;
                 String estado;
                 int version;
                 boolean cerrada;
                 String nombreMesonero;
                 try (PreparedStatement ps = con.prepareStatement(
-                        "SELECT id_sala, num_mesa, estado, version_precio, cerrada_en, mesonero_nombre "
+                        "SELECT id_sala, num_mesa, tipo_pedido, estado, version_precio, cerrada_en, mesonero_nombre "
                                 + "FROM pedidos WHERE id=? FOR UPDATE")) {
                     ps.setInt(1, idPedido);
                     try (ResultSet rs = ps.executeQuery()) {
@@ -2840,11 +2841,16 @@ public class PedidosDao implements PedidosRepositorio {
                         }
                         idSalaOrigen = rs.getInt("id_sala");
                         numMesaOrigen = rs.getInt("num_mesa");
+                        tipoPedido = rs.getString("tipo_pedido");
                         estado = rs.getString("estado");
                         version = rs.getInt("version_precio");
                         cerrada = rs.getTimestamp("cerrada_en") != null;
                         nombreMesonero = rs.getString("mesonero_nombre");
                     }
+                }
+                if (!"MESA".equalsIgnoreCase(tipoPedido)) {
+                    throw ErrorAplicacionException.validacion(
+                            "Solo se pueden cambiar de mesa pedidos de tipo MESA.");
                 }
                 if (!"PENDIENTE".equalsIgnoreCase(estado) || cerrada) {
                     throw ErrorAplicacionException.validacion(
@@ -2984,7 +2990,8 @@ public class PedidosDao implements PedidosRepositorio {
     }
 
     private static void verificarSinBloqueoCobroActivoDao(Connection con, int idPedido) throws SQLException {
-        try (PreparedStatement ps = con.prepareStatement("SELECT valor FROM configuracion_sistema WHERE clave=?")) {
+        try (PreparedStatement ps = con.prepareStatement(
+                "SELECT valor FROM configuracion_sistema WHERE clave=? FOR UPDATE")) {
             ps.setString(1, Servicio.GestorBloqueoCobro.PREFIJO_CLAVE + idPedido);
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) return;

@@ -638,12 +638,13 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
             try {
                 int idSalaOrigen;
                 int numMesaOrigen;
+                String tipoPedido;
                 String estado;
                 int version;
                 boolean cerrada;
                 String nombreMesonero;
                 try (PreparedStatement ps = con.prepareStatement(
-                        "SELECT id_sala, num_mesa, estado, version_precio, cerrada_en, mesonero_nombre "
+                        "SELECT id_sala, num_mesa, tipo_pedido, estado, version_precio, cerrada_en, mesonero_nombre "
                                 + "FROM pedidos WHERE id=? FOR UPDATE")) {
                     ps.setInt(1, idPedido);
                     try (ResultSet rs = ps.executeQuery()) {
@@ -652,11 +653,16 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
                         }
                         idSalaOrigen = rs.getInt("id_sala");
                         numMesaOrigen = rs.getInt("num_mesa");
+                        tipoPedido = rs.getString("tipo_pedido");
                         estado = rs.getString("estado");
                         version = rs.getInt("version_precio");
                         cerrada = rs.getTimestamp("cerrada_en") != null;
                         nombreMesonero = rs.getString("mesonero_nombre");
                     }
+                }
+                if (!"MESA".equalsIgnoreCase(tipoPedido)) {
+                    throw new ExcepcionApi(CodigoErrorApi.VALIDACION,
+                            "Solo se pueden cambiar de mesa pedidos de tipo MESA.");
                 }
                 if (!"PENDIENTE".equalsIgnoreCase(estado) || cerrada) {
                     throw new ExcepcionApi(CodigoErrorApi.CONFLICTO,
@@ -798,7 +804,7 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
     private static void verificarSinBloqueoCobroActivo(Connection con, int idPedido) throws SQLException {
         final long ttlMs = 180_000L;
         try (PreparedStatement ps = con.prepareStatement(
-                "SELECT valor FROM configuracion_sistema WHERE clave=?")) {
+                "SELECT valor FROM configuracion_sistema WHERE clave=? FOR UPDATE")) {
             ps.setString(1, claveBloqueoCobro(idPedido));
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) return;

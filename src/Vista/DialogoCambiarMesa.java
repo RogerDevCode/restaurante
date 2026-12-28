@@ -77,6 +77,7 @@ public final class DialogoCambiarMesa extends JDialog {
 
     private ResultadoCambiarMesaDto resultado;
     private boolean ejecutando = false;
+    private final java.util.concurrent.atomic.AtomicLong tokenCargaMesas = new java.util.concurrent.atomic.AtomicLong(0);
 
     public DialogoCambiarMesa(
             Window owner,
@@ -253,6 +254,7 @@ public final class DialogoCambiarMesa extends JDialog {
             aplicarMesasLibres(List.of(), "No hay salas disponibles.");
             return;
         }
+        final long token = tokenCargaMesas.incrementAndGet();
         cbMesaDestino.setEnabled(false);
         btnConfirmar.setEnabled(false);
         lblEstado.setForeground(new Color(60, 90, 95));
@@ -266,6 +268,9 @@ public final class DialogoCambiarMesa extends JDialog {
 
             @Override
             protected void done() {
+                if (token != tokenCargaMesas.get()) {
+                    return;
+                }
                 try {
                     List<Integer> libres = get();
                     aplicarMesasLibres(libres, null);

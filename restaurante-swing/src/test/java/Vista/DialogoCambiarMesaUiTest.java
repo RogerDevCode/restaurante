@@ -133,10 +133,13 @@ class DialogoCambiarMesaUiTest {
         });
 
         assertThat(ejecutado.await(5, TimeUnit.SECONDS)).isTrue();
-        // Dar tiempo al done() en EDT
-        SwingUtilities.invokeAndWait(() -> { });
-
         DialogoCambiarMesa dlg = ref.get();
+        long limite = System.currentTimeMillis() + 5_000L;
+        while (dlg.getResultado() == null && System.currentTimeMillis() < limite) {
+            Thread.sleep(25);
+            SwingUtilities.invokeAndWait(() -> { });
+        }
+
         try {
             assertThat(corrioFueraDelEdt.get()).isTrue();
             assertThat(dlg.getResultado()).isNotNull();
