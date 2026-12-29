@@ -17,13 +17,13 @@ class SpoolerCocinaTcpOverrideTest {
     @AfterEach
     void limpiarOverride() {
         SpoolerCocinaTcp.restablecerParaPruebas();
-        restaurarPropiedad("IMPRESORA_COCINA_IP", ipPrevio);
+        restaurarPropiedad("IMPRESORA_COCINA_IP", ipPrevia);
         restaurarPropiedad("IMPRESORA_COCINA_PUERTO", puertoPrevio);
         restaurarPropiedad("restaurante.env", envPrevio);
     }
 
     private void prepararEntorno(Path envFalso) {
-        ipPrevio = System.getProperty("IMPRESORA_COCINA_IP");
+        ipPrevia = System.getProperty("IMPRESORA_COCINA_IP");
         puertoPrevio = System.getProperty("IMPRESORA_COCINA_PUERTO");
         envPrevio = System.getProperty("restaurante.env");
         System.setProperty("restaurante.env", envFalso.toString());
