@@ -165,6 +165,7 @@ public class PanelAtencionMesasSplit extends JPanel {
     private Map<Integer, Integer> ultimosEstadosMesas;
     private Map<Integer, String> ultimosMesonerosMesas;
     private Map<Integer, Modelo.PedidosRepositorio.InfoMesaResumen> ultimosDetallesMesas;
+    private Map<Integer, com.restaurante.shared.dto.MesaUnidaDto> ultimasMesasUnidas = Collections.emptyMap();
     private final Runnable escalaListener = this::aplicarEscalaTexto;
     private boolean escalaListenerRegistrado;
 
@@ -265,7 +266,7 @@ public class PanelAtencionMesasSplit extends JPanel {
         pnlSurSalas.setOpaque(false);
         JPanel pnlLeyendaWrap = new JPanel(new BorderLayout());
         pnlLeyendaWrap.setOpaque(false);
-        pnlLeyendaWrap.add(crearLeyendaMini(), BorderLayout.WEST);
+        pnlLeyendaWrap.add(crearLeyendaMini(), BorderLayout.CENTER);
         pnlSurSalas.add(pnlLeyendaWrap);
 
         lblEstadoSalas = new JLabel("Seleccione una mesa para atender");
@@ -1220,7 +1221,9 @@ public class PanelAtencionMesasSplit extends JPanel {
                 if (mesoneros.isEmpty()) {
                     mesoneros = pedidosControlador.consultarMesonerosMesasPendientes(idSalaPeticion);
                 }
-                return new PanelMesasDatos(estados, mesoneros, detalles);
+                Map<Integer, com.restaurante.shared.dto.MesaUnidaDto> unidas =
+                        pedidosControlador.consultarMesasUnidasEnSala(idSalaPeticion);
+                return new PanelMesasDatos(estados, mesoneros, detalles, unidas);
             }
 
             @Override
@@ -1231,7 +1234,7 @@ public class PanelAtencionMesasSplit extends JPanel {
                     }
                     try {
                         PanelMesasDatos datos = get();
-                        mostrarMesasEnGrilla(datos.estados, datos.mesoneros, datos.detalles);
+                        mostrarMesasEnGrilla(datos.estados, datos.mesoneros, datos.detalles, datos.unidas);
                     } catch (Exception ex) {
                         lblEstadoSalas.setText("Error al cargar mesas: " + ex.getMessage());
                     }
@@ -1252,15 +1255,25 @@ public class PanelAtencionMesasSplit extends JPanel {
     private record PanelMesasDatos(
             Map<Integer, Integer> estados,
             Map<Integer, String> mesoneros,
-            Map<Integer, Modelo.PedidosRepositorio.InfoMesaResumen> detalles) {}
+            Map<Integer, Modelo.PedidosRepositorio.InfoMesaResumen> detalles,
+            Map<Integer, com.restaurante.shared.dto.MesaUnidaDto> unidas) {}
 
     private void mostrarMesasEnGrilla(
             Map<Integer, Integer> estados,
             Map<Integer, String> mesoneros,
             Map<Integer, Modelo.PedidosRepositorio.InfoMesaResumen> detalles) {
+        mostrarMesasEnGrilla(estados, mesoneros, detalles, ultimasMesasUnidas);
+    }
+
+    private void mostrarMesasEnGrilla(
+            Map<Integer, Integer> estados,
+            Map<Integer, String> mesoneros,
+            Map<Integer, Modelo.PedidosRepositorio.InfoMesaResumen> detalles,
+            Map<Integer, com.restaurante.shared.dto.MesaUnidaDto> unidas) {
         ultimosEstadosMesas = estados != null ? new HashMap<>(estados) : new HashMap<>();
         ultimosMesonerosMesas = mesoneros != null ? new HashMap<>(mesoneros) : new HashMap<>();
         ultimosDetallesMesas = detalles != null ? new HashMap<>(detalles) : new HashMap<>();
+        ultimasMesasUnidas = unidas != null ? new HashMap<>(unidas) : new HashMap<>();
         panelGrillaMesas.removeAll();
         String prefijoSala = prefijosPorSala.getOrDefault(idSalaSeleccionada,
                 ServicioMesa.sugerirPrefijoBase(nombreSalaSeleccionada, salaSeleccionadaEsBarra));
@@ -1271,6 +1284,8 @@ public class PanelAtencionMesasSplit extends JPanel {
             int numMesa = i;
             String codigoMesa = ServicioMesa.formatearCodigo(prefijoSala, numMesa);
             int idPed = estados.getOrDefault(numMesa, 0);
+            com.restaurante.shared.dto.MesaUnidaDto vinculoUnida =
+                    (idPed <= 0) ? ultimasMesasUnidas.get(numMesa) : null;
             boolean ocupada = (idPed > 0);
             boolean prefactura = ocupada && ServicioMesa.tienePreFactura(idPed);
             String nombreMesonero = mesoneros.get(numMesa);
@@ -1328,6 +1343,18 @@ public class PanelAtencionMesasSplit extends JPanel {
                         + (escVisualMesonero != null ? "<span style='font-size:" + pxSec + "px;'><b>" + escVisualMesonero + "</b></span>" : "<span style='font-size:" + pxSmall + "px;'>Activa</span>")
                         + "</center></html>");
                 btnMesa.setToolTipText("Ocupada (" + codigoMesa + ") - Pedido #" + idPed + (totalUsd.compareTo(BigDecimal.ZERO) > 0 ? " - $" + totalFmt : "") + (nombreMesonero != null ? " (" + nombreMesonero + ")" : ""));
+            } else if (vinculoUnida != null) {
+                String prefPrinc = prefijosPorSala.getOrDefault(vinculoUnida.idSalaPrincipal(),
+                        "S" + vinculoUnida.idSalaPrincipal());
+                String codigoPrinc = ServicioMesa.formatearCodigo(prefPrinc, vinculoUnida.numMesaPrincipal());
+                btnMesa.setBackground(ServicioMesa.FONDO_MESA_UNIDA);
+                btnMesa.setForeground(Color.WHITE);
+                btnMesa.setText("<html><center><span style='font-size:" + pxCodigo + "px;'><b>" + escCodigoMesa + "</b></span><br>"
+                        + "<span style='font-size:" + pxSec + "px;'><b>" + (salaSeleccionadaEsBarra ? "Puesto " : "Mesa ") + numMesa + "</b></span><br>"
+                        + "<span style='font-size:" + pxSmall + "px; background-color:#4A148C; color:#FFF176; padding:1px 3px;'><b>UNIDA → " + escapeHtml(codigoPrinc) + "</b></span>"
+                        + "</center></html>");
+                btnMesa.setToolTipText("Unida físicamente a " + codigoPrinc + " (Pedido #"
+                        + vinculoUnida.idPedidoPrincipal() + ") · Clic para abrir la cuenta principal");
             } else {
                 btnMesa.setBackground(ServicioMesa.FONDO_MESA_LIBRE);
                 btnMesa.setForeground(Color.WHITE);
@@ -1346,21 +1373,38 @@ public class PanelAtencionMesasSplit extends JPanel {
                 btnMesa.setBorder(BorderFactory.createLineBorder(btnMesa.getBackground().darker(), 2));
             }
 
-            btnMesa.addActionListener(e -> seleccionarMesaParaComanda(numMesa, codigoMesa, idPed));
-            if (idPed > 0 && politicaAcceso.permite(PoliticaAcceso.Accion.OPERAR_MESAS)) {
-                final int pedCtx = idPed;
-                final int salaCtx = idSalaSeleccionada;
-                final String nombreSalaCtx = nombreSalaSeleccionada;
-                final int mesaCtx = numMesa;
-                btnMesa.addMouseListener(new java.awt.event.MouseAdapter() {
-                    private void intentarMenu(java.awt.event.MouseEvent ev) {
-                        if (ev.isPopupTrigger()) {
-                            mostrarMenuOperacionesMesa(btnMesa, pedCtx, salaCtx, nombreSalaCtx, mesaCtx, ev.getX(), ev.getY());
+            if (vinculoUnida != null) {
+                final com.restaurante.shared.dto.MesaUnidaDto vincCtx = vinculoUnida;
+                final String codigoMesaCtx = codigoMesa;
+                btnMesa.addActionListener(e -> abrirMesaPrincipalDesdeUnida(vincCtx, codigoMesaCtx));
+                if (politicaAcceso.permite(PoliticaAcceso.Accion.OPERAR_MESAS)) {
+                    btnMesa.addMouseListener(new java.awt.event.MouseAdapter() {
+                        private void intentarMenu(java.awt.event.MouseEvent ev) {
+                            if (ev.isPopupTrigger()) {
+                                mostrarMenuMesaUnida(btnMesa, vincCtx, codigoMesaCtx, ev.getX(), ev.getY());
+                            }
                         }
-                    }
-                    @Override public void mousePressed(java.awt.event.MouseEvent ev) { intentarMenu(ev); }
-                    @Override public void mouseReleased(java.awt.event.MouseEvent ev) { intentarMenu(ev); }
-                });
+                        @Override public void mousePressed(java.awt.event.MouseEvent ev) { intentarMenu(ev); }
+                        @Override public void mouseReleased(java.awt.event.MouseEvent ev) { intentarMenu(ev); }
+                    });
+                }
+            } else {
+                btnMesa.addActionListener(e -> seleccionarMesaParaComanda(numMesa, codigoMesa, idPed));
+                if (idPed > 0 && politicaAcceso.permite(PoliticaAcceso.Accion.OPERAR_MESAS)) {
+                    final int pedCtx = idPed;
+                    final int salaCtx = idSalaSeleccionada;
+                    final String nombreSalaCtx = nombreSalaSeleccionada;
+                    final int mesaCtx = numMesa;
+                    btnMesa.addMouseListener(new java.awt.event.MouseAdapter() {
+                        private void intentarMenu(java.awt.event.MouseEvent ev) {
+                            if (ev.isPopupTrigger()) {
+                                mostrarMenuOperacionesMesa(btnMesa, pedCtx, salaCtx, nombreSalaCtx, mesaCtx, ev.getX(), ev.getY());
+                            }
+                        }
+                        @Override public void mousePressed(java.awt.event.MouseEvent ev) { intentarMenu(ev); }
+                        @Override public void mouseReleased(java.awt.event.MouseEvent ev) { intentarMenu(ev); }
+                    });
+                }
             }
             panelGrillaMesas.add(btnMesa);
         }
@@ -3071,6 +3115,11 @@ public class PanelAtencionMesasSplit extends JPanel {
                                 if (det != null) {
                                     det.forEach((m, info) -> ocup.put(m, info != null ? info.idPedido() : 1));
                                 }
+                                Map<Integer, com.restaurante.shared.dto.MesaUnidaDto> un =
+                                        pedidosControlador.consultarMesasUnidasEnSala(idSala);
+                                if (un != null) {
+                                    un.forEach((m, v) -> ocup.putIfAbsent(m, v.idPedidoPrincipal()));
+                                }
                                 return ocup;
                             },
                             (idSalaDest, numMesaDest, motivo) -> pedidosControlador.cambiarMesa(
@@ -3147,12 +3196,13 @@ public class PanelAtencionMesasSplit extends JPanel {
                             datos.tieneComandas(),
                             datos.salas(),
                             idSala -> pedidosControlador.consultarDetalleMesasPendientes(idSala),
-                            (idPedidoDest, motivo) -> {
+                            (idPedidoDest, motivo, mantenerOcupada) -> {
                                 Pedidos pedDest = pedidosControlador.verPedido(idPedidoDest);
                                 int versionDest = pedDest != null && pedDest.getVersionPrecio() > 0
                                         ? pedDest.getVersionPrecio() : 1;
                                 return pedidosControlador.unirMesas(
-                                        idPedidoOrig, idPedidoDest, datos.versionOrigen(), versionDest, motivo, actor);
+                                        idPedidoOrig, idPedidoDest, datos.versionOrigen(), versionDest,
+                                        motivo, mantenerOcupada, actor);
                             }
                     );
                     dlg.setVisible(true);
@@ -3169,9 +3219,12 @@ public class PanelAtencionMesasSplit extends JPanel {
                                     }));
                         }
                         if (sistema != null) {
+                            String extraFisica = res.mesaOrigenMantenidaOcupada()
+                                    ? " · Mesa " + res.numeroMesaOrigen() + " sigue unida hasta cobrar"
+                                    : "";
                             sistema.mostrarAvisoEnBanda("Cuenta #" + res.idPedidoOrigen() + " unida a "
                                     + res.nombreSalaDestino() + " · Mesa " + res.numeroMesaDestino()
-                                    + " (Pedido #" + res.idPedidoDestino() + ")");
+                                    + " (Pedido #" + res.idPedidoDestino() + ")" + extraFisica);
                         }
                         Salas salaDestinoObj = datos.salas().stream()
                                 .filter(s -> s.getId() == res.idSalaDestino())
@@ -3313,6 +3366,11 @@ public class PanelAtencionMesasSplit extends JPanel {
                                 Map<Integer, Integer> ocup = new HashMap<>();
                                 if (det != null) {
                                     det.forEach((m, info) -> ocup.put(m, info != null ? info.idPedido() : 1));
+                                }
+                                Map<Integer, com.restaurante.shared.dto.MesaUnidaDto> un =
+                                        pedidosControlador.consultarMesasUnidasEnSala(idSala);
+                                if (un != null) {
+                                    un.forEach((m, v) -> ocup.putIfAbsent(m, v.idPedidoPrincipal()));
                                 }
                                 return ocup;
                             },
@@ -3488,11 +3546,74 @@ public class PanelAtencionMesasSplit extends JPanel {
                 seleccionVar.idsComoTexto(), seleccionVar.textoResumen());
     }
 
+    private void abrirMesaPrincipalDesdeUnida(com.restaurante.shared.dto.MesaUnidaDto vinculo, String codigoSecundaria) {
+        if (vinculo == null) return;
+        String prefPrinc = prefijosPorSala.getOrDefault(vinculo.idSalaPrincipal(), "S" + vinculo.idSalaPrincipal());
+        String codigoPrinc = ServicioMesa.formatearCodigo(prefPrinc, vinculo.numMesaPrincipal());
+        if (vinculo.idSalaPrincipal() != idSalaSeleccionada && salasCache != null) {
+            Salas salaObj = salasCache.stream().filter(s -> s != null && s.getId() == vinculo.idSalaPrincipal())
+                    .findFirst().orElse(null);
+            if (salaObj != null) {
+                seleccionarSala(salaObj);
+            }
+        }
+        seleccionarMesaParaComanda(vinculo.numMesaPrincipal(), codigoPrinc, vinculo.idPedidoPrincipal());
+        if (sistema != null) {
+            sistema.mostrarAvisoEnBanda("Mesa " + codigoSecundaria + " unida físicamente a " + codigoPrinc
+                    + " (Pedido #" + vinculo.idPedidoPrincipal() + ")");
+        }
+    }
+
+    private void mostrarMenuMesaUnida(Component invoker, com.restaurante.shared.dto.MesaUnidaDto vinculo,
+            String codigoSecundaria, int x, int y) {
+        if (vinculo == null) return;
+        String prefPrinc = prefijosPorSala.getOrDefault(vinculo.idSalaPrincipal(), "S" + vinculo.idSalaPrincipal());
+        String codigoPrinc = ServicioMesa.formatearCodigo(prefPrinc, vinculo.numMesaPrincipal());
+        javax.swing.JPopupMenu menu = new javax.swing.JPopupMenu();
+        javax.swing.JMenuItem miIr = new javax.swing.JMenuItem("Ir a cuenta principal (" + codigoPrinc + ")");
+        miIr.addActionListener(a -> abrirMesaPrincipalDesdeUnida(vinculo, codigoSecundaria));
+        menu.add(miIr);
+
+        javax.swing.JMenuItem miDesv = new javax.swing.JMenuItem("Desvincular mesa " + codigoSecundaria + " (liberar)");
+        miDesv.addActionListener(a -> desvincularMesaSecundariaAsync(vinculo, codigoSecundaria));
+        menu.add(miDesv);
+        menu.show(invoker, x, y);
+    }
+
+    private void desvincularMesaSecundariaAsync(com.restaurante.shared.dto.MesaUnidaDto vinculo, String codigoSecundaria) {
+        String actor = sistema != null ? sistema.getNombreUsuarioActual() : "Sistema";
+        new javax.swing.SwingWorker<com.restaurante.shared.dto.ResultadoDesvincularMesaDto, Void>() {
+            @Override
+            protected com.restaurante.shared.dto.ResultadoDesvincularMesaDto doInBackground() {
+                return pedidosControlador.desvincularMesaUnida(
+                        vinculo.idSalaSecundaria(), vinculo.numMesaSecundaria(), actor);
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    get();
+                    if (sistema != null) {
+                        sistema.mostrarAvisoEnBanda("Mesa " + codigoSecundaria + " desvinculada y liberada.");
+                    }
+                    refrescarMesasSalaActual();
+                } catch (Exception ex) {
+                    Throwable causa = ex.getCause() != null ? ex.getCause() : ex;
+                    JOptionPane.showMessageDialog(PanelAtencionMesasSplit.this,
+                            "No se pudo desvincular la mesa:\n"
+                                    + (causa.getMessage() != null ? causa.getMessage() : "Error inesperado"),
+                            "Desvincular mesa", JOptionPane.WARNING_MESSAGE);
+                }
+            }
+        }.execute();
+    }
+
     private JPanel crearLeyendaMini() {
-        JPanel pnl = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 0));
+        JPanel pnl = new JPanel(new WrapLayout(FlowLayout.LEFT, 6, 2));
         pnl.setOpaque(false);
         pnl.add(cuadroLeyenda(ServicioMesa.FONDO_MESA_LIBRE, "Libre"));
         pnl.add(cuadroLeyenda(ServicioMesa.FONDO_MESA_OCUPADA, "Ocupada"));
+        pnl.add(cuadroLeyenda(ServicioMesa.FONDO_MESA_UNIDA, "Unida"));
         pnl.add(cuadroLeyenda(ServicioMesa.FONDO_MESA_PREFACTURA, "Cuenta"));
         return pnl;
     }

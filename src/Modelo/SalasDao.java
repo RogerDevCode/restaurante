@@ -151,14 +151,21 @@ public class SalasDao implements SalasRepositorio {
             SET nombre = ?, mesas = ?, tipo = ?
             WHERE id = ?
             """;
-        try (Connection conexion = conexiones.getConnection();
-                PreparedStatement sentencia = conexion.prepareStatement(sql)) {
-            sentencia.setString(1, sala.getNombre());
-            sentencia.setInt(2, sala.getMesas());
-            sentencia.setString(3, sala.getTipo());
-            sentencia.setInt(4, sala.getId());
-            return ErrorAplicacionException.resultadoUnaFila(
-                    sentencia.executeUpdate(), "modificar sala " + sala.getId());
+        try (Connection conexion = conexiones.getConnection()) {
+            int maxUnida = MesasUnidasJdbcHelper.maxMesaUnidaActivaEnSala(conexion, sala.getId());
+            if (maxUnida > sala.getMesas()) {
+                throw ErrorAplicacionException.validacion(
+                        "No se puede reducir la cantidad de mesas a " + sala.getMesas()
+                                + " porque la mesa #" + maxUnida + " está unida físicamente a una cuenta abierta.");
+            }
+            try (PreparedStatement sentencia = conexion.prepareStatement(sql)) {
+                sentencia.setString(1, sala.getNombre());
+                sentencia.setInt(2, sala.getMesas());
+                sentencia.setString(3, sala.getTipo());
+                sentencia.setInt(4, sala.getId());
+                return ErrorAplicacionException.resultadoUnaFila(
+                        sentencia.executeUpdate(), "modificar sala " + sala.getId());
+            }
         } catch (SQLException ex) {
             if (ex.getErrorCode() == 1054) {
                 return modificarLegacy(sala);

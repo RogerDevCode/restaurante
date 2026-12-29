@@ -182,10 +182,26 @@ public final class PedidosControlador {
 
     public com.restaurante.shared.dto.ResultadoUnirMesasDto unirMesas(
             int idPedidoOrigen, int idPedidoDestino, int versionOrigen, int versionDestino, String motivo, String usuario) {
+        return unirMesas(idPedidoOrigen, idPedidoDestino, versionOrigen, versionDestino, motivo, false, usuario);
+    }
+
+    public com.restaurante.shared.dto.ResultadoUnirMesasDto unirMesas(
+            int idPedidoOrigen, int idPedidoDestino, int versionOrigen, int versionDestino,
+            String motivo, boolean mantenerMesaOrigenOcupada, String usuario) {
         exigirPermiso(PoliticaAcceso.Accion.OPERAR_MESAS);
         var solicitud = new com.restaurante.shared.dto.SolicitudUnirMesasDto(
-                idPedidoDestino, versionOrigen, versionDestino, motivo);
+                idPedidoDestino, versionOrigen, versionDestino, motivo, mantenerMesaOrigenOcupada);
         return servicio.unirMesas(idPedidoOrigen, solicitud, usuario);
+    }
+
+    public com.restaurante.shared.dto.ResultadoDesvincularMesaDto desvincularMesaUnida(
+            int idSala, int numMesa, String usuario) {
+        exigirPermiso(PoliticaAcceso.Accion.OPERAR_MESAS);
+        return servicio.desvincularMesaUnida(idSala, numMesa, usuario);
+    }
+
+    public java.util.Map<Integer, com.restaurante.shared.dto.MesaUnidaDto> consultarMesasUnidasEnSala(int idSala) {
+        return servicio.consultarMesasUnidasEnSala(idSala);
     }
 
     public com.restaurante.shared.dto.ResultadoTransferirItemsDto transferirItems(

@@ -106,6 +106,17 @@ public interface PedidosRepositorio {
         throw new UnsupportedOperationException("La unión de mesas no está implementada en este repositorio.");
     }
 
+    /** Desvincula manualmente una mesa secundaria unida físicamente a otra cuenta abierta. */
+    default com.restaurante.shared.dto.ResultadoDesvincularMesaDto desvincularMesaUnida(
+            int idSala, int numMesa, String actor) {
+        throw new UnsupportedOperationException("La desvinculación de mesas no está implementada en este repositorio.");
+    }
+
+    /** Consulta las mesas secundarias unidas físicamente activas en una sala (numMesa -> vínculo). */
+    default java.util.Map<Integer, com.restaurante.shared.dto.MesaUnidaDto> consultarMesasUnidasEnSala(int idSala) {
+        return java.util.Collections.emptyMap();
+    }
+
     /** Transfiere ítems seleccionados (parcial o totalmente) de una cuenta pendiente a otra. */
     default com.restaurante.shared.dto.ResultadoTransferirItemsDto transferirItems(
             int idPedidoOrigen, com.restaurante.shared.dto.SolicitudTransferirItemsDto solicitud, String actor) {

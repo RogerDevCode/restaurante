@@ -211,6 +211,24 @@ public final class ServicioPedidosBackend {
         return resultado;
     }
 
+    public com.restaurante.shared.dto.ResultadoDesvincularMesaDto desvincularMesaUnida(
+            int idSala, int numMesa, String actor) {
+        if (idSala <= 0 || numMesa <= 0) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "La sala y la mesa deben ser positivas.");
+        }
+        if (actor == null || actor.isBlank()) {
+            throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO, "La sesión no identifica al usuario.");
+        }
+        var resultado = repositorio.desvincularMesaUnida(idSala, numMesa, actor.trim());
+        if (resultado.estabaVinculada()) {
+            publicarEvento(TopicosEventos.MESAS, Map.of(
+                    "idSala", idSala,
+                    "numMesa", numMesa,
+                    "idPedidoPrincipal", resultado.idPedidoPrincipal()));
+        }
+        return resultado;
+    }
+
     public com.restaurante.shared.dto.ResultadoTransferirItemsDto transferirItems(
             int idPedidoOrigen, com.restaurante.shared.dto.SolicitudTransferirItemsDto solicitud, String actor) {
         Objects.requireNonNull(solicitud, "solicitud es obligatoria");

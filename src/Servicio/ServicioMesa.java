@@ -27,6 +27,7 @@ public final class ServicioMesa {
     /** Paleta de alto contraste para tarjetas de mesa (blanco sobre fondo oscuro ~5-7:1). */
     public static final java.awt.Color FONDO_MESA_LIBRE = new java.awt.Color(27, 94, 32);
     public static final java.awt.Color FONDO_MESA_OCUPADA = new java.awt.Color(183, 28, 28);
+    public static final java.awt.Color FONDO_MESA_UNIDA = new java.awt.Color(106, 27, 154); // Morado #6A1B9A: Mesa secundaria unida físicamente
     public static final java.awt.Color FONDO_MESA_PREFACTURA = new java.awt.Color(21, 101, 192); // Azul #1565C0: Cuenta pedida
     public static final java.awt.Color FONDO_MESA_COBRADA = new java.awt.Color(97, 97, 97); // Gris #616161: Pendiente limpiar
     public static final java.awt.Color BORDE_MESA_SELECCIONADA = new java.awt.Color(255, 214, 0);

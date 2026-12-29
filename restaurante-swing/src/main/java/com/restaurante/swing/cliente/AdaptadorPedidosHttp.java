@@ -313,7 +313,31 @@ public final class AdaptadorPedidosHttp implements PedidosRepositorio {
         Map<Integer, Integer> conteo = new HashMap<>();
         cliente.listarPedidosPendientes(tokenActual(), null).stream().filter(p -> "MESA".equalsIgnoreCase(p.tipoPedido()))
                 .forEach(p -> conteo.merge(p.idSala(), 1, Integer::sum));
+        try {
+            cliente.listarMesas(tokenActual(), null).stream()
+                    .filter(com.restaurante.shared.dto.MesaDto::esMesaUnidaSecundaria)
+                    .forEach(m -> conteo.merge(m.idSala(), 1, Integer::sum));
+        } catch (RuntimeException ignored) {
+            // Compatibilidad con mocks/entornos sin endpoint /api/v1/mesas
+        }
         return Map.copyOf(conteo);
+    }
+
+    @Override
+    public Map<Integer, com.restaurante.shared.dto.MesaUnidaDto> consultarMesasUnidasEnSala(int idSala) {
+        if (idSala <= 0) return Map.of();
+        try {
+            Map<Integer, com.restaurante.shared.dto.MesaUnidaDto> unidas = new HashMap<>();
+            for (com.restaurante.shared.dto.MesaDto m : cliente.listarMesasDeSala(tokenActual(), idSala)) {
+                if (m.esMesaUnidaSecundaria() && m.idSalaUnidaA() != null && m.numMesaUnidaA() != null) {
+                    unidas.put(m.numMesa(), new com.restaurante.shared.dto.MesaUnidaDto(
+                            m.idSala(), m.numMesa(), m.idPedidoUnidaA(), m.idSalaUnidaA(), m.numMesaUnidaA()));
+                }
+            }
+            return Map.copyOf(unidas);
+        } catch (RuntimeException ignored) {
+            return Map.of();
+        }
     }
 
     @Override
@@ -362,6 +386,12 @@ public final class AdaptadorPedidosHttp implements PedidosRepositorio {
     public com.restaurante.shared.dto.ResultadoUnirMesasDto unirMesas(
             int idPedidoOrigen, com.restaurante.shared.dto.SolicitudUnirMesasDto solicitud, String actor) {
         return cliente.unirMesas(tokenActual(), idPedidoOrigen, solicitud);
+    }
+
+    @Override
+    public com.restaurante.shared.dto.ResultadoDesvincularMesaDto desvincularMesaUnida(
+            int idSala, int numMesa, String actor) {
+        return cliente.desvincularMesaUnida(tokenActual(), idSala, numMesa);
     }
 
     @Override

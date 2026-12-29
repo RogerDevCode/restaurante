@@ -163,7 +163,13 @@ DEALLOCATE PREPARE stmt_ai_inv;
 -- 5. Actualizar fecha de catalogo de platos activos al dia de hoy
 UPDATE `platos` SET `fecha` = CURRENT_DATE() WHERE `activo` = 1;
 
--- 6. Asegurar estado operativo del sistema (limpia lock de mantenimiento huerfano)
+-- 6. Asegurar estado operativo del sistema (limpia lock de mantenimiento y vínculos de mesas unidas huérfanos)
+SET @existe_cfg = (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'configuracion_sistema');
+SET @sql_cfg_mesas = IF(@existe_cfg > 0, 'DELETE FROM `configuracion_sistema` WHERE `clave` LIKE ''mesa.unida.%'' OR `clave` LIKE ''pedido.mesas_unidas.%'' OR `clave` LIKE ''lock.cobro.pedido.%''', 'SELECT 1');
+PREPARE stmt_cfg_mesas FROM @sql_cfg_mesas;
+EXECUTE stmt_cfg_mesas;
+DEALLOCATE PREPARE stmt_cfg_mesas;
+
 SET @existe_ctrl = (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'restaurante_control');
 SET @sql_ctrl = IF(@existe_ctrl > 0, 'UPDATE `restaurante_control` SET `estado` = ''OPERATIVO'', `operacion_id` = NULL WHERE `id` = 1', 'SELECT 1');
 PREPARE stmt_ctrl FROM @sql_ctrl;

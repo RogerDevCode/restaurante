@@ -46,6 +46,11 @@ public final class DialogoUnirMesas extends JDialog {
         ResultadoUnirMesasDto ejecutar(int idPedidoDestino, String motivo);
     }
 
+    @FunctionalInterface
+    public interface EjecutorUnirMesasConModo {
+        ResultadoUnirMesasDto ejecutar(int idPedidoDestino, String motivo, boolean mantenerMesaOrigenOcupada);
+    }
+
     private record ItemSala(int id, String nombre, int mesas) {
         @Override
         public String toString() {
@@ -67,12 +72,13 @@ public final class DialogoUnirMesas extends JDialog {
     private final int numeroMesaOrigen;
     private final List<Salas> salas;
     private final Function<Integer, Map<Integer, PedidosRepositorio.InfoMesaResumen>> proveedorOcupacion;
-    private final EjecutorUnirMesas ejecutor;
+    private final EjecutorUnirMesasConModo ejecutor;
 
     private final JLabel lblOrigen;
     private final JComboBox<ItemSala> cbSalaDestino;
     private final JComboBox<ItemMesaOcupada> cbMesaDestino;
     private final JTextField txtMotivo;
+    private final JCheckBox chkMantenerOcupada;
     private final JCheckBox chkAvisarCocina;
     private final JLabel lblEstado;
     private final JButton btnCancelar;
@@ -92,6 +98,22 @@ public final class DialogoUnirMesas extends JDialog {
             List<Salas> salas,
             Function<Integer, Map<Integer, PedidosRepositorio.InfoMesaResumen>> proveedorOcupacion,
             EjecutorUnirMesas ejecutor) {
+        this(owner, idPedidoOrigen, idSalaOrigen, nombreSalaOrigen, numeroMesaOrigen, tieneComandasEnviadas,
+                salas, proveedorOcupacion,
+                (dest, motivo, mantener) -> Objects.requireNonNull(ejecutor, "ejecutor es obligatorio")
+                        .ejecutar(dest, motivo));
+    }
+
+    public DialogoUnirMesas(
+            Window owner,
+            int idPedidoOrigen,
+            int idSalaOrigen,
+            String nombreSalaOrigen,
+            int numeroMesaOrigen,
+            boolean tieneComandasEnviadas,
+            List<Salas> salas,
+            Function<Integer, Map<Integer, PedidosRepositorio.InfoMesaResumen>> proveedorOcupacion,
+            EjecutorUnirMesasConModo ejecutor) {
         super(owner, "Unir / fusionar mesas", ModalityType.APPLICATION_MODAL);
         this.idPedidoOrigen = idPedidoOrigen;
         this.idSalaOrigen = idSalaOrigen;
@@ -120,8 +142,7 @@ public final class DialogoUnirMesas extends JDialog {
         lblTitulo.setForeground(new Color(15, 65, 75));
         pnlHeader.add(lblTitulo, BorderLayout.NORTH);
 
-        lblOrigen = new JLabel("Se absorberá: " + this.nombreSalaOrigen + " · Mesa " + numeroMesaOrigen
-                + " (Pedido #" + idPedidoOrigen + ") y quedará libre");
+        lblOrigen = new JLabel();
         lblOrigen.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         lblOrigen.setForeground(new Color(45, 70, 75));
         pnlHeader.add(lblOrigen, BorderLayout.CENTER);
@@ -177,7 +198,19 @@ public final class DialogoUnirMesas extends JDialog {
         gc.gridx = 1; gc.weightx = 1.0;
         pnlForm.add(txtMotivo, gc);
 
-        gc.gridx = 0; gc.gridy = 3; gc.gridwidth = 2; gc.insets = new Insets(10, 4, 4, 4);
+        gc.gridx = 0; gc.gridy = 3; gc.gridwidth = 2; gc.insets = new Insets(10, 4, 2, 4);
+        chkMantenerOcupada = new JCheckBox("Mantener mesa origen ocupada (unión física hasta cobrar)", true);
+        chkMantenerOcupada.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        chkMantenerOcupada.setForeground(new Color(74, 20, 140));
+        chkMantenerOcupada.setOpaque(false);
+        chkMantenerOcupada.setToolTipText(
+                "Marcado: la mesa origen sigue ocupada físicamente hasta que se pague la cuenta principal. "
+                        + "Desmarcado: la mesa origen queda libre de inmediato.");
+        chkMantenerOcupada.addActionListener(e -> actualizarEtiquetaOrigen());
+        pnlForm.add(chkMantenerOcupada, gc);
+        actualizarEtiquetaOrigen();
+
+        gc.gridx = 0; gc.gridy = 4; gc.gridwidth = 2; gc.insets = new Insets(4, 4, 4, 4);
         chkAvisarCocina = new JCheckBox("Avisar a cocina/barra (imprimir ticket)");
         chkAvisarCocina.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         chkAvisarCocina.setOpaque(false);
@@ -188,7 +221,7 @@ public final class DialogoUnirMesas extends JDialog {
                 : "No hay comandas enviadas a cocina/barra para avisar");
         pnlForm.add(chkAvisarCocina, gc);
 
-        gc.gridx = 0; gc.gridy = 4; gc.gridwidth = 2; gc.insets = new Insets(4, 4, 2, 4);
+        gc.gridx = 0; gc.gridy = 5; gc.gridwidth = 2; gc.insets = new Insets(4, 4, 2, 4);
         lblEstado = new JLabel(" ");
         lblEstado.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         lblEstado.setForeground(new Color(180, 40, 40));
@@ -225,10 +258,18 @@ public final class DialogoUnirMesas extends JDialog {
         cbSalaDestino.addActionListener(e -> cargarMesasOcupadasAsync());
 
         pack();
-        setMinimumSize(new Dimension(490, 300));
+        setMinimumSize(new Dimension(510, 330));
         setLocationRelativeTo(owner);
 
         cargarMesasOcupadasAsync();
+    }
+
+    private void actualizarEtiquetaOrigen() {
+        String sufijo = chkMantenerOcupada != null && chkMantenerOcupada.isSelected()
+                ? "y seguirá ocupada hasta cobrar"
+                : "y quedará libre";
+        lblOrigen.setText("Se absorberá: " + this.nombreSalaOrigen + " · Mesa " + numeroMesaOrigen
+                + " (Pedido #" + idPedidoOrigen + ") " + sufijo);
     }
 
     private void cargarMesasOcupadasAsync() {
@@ -319,16 +360,18 @@ public final class DialogoUnirMesas extends JDialog {
         cbSalaDestino.setEnabled(false);
         cbMesaDestino.setEnabled(false);
         txtMotivo.setEnabled(false);
+        chkMantenerOcupada.setEnabled(false);
         btnConfirmar.setEnabled(false);
         btnCancelar.setEnabled(false);
         lblEstado.setForeground(new Color(15, 110, 120));
         lblEstado.setText("Uniendo cuentas...");
 
         final int idPedDest = dest.idPedido();
+        final boolean mantenerOcupada = chkMantenerOcupada.isSelected();
         new SwingWorker<ResultadoUnirMesasDto, Void>() {
             @Override
             protected ResultadoUnirMesasDto doInBackground() {
-                return ejecutor.ejecutar(idPedDest, motivo);
+                return ejecutor.ejecutar(idPedDest, motivo, mantenerOcupada);
             }
 
             @Override
@@ -346,6 +389,7 @@ public final class DialogoUnirMesas extends JDialog {
                     cbSalaDestino.setEnabled(true);
                     cbMesaDestino.setEnabled(cbMesaDestino.getItemCount() > 0);
                     txtMotivo.setEnabled(true);
+                    chkMantenerOcupada.setEnabled(true);
                     btnConfirmar.setEnabled(cbMesaDestino.getItemCount() > 0);
                     btnCancelar.setEnabled(true);
                 }
@@ -359,6 +403,15 @@ public final class DialogoUnirMesas extends JDialog {
 
     public boolean debeAvisarCocina() {
         return chkAvisarCocina.isEnabled() && chkAvisarCocina.isSelected();
+    }
+
+    public boolean isMantenerMesaOrigenOcupada() {
+        return chkMantenerOcupada.isSelected();
+    }
+
+    void setMantenerMesaOrigenOcupadaParaTest(boolean mantener) {
+        chkMantenerOcupada.setSelected(mantener);
+        actualizarEtiquetaOrigen();
     }
 
     // --- Accesores de prueba ---

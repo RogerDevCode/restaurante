@@ -96,6 +96,10 @@ public class PedidosDao implements PedidosRepositorio {
             boolean autoCommitPrevio = conexion.getAutoCommit();
             try {
                 conexion.setAutoCommit(false);
+                if (!pedido.esPedidoRapido()) {
+                    MesasUnidasJdbcHelper.verificarMesaNoUnidaFisicamente(
+                            conexion, pedido.getId_sala(), pedido.getNum_mesa());
+                }
                 calcularYConsolidarSnapshot(conexion, pedido, detalles);
                 componerVariantesSiHayIds(conexion, detalles);
 
@@ -1299,6 +1303,7 @@ public class PedidosDao implements PedidosRepositorio {
                     }
                     ErrorAplicacionException.resultadoUnaFila(filas, "finalizar pedido " + id_pedido);
                 }
+                MesasUnidasJdbcHelper.liberarMesasUnidasDePedido(conexion, id_pedido);
 
                 long idLiquidacion = 0;
                 String idempLiq = "LIQ-" + id_pedido + "-V" + versionPrecio;
@@ -1481,6 +1486,7 @@ public class PedidosDao implements PedidosRepositorio {
             }
 
             if (exito) {
+                MesasUnidasJdbcHelper.liberarMesasUnidasDePedido(conexion, id_pedido);
                 try {
                     String sqlCliente = """
                         INSERT INTO clientes (documento, nombre)
@@ -1591,6 +1597,8 @@ public class PedidosDao implements PedidosRepositorio {
                         }
                     }
                 }
+            } else {
+                MesasUnidasJdbcHelper.liberarMesasUnidasDePedido(con, id_pedido);
             }
             return filas > 0;
         } catch (SQLException ex) {
@@ -1729,6 +1737,9 @@ public class PedidosDao implements PedidosRepositorio {
                     psUpdate.setInt(1, id_pedido);
                     filas = psUpdate.executeUpdate();
                 }
+                if (filas > 0) {
+                    MesasUnidasJdbcHelper.liberarMesasUnidasDePedido(con, id_pedido);
+                }
                 if (filas == 0) {
                     String sqlVerif = "SELECT estado FROM pedidos WHERE id = ?";
                     try (PreparedStatement psVerif = con.prepareStatement(sqlVerif)) {
@@ -1853,6 +1864,9 @@ public class PedidosDao implements PedidosRepositorio {
                 try (PreparedStatement psUpdate = con.prepareStatement(sqlUpdate)) {
                     psUpdate.setInt(1, id_pedido);
                     filas = psUpdate.executeUpdate();
+                }
+                if (filas > 0) {
+                    MesasUnidasJdbcHelper.liberarMesasUnidasDePedido(con, id_pedido);
                 }
                 if (filas == 0) {
                     String sqlVerif = "SELECT estado FROM pedidos WHERE id = ?";
@@ -2441,10 +2455,53 @@ public class PedidosDao implements PedidosRepositorio {
             while (resultados.next()) {
                 ocupadasPorSala.put(resultados.getInt("id_sala"), resultados.getInt("ocupadas"));
             }
+            Map<Integer, Map<Integer, com.restaurante.shared.dto.MesaUnidaDto>> unidas =
+                    MesasUnidasJdbcHelper.consultarActivas(conexion, null);
+            for (Map.Entry<Integer, Map<Integer, com.restaurante.shared.dto.MesaUnidaDto>> e : unidas.entrySet()) {
+                ocupadasPorSala.merge(e.getKey(), e.getValue().size(), Integer::sum);
+            }
         } catch (SQLException ex) {
             throw new DataAccessException("No se pudieron contar las mesas ocupadas por sala.", ex);
         }
         return Collections.unmodifiableMap(ocupadasPorSala);
+    }
+
+    @Override
+    public Map<Integer, com.restaurante.shared.dto.MesaUnidaDto> consultarMesasUnidasEnSala(int idSala) {
+        if (idSala <= 0) return Collections.emptyMap();
+        try (Connection con = conexiones.getConnection()) {
+            Map<Integer, com.restaurante.shared.dto.MesaUnidaDto> enSala =
+                    MesasUnidasJdbcHelper.consultarActivas(con, idSala).get(idSala);
+            return enSala != null ? Collections.unmodifiableMap(enSala) : Collections.emptyMap();
+        } catch (SQLException ex) {
+            LOGGER.warning("Aviso consultando mesas unidas en sala #" + idSala + ": " + ex.getMessage());
+            return Collections.emptyMap();
+        }
+    }
+
+    @Override
+    public com.restaurante.shared.dto.ResultadoDesvincularMesaDto desvincularMesaUnida(
+            int idSala, int numMesa, String actor) {
+        if (idSala <= 0 || numMesa <= 0) {
+            throw ErrorAplicacionException.validacion("La sala y el número de mesa deben ser positivos.");
+        }
+        try (Connection con = conexiones.getConnection()) {
+            boolean autoCommitPrevio = con.getAutoCommit();
+            con.setAutoCommit(false);
+            try {
+                var res = MesasUnidasJdbcHelper.desvincularMesa(con, idSala, numMesa, actor);
+                con.commit();
+                return res;
+            } catch (SQLException | RuntimeException ex) {
+                try { con.rollback(); } catch (SQLException rb) { ex.addSuppressed(rb); }
+                if (ex instanceof ErrorAplicacionException e) throw e;
+                throw new DataAccessException("No se pudo desvincular la mesa.", ex);
+            } finally {
+                try { con.setAutoCommit(autoCommitPrevio); } catch (SQLException ignored) {}
+            }
+        } catch (SQLException ex) {
+            throw new DataAccessException("No se pudo conectar para desvincular la mesa.", ex);
+        }
     }
 
     @Override
@@ -2898,6 +2955,8 @@ public class PedidosDao implements PedidosRepositorio {
                         }
                     }
                 }
+                MesasUnidasJdbcHelper.verificarMesaNoUnidaFisicamente(
+                        con, solicitud.idSalaDestino(), solicitud.numeroMesaDestino());
 
                 try (PreparedStatement ps = con.prepareStatement(
                         "UPDATE pedidos SET id_sala=?, num_mesa=?, version_precio=version_precio+1 "
@@ -2913,6 +2972,7 @@ public class PedidosDao implements PedidosRepositorio {
                     throw ErrorAplicacionException.validacion(
                             "La mesa destino ya está ocupada por otra cuenta abierta.");
                 }
+                MesasUnidasJdbcHelper.liberarMesasUnidasDePedido(con, idPedido);
 
                 String resumenAuditoria = nombreSalaOrigen + " M-" + numMesaOrigen
                         + " -> " + nombreSalaDestino + " M-" + solicitud.numeroMesaDestino();
@@ -3235,6 +3295,12 @@ public class PedidosDao implements PedidosRepositorio {
                     if (destinosCocina.isEmpty()) destinosCocina.add("COCINA");
                 }
 
+                MesasUnidasJdbcHelper.vincularYTransferirEnFusion(
+                        con,
+                        idPedidoOrigen, orig.idSala(), orig.numMesa(),
+                        idPedidoDestino, dest.idSala(), dest.numMesa(),
+                        solicitud.mantenerMesaOrigenOcupada());
+
                 con.commit();
                 return new com.restaurante.shared.dto.ResultadoUnirMesasDto(
                         idPedidoOrigen, orig.idSala(), nombreSalaOrigen, orig.numMesa(),
@@ -3246,7 +3312,8 @@ public class PedidosDao implements PedidosRepositorio {
                         mesoneroNombreFinal,
                         solicitud.motivo(),
                         tieneComandas,
-                        destinosCocina);
+                        destinosCocina,
+                        solicitud.mantenerMesaOrigenOcupada());
             } catch (SQLException | RuntimeException ex) {
                 try { con.rollback(); } catch (SQLException rollback) { ex.addSuppressed(rollback); }
                 if (ex instanceof ErrorAplicacionException app) throw app;
@@ -3449,6 +3516,7 @@ public class PedidosDao implements PedidosRepositorio {
                             throw ErrorAplicacionException.validacion("La cuenta origen cambió durante la transferencia.");
                         }
                     }
+                    MesasUnidasJdbcHelper.liberarMesasUnidasDePedido(con, idPedidoOrigen);
                 } else {
                     var calcOrig = com.restaurante.shared.finanzas.CalculadoraMonetariaPedido.calcularPedido(lineasOrig, tasaOrig);
                     nuevoTotalOrigUsd = calcOrig.totalUsd();
@@ -3618,6 +3686,8 @@ public class PedidosDao implements PedidosRepositorio {
                             }
                         }
                     }
+                    MesasUnidasJdbcHelper.verificarMesaNoUnidaFisicamente(
+                            con, solicitud.idSalaDestino(), solicitud.numeroMesaDestino());
                 }
 
                 BigDecimal tasaSegura = tasaCambio != null && tasaCambio.signum() > 0 ? tasaCambio : BigDecimal.ONE;

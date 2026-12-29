@@ -290,6 +290,13 @@ public final class ClienteHttpBackend implements AutoCloseable {
                 solicitud, bearerToken, com.restaurante.shared.dto.ResultadoUnirMesasDto.class);
     }
 
+    public com.restaurante.shared.dto.ResultadoDesvincularMesaDto desvincularMesaUnida(
+            String bearerToken, int idSala, int numMesa) {
+        return ejecutarJsonConBearer("POST",
+                "api/v1/mesas/" + validarId(idSala) + "/" + validarId(numMesa) + "/desvincular",
+                java.util.Map.of(), bearerToken, com.restaurante.shared.dto.ResultadoDesvincularMesaDto.class);
+    }
+
     public com.restaurante.shared.dto.ResultadoTransferirItemsDto transferirItems(
             String bearerToken, int idPedidoOrigen, com.restaurante.shared.dto.SolicitudTransferirItemsDto solicitud) {
         Objects.requireNonNull(solicitud, "solicitud es obligatoria");

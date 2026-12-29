@@ -56,6 +56,12 @@ class DialogoUnirMesasUiTest {
                 assertThat(dlg.getTextoOrigen()).contains("Salón").contains("Mesa 1").contains("#42");
                 // Solo Mesa 3 (Pedido #55), excluye la propia Mesa 1 (#42)
                 assertThat(dlg.getIdsPedidosDestinoMostrados()).containsExactly(55);
+                assertThat(dlg.isMantenerMesaOrigenOcupada()).isTrue();
+                assertThat(dlg.getTextoOrigen()).containsIgnoringCase("ocupada hasta cobrar");
+                dlg.setMantenerMesaOrigenOcupadaParaTest(false);
+                assertThat(dlg.isMantenerMesaOrigenOcupada()).isFalse();
+                assertThat(dlg.getTextoOrigen()).containsIgnoringCase("quedará libre");
+                dlg.setMantenerMesaOrigenOcupadaParaTest(true);
                 assertThat(dlg.isAvisarCocinaSeleccionado()).isTrue();
                 assertThat(dlg.isConfirmarHabilitado()).isTrue();
 

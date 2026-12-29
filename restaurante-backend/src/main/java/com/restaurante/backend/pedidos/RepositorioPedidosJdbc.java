@@ -288,6 +288,7 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
                     ps.setInt(1,idPedido); ps.setString(2,motivoAuditoria); ps.setString(3,actor); ps.executeUpdate();
                 }
                 anexarFacturaLedger(con,idPedido,"FAC-"+idPedido,fecha,subtotalBs,ivaBs,subtotalBs.add(ivaBs),leerRif(con));
+                MesasUnidasBackendJdbc.liberarMesasUnidasDePedido(con, idPedido);
                 try (PreparedStatement ps=con.prepareStatement("UPDATE pedido_liquidaciones SET respuesta_json=? WHERE id=?")) {
                     ps.setString(1,serializarResultado(resultado)); ps.setLong(2,idLiquidacion); ps.executeUpdate();
                 }
@@ -615,6 +616,7 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
                     ps.setInt(1, idPedido); ps.setString(2, motivo); ps.setString(3, actor); ps.executeUpdate();
                 }
                 restaurarStockPedido(con, idPedido, "Anulación fuga #" + idPedido + ": " + motivo, actor);
+                MesasUnidasBackendJdbc.liberarMesasUnidasDePedido(con, idPedido);
                 con.commit();
                 return true;
             } catch (SQLException | RuntimeException ex) {
@@ -711,6 +713,8 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
                         }
                     }
                 }
+                MesasUnidasBackendJdbc.verificarMesaNoUnidaFisicamente(
+                        con, solicitud.idSalaDestino(), solicitud.numeroMesaDestino());
 
                 try (PreparedStatement ps = con.prepareStatement(
                         "UPDATE pedidos SET id_sala=?, num_mesa=?, version_precio=version_precio+1 "
@@ -727,6 +731,7 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
                     throw new ExcepcionApi(CodigoErrorApi.CONFLICTO,
                             "La mesa destino ya está ocupada por otra cuenta abierta.");
                 }
+                MesasUnidasBackendJdbc.liberarMesasUnidasDePedido(con, idPedido);
 
                 String resumenAuditoria = nombreSalaOrigen + " M-" + numMesaOrigen
                         + " -> " + nombreSalaDestino + " M-" + solicitud.numeroMesaDestino();
@@ -1063,6 +1068,12 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
                     if (destinosCocina.isEmpty()) destinosCocina.add("COCINA");
                 }
 
+                MesasUnidasBackendJdbc.vincularYTransferirEnFusion(
+                        con,
+                        idPedidoOrigen, orig.idSala(), orig.numMesa(),
+                        idPedidoDestino, dest.idSala(), dest.numMesa(),
+                        solicitud.mantenerMesaOrigenOcupada());
+
                 con.commit();
                 return new com.restaurante.shared.dto.ResultadoUnirMesasDto(
                         idPedidoOrigen, orig.idSala(), nombreSalaOrigen, orig.numMesa(),
@@ -1074,7 +1085,8 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
                         mesoneroNombreFinal,
                         solicitud.motivo(),
                         tieneComandas,
-                        destinosCocina);
+                        destinosCocina,
+                        solicitud.mantenerMesaOrigenOcupada());
             } catch (SQLException | RuntimeException ex) {
                 try { con.rollback(); } catch (SQLException rollback) { ex.addSuppressed(rollback); }
                 if (ex instanceof ExcepcionApi api) throw api;
@@ -1085,6 +1097,31 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
             }
         } catch (SQLException ex) {
             throw ErroresJdbcBackend.traducirErrorSql("Error iniciando unión de mesas", ex);
+        }
+    }
+
+    @Override
+    public com.restaurante.shared.dto.ResultadoDesvincularMesaDto desvincularMesaUnida(
+            int idSala, int numMesa, String actor) {
+        if (idSala <= 0 || numMesa <= 0) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "La sala y el número de mesa deben ser positivos.");
+        }
+        try (Connection con = dataSource.getConnection()) {
+            con.setAutoCommit(false);
+            try {
+                var res = MesasUnidasBackendJdbc.desvincularMesa(con, idSala, numMesa, actor);
+                con.commit();
+                return res;
+            } catch (SQLException | RuntimeException ex) {
+                try { con.rollback(); } catch (SQLException rollback) { ex.addSuppressed(rollback); }
+                if (ex instanceof ExcepcionApi api) throw api;
+                if (ex instanceof SQLException sql) throw ErroresJdbcBackend.traducirErrorSql("Error desvinculando mesa", sql);
+                throw ex;
+            } finally {
+                try { con.setAutoCommit(true); } catch (SQLException ignored) { }
+            }
+        } catch (SQLException ex) {
+            throw ErroresJdbcBackend.traducirErrorSql("Error iniciando desvinculación de mesa", ex);
         }
     }
 
@@ -1276,6 +1313,7 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
                             throw new ExcepcionApi(CodigoErrorApi.CONFLICTO, "La cuenta origen cambió durante la transferencia.");
                         }
                     }
+                    MesasUnidasBackendJdbc.liberarMesasUnidasDePedido(con, idPedidoOrigen);
                 } else {
                     var calcOrig = CalculadoraMonetariaPedido.calcularPedido(lineasOrig, tasaOrig);
                     nuevoTotalOrigUsd = calcOrig.totalUsd();
@@ -1441,6 +1479,8 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
                             }
                         }
                     }
+                    MesasUnidasBackendJdbc.verificarMesaNoUnidaFisicamente(
+                            con, solicitud.idSalaDestino(), solicitud.numeroMesaDestino());
                 }
 
                 BigDecimal tasaSegura = tasaCambio != null && tasaCambio.signum() > 0 ? tasaCambio : BigDecimal.ONE;
@@ -2319,6 +2359,9 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
 
     private int crearPedido(Connection con, SolicitudComandaDto sol, String actor, Integer idMesonero,
             BigDecimal tasa, BigDecimal iva) throws SQLException {
+        if (!"RAPIDO".equals(sol.tipoPedido())) {
+            MesasUnidasBackendJdbc.verificarMesaNoUnidaFisicamente(con, sol.idSala(), sol.numeroMesa());
+        }
         String sql = "INSERT INTO pedidos(id_sala,num_mesa,tipo_pedido,subtotal,iva_porcentaje,iva_monto,total,usuario,tasa_cambio,subtotal_bs,iva_bs,total_bs,version_precio,id_mesonero,mesonero_nombre) VALUES(?,?,?,0,?,0,0,?,?,0,0,0,0,?,?)";
         try (PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             if ("RAPIDO".equals(sol.tipoPedido())) {

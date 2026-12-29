@@ -42,6 +42,7 @@ public final class ControladorPedidosHttp {
         routes.post("/api/v1/pedidos/{id}/anular-fuga", this::anularFuga, RolRuta.CANCELAR_CUENTA_PENDIENTE);
         routes.post("/api/v1/pedidos/{id}/cambiar-mesa", this::cambiarMesa, RolRuta.OPERAR_MESAS);
         routes.post("/api/v1/pedidos/{id}/unir-mesa", this::unirMesas, RolRuta.OPERAR_MESAS);
+        routes.post("/api/v1/mesas/{idSala}/{numMesa}/desvincular", this::desvincularMesaUnida, RolRuta.OPERAR_MESAS);
         routes.post("/api/v1/pedidos/{id}/transferir-items", this::transferirItems, RolRuta.OPERAR_MESAS);
         routes.post("/api/v1/pedidos/{id}/dividir-cuenta", this::dividirCuenta, RolRuta.OPERAR_MESAS);
         routes.post("/api/v1/pedidos/{id}/reasignar-mesonero", this::reasignarMesonero, RolRuta.OPERAR_MESAS);
@@ -184,6 +185,17 @@ public final class ControladorPedidosHttp {
             throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO, "Se requiere sesión de usuario.");
         }
         ctx.status(200).json(servicio.unirMesas(idOrigen, solicitud, sesion.nombre()));
+    }
+
+    private void desvincularMesaUnida(Context ctx) {
+        requerirServicio();
+        int idSala = enteroRequerido(ctx.pathParam("idSala"), "idSala");
+        int numMesa = enteroRequerido(ctx.pathParam("numMesa"), "numMesa");
+        UsuarioSesionDto sesion = ManejadorAccesoHttp.sesionActual(ctx);
+        if (sesion == null) {
+            throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO, "Se requiere sesión de usuario.");
+        }
+        ctx.status(200).json(servicio.desvincularMesaUnida(idSala, numMesa, sesion.nombre()));
     }
 
     private void transferirItems(Context ctx) {

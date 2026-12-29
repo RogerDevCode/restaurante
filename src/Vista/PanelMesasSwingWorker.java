@@ -16,10 +16,17 @@ final class PanelMesasSwingWorker extends SwingWorker<PanelMesasSwingWorker.Dato
     public static final class DatosMesasSala {
         private final Map<Integer, Integer> pedidosPendientes;
         private final Map<Integer, String> mesonerosMesas;
+        private final Map<Integer, com.restaurante.shared.dto.MesaUnidaDto> mesasUnidas;
 
         public DatosMesasSala(Map<Integer, Integer> pedidosPendientes, Map<Integer, String> mesonerosMesas) {
+            this(pedidosPendientes, mesonerosMesas, Collections.emptyMap());
+        }
+
+        public DatosMesasSala(Map<Integer, Integer> pedidosPendientes, Map<Integer, String> mesonerosMesas,
+                Map<Integer, com.restaurante.shared.dto.MesaUnidaDto> mesasUnidas) {
             this.pedidosPendientes = pedidosPendientes != null ? pedidosPendientes : Collections.emptyMap();
             this.mesonerosMesas = mesonerosMesas != null ? mesonerosMesas : Collections.emptyMap();
+            this.mesasUnidas = mesasUnidas != null ? mesasUnidas : Collections.emptyMap();
         }
 
         public Map<Integer, Integer> getPedidosPendientes() {
@@ -28,6 +35,10 @@ final class PanelMesasSwingWorker extends SwingWorker<PanelMesasSwingWorker.Dato
 
         public Map<Integer, String> getMesonerosMesas() {
             return mesonerosMesas;
+        }
+
+        public Map<Integer, com.restaurante.shared.dto.MesaUnidaDto> getMesasUnidas() {
+            return mesasUnidas;
         }
     }
 
@@ -58,7 +69,9 @@ final class PanelMesasSwingWorker extends SwingWorker<PanelMesasSwingWorker.Dato
                     controlador.buscarPedidoPendiente(numeroMesa, idSala));
         }
         Map<Integer, String> mesoneros = controlador.consultarMesonerosMesasPendientes(idSala);
-        return new DatosMesasSala(Collections.unmodifiableMap(pedidosPendientes), mesoneros);
+        Map<Integer, com.restaurante.shared.dto.MesaUnidaDto> unidas =
+                controlador.consultarMesasUnidasEnSala(idSala);
+        return new DatosMesasSala(Collections.unmodifiableMap(pedidosPendientes), mesoneros, unidas);
     }
 
     @Override

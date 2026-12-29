@@ -91,4 +91,47 @@ class AdaptadorPedidosUnirMesasHttpTest {
             server.stop(0);
         }
     }
+
+    @Test
+    void consultaMesasUnidasYDesvinculaPorHttp() throws Exception {
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        ObjectMapper mapper = new ObjectMapper();
+        server.createContext("/api/v1/salas/1/mesas", exchange -> {
+            byte[] response = mapper.writeValueAsBytes(List.of(
+                    new com.restaurante.shared.dto.MesaDto(1, "Salón", "P", 2, "P-2", "SALON", false, true, 55, "Ana"),
+                    new com.restaurante.shared.dto.MesaDto(1, "Salón", "P", 5, "P-5", "SALON", false, true, null, null, 55, 1, 2)
+            ));
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, response.length);
+            try (OutputStream out = exchange.getResponseBody()) {
+                out.write(response);
+            }
+        });
+        server.createContext("/api/v1/mesas", exchange -> {
+            byte[] response = mapper.writeValueAsBytes(
+                    new com.restaurante.shared.dto.ResultadoDesvincularMesaDto(1, 5, 55, true));
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, response.length);
+            try (OutputStream out = exchange.getResponseBody()) {
+                out.write(response);
+            }
+        });
+        server.start();
+        try {
+            URI baseUri = URI.create("http://127.0.0.1:" + server.getAddress().getPort());
+            ClienteHttpBackend cliente = new ClienteHttpBackend(baseUri, Duration.ofSeconds(5));
+            AdaptadorPedidosHttp adaptador = new AdaptadorPedidosHttp(cliente, () -> "tok-maitre", mock(PedidosRepositorio.class));
+
+            var unidas = adaptador.consultarMesasUnidasEnSala(1);
+            assertThat(unidas).containsKey(5);
+            assertThat(unidas.get(5).idPedidoPrincipal()).isEqualTo(55);
+            assertThat(unidas.get(5).numMesaPrincipal()).isEqualTo(2);
+
+            var desv = adaptador.desvincularMesaUnida(1, 5, "Maitre Ana");
+            assertThat(desv.estabaVinculada()).isTrue();
+            assertThat(desv.idPedidoPrincipal()).isEqualTo(55);
+        } finally {
+            server.stop(0);
+        }
+    }
 }

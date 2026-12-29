@@ -179,6 +179,8 @@ public final class RepositorioCatalogoJdbc implements RepositorioCatalogoBackend
                     }
                 }
             }
+            maxMesaOcupada = Math.max(maxMesaOcupada,
+                    com.restaurante.backend.pedidos.MesasUnidasBackendJdbc.maxMesaUnidaActivaEnSala(con, id));
             try (PreparedStatement psLock = con.prepareStatement("SELECT id FROM salas WHERE id = ? FOR UPDATE")) {
                 psLock.setInt(1, id);
                 try (ResultSet rs = psLock.executeQuery()) {
@@ -264,16 +266,21 @@ public final class RepositorioCatalogoJdbc implements RepositorioCatalogoBackend
                 }
             }
 
+            Map<Integer, Map<Integer, com.restaurante.shared.dto.MesaUnidaDto>> unidas =
+                    com.restaurante.backend.pedidos.MesasUnidasBackendJdbc.consultarActivas(con, idSala);
+
             List<MesaDto> mesas = new ArrayList<>();
             for (SalaDto sala : objetivo) {
                 boolean esBarra = ReglasCatalogo.TIPO_SALA_BARRA.equalsIgnoreCase(sala.tipo());
                 String prefijo = prefijos.getOrDefault(sala.id(), ReglasCatalogo.sugerirPrefijoSala(sala.nombre(), esBarra));
                 Map<Integer, Object[]> ocupadasSala = ocupadas.getOrDefault(sala.id(), Map.of());
+                Map<Integer, com.restaurante.shared.dto.MesaUnidaDto> unidasSala = unidas.getOrDefault(sala.id(), Map.of());
                 for (int num = 1; num <= sala.mesas(); num++) {
                     Object[] info = ocupadasSala.get(num);
-                    boolean ocupada = info != null;
-                    Integer idPed = ocupada ? (Integer) info[0] : null;
-                    String mesonero = ocupada ? (String) info[1] : null;
+                    com.restaurante.shared.dto.MesaUnidaDto vinculo = (info == null) ? unidasSala.get(num) : null;
+                    boolean ocupada = info != null || vinculo != null;
+                    Integer idPed = info != null ? (Integer) info[0] : null;
+                    String mesonero = info != null ? (String) info[1] : null;
                     mesas.add(new MesaDto(
                             sala.id(),
                             sala.nombre(),
@@ -284,7 +291,10 @@ public final class RepositorioCatalogoJdbc implements RepositorioCatalogoBackend
                             esBarra,
                             ocupada,
                             idPed,
-                            mesonero
+                            mesonero,
+                            vinculo != null ? vinculo.idPedidoPrincipal() : null,
+                            vinculo != null ? vinculo.idSalaPrincipal() : null,
+                            vinculo != null ? vinculo.numMesaPrincipal() : null
                     ));
                 }
             }

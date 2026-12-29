@@ -14639,6 +14639,7 @@ public final class Sistema extends javax.swing.JFrame {
         panelFooter.add(lblLeyendaTitulo);
         panelFooter.add(cuadroColor(Servicio.ServicioMesa.FONDO_MESA_LIBRE, "Libre"));
         panelFooter.add(cuadroColor(Servicio.ServicioMesa.FONDO_MESA_OCUPADA, "Ocupada"));
+        panelFooter.add(cuadroColor(Servicio.ServicioMesa.FONDO_MESA_UNIDA, "Unida"));
         panelFooter.add(cuadroColor(Servicio.ServicioMesa.FONDO_MESA_PREFACTURA, "Cuenta"));
 
         jPanel22.add(panelFooter, java.awt.BorderLayout.SOUTH);
@@ -14724,6 +14725,8 @@ public final class Sistema extends javax.swing.JFrame {
         }
         Map<Integer, Integer> estados = datos != null ? datos.getPedidosPendientes() : Collections.emptyMap();
         Map<Integer, String> mesonerosMesas = datos != null ? datos.getMesonerosMesas() : Collections.emptyMap();
+        Map<Integer, com.restaurante.shared.dto.MesaUnidaDto> mesasUnidas =
+                datos != null ? datos.getMesasUnidas() : Collections.emptyMap();
         Map<String, String> nombresVisuales = ServicioMesoneroNombre.resolverNombresVisualesDesdeStrings(mesonerosMesas.values());
 
         String prefijoSala = salaIdAPrefijo.getOrDefault(id_sala, ServicioMesa.sugerirPrefijoBase(nombreSala, esBarra));
@@ -14753,6 +14756,8 @@ public final class Sistema extends javax.swing.JFrame {
             boton.setHorizontalTextPosition(JButton.CENTER);
             boton.setVerticalTextPosition(JButton.BOTTOM);
             int verificar = estados.getOrDefault(num_mesa, 0);
+            com.restaurante.shared.dto.MesaUnidaDto vinculoUnida =
+                    (verificar <= 0) ? mesasUnidas.get(num_mesa) : null;
             String nombreMesonero = mesonerosMesas.get(num_mesa);
             String visual = (nombreMesonero != null && !nombreMesonero.isBlank())
                     ? nombresVisuales.getOrDefault(nombreMesonero.trim(), ServicioMesoneroNombre.extraerPrimerNombre(nombreMesonero))
@@ -14781,6 +14786,17 @@ public final class Sistema extends javax.swing.JFrame {
                     boton.setText("<html><center><font size='+2'><b>" + escCodigoMesa + "</b></font><br><span style='font-size:12px;'><b>" + escPrefijoTexto + i + "</b></span></center></html>");
                     boton.setToolTipText((esBarra ? "Puesto Ocupado (" : "Mesa Ocupada (") + codigoMesa + ") (Sin mesonero asignado)");
                 }
+            } else if (vinculoUnida != null) {
+                String prefPrinc = salaIdAPrefijo.getOrDefault(vinculoUnida.idSalaPrincipal(),
+                        "S" + vinculoUnida.idSalaPrincipal());
+                String codigoPrinc = ServicioMesa.formatearCodigo(prefPrinc, vinculoUnida.numMesaPrincipal());
+                boton.setBackground(Servicio.ServicioMesa.FONDO_MESA_UNIDA);
+                boton.setText("<html><center><font size='+2'><b>" + escCodigoMesa + "</b></font><br>"
+                        + "<span style='font-size:11px;'><b>" + escPrefijoTexto + i + "</b></span><br>"
+                        + "<span style='font-size:10px; background-color:#4A148C; color:#FFF176; padding:1px 3px;'><b>UNIDA → " + escapeHtml(codigoPrinc) + "</b></span>"
+                        + "</center></html>");
+                boton.setToolTipText("Unida físicamente a " + codigoPrinc + " (Pedido #"
+                        + vinculoUnida.idPedidoPrincipal() + ") · Clic para abrir la cuenta principal");
             } else {
                 boton.setBackground(Servicio.ServicioMesa.FONDO_MESA_LIBRE);
                 boton.setText("<html><center><font size='+2'><b>" + escCodigoMesa + "</b></font><br><span style='font-size:12px;'><b>" + escPrefijoTexto + i + "</b></span><br><span style='font-size:12px;'><b>LIBRE</b></span></center></html>");
@@ -14832,6 +14848,37 @@ public final class Sistema extends javax.swing.JFrame {
                     @Override public void mousePressed(java.awt.event.MouseEvent ev) { intentarMenu(ev); }
                     @Override public void mouseReleased(java.awt.event.MouseEvent ev) { intentarMenu(ev); }
                 });
+            } else if (vinculoUnida != null && politicaAcceso.permite(PoliticaAcceso.Accion.OPERAR_MESAS)) {
+                final com.restaurante.shared.dto.MesaUnidaDto vincCtx = vinculoUnida;
+                final String codigoCtx = codigoMesa;
+                final int salaOrigCtx = id_sala;
+                final String nombreSalaOrigCtx = nombreSala != null ? nombreSala : ("SALA " + id_sala);
+                final int cantOrigCtx = cant;
+                final boolean esBarraOrigCtx = esBarra;
+                boton.addMouseListener(new java.awt.event.MouseAdapter() {
+                    private void intentarMenu(java.awt.event.MouseEvent ev) {
+                        if (ev.isPopupTrigger()) {
+                            String prefPrinc = salaIdAPrefijo.getOrDefault(vincCtx.idSalaPrincipal(),
+                                    "S" + vincCtx.idSalaPrincipal());
+                            String codigoPrinc = ServicioMesa.formatearCodigo(prefPrinc, vincCtx.numMesaPrincipal());
+                            javax.swing.JPopupMenu menu = new javax.swing.JPopupMenu();
+                            javax.swing.JMenuItem miIr = new javax.swing.JMenuItem("Ir a cuenta principal (" + codigoPrinc + ")");
+                            miIr.addActionListener(a -> {
+                                mostrarAvisoEnBanda("Mesa " + codigoCtx + " unida físicamente a " + codigoPrinc
+                                        + " (Pedido #" + vincCtx.idPedidoPrincipal() + ")");
+                                cargarPedidoEnPantalla(vincCtx.idPedidoPrincipal(), true);
+                            });
+                            menu.add(miIr);
+                            javax.swing.JMenuItem miDesv = new javax.swing.JMenuItem("Desvincular mesa " + codigoCtx + " (liberar)");
+                            miDesv.addActionListener(a -> desvincularMesaDesdeMapa(
+                                    vincCtx, codigoCtx, salaOrigCtx, nombreSalaOrigCtx, cantOrigCtx, esBarraOrigCtx));
+                            menu.add(miDesv);
+                            menu.show(boton, ev.getX(), ev.getY());
+                        }
+                    }
+                    @Override public void mousePressed(java.awt.event.MouseEvent ev) { intentarMenu(ev); }
+                    @Override public void mouseReleased(java.awt.event.MouseEvent ev) { intentarMenu(ev); }
+                });
             }
             boton.addActionListener((ActionEvent e) -> {
                 if (verificar > 0) {
@@ -14842,6 +14889,19 @@ public final class Sistema extends javax.swing.JFrame {
                         return;
                     }
                     cargarPedidoEnPantalla(verificar, true);
+                } else if (vinculoUnida != null) {
+                    if (!politicaAcceso.permite(PoliticaAcceso.Accion.CONSULTAR_PEDIDOS_PENDIENTES)) {
+                        JOptionPane.showMessageDialog(this,
+                                "Esta mesa está unida físicamente a otra cuenta abierta. Solicita a un administrador que la gestione.",
+                                "Mesa unida", JOptionPane.WARNING_MESSAGE);
+                        return;
+                    }
+                    String prefPrinc = salaIdAPrefijo.getOrDefault(vinculoUnida.idSalaPrincipal(),
+                            "S" + vinculoUnida.idSalaPrincipal());
+                    String codigoPrinc = ServicioMesa.formatearCodigo(prefPrinc, vinculoUnida.numMesaPrincipal());
+                    mostrarAvisoEnBanda("Mesa " + codigoMesa + " unida físicamente a " + codigoPrinc
+                            + " (Pedido #" + vinculoUnida.idPedidoPrincipal() + ")");
+                    cargarPedidoEnPantalla(vinculoUnida.idPedidoPrincipal(), true);
                 } else {
                     LimpiarTableMenu();
                     txtComentario.setText("");
@@ -14919,6 +14979,11 @@ public final class Sistema extends javax.swing.JFrame {
                                 if (det != null) {
                                     det.forEach((m, info) -> ocup.put(m, info != null ? info.idPedido() : 1));
                                 }
+                                Map<Integer, com.restaurante.shared.dto.MesaUnidaDto> un =
+                                        pedidosControlador.consultarMesasUnidasEnSala(idSala);
+                                if (un != null) {
+                                    un.forEach((m, v) -> ocup.putIfAbsent(m, v.idPedidoPrincipal()));
+                                }
                                 return ocup;
                             },
                             (idSalaDest, numMesaDest, motivo) -> pedidosControlador.cambiarMesa(
@@ -14976,12 +15041,13 @@ public final class Sistema extends javax.swing.JFrame {
                             true,
                             datos.salas(),
                             idSala -> pedidosControlador.consultarDetalleMesasPendientes(idSala),
-                            (idPedidoDest, motivo) -> {
+                            (idPedidoDest, motivo, mantenerOcupada) -> {
                                 Pedidos pedDest = pedidosControlador.verPedido(idPedidoDest);
                                 int versionDest = pedDest != null && pedDest.getVersionPrecio() > 0
                                         ? pedDest.getVersionPrecio() : 1;
                                 return pedidosControlador.unirMesas(
-                                        idPedidoOrig, idPedidoDest, datos.versionOrigen(), versionDest, motivo, actor);
+                                        idPedidoOrig, idPedidoDest, datos.versionOrigen(), versionDest,
+                                        motivo, mantenerOcupada, actor);
                             }
                     );
                     dlg.setVisible(true);
@@ -14992,9 +15058,12 @@ public final class Sistema extends javax.swing.JFrame {
                                     javax.swing.SwingUtilities.invokeLater(() -> mostrarAvisoEnBanda(
                                             "Mesas unidas, pero no se pudo imprimir aviso a cocina: " + err)));
                         }
+                        String extraFisica = res.mesaOrigenMantenidaOcupada()
+                                ? " · Mesa " + res.numeroMesaOrigen() + " sigue unida hasta cobrar"
+                                : "";
                         mostrarAvisoEnBanda("Cuenta #" + res.idPedidoOrigen() + " unida a "
                                 + res.nombreSalaDestino() + " · Mesa " + res.numeroMesaDestino()
-                                + " (Pedido #" + res.idPedidoDestino() + ")");
+                                + " (Pedido #" + res.idPedidoDestino() + ")" + extraFisica);
                         panelMesas(idSalaOrig, nombreSalaOrig, cantMesasOrig, esBarraOrig);
                     }
                 } catch (Exception ex) {
@@ -15003,6 +15072,33 @@ public final class Sistema extends javax.swing.JFrame {
                             "No se pudo preparar la unión de mesas:\n"
                                     + (causa.getMessage() != null ? causa.getMessage() : "Error inesperado"),
                             "Unir mesas", JOptionPane.WARNING_MESSAGE);
+                }
+            }
+        }.execute();
+    }
+
+    private void desvincularMesaDesdeMapa(com.restaurante.shared.dto.MesaUnidaDto vinculo, String codigoMesa,
+            int idSalaOrig, String nombreSalaOrig, int cantMesasOrig, boolean esBarraOrig) {
+        String actor = getNombreUsuarioActual();
+        new javax.swing.SwingWorker<com.restaurante.shared.dto.ResultadoDesvincularMesaDto, Void>() {
+            @Override
+            protected com.restaurante.shared.dto.ResultadoDesvincularMesaDto doInBackground() {
+                return pedidosControlador.desvincularMesaUnida(
+                        vinculo.idSalaSecundaria(), vinculo.numMesaSecundaria(), actor);
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    get();
+                    mostrarAvisoEnBanda("Mesa " + codigoMesa + " desvinculada y liberada.");
+                    panelMesas(idSalaOrig, nombreSalaOrig, cantMesasOrig, esBarraOrig);
+                } catch (Exception ex) {
+                    Throwable causa = ex.getCause() != null ? ex.getCause() : ex;
+                    JOptionPane.showMessageDialog(Sistema.this,
+                            "No se pudo desvincular la mesa:\n"
+                                    + (causa.getMessage() != null ? causa.getMessage() : "Error inesperado"),
+                            "Desvincular mesa", JOptionPane.WARNING_MESSAGE);
                 }
             }
         }.execute();
@@ -15105,6 +15201,11 @@ public final class Sistema extends javax.swing.JFrame {
                                 Map<Integer, Integer> ocup = new java.util.HashMap<>();
                                 if (det != null) {
                                     det.forEach((m, info) -> ocup.put(m, info != null ? info.idPedido() : 1));
+                                }
+                                Map<Integer, com.restaurante.shared.dto.MesaUnidaDto> un =
+                                        pedidosControlador.consultarMesasUnidasEnSala(idSala);
+                                if (un != null) {
+                                    un.forEach((m, v) -> ocup.putIfAbsent(m, v.idPedidoPrincipal()));
                                 }
                                 return ocup;
                             },

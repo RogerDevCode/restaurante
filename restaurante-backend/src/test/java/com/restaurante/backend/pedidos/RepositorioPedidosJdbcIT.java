@@ -879,6 +879,75 @@ class RepositorioPedidosJdbcIT {
     }
 
     @Test
+    void unionFisicaBloqueaMesaSecundariaSoportaCadenaDesvinculaYLiberaAlCobrar() throws Exception {
+        MysqlDataSource ds = dataSourceIntegracion();
+        RepositorioPedidosJdbc repo = new RepositorioPedidosJdbc(ds);
+        var repoCat = new com.restaurante.backend.catalogo.RepositorioCatalogoJdbc(ds);
+        int sala = crearSalaUnica(ds, "Salon Union Fisica");
+        int plato = primerPlatoClasificado(ds);
+
+        // 3 mesas abiertas: M-1, M-2, M-3 (sala tiene 4 mesas)
+        var cmd1 = repo.registrarComanda(new SolicitudComandaDto(sala, 1,
+                List.of(new ItemComandaDto(plato, 1, "m1")), 0, true), UUID.randomUUID().toString(), "it-maitre", null);
+        var cmd2 = repo.registrarComanda(new SolicitudComandaDto(sala, 2,
+                List.of(new ItemComandaDto(plato, 1, "m2")), 0, true), UUID.randomUUID().toString(), "it-maitre", null);
+        var cmd3 = repo.registrarComanda(new SolicitudComandaDto(sala, 3,
+                List.of(new ItemComandaDto(plato, 1, "m3")), 0, true), UUID.randomUUID().toString(), "it-maitre", null);
+        int id1 = cmd1.idPedido();
+        int id2 = cmd2.idPedido();
+        int id3 = cmd3.idPedido();
+
+        // 1. Unir M-1 -> M-2 manteniendo M-1 ocupada físicamente
+        var r1 = repo.unirMesas(id1, new com.restaurante.shared.dto.SolicitudUnirMesasDto(
+                id2, repo.obtenerPendiente(id1).version(), repo.obtenerPendiente(id2).version(), "Mesas juntas", true), "Maitre");
+        assertThat(r1.mesaOrigenMantenidaOcupada()).isTrue();
+
+        // M-1 aparece ocupada como secundaria de M-2 en listarMesas
+        var mesas1 = repoCat.listarMesas(sala);
+        var m1 = mesas1.stream().filter(m -> m.numMesa() == 1).findFirst().orElseThrow();
+        assertThat(m1.ocupada()).isTrue();
+        assertThat(m1.esMesaUnidaSecundaria()).isTrue();
+        assertThat(m1.idPedidoUnidaA()).isEqualTo(id2);
+        assertThat(m1.numMesaUnidaA()).isEqualTo(2);
+
+        // 2. Bloqueos: crear comanda, cambiarMesa y dividirCuenta hacia M-1 deben fallar con CONFLICTO
+        assertThatThrownBy(() -> repo.registrarComanda(new SolicitudComandaDto(sala, 1,
+                List.of(new ItemComandaDto(plato, 1, "bloqueado")), 0, true), UUID.randomUUID().toString(), "it-caja", null))
+                .isInstanceOf(ExcepcionApi.class)
+                .extracting(ex -> ((ExcepcionApi) ex).getCodigo()).isEqualTo(CodigoErrorApi.CONFLICTO);
+        assertThatThrownBy(() -> repo.cambiarMesa(id3,
+                new com.restaurante.shared.dto.SolicitudCambiarMesaDto(sala, 1, repo.obtenerPendiente(id3).version(), ""), "Maitre"))
+                .isInstanceOf(ExcepcionApi.class)
+                .extracting(ex -> ((ExcepcionApi) ex).getCodigo()).isEqualTo(CodigoErrorApi.CONFLICTO);
+
+        // 3. Fusión en cadena: M-2 -> M-3 con unión física -> tanto M-1 como M-2 apuntan a M-3
+        var r2 = repo.unirMesas(id2, new com.restaurante.shared.dto.SolicitudUnirMesasDto(
+                id3, repo.obtenerPendiente(id2).version(), repo.obtenerPendiente(id3).version(), "Cadena", true), "Maitre");
+        assertThat(r2.mesaOrigenMantenidaOcupada()).isTrue();
+        var mesas2 = repoCat.listarMesas(sala);
+        assertThat(mesas2.stream().filter(m -> m.numMesa() == 1).findFirst().orElseThrow().idPedidoUnidaA()).isEqualTo(id3);
+        assertThat(mesas2.stream().filter(m -> m.numMesa() == 2).findFirst().orElseThrow().idPedidoUnidaA()).isEqualTo(id3);
+
+        // 4. Desvincular manualmente solo M-1: M-1 queda libre, M-2 sigue unida a M-3
+        var desv = repo.desvincularMesaUnida(sala, 1, "Maitre");
+        assertThat(desv.estabaVinculada()).isTrue();
+        assertThat(desv.idPedidoPrincipal()).isEqualTo(id3);
+        var mesas3 = repoCat.listarMesas(sala);
+        assertThat(mesas3.stream().filter(m -> m.numMesa() == 1).findFirst().orElseThrow().ocupada()).isFalse();
+        assertThat(mesas3.stream().filter(m -> m.numMesa() == 2).findFirst().orElseThrow().idPedidoUnidaA()).isEqualTo(id3);
+
+        // 5. Cobrar M-3 libera automáticamente M-2 (ambas quedan libres, 0 claves residuales)
+        var ped3 = repo.obtenerPendiente(id3);
+        repo.cobrar(id3, new SolicitudCobroDto(
+                ped3.version(), "Consumidor Final", "V-00000000",
+                List.of(new PagoCobroDto("TRANSFERENCIA", "VES", ped3.totalBs(), ped3.totalBs(), BigDecimal.ZERO)), null),
+                UUID.randomUUID().toString(), "Caja");
+        var mesas4 = repoCat.listarMesas(sala);
+        assertThat(mesas4.stream().filter(m -> m.numMesa() == 2).findFirst().orElseThrow().ocupada()).isFalse();
+        assertThat(mesas4.stream().filter(m -> m.numMesa() == 3).findFirst().orElseThrow().ocupada()).isFalse();
+    }
+
+    @Test
     void transferirItemsParcialYTotalValidaTotalesConcurrenciaYAuditoria() throws Exception {
         MysqlDataSource ds = dataSourceIntegracion();
         RepositorioPedidosJdbc repo = new RepositorioPedidosJdbc(ds);

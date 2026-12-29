@@ -104,7 +104,12 @@ class ControladorPedidosUnirMesasHttpTest {
                         solicitud.idPedidoDestino(), 2, "Salón", 5,
                         solicitud.versionEsperadaDestino() + 1, 3,
                         new BigDecimal("48.50"), new BigDecimal("1940.00"),
-                        "Carlos", solicitud.motivo(), true, List.of("COCINA", "BARRA"));
+                        "Carlos", solicitud.motivo(), true, List.of("COCINA", "BARRA"),
+                        solicitud.mantenerMesaOrigenOcupada());
+            }
+            @Override public com.restaurante.shared.dto.ResultadoDesvincularMesaDto desvincularMesaUnida(
+                    int idSala, int numMesa, String actor) {
+                return new com.restaurante.shared.dto.ResultadoDesvincularMesaDto(idSala, numMesa, 55, true);
             }
         };
 
@@ -114,7 +119,7 @@ class ControladorPedidosUnirMesasHttpTest {
 
         JavalinTest.test(app, (server, client) -> {
             String bodyOk = """
-                    {"idPedidoDestino":55,"versionEsperadaOrigen":2,"versionEsperadaDestino":4,"motivo":"Mismo grupo"}
+                    {"idPedidoDestino":55,"versionEsperadaOrigen":2,"versionEsperadaDestino":4,"motivo":"Mismo grupo","mantenerMesaOrigenOcupada":true}
                     """;
             assertThat(client.post("/api/v1/pedidos/42/unir-mesa", bodyOk).code()).isEqualTo(401);
             assertThat(client.post("/api/v1/pedidos/42/unir-mesa", bodyOk,
@@ -127,6 +132,16 @@ class ControladorPedidosUnirMesasHttpTest {
             assertThat(res.idPedidoOrigen()).isEqualTo(42);
             assertThat(res.idPedidoDestino()).isEqualTo(55);
             assertThat(res.itemsTransferidos()).isEqualTo(3);
+            assertThat(res.mesaOrigenMantenidaOcupada()).isTrue();
+
+            assertThat(client.post("/api/v1/mesas/1/2/desvincular", "{}",
+                    req -> req.header("Authorization", "Bearer tok-mesonero")).code()).isEqualTo(403);
+            var desvOk = client.post("/api/v1/mesas/1/2/desvincular", "{}",
+                    req -> req.header("Authorization", "Bearer tok-maitre"));
+            assertThat(desvOk.code()).isEqualTo(200);
+            var desv = MAPPER.readValue(desvOk.body().string(), com.restaurante.shared.dto.ResultadoDesvincularMesaDto.class);
+            assertThat(desv.estabaVinculada()).isTrue();
+            assertThat(desv.idPedidoPrincipal()).isEqualTo(55);
 
             String bodyConflicto = """
                     {"idPedidoDestino":99,"versionEsperadaOrigen":2,"versionEsperadaDestino":4,"motivo":""}

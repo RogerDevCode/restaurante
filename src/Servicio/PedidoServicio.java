@@ -130,6 +130,20 @@ public final class PedidoServicio {
         return repositorio.unirMesas(idPedidoOrigen, solicitud, usr);
     }
 
+    public com.restaurante.shared.dto.ResultadoDesvincularMesaDto desvincularMesaUnida(
+            int idSala, int numMesa, String actor) {
+        exigir(PoliticaAcceso.Accion.OPERAR_MESAS);
+        if (idSala <= 0 || numMesa <= 0) {
+            throw ErrorAplicacionException.validacion("La sala y el número de mesa deben ser positivos.");
+        }
+        String usr = (actor != null && !actor.isBlank()) ? actor.trim() : "Sistema";
+        return repositorio.desvincularMesaUnida(idSala, numMesa, usr);
+    }
+
+    public java.util.Map<Integer, com.restaurante.shared.dto.MesaUnidaDto> consultarMesasUnidasEnSala(int idSala) {
+        return repositorio.consultarMesasUnidasEnSala(idSala);
+    }
+
     public com.restaurante.shared.dto.ResultadoTransferirItemsDto transferirItems(
             int idPedidoOrigen, com.restaurante.shared.dto.SolicitudTransferirItemsDto solicitud, String actor) {
         exigir(PoliticaAcceso.Accion.OPERAR_MESAS);
