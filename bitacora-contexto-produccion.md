@@ -1,5 +1,16 @@
 # Bitácora de continuidad — preparación para producción
 
+snapshot 28/12/2026 21:40
+
+## Unión física de mesas (Opción A pura, sin cambios de BD — `VERSION_ESQUEMA = 27`)
+
+- Commits locales en `main` (sin push): `6c230c4` (`restaurante-shared`: `MesasUnidasCodec`, `MesaUnidaDto`, `ResultadoDesvincularMesaDto`, campos retrocompatibles en `SolicitudUnirMesasDto`/`ResultadoUnirMesasDto`/`MesaDto`), `a3660c3` (`MesasUnidasBackendJdbc`, `MesasUnidasJdbcHelper`, bloqueos `FOR UPDATE` en apertura/cambio/división/reducción de sala, liberación automática al cobrar/anular/fuga/cortesía/cambiar mesa/vaciar por transferencia, fusiones en cadena, endpoint `POST /api/v1/mesas/{idSala}/{numMesa}/desvincular`, UI Swing Split + mapa clásico con color `FONDO_MESA_UNIDA`, redirección a cuenta principal y menú *"Desvincular mesa"*, y purga en `limpiar_para_comenzar_hoy.sql` / `limpiar_total_desde_cero.sql`).
+- IT MySQL 8.4 efímero 3307 (`RepositorioPedidosJdbcIT#unirMesasValidaConcurrenciaTotalesAuditoriaYHerencia+unionFisicaBloqueaMesaSecundariaSoportaCadenaDesvinculaYLiberaAlCobrar`) → `/tmp/opencode/union_fisica_it.log` → **PASS (2/2)**, Compose bajado con volúmenes, puerto 3307 libre.
+- `DISPLAY=:99 ./mvnw -Djacoco.append=false test` → `/tmp/opencode/union_fisica_main_mvn.log` → **PASS** (shared 123, backend 186, swing 397, launcher 5 = **711/711**, 0 fallos, 0 errores).
+- JaCoCo `Vista`: **15.462/25.177 líneas (61,41 %)** y **4.046/11.587 ramas (34,92 %)**; `CLIENT_JAR_MYSQL_REFS=0` en `restaurante-swing-2.0.0-SNAPSHOT.jar`.
+- `ant -q compile jar && cp -f dist/Restaurante.jar Restaurante_Ejecutable/Restaurante.jar` → **BUILD SUCCESSFUL**.
+- `GRAPHIFY_BACKEND=none graphify update .` → **10.380 nodos, 38.439 aristas, 302 comunidades**.
+
 snapshot 28/12/2026 18:10
 
 ## Mitigación de hallazgos de verificación real (login Nimbus + textos visibles)
