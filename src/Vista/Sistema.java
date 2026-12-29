@@ -184,6 +184,7 @@ public final class Sistema extends javax.swing.JFrame {
     private javax.swing.JCheckBox chkFiltroRapidoAdminPlatos;
     private javax.swing.JTextField txtBuscarAdminPlatos;
     private Integer desplazarAPlatoIdAdmin = null;
+    private boolean desplazarAlInicioAdminPlatos = false;
     private Integer idMesoneroEdicionOriginal = null;
     private String nombreMesoneroEdicionOriginal = null;
     private boolean quitarMesoneroEdicion = false;
@@ -3525,6 +3526,9 @@ public final class Sistema extends javax.swing.JFrame {
         RefrescoVistas.limpiar();
         RefrescoVistas.suscribir(RefrescoVistas.PLATOS, carga -> {
             refrescarMenuPlatos();
+            if (TablePlatos != null) {
+                ListarPlatos(TablePlatos, txtBuscarAdminPlatos != null ? txtBuscarAdminPlatos.getText().trim() : "");
+            }
             if (panelSplitScreen != null) {
                 panelSplitScreen.refrescarPlatos(carga);
             }
@@ -7819,6 +7823,9 @@ public final class Sistema extends javax.swing.JFrame {
                         boolean ok = Boolean.TRUE.equals(res[0]);
                         String avisoFicha = (String) res[1];
                         if (ok) {
+                            if (fichaCat != null && fichaCat.favorito()) {
+                                desplazarAlInicioAdminPlatos = true;
+                            }
                             ListarPlatos(TablePlatos, "");
                             LimpiarPlatos();
                             RefrescoVistas.notificar(RefrescoVistas.PLATOS);
@@ -7914,6 +7921,9 @@ public final class Sistema extends javax.swing.JFrame {
                     Modelo.ResultadoActualizacionPrecios res = (Modelo.ResultadoActualizacionPrecios) salida[0];
                     String avisoFicha = (String) salida[1];
                     if (res != null) {
+                        if (fichaCat != null && fichaCat.favorito()) {
+                            desplazarAlInicioAdminPlatos = true;
+                        }
                         ListarPlatos(TablePlatos, "");
                         LimpiarPlatos();
                         RefrescoVistas.notificar(RefrescoVistas.PLATOS, res);
@@ -16832,6 +16842,11 @@ public final class Sistema extends javax.swing.JFrame {
                         }
                         break;
                     }
+                }
+            } else if (tabla == TablePlatos && desplazarAlInicioAdminPlatos) {
+                desplazarAlInicioAdminPlatos = false;
+                if (tabla.getRowCount() > 0) {
+                    tabla.scrollRectToVisible(tabla.getCellRect(0, 0, true));
                 }
             }
             installarRenderersPlatos(tabla);

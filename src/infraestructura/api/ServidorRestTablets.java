@@ -650,12 +650,14 @@ public final class ServidorRestTablets {
                     String sql = """
                         SELECT p.id, p.nombre, p.precio_usd, p.precio_ves, p.aplica_iva,
                                COALESCE(c.nombre, 'General') AS categoria, COALESCE(c.id, 0) AS id_categoria,
-                               p.enviar_cocina, COALESCE(c.va_a_cocina, 1) AS categoria_va_a_cocina
+                               p.enviar_cocina, COALESCE(c.va_a_cocina, 1) AS categoria_va_a_cocina,
+                               CASE WHEN pf.nombre_clave IS NULL THEN 0 ELSE 1 END AS favorito
                         FROM platos p
                         LEFT JOIN plato_categoria pc ON pc.nombre_clave = p.nombre_clave
                         LEFT JOIN categorias c ON c.id = pc.id_categoria
-                        WHERE p.activo = 1
-                        ORDER BY categoria ASC, p.nombre ASC
+                        LEFT JOIN plato_favorito pf ON pf.nombre_clave = p.nombre_clave
+                        WHERE p.activo = 1 AND (p.oculto IS NULL OR p.oculto = 0)
+                        ORDER BY favorito DESC, categoria ASC, p.nombre ASC
                         """;
                     try (PreparedStatement ps = con.prepareStatement(sql);
                          ResultSet rs = ps.executeQuery()) {
@@ -673,6 +675,7 @@ public final class ServidorRestTablets {
                               .append(",\"aplica_iva\":").append(rs.getInt("aplica_iva") != 0)
                               .append(",\"id_categoria\":").append(rs.getInt("id_categoria"))
                               .append(",\"categoria\":\"").append(escaparJson(rs.getString("categoria"))).append("\"")
+                              .append(",\"favorito\":").append(rs.getInt("favorito") != 0)
                               .append(",\"enviarCocina\":").append(enviarCocinaNulo ? "null" : String.valueOf(rawEnviarCocina != 0))
                               .append(",\"categoriaVaACocina\":").append(rs.getInt("categoria_va_a_cocina") != 0)
                               .append("}");
@@ -3273,7 +3276,7 @@ public final class ServidorRestTablets {
                     return `
                     <div class="plato-card">
                       <div class="plato-info">
-                        <div class="plato-nombre">${escHtml(p.nombre)}</div>
+                        <div class="plato-nombre">${p.favorito ? '★ ' : ''}${escHtml(p.nombre)}</div>
                         <div class="plato-cat">${escHtml(p.categoria || 'General')}</div>
                         <div class="plato-precio">$${Number(p.precio_usd || 0).toFixed(2)} · Bs. ${Number(p.precio_ves || 0).toFixed(2)}</div>
                       </div>

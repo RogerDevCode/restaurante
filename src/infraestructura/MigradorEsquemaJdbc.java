@@ -323,6 +323,7 @@ public final class MigradorEsquemaJdbc {
                 ,{"detalle_pedidos", "enviar_cocina"}
                 ,{"categorias", "va_a_cocina"}
                 ,{"platos", "enviar_cocina"}
+                ,{"platos", "oculto"}
                 ,{"comandas_marchas_detalle", "variantes"}
         }) {
             if (!columnaExiste(meta, catalogo, par[0], par[1])) {

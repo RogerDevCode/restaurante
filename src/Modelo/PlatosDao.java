@@ -150,7 +150,9 @@ public class PlatosDao implements PlatosRepositorio {
             }
         } catch (SQLException ex) {
             if (ex.getErrorCode() == 1054 || ex.getErrorCode() == 1146) {
-                // Esquema previo — consulta legacy
+                LOGGER.log(java.util.logging.Level.WARNING,
+                        "listarPorFecha cayó a modo legacy sin favoritos/categorías por esquema desactualizado (SQL {0}: {1}). Ejecute --migrate-db.",
+                        new Object[]{ex.getErrorCode(), ex.getMessage()});
                 return listarPorFechaLegacy(valor, fecha);
             }
             throw new DataAccessException("No se pudieron listar los platos.", ex);
@@ -233,6 +235,9 @@ public class PlatosDao implements PlatosRepositorio {
             }
         } catch (SQLException ex) {
             if (ex.getErrorCode() == 1054 || ex.getErrorCode() == 1146) {
+                LOGGER.log(java.util.logging.Level.WARNING,
+                        "listarPlatosParaVenta cayó a modo legacy sin favoritos/categorías por esquema desactualizado (SQL {0}: {1}). Ejecute --migrate-db.",
+                        new Object[]{ex.getErrorCode(), ex.getMessage()});
                 return listarPorFechaLegacy(valor, fecha);
             }
             throw new DataAccessException("No se pudieron listar los platos para la venta.", ex);

@@ -894,7 +894,7 @@
         return `
         <div class="plato-card">
           <div class="plato-info">
-            <div class="plato-nombre">${escHtml(p.nombre)}</div>
+            <div class="plato-nombre">${p.favorito ? '★ ' : ''}${escHtml(p.nombre)}</div>
             <div class="plato-cat">${escHtml(p.categoria || 'General')}</div>
             <div class="plato-precio">$${p.precio_usd.toFixed(2)} · Bs. ${p.precio_ves.toFixed(2)}</div>
           </div>
