@@ -56,6 +56,15 @@ class ServicioSaludBackendTest {
     }
 
     @Test
+    void reportaVersionEsquemaBdCuandoBaseDeDatosEstaDisponible() {
+        ServicioSaludBackend ok = new ServicioSaludBackend(() -> true, () -> 27, relojFijo, "restaurante-backend", "2.0.0-SNAPSHOT");
+        assertThat(ok.consultar().versionEsquemaBd()).isEqualTo(27);
+
+        ServicioSaludBackend caido = new ServicioSaludBackend(() -> false, () -> 27, relojFijo, "restaurante-backend", "2.0.0-SNAPSHOT");
+        assertThat(caido.consultar().versionEsquemaBd()).isNull();
+    }
+
+    @Test
     void rechazaDependenciasNulasOEnBlanco() {
         assertThatThrownBy(() -> new ServicioSaludBackend(null, relojFijo, "svc", "1.0")).isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> new ServicioSaludBackend(() -> true, null, "svc", "1.0")).isInstanceOf(NullPointerException.class);

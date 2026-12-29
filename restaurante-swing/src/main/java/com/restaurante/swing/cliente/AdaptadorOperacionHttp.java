@@ -54,6 +54,16 @@ public final class AdaptadorOperacionHttp {
         return clienteHttp.listarUsuarios(tokenActivo());
     }
 
+    /** Consulta la versión de migración de BD reportada por {@code /api/v1/salud} (null si no está disponible). */
+    public Integer consultarVersionEsquemaBd() {
+        try {
+            var salud = clienteHttp.consultarSalud();
+            return salud != null ? salud.versionEsquemaBd() : null;
+        } catch (RuntimeException ex) {
+            return null;
+        }
+    }
+
     public UsuarioResumenDto crearUsuario(String nombre, String correo, String pass, String rol) {
         return clienteHttp.crearUsuario(tokenActivo(), new SolicitudCrearUsuarioDto(nombre, correo, pass, rol));
     }

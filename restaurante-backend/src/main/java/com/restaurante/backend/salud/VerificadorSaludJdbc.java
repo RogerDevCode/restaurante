@@ -65,6 +65,17 @@ public final class VerificadorSaludJdbc implements BooleanSupplier {
         }
     }
 
+    /** Consulta la versión máxima de migración aplicada en {@code schema_migrations} (null si no está disponible). */
+    public Integer consultarVersionEsquemaAplicada() {
+        try (Connection con = dataSource.getConnection()) {
+            int version = consultarVersionMigraciones(con);
+            return version > 0 ? version : null;
+        } catch (SQLException ex) {
+            LOGGER.debug("No se pudo consultar versión de esquema en BD: {}", ex.getMessage());
+            return null;
+        }
+    }
+
     private static boolean existenMarcadoresV26(Connection con) throws SQLException {
         String sql = """
                 SELECT (

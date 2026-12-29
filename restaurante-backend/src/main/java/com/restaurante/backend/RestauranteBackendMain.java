@@ -71,12 +71,14 @@ public final class RestauranteBackendMain {
     }
 
     static Javalin construirApp(ConfiguracionBackend cfg, ProveedorDataSourceHikari dataSource, Clock clock) {
-        BooleanSupplier sondaBd = dataSource != null
+        VerificadorSaludJdbc verificadorJdbc = dataSource != null
                 ? new VerificadorSaludJdbc(dataSource.dataSource(), TIMEOUT_SONDA_SEGUNDOS)
-                : () -> false;
+                : null;
+        BooleanSupplier sondaBd = verificadorJdbc != null ? verificadorJdbc : () -> false;
 
         ServicioSaludBackend servicioSalud = new ServicioSaludBackend(
                 sondaBd,
+                verificadorJdbc != null ? verificadorJdbc::consultarVersionEsquemaAplicada : () -> null,
                 clock,
                 NOMBRE_SERVICIO,
                 ConfiguracionBackend.versionAplicacion()

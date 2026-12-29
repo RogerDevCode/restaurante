@@ -44,7 +44,7 @@ FILES=(
     "instalacion_completa_un_clic.bat" "instalacion_completa_un_clic_vzla.bat" "instalador_inteligente_1clic.ps1"
     "iniciar_restaurante_silencioso.vbs" "icono_restaurante.ico" "icono_restaurante.png"
     "capip_publica.der" "licencia_demo.lic"
-    "listar_impresoras.bat" "LEEME_INSTRUCCIONES.txt"
+    "listar_impresoras.bat" "verificar_version_bd.bat" "LEEME_INSTRUCCIONES.txt"
     "RESUMEN_CAMBIOS_Y_USO.txt"
 )
 

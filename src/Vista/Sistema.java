@@ -292,6 +292,8 @@ public final class Sistema extends javax.swing.JFrame {
     private javax.swing.JLabel lblTopMesoneroDestacado;
     private javax.swing.JLabel lblMesonerosTotalUsd;
     private javax.swing.JLabel lblMesonerosTotalPedidos;
+    private javax.swing.JLabel lblFooterMigracionDashboard;
+    private javax.swing.JLabel lblFooterMigracionConfig;
     private javax.swing.JTextField txtClienteDefaultNombre;
     private javax.swing.JTextField txtClienteDefaultDoc;
     private final Servicio.ServicioRespaldoBaseDatos servicioRespaldo = new Servicio.ServicioRespaldoBaseDatos();
@@ -8596,10 +8598,14 @@ public final class Sistema extends javax.swing.JFrame {
     }
 
     private void envolverConEncabezado(java.awt.Component target, String titulo, java.awt.Color bg, Runnable accionVolver) {
-        envolverConEncabezado(target, titulo, bg, accionVolver, null);
+        envolverConEncabezado(target, titulo, bg, accionVolver, null, null);
     }
 
     private void envolverConEncabezado(java.awt.Component target, String titulo, java.awt.Color bg, Runnable accionVolver, javax.swing.JComponent extra) {
+        envolverConEncabezado(target, titulo, bg, accionVolver, extra, null);
+    }
+
+    private void envolverConEncabezado(java.awt.Component target, String titulo, java.awt.Color bg, Runnable accionVolver, javax.swing.JComponent extra, javax.swing.JComponent footer) {
         int idx = jTabbedPane1.indexOfComponent(target);
         if (idx == -1) return;
         
@@ -8673,7 +8679,90 @@ public final class Sistema extends javax.swing.JFrame {
         scroll.getVerticalScrollBar().setUnitIncrement(16);
         ScrollDestacado.instalar(scroll);
         wrap.add(scroll, java.awt.BorderLayout.CENTER);
+        if (footer != null) {
+            wrap.add(footer, java.awt.BorderLayout.SOUTH);
+        }
         target.setVisible(true);
+    }
+
+    private javax.swing.JPanel crearFooterVersionMigracion(boolean esConfiguracion) {
+        javax.swing.JPanel footer = new javax.swing.JPanel(new java.awt.BorderLayout(8, 0));
+        footer.setBackground(new java.awt.Color(248, 250, 252));
+        footer.setBorder(javax.swing.BorderFactory.createCompoundBorder(
+                javax.swing.BorderFactory.createMatteBorder(1, 0, 0, 0, new java.awt.Color(220, 226, 232)),
+                javax.swing.BorderFactory.createEmptyBorder(3, 12, 3, 12)));
+        int esperada = infraestructura.MigradorEsquemaJdbc.versionEsquemaActual();
+        javax.swing.JLabel lbl = new javax.swing.JLabel(formatearFooterVersionMigracion(null, esperada));
+        lbl.setName(esConfiguracion ? "lblFooterMigracionConfig" : "lblFooterMigracionDashboard");
+        lbl.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 11));
+        lbl.setForeground(new java.awt.Color(71, 85, 105));
+        lbl.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
+        AjusteTextoUi.marcarTruncadoIntencional(lbl);
+        if (esConfiguracion) {
+            lblFooterMigracionConfig = lbl;
+        } else {
+            lblFooterMigracionDashboard = lbl;
+        }
+        footer.add(lbl, java.awt.BorderLayout.CENTER);
+        return footer;
+    }
+
+    static String formatearFooterVersionMigracion(Integer versionBd, int versionEsperada) {
+        if (versionBd == null || versionBd <= 0) {
+            return "Base de datos · Migración esperada: V" + versionEsperada;
+        }
+        if (versionBd == versionEsperada) {
+            return "Base de datos · Migración aplicada: V" + versionBd + " (al día)";
+        }
+        if (versionBd < versionEsperada) {
+            return "Base de datos · Migración aplicada: V" + versionBd
+                    + " (requiere actualizar a V" + versionEsperada + ")";
+        }
+        return "Base de datos · Migración aplicada: V" + versionBd
+                + " (esquema superior a app V" + versionEsperada + ")";
+    }
+
+    void actualizarTextoFooterMigracion(Integer versionBd) {
+        int esperada = infraestructura.MigradorEsquemaJdbc.versionEsquemaActual();
+        String texto = formatearFooterVersionMigracion(versionBd, esperada);
+        boolean alerta = versionBd != null && versionBd > 0 && versionBd != esperada;
+        java.awt.Color color = alerta ? new java.awt.Color(180, 83, 9) : new java.awt.Color(71, 85, 105);
+        int estilo = alerta ? java.awt.Font.BOLD : java.awt.Font.PLAIN;
+        for (javax.swing.JLabel lbl : new javax.swing.JLabel[]{lblFooterMigracionDashboard, lblFooterMigracionConfig}) {
+            if (lbl != null) {
+                lbl.setText(texto);
+                lbl.setToolTipText(texto);
+                lbl.setForeground(color);
+                if (lbl.getFont() != null) {
+                    lbl.setFont(lbl.getFont().deriveFont(estilo));
+                }
+            }
+        }
+    }
+
+    private void cargarVersionMigracionEnFooterAsync() {
+        if (lblFooterMigracionDashboard == null && lblFooterMigracionConfig == null) {
+            return;
+        }
+        final com.restaurante.swing.cliente.AdaptadorOperacionHttp opHttp = adaptadorOperacionHttp;
+        new javax.swing.SwingWorker<Integer, Void>() {
+            @Override
+            protected Integer doInBackground() {
+                if (opHttp != null) {
+                    return opHttp.consultarVersionEsquemaBd();
+                }
+                return infraestructura.MigradorEsquemaJdbc.consultarVersionAplicadaEnBd(null);
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    actualizarTextoFooterMigracion(get());
+                } catch (Exception ignored) {
+                    actualizarTextoFooterMigracion(null);
+                }
+            }
+        }.execute();
     }
 
     /**
@@ -8966,13 +9055,16 @@ public final class Sistema extends javax.swing.JFrame {
         });
         envolverConEncabezado(jPanel6, "HISTORIAL Y CIERRES", new java.awt.Color(234, 236, 238), null);           // Gris perla: archivo
 
-        envolverConEncabezado(jPanel7, "CONFIGURACIÓN", new java.awt.Color(232, 218, 239), null);               // Lila: ajustes
+        envolverConEncabezado(jPanel7, "CONFIGURACIÓN", new java.awt.Color(232, 218, 239), null, null,
+                crearFooterVersionMigracion(true));               // Lila: ajustes
         envolverConEncabezado(jPanel12, "USUARIOS", new java.awt.Color(249, 235, 234), null);                   // Rosa palido: personas
         envolverConEncabezado(jPanel2, "GESTIÓN DE PLATOS", new java.awt.Color(250, 215, 160), null);             // Terracota: comida
         if(panelCategorias != null) envolverConEncabezado(panelCategorias, "GESTIÓN DE CATEGORÍAS", new java.awt.Color(169, 223, 191), null); // Salvia: clasificar
-        if(panelDashboard != null) envolverConEncabezado(panelDashboard, "DASHBOARD", new java.awt.Color(212, 230, 241), null);               // Acero: metricas
+        if(panelDashboard != null) envolverConEncabezado(panelDashboard, "DASHBOARD", new java.awt.Color(212, 230, 241), null, null,
+                crearFooterVersionMigracion(false));               // Acero: metricas
         if(panelSplitScreen != null) envolverConEncabezado(panelSplitScreen, "ATENCIÓN DIRECTA (SPLIT)", new java.awt.Color(209, 242, 235), null);
         if(panelAcercaDe != null) envolverConEncabezado(panelAcercaDe, "ACERCA DE", new java.awt.Color(226, 232, 240), null);
+        cargarVersionMigracionEnFooterAsync();
         // -----------------------------------------------------------------
     }
 
@@ -11031,6 +11123,7 @@ public final class Sistema extends javax.swing.JFrame {
                 }).execute();
         cargarResumenVentas();
         cargarEstadisticasMesonerosPorPeriodo();
+        cargarVersionMigracionEnFooterAsync();
     }
 
     public static String normalizarNombreMetodoPago(String metodo) {
@@ -17305,6 +17398,14 @@ public final class Sistema extends javax.swing.JFrame {
 
     javax.swing.JLabel getLblPeriodoMesonerosActivo() {
         return lblPeriodoMesonerosActivo;
+    }
+
+    javax.swing.JLabel getLblFooterMigracionDashboard() {
+        return lblFooterMigracionDashboard;
+    }
+
+    javax.swing.JLabel getLblFooterMigracionConfig() {
+        return lblFooterMigracionConfig;
     }
 
     void fijarClienteRepositorioParaPruebas(Modelo.ClienteRepositorio repo) {

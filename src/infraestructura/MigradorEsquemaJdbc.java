@@ -83,6 +83,25 @@ public final class MigradorEsquemaJdbc {
 
     public static int versionEsquemaActual() { return VERSION_ESQUEMA; }
 
+    /**
+     * Consulta de forma segura la versión máxima de migración aplicada en {@code schema_migrations}.
+     * Devuelve {@code null} si no hay conexión JDBC disponible o la tabla no existe.
+     */
+    public static Integer consultarVersionAplicadaEnBd(ProveedorConexionJdbc proveedor) {
+        ProveedorConexionJdbc prov = proveedor != null ? proveedor : new ProveedorConexionJdbc();
+        try (Connection con = prov.getConnection();
+             Statement st = con.createStatement();
+             ResultSet rs = st.executeQuery("SELECT COALESCE(MAX(version), 0) FROM schema_migrations WHERE estado = 'APLICADA'")) {
+            if (rs.next()) {
+                int v = rs.getInt(1);
+                return v > 0 ? v : null;
+            }
+        } catch (Throwable ignored) {
+            // Modo remoto sin driver MySQL o BD temporalmente no disponible.
+        }
+        return null;
+    }
+
     @FunctionalInterface
     public interface RespaldoPrevio {
         Path crear(ProveedorConexionJdbc proveedor) throws Exception;

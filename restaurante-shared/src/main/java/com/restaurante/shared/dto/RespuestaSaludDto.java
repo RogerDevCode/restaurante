@@ -9,8 +9,19 @@ public record RespuestaSaludDto(
         String servicio,
         String version,
         boolean baseDatosDisponible,
-        Instant timestamp
+        Instant timestamp,
+        Integer versionEsquemaBd
 ) {
+    public RespuestaSaludDto(
+            String estado,
+            String servicio,
+            String version,
+            boolean baseDatosDisponible,
+            Instant timestamp
+    ) {
+        this(estado, servicio, version, baseDatosDisponible, timestamp, null);
+    }
+
     public RespuestaSaludDto {
         if (estado == null || estado.isBlank()) {
             throw new IllegalArgumentException("estado es obligatorio");
