@@ -7,6 +7,7 @@ import com.restaurante.shared.dto.DashboardGerencialDto;
 import com.restaurante.shared.dto.FacturaClienteDto;
 import com.restaurante.shared.dto.ItemCocinaDto;
 import com.restaurante.shared.dto.ItemEstadisticaDto;
+import com.restaurante.shared.dto.ItemEstadisticaMesoneroDto;
 import com.restaurante.shared.dto.ItemInventarioDto;
 import com.restaurante.shared.dto.ItemVentaProductoDto;
 import com.restaurante.shared.dto.MesoneroDetalleDto;
@@ -1323,6 +1324,105 @@ public final class RepositorioOperacionJdbc implements RepositorioOperacionBacke
             return salida;
         } catch (SQLException ex) {
             throw ErroresJdbcBackend.traducirErrorSql("Error consolidando ventas por producto.", ex);
+        }
+    }
+
+    @Override
+    public List<ItemEstadisticaMesoneroDto> listarEstadisticasMesoneros(LocalDate desde, LocalDate hasta) {
+        boolean filtrarFechas = desde != null && hasta != null;
+        String filtroFecha = filtrarFechas
+                ? "  AND DATE(COALESCE(p.cerrada_en, p.fecha)) BETWEEN ? AND ?\n"
+                : "";
+        String sql = """
+                SELECT t.nombre,
+                       MAX(t.es_mesonero) AS es_mesonero,
+                       SUM(t.es_finalizado) AS cant,
+                       SUM(t.es_anulada_real) AS anuladas,
+                       COALESCE(SUM(t.venta_usd), 0.00) AS total_usd,
+                       COALESCE(SUM(t.venta_bs), 0.00) AS total_bs,
+                       COALESCE(SUM(t.cortesia_usd), 0.00) AS cortesias_usd
+                FROM (
+                    SELECT CASE
+                               WHEN COALESCE(NULLIF(TRIM(m.nombre_completo), ''), NULLIF(TRIM(p.mesonero_nombre), '')) IS NOT NULL
+                                   THEN COALESCE(NULLIF(TRIM(m.nombre_completo), ''), NULLIF(TRIM(p.mesonero_nombre), ''))
+                               WHEN NULLIF(TRIM(p.usuario), '') IS NOT NULL
+                                   THEN CONCAT('Caja / ', TRIM(p.usuario))
+                               ELSE 'Sin Mesonero Asignado'
+                           END AS nombre,
+                           CASE
+                               WHEN COALESCE(NULLIF(TRIM(m.nombre_completo), ''), NULLIF(TRIM(p.mesonero_nombre), '')) IS NOT NULL
+                                   THEN 1 ELSE 0
+                           END AS es_mesonero,
+                           CASE WHEN p.estado = 'FINALIZADO' THEN 1 ELSE 0 END AS es_finalizado,
+                           CASE WHEN p.estado = 'ANULADO'
+                                     AND NOT (
+                                         COALESCE(p.total, 0.00) = 0.00
+                                         AND EXISTS (
+                                             SELECT 1 FROM auditoria_pedidos a
+                                             WHERE a.id_pedido = p.id
+                                               AND a.accion IN ('FUSION_MESA', 'TRANSFERENCIA_ITEMS')
+                                         )
+                                         AND NOT EXISTS (
+                                             SELECT 1 FROM auditoria_pedidos a2
+                                             WHERE a2.id_pedido = p.id
+                                               AND a2.accion LIKE 'ANULACION%'
+                                         )
+                                     )
+                                THEN 1 ELSE 0 END AS es_anulada_real,
+                           CASE WHEN p.estado = 'FINALIZADO'
+                                THEN GREATEST(ROUND(COALESCE(p.total, 0.00) - COALESCE(cort.c_usd, 0.00), 2), 0.00)
+                                ELSE 0.00 END AS venta_usd,
+                           CASE WHEN p.estado = 'FINALIZADO'
+                                THEN GREATEST(ROUND(
+                                     COALESCE(NULLIF(p.total_bs, 0),
+                                         CASE WHEN p.tasa_cambio IS NOT NULL AND p.tasa_cambio > 0
+                                              THEN ROUND(COALESCE(p.total, 0.00) * p.tasa_cambio, 2)
+                                              ELSE 0.00 END)
+                                     - COALESCE(cort.c_bs, 0.00), 2), 0.00)
+                                ELSE 0.00 END AS venta_bs,
+                           CASE WHEN p.estado = 'FINALIZADO'
+                                THEN COALESCE(cort.c_usd, 0.00)
+                                ELSE 0.00 END AS cortesia_usd
+                    FROM pedidos p
+                    LEFT JOIN mesoneros m ON m.id = p.id_mesonero
+                    LEFT JOIN (
+                        SELECT id_pedido,
+                               COALESCE(SUM(monto_usd), 0.00) AS c_usd,
+                               COALESCE(SUM(monto_bs), 0.00) AS c_bs
+                        FROM pedido_pagos
+                        WHERE metodo_pago = 'CORTESIA'
+                        GROUP BY id_pedido
+                    ) cort ON cort.id_pedido = p.id
+                    WHERE p.estado IN ('FINALIZADO', 'ANULADO')
+                """ + filtroFecha + """
+                ) t
+                GROUP BY t.nombre
+                HAVING cant > 0 OR anuladas > 0
+                ORDER BY total_usd DESC, cant DESC, t.nombre ASC
+                """;
+        try (Connection con = dataSource.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            if (filtrarFechas) {
+                ps.setObject(1, desde);
+                ps.setObject(2, hasta);
+            }
+            List<ItemEstadisticaMesoneroDto> salida = new ArrayList<>();
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    salida.add(new ItemEstadisticaMesoneroDto(
+                            rs.getString("nombre"),
+                            rs.getInt("es_mesonero") == 1,
+                            rs.getInt("cant"),
+                            rs.getInt("anuladas"),
+                            rs.getBigDecimal("total_usd"),
+                            rs.getBigDecimal("total_bs"),
+                            rs.getBigDecimal("cortesias_usd")
+                    ));
+                }
+            }
+            return List.copyOf(salida);
+        } catch (SQLException ex) {
+            throw ErroresJdbcBackend.traducirErrorSql("Error consultando estadísticas de mesoneros.", ex);
         }
     }
 

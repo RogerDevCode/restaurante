@@ -310,6 +310,21 @@ public final class Sistema extends javax.swing.JFrame {
     private javax.swing.JCheckBox chkMesoneroActivo;
     private javax.swing.JTable tableMesonerosConfig;
     private javax.swing.JTable tableMesonerosDashboard;
+    private javax.swing.JComboBox<com.restaurante.shared.dto.PeriodoEstadisticaMesonero> comboPeriodoMesoneros;
+    private javax.swing.JLabel lblDesdeMesoneros;
+    private javax.swing.JLabel lblHastaMesoneros;
+    private javax.swing.JSpinner spinnerDesdeMesoneros;
+    private javax.swing.JSpinner spinnerHastaMesoneros;
+    private javax.swing.JButton btnVerMesoneros;
+    private javax.swing.JButton btnPdfMesoneros;
+    private javax.swing.JButton btnCsvMesoneros;
+    private javax.swing.JLabel lblPeriodoMesonerosActivo;
+    private final java.util.List<javax.swing.JButton> botonesCompactosMesoneros = new java.util.ArrayList<>();
+    private long versionEstadisticasMesoneros;
+    private java.util.List<com.restaurante.shared.dto.ItemEstadisticaMesoneroDto> estadisticasMesonerosEnPantalla = java.util.List.of();
+    private java.time.LocalDate[] rangoMesonerosEnPantalla;
+    private String etiquetaPeriodoMesonerosEnPantalla = "Este mes";
+    private Modelo.ClienteRepositorio clienteRepositorioOverridePruebas;
     private javax.swing.JComboBox<String> comboRangoResumen;
     private javax.swing.JLabel lblDesdeResumen;
     private javax.swing.JLabel lblHastaResumen;
@@ -1443,10 +1458,6 @@ public final class Sistema extends javax.swing.JFrame {
                 new int[]{120, 50, 80, 80},
                 new int[]{250, 90, 130, 130},
                 new int[]{-1, -1, -1, -1});
-        configurarColumnasProporcionales(tableMesonerosDashboard,
-                new int[]{120, 70, 80, 80},
-                new int[]{250, 100, 130, 130},
-                new int[]{-1, -1, -1, -1});
         configurarColumnasProporcionales(tableClientes,
                 new int[]{100, 140, 100, 70, 90, 90},
                 new int[]{110, 180, 110, 80, 100, 100},
@@ -1637,12 +1648,19 @@ public final class Sistema extends javax.swing.JFrame {
                     : "En modo monolítico la comanda siempre se imprime desde esta aplicación");
         }
         // Tras escalar fuentes (bold + factor), registrar y re-medir botones (P1).
-        // Los botones con wrapper propio del Split los gestiona PanelAtencionMesasSplit.
-        java.util.Set<java.awt.Component> excluidosEscala = panelSplitScreen != null
-                ? panelSplitScreen.botonesConWrapperPropio() : java.util.Set.of();
+        // Los botones con wrapper propio del Split los gestiona PanelAtencionMesasSplit,
+        // y los botones compactos de estadísticas de mesoneros se miden con ancho reducido.
+        java.util.Set<java.awt.Component> excluidosEscala = new java.util.HashSet<>();
+        if (panelSplitScreen != null) {
+            excluidosEscala.addAll(panelSplitScreen.botonesConWrapperPropio());
+        }
+        excluidosEscala.addAll(botonesCompactosMesoneros);
         aplicarMedidaEstandarBotones(getContentPane(), excluidosEscala);
         AjusteTextoUi.reajustarBotonesMarcados(getContentPane(), excluidosEscala);
         ensancharBotonesLayoutAbsoluto(getContentPane(), excluidosEscala);
+        for (javax.swing.JButton btnCompacto : botonesCompactosMesoneros) {
+            AjusteTextoUi.ajustarBotonAlTexto(btnCompacto, 52, 30);
+        }
 
         if (scrollFichaPlato != null) {
             int w = Math.min(540, EscalaTexto.tamano(356));
@@ -2495,7 +2513,7 @@ public final class Sistema extends javax.swing.JFrame {
         registrarAnchos(dao, uid, TablePlatos, "platos_crud");
         registrarAnchos(dao, uid, tableMesonerosConfig, "mesoneros_config");
         registrarAnchos(dao, uid, tableTopPlatos, "dash_top");
-        registrarAnchos(dao, uid, tableMesonerosDashboard, "dash_mesoneros");
+        registrarAnchos(dao, uid, tableMesonerosDashboard, "dash_mesoneros_v2");
         registrarAnchos(dao, uid, tableClientes, "dash_clientes");
         registrarAnchos(dao, uid, tableFacturasCliente, "dash_facturas");
         registrarAnchos(dao, uid, tableMetodosResumen, "dash_metodos");
@@ -10109,27 +10127,144 @@ public final class Sistema extends javax.swing.JFrame {
                 new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 13),
                 new java.awt.Color(40, 40, 40)));
 
-        tableMesonerosDashboard = new javax.swing.JTable(new javax.swing.table.DefaultTableModel(
-                new Object[][]{}, new String[]{"Mesonero / Atención", "Pedidos", "Total ($)", "Total (Bs.)"}
+        // Barra compacta de período con WrapLayout para adaptarse a 1024px @ 150%
+        javax.swing.JPanel pnlControlesMesoneros = new javax.swing.JPanel(new WrapLayout(java.awt.FlowLayout.LEFT, 6, 4));
+        pnlControlesMesoneros.setOpaque(false);
+        botonesCompactosMesoneros.clear();
+
+        javax.swing.JLabel lblPerMes = new javax.swing.JLabel("Período:");
+        lblPerMes.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 11));
+        pnlControlesMesoneros.add(lblPerMes);
+
+        comboPeriodoMesoneros = new javax.swing.JComboBox<>(com.restaurante.shared.dto.PeriodoEstadisticaMesonero.values());
+        comboPeriodoMesoneros.setName("comboPeriodoMesoneros");
+        comboPeriodoMesoneros.setSelectedItem(com.restaurante.shared.dto.PeriodoEstadisticaMesonero.ESTE_MES);
+        comboPeriodoMesoneros.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 11));
+        comboPeriodoMesoneros.addActionListener(e -> {
+            actualizarVisibilidadFechasMesoneros();
+            if (comboPeriodoMesoneros.getSelectedItem() != com.restaurante.shared.dto.PeriodoEstadisticaMesonero.PERSONALIZADO
+                    && panelDashboard != null && panelDashboard.isShowing()) {
+                cargarEstadisticasMesonerosPorPeriodo();
+            }
+        });
+        pnlControlesMesoneros.add(comboPeriodoMesoneros);
+
+        com.restaurante.shared.dto.PeriodoEstadisticaMesonero[] periodosRapidos = {
+            com.restaurante.shared.dto.PeriodoEstadisticaMesonero.HOY,
+            com.restaurante.shared.dto.PeriodoEstadisticaMesonero.ESTA_SEMANA,
+            com.restaurante.shared.dto.PeriodoEstadisticaMesonero.ESTE_MES,
+            com.restaurante.shared.dto.PeriodoEstadisticaMesonero.HISTORICO
+        };
+        String[] etiquetasRapidasMes = {"Hoy", "Semana", "Mes", "Histórico"};
+        String[] nombresRapidosMes = {"btnMesonerosHoy", "btnMesonerosSemana", "btnMesonerosMes", "btnMesonerosHistorico"};
+        for (int i = 0; i < periodosRapidos.length; i++) {
+            final com.restaurante.shared.dto.PeriodoEstadisticaMesonero pRap = periodosRapidos[i];
+            javax.swing.JButton btnRap = new javax.swing.JButton(etiquetasRapidasMes[i]);
+            btnRap.setName(nombresRapidosMes[i]);
+            btnRap.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 11));
+            btnRap.setFocusable(false);
+            btnRap.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+            btnRap.setToolTipText("Ver estadísticas: " + pRap.etiqueta());
+            btnRap.addActionListener(e -> {
+                if (comboPeriodoMesoneros.getSelectedItem() != pRap) {
+                    comboPeriodoMesoneros.setSelectedItem(pRap);
+                    if (panelDashboard == null || !panelDashboard.isShowing()) {
+                        cargarEstadisticasMesonerosPorPeriodo();
+                    }
+                } else {
+                    cargarEstadisticasMesonerosPorPeriodo();
+                }
+            });
+            botonesCompactosMesoneros.add(btnRap);
+            pnlControlesMesoneros.add(btnRap);
+        }
+
+        lblDesdeMesoneros = new javax.swing.JLabel("Desde:");
+        pnlControlesMesoneros.add(lblDesdeMesoneros);
+        spinnerDesdeMesoneros = crearSpinnerFechaResumen(java.time.LocalDate.now().withDayOfMonth(1));
+        spinnerDesdeMesoneros.setName("spinnerDesdeMesoneros");
+        pnlControlesMesoneros.add(spinnerDesdeMesoneros);
+
+        lblHastaMesoneros = new javax.swing.JLabel("Hasta:");
+        pnlControlesMesoneros.add(lblHastaMesoneros);
+        spinnerHastaMesoneros = crearSpinnerFechaResumen(java.time.LocalDate.now());
+        spinnerHastaMesoneros.setName("spinnerHastaMesoneros");
+        pnlControlesMesoneros.add(spinnerHastaMesoneros);
+
+        btnVerMesoneros = new javax.swing.JButton("Ver");
+        btnVerMesoneros.setName("btnVerMesoneros");
+        btnVerMesoneros.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 11));
+        btnVerMesoneros.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnVerMesoneros.setToolTipText("Actualizar estadísticas de mesoneros para el período seleccionado");
+        btnVerMesoneros.addActionListener(e -> cargarEstadisticasMesonerosPorPeriodo());
+        botonesCompactosMesoneros.add(btnVerMesoneros);
+        pnlControlesMesoneros.add(btnVerMesoneros);
+
+        btnPdfMesoneros = new javax.swing.JButton("PDF");
+        btnPdfMesoneros.setName("btnPdfMesoneros");
+        btnPdfMesoneros.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 11));
+        btnPdfMesoneros.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnPdfMesoneros.setToolTipText("Exportar estadísticas de mesoneros a PDF");
+        btnPdfMesoneros.addActionListener(e -> exportarPdfEstadisticasMesoneros());
+        botonesCompactosMesoneros.add(btnPdfMesoneros);
+        pnlControlesMesoneros.add(btnPdfMesoneros);
+
+        btnCsvMesoneros = new javax.swing.JButton("CSV");
+        btnCsvMesoneros.setName("btnCsvMesoneros");
+        btnCsvMesoneros.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 11));
+        btnCsvMesoneros.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnCsvMesoneros.setToolTipText("Exportar estadísticas de mesoneros a CSV (Excel)");
+        btnCsvMesoneros.addActionListener(e -> exportarCsvEstadisticasMesoneros());
+        botonesCompactosMesoneros.add(btnCsvMesoneros);
+        pnlControlesMesoneros.add(btnCsvMesoneros);
+
+        lblPeriodoMesonerosActivo = new javax.swing.JLabel("Período: Este mes");
+        lblPeriodoMesonerosActivo.setName("lblPeriodoMesonerosActivo");
+        lblPeriodoMesonerosActivo.setFont(new java.awt.Font("Segoe UI", java.awt.Font.ITALIC, 11));
+        lblPeriodoMesonerosActivo.setForeground(new java.awt.Color(90, 100, 115));
+        AjusteTextoUi.marcarTruncadoIntencional(lblPeriodoMesonerosActivo);
+        pnlControlesMesoneros.add(lblPeriodoMesonerosActivo);
+
+        for (javax.swing.JButton btnCompacto : botonesCompactosMesoneros) {
+            AjusteTextoUi.ajustarBotonAlTexto(btnCompacto, 52, 30);
+        }
+        actualizarVisibilidadFechasMesoneros();
+        pnlMesonerosDashboard.add(pnlControlesMesoneros, java.awt.BorderLayout.NORTH);
+
+        javax.swing.table.DefaultTableModel modeloMesoneros = new javax.swing.table.DefaultTableModel(
+                new Object[][]{},
+                new String[]{"Mesonero / Atención", "Facturas", "Anuladas", "Ventas ($)", "Ventas (Bs.)", "Ticket Prom. ($)"}
         ) {
             @Override
             public boolean isCellEditable(int r, int c) { return false; }
-        });
+
+            @Override
+            public Class<?> getColumnClass(int columnIndex) {
+                return switch (columnIndex) {
+                    case 1, 2 -> Integer.class;
+                    case 3, 4, 5 -> java.math.BigDecimal.class;
+                    default -> String.class;
+                };
+            }
+        };
+        tableMesonerosDashboard = new javax.swing.JTable(modeloMesoneros);
         tableMesonerosDashboard.setRowHeight(25);
+        tableMesonerosDashboard.setRowSorter(new javax.swing.table.TableRowSorter<>(modeloMesoneros));
         javax.swing.JScrollPane scrollMesoneros = new javax.swing.JScrollPane(tableMesonerosDashboard);
         scrollMesoneros.setHorizontalScrollBarPolicy(javax.swing.JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
         scrollMesoneros.setVerticalScrollBarPolicy(javax.swing.JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
         scrollMesoneros.getVerticalScrollBar().setUnitIncrement(16);
         pnlMesonerosDashboard.add(scrollMesoneros, java.awt.BorderLayout.CENTER);
         configurarTablaIndividual(tableMesonerosDashboard);
+        configurarRenderersTablaMesoneros(tableMesonerosDashboard);
         configurarColumnasProporcionales(tableMesonerosDashboard,
-                new int[]{120, 70, 80, 80},
-                new int[]{320, 95, 125, 145},
-                new int[]{-1, 130, 160, 180});
+                new int[]{110, 55, 55, 75, 85, 80},
+                new int[]{210, 75, 75, 105, 120, 115},
+                new int[]{-1, 100, 100, 145, 160, 150});
 
         javax.swing.JPanel pnlKpisMesoneros = new javax.swing.JPanel(new java.awt.GridLayout(3, 1, 8, 8));
         pnlKpisMesoneros.setOpaque(false);
-        pnlKpisMesoneros.setPreferredSize(new java.awt.Dimension(320, 0));
+        pnlKpisMesoneros.setPreferredSize(new java.awt.Dimension(260, 0));
         lblTopMesoneroDestacado = new javax.swing.JLabel("Calculando...", javax.swing.SwingConstants.CENTER);
         lblMesonerosTotalUsd = new javax.swing.JLabel("Calculando...", javax.swing.SwingConstants.CENTER);
         lblMesonerosTotalPedidos = new javax.swing.JLabel("Calculando...", javax.swing.SwingConstants.CENTER);
@@ -10148,6 +10283,12 @@ public final class Sistema extends javax.swing.JFrame {
         tabLeftDashboard.addTab("Mesoneros",
                 IconosSistema.icono(IconosSistema.Tipo.MESONERO, 16, IconosSistema.MORADO_CORTESIA),
                 pnlMesonerosDashboard);
+
+        tabLeftDashboard.addChangeListener(e -> {
+            if (tabLeftDashboard.getSelectedIndex() == 1 && panelDashboard != null && panelDashboard.isShowing()) {
+                cargarEstadisticasMesonerosPorPeriodo();
+            }
+        });
 
         pnlTabRendimiento.add(tabLeftDashboard, java.awt.BorderLayout.CENTER);
 
@@ -10180,6 +10321,8 @@ public final class Sistema extends javax.swing.JFrame {
                 if (tableClientes != null && tableClientes.getRowCount() == 0) {
                     buscarYListarClientes("");
                 }
+            } else if (sel == 2 && tabLeftDashboard != null && tabLeftDashboard.getSelectedIndex() == 1) {
+                cargarEstadisticasMesonerosPorPeriodo();
             }
         });
 
@@ -10812,9 +10955,6 @@ public final class Sistema extends javax.swing.JFrame {
         if (lblTopPlatoEstrella != null) lblTopPlatoEstrella.setText("<html><small>Cargando...</small></html>");
         if (lblTopPlatosTotalUsd != null) lblTopPlatosTotalUsd.setText("<html><small>Cargando...</small></html>");
         if (lblTopPlatosUnidades != null) lblTopPlatosUnidades.setText("<html><small>Cargando...</small></html>");
-        if (lblTopMesoneroDestacado != null) lblTopMesoneroDestacado.setText("<html><small>Cargando...</small></html>");
-        if (lblMesonerosTotalUsd != null) lblMesonerosTotalUsd.setText("<html><small>Cargando...</small></html>");
-        if (lblMesonerosTotalPedidos != null) lblMesonerosTotalPedidos.setText("<html><small>Cargando...</small></html>");
 
         String criterio = (txtBuscarCliente != null) ? txtBuscarCliente.getText().trim() : "";
         new DashboardSwingWorker(repositorioClientesActivo(), criterio,
@@ -10829,6 +10969,7 @@ public final class Sistema extends javax.swing.JFrame {
                     }
                 }).execute();
         cargarResumenVentas();
+        cargarEstadisticasMesonerosPorPeriodo();
     }
 
     public static String normalizarNombreMetodoPago(String metodo) {
@@ -10989,48 +11130,6 @@ public final class Sistema extends javax.swing.JFrame {
                             + totalUnidadesTop + " platos</b><br><span style='color:#555555;font-size:11px;'>Rotación del top</span></div></html>");
                 }
             }
-
-            if (tableMesonerosDashboard != null && stats.getEstadisticasMesoneros() != null) {
-                javax.swing.table.DefaultTableModel modelMesoneros = (javax.swing.table.DefaultTableModel) tableMesonerosDashboard.getModel();
-                modelMesoneros.setRowCount(0);
-                String topMesonero = "—";
-                int topMaxPedidos = 0;
-                int totalPedidosMes = 0;
-                java.math.BigDecimal totalUsdMes = java.math.BigDecimal.ZERO;
-                java.math.BigDecimal totalBsMes = java.math.BigDecimal.ZERO;
-                for (Modelo.EstadisticasDashboard.ItemEstadistica item : stats.getEstadisticasMesoneros()) {
-                    java.math.BigDecimal mUsd = item.getTotalDolares() != null ? item.getTotalDolares().setScale(2, java.math.RoundingMode.HALF_UP) : java.math.BigDecimal.ZERO.setScale(2);
-                    java.math.BigDecimal mBs = item.getTotalBs() != null ? item.getTotalBs().setScale(2, java.math.RoundingMode.HALF_UP) : java.math.BigDecimal.ZERO.setScale(2);
-                    modelMesoneros.addRow(new Object[]{
-                        item.getNombre(),
-                        item.getCantidad(),
-                        "$ " + mUsd.toPlainString(),
-                        "Bs. " + mBs.toPlainString()
-                    });
-                    totalPedidosMes += item.getCantidad();
-                    totalUsdMes = totalUsdMes.add(mUsd);
-                    totalBsMes = totalBsMes.add(mBs);
-                    if (item.getCantidad() > topMaxPedidos) {
-                        topMaxPedidos = item.getCantidad();
-                        topMesonero = item.getNombre();
-                    }
-                }
-                if (lblTopMesoneroDestacado != null) {
-                    lblTopMesoneroDestacado.setText("<html><div style='text-align:center;'><b style='font-size:13px;color:#5e2a84;'>"
-                            + topMesonero + "</b><br><span style='color:#555555;font-size:11px;'>"
-                            + topMaxPedidos + " pedidos atendidos</span></div></html>");
-                }
-                if (lblMesonerosTotalUsd != null) {
-                    lblMesonerosTotalUsd.setText("<html><div style='text-align:center;'><b style='font-size:14px;color:#007700;'>$ "
-                            + totalUsdMes.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString()
-                            + "</b><br><span style='color:#003366;font-size:11px;'>Bs. "
-                            + totalBsMes.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString() + "</span></div></html>");
-                }
-                if (lblMesonerosTotalPedidos != null) {
-                    lblMesonerosTotalPedidos.setText("<html><div style='text-align:center;'><b style='font-size:15px;color:#004488;'>"
-                            + totalPedidosMes + " pedidos</b><br><span style='color:#555555;font-size:11px;'>Gestión del equipo</span></div></html>");
-                }
-            }
         }
         mostrarClientesEnTabla(datos.getClientes());
         if (tableClientes == null || tableClientes.getSelectedRow() < 0) {
@@ -11099,6 +11198,337 @@ public final class Sistema extends javax.swing.JFrame {
         }
     }
 
+    private static void configurarRenderersTablaMesoneros(javax.swing.JTable tabla) {
+        if (tabla == null || tabla.getColumnModel().getColumnCount() < 6) return;
+        javax.swing.table.DefaultTableCellRenderer centro = new javax.swing.table.DefaultTableCellRenderer();
+        centro.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        javax.swing.table.DefaultTableCellRenderer monedaUsd = new javax.swing.table.DefaultTableCellRenderer() {
+            @Override
+            protected void setValue(Object value) {
+                if (value instanceof java.math.BigDecimal bd) {
+                    setText("$ " + bd.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString());
+                } else {
+                    setText(value == null ? "$ 0.00" : String.valueOf(value));
+                }
+            }
+        };
+        monedaUsd.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
+        javax.swing.table.DefaultTableCellRenderer monedaBs = new javax.swing.table.DefaultTableCellRenderer() {
+            @Override
+            protected void setValue(Object value) {
+                if (value instanceof java.math.BigDecimal bd) {
+                    setText("Bs. " + bd.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString());
+                } else {
+                    setText(value == null ? "Bs. 0.00" : String.valueOf(value));
+                }
+            }
+        };
+        monedaBs.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
+
+        tabla.getColumnModel().getColumn(1).setCellRenderer(centro);
+        tabla.getColumnModel().getColumn(2).setCellRenderer(centro);
+        tabla.getColumnModel().getColumn(3).setCellRenderer(monedaUsd);
+        tabla.getColumnModel().getColumn(4).setCellRenderer(monedaBs);
+        tabla.getColumnModel().getColumn(5).setCellRenderer(monedaUsd);
+    }
+
+    private void actualizarVisibilidadFechasMesoneros() {
+        boolean personalizado = comboPeriodoMesoneros != null
+                && comboPeriodoMesoneros.getSelectedItem() == com.restaurante.shared.dto.PeriodoEstadisticaMesonero.PERSONALIZADO;
+        if (lblDesdeMesoneros != null) lblDesdeMesoneros.setVisible(personalizado);
+        if (spinnerDesdeMesoneros != null) spinnerDesdeMesoneros.setVisible(personalizado);
+        if (lblHastaMesoneros != null) lblHastaMesoneros.setVisible(personalizado);
+        if (spinnerHastaMesoneros != null) spinnerHastaMesoneros.setVisible(personalizado);
+        if (comboPeriodoMesoneros != null && comboPeriodoMesoneros.getParent() != null) {
+            comboPeriodoMesoneros.getParent().revalidate();
+            comboPeriodoMesoneros.getParent().repaint();
+        }
+    }
+
+    /**
+     * Resuelve el rango [desde, hasta] para estadísticas de mesoneros.
+     * Devuelve un arreglo de 2 elementos (ambos {@code null} para HISTÓRICO),
+     * o {@code null} si el rango personalizado es inválido (ya notifica en UI).
+     */
+    private java.time.LocalDate[] rangoMesonerosActual() {
+        if (comboPeriodoMesoneros == null) return null;
+        com.restaurante.shared.dto.PeriodoEstadisticaMesonero periodo =
+                (com.restaurante.shared.dto.PeriodoEstadisticaMesonero) comboPeriodoMesoneros.getSelectedItem();
+        if (periodo == null) {
+            periodo = com.restaurante.shared.dto.PeriodoEstadisticaMesonero.ESTE_MES;
+        }
+        java.time.LocalDate hoy = java.time.LocalDate.now();
+        java.time.LocalDate desde;
+        java.time.LocalDate hasta;
+        if (periodo == com.restaurante.shared.dto.PeriodoEstadisticaMesonero.PERSONALIZADO) {
+            desde = fechaDeSpinner(spinnerDesdeMesoneros, hoy);
+            hasta = fechaDeSpinner(spinnerHastaMesoneros, hoy);
+        } else {
+            var rf = periodo.rango(hoy);
+            desde = rf.desde();
+            hasta = rf.hasta();
+        }
+        java.time.LocalDate[] rango = new java.time.LocalDate[]{desde, hasta};
+        if (rango[0] != null && rango[1] != null) {
+            if (rango[0].isAfter(rango[1])) {
+                String msg = "Rango inválido: la fecha inicial es posterior a la final.";
+                if (lblPeriodoMesonerosActivo != null) {
+                    lblPeriodoMesonerosActivo.setForeground(new java.awt.Color(185, 28, 28));
+                    lblPeriodoMesonerosActivo.setText(msg);
+                    lblPeriodoMesonerosActivo.setToolTipText(msg);
+                }
+                mostrarAvisoEnBanda(msg);
+                return null;
+            }
+            long dias = java.time.temporal.ChronoUnit.DAYS.between(rango[0], rango[1]);
+            if (dias > 366) {
+                String msg = "Rango inválido: el máximo permitido es de 366 días.";
+                if (lblPeriodoMesonerosActivo != null) {
+                    lblPeriodoMesonerosActivo.setForeground(new java.awt.Color(185, 28, 28));
+                    lblPeriodoMesonerosActivo.setText(msg);
+                    lblPeriodoMesonerosActivo.setToolTipText(msg);
+                }
+                mostrarAvisoEnBanda(msg);
+                return null;
+            }
+        }
+        return rango;
+    }
+
+    public void cargarEstadisticasMesonerosPorPeriodo() {
+        if (tableMesonerosDashboard == null) return;
+        if (politicaAcceso != null && !politicaAcceso.permite(Servicio.PoliticaAcceso.Accion.CONSULTAR_HISTORIAL)) {
+            ((javax.swing.table.DefaultTableModel) tableMesonerosDashboard.getModel()).setRowCount(0);
+            estadisticasMesonerosEnPantalla = java.util.List.of();
+            if (lblTopMesoneroDestacado != null) lblTopMesoneroDestacado.setText("<html><small>Sin permiso</small></html>");
+            if (lblMesonerosTotalUsd != null) lblMesonerosTotalUsd.setText("<html><small>Sin permiso</small></html>");
+            if (lblMesonerosTotalPedidos != null) lblMesonerosTotalPedidos.setText("<html><small>Sin permiso</small></html>");
+            return;
+        }
+        java.time.LocalDate[] rango = rangoMesonerosActual();
+        if (rango == null) return;
+        final java.time.LocalDate fDesde = rango[0];
+        final java.time.LocalDate fHasta = rango[1];
+        com.restaurante.shared.dto.PeriodoEstadisticaMesonero periodo = comboPeriodoMesoneros != null
+                ? (com.restaurante.shared.dto.PeriodoEstadisticaMesonero) comboPeriodoMesoneros.getSelectedItem()
+                : com.restaurante.shared.dto.PeriodoEstadisticaMesonero.ESTE_MES;
+        final String etiqueta = periodo != null ? periodo.etiqueta() : "Este mes";
+        final String textoRango = (fDesde != null && fHasta != null)
+                ? "Período: " + etiqueta + " (" + fDesde + " al " + fHasta + ")"
+                : "Período: " + etiqueta;
+        if (lblPeriodoMesonerosActivo != null) {
+            lblPeriodoMesonerosActivo.setForeground(new java.awt.Color(90, 100, 115));
+            lblPeriodoMesonerosActivo.setText(textoRango);
+            lblPeriodoMesonerosActivo.setToolTipText(textoRango);
+        }
+        if (lblTopMesoneroDestacado != null) lblTopMesoneroDestacado.setText("<html><small>Cargando...</small></html>");
+        if (lblMesonerosTotalUsd != null) lblMesonerosTotalUsd.setText("<html><small>Cargando...</small></html>");
+        if (lblMesonerosTotalPedidos != null) lblMesonerosTotalPedidos.setText("<html><small>Cargando...</small></html>");
+
+        final long version = ++versionEstadisticasMesoneros;
+        final Modelo.ClienteRepositorio repo = repositorioClientesActivo();
+        new javax.swing.SwingWorker<java.util.List<com.restaurante.shared.dto.ItemEstadisticaMesoneroDto>, Void>() {
+            @Override
+            protected java.util.List<com.restaurante.shared.dto.ItemEstadisticaMesoneroDto> doInBackground() {
+                return repo.listarEstadisticasMesoneros(fDesde, fHasta);
+            }
+
+            @Override
+            protected void done() {
+                if (version != versionEstadisticasMesoneros) return;
+                try {
+                    mostrarEstadisticasMesonerosEnPantalla(get(), fDesde, fHasta, etiqueta);
+                } catch (Exception ex) {
+                    Throwable causa = ex.getCause() == null ? ex : ex.getCause();
+                    mostrarErrorEstadisticasMesoneros(causa);
+                }
+            }
+        }.execute();
+    }
+
+    private void mostrarEstadisticasMesonerosEnPantalla(
+            java.util.List<com.restaurante.shared.dto.ItemEstadisticaMesoneroDto> lista,
+            java.time.LocalDate desde,
+            java.time.LocalDate hasta,
+            String etiqueta) {
+        java.util.List<com.restaurante.shared.dto.ItemEstadisticaMesoneroDto> items =
+                lista != null ? java.util.List.copyOf(lista) : java.util.List.of();
+        estadisticasMesonerosEnPantalla = items;
+        rangoMesonerosEnPantalla = new java.time.LocalDate[]{desde, hasta};
+        etiquetaPeriodoMesonerosEnPantalla = etiqueta != null ? etiqueta : "Este mes";
+
+        if (tableMesonerosDashboard != null) {
+            javax.swing.table.DefaultTableModel model =
+                    (javax.swing.table.DefaultTableModel) tableMesonerosDashboard.getModel();
+            model.setRowCount(0);
+            for (com.restaurante.shared.dto.ItemEstadisticaMesoneroDto it : items) {
+                model.addRow(new Object[]{
+                    it.nombre(),
+                    it.pedidos(),
+                    it.anuladas(),
+                    it.totalUsd(),
+                    it.totalBs(),
+                    it.ticketPromedioUsd()
+                });
+            }
+        }
+
+        int totalPedidos = 0;
+        int totalAnuladas = 0;
+        java.math.BigDecimal totalUsd = java.math.BigDecimal.ZERO;
+        java.math.BigDecimal totalBs = java.math.BigDecimal.ZERO;
+        java.math.BigDecimal totalCortesias = java.math.BigDecimal.ZERO;
+        com.restaurante.shared.dto.ItemEstadisticaMesoneroDto liderAsignado = null;
+        com.restaurante.shared.dto.ItemEstadisticaMesoneroDto liderFallback = null;
+
+        for (com.restaurante.shared.dto.ItemEstadisticaMesoneroDto it : items) {
+            totalPedidos += it.pedidos();
+            totalAnuladas += it.anuladas();
+            totalUsd = totalUsd.add(it.totalUsd());
+            totalBs = totalBs.add(it.totalBs());
+            totalCortesias = totalCortesias.add(it.cortesiasUsd());
+            if (it.pedidos() > 0) {
+                if (liderFallback == null || it.totalUsd().compareTo(liderFallback.totalUsd()) > 0
+                        || (it.totalUsd().compareTo(liderFallback.totalUsd()) == 0 && it.pedidos() > liderFallback.pedidos())) {
+                    liderFallback = it;
+                }
+                if (it.esMesoneroAsignado()
+                        && (liderAsignado == null || it.totalUsd().compareTo(liderAsignado.totalUsd()) > 0
+                        || (it.totalUsd().compareTo(liderAsignado.totalUsd()) == 0 && it.pedidos() > liderAsignado.pedidos()))) {
+                    liderAsignado = it;
+                }
+            }
+        }
+        com.restaurante.shared.dto.ItemEstadisticaMesoneroDto lider = liderAsignado != null ? liderAsignado : liderFallback;
+        String topNombre = lider != null ? lider.nombre() : "—";
+        int topPedidos = lider != null ? lider.pedidos() : 0;
+        java.math.BigDecimal topUsd = lider != null ? lider.totalUsd() : java.math.BigDecimal.ZERO.setScale(2);
+        java.math.BigDecimal ticketPromGlobal = totalPedidos > 0
+                ? totalUsd.divide(java.math.BigDecimal.valueOf(totalPedidos), 2, java.math.RoundingMode.HALF_UP)
+                : java.math.BigDecimal.ZERO.setScale(2);
+
+        if (lblTopMesoneroDestacado != null) {
+            lblTopMesoneroDestacado.setText("<html><div style='text-align:center;'><b style='font-size:13px;color:#5e2a84;'>"
+                    + escapeHtml(topNombre) + "</b><br><span style='color:#555555;font-size:11px;'>"
+                    + topPedidos + " facturas · $ " + topUsd.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString()
+                    + "</span></div></html>");
+        }
+        if (lblMesonerosTotalUsd != null) {
+            String subCortesia = totalCortesias.signum() > 0
+                    ? "<br><span style='color:#7c3aed;font-size:10px;'>Cortesías: $ "
+                      + totalCortesias.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString() + "</span>"
+                    : "";
+            lblMesonerosTotalUsd.setText("<html><div style='text-align:center;'><b style='font-size:14px;color:#007700;'>$ "
+                    + totalUsd.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString()
+                    + "</b><br><span style='color:#003366;font-size:11px;'>Bs. "
+                    + totalBs.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString() + "</span>"
+                    + subCortesia + "</div></html>");
+        }
+        if (lblMesonerosTotalPedidos != null) {
+            String subAnul = totalAnuladas > 0 ? " · " + totalAnuladas + " anul." : "";
+            lblMesonerosTotalPedidos.setText("<html><div style='text-align:center;'><b style='font-size:15px;color:#004488;'>"
+                    + totalPedidos + " facturas</b><br><span style='color:#555555;font-size:11px;'>Ticket prom.: $ "
+                    + ticketPromGlobal.toPlainString() + subAnul + "</span></div></html>");
+        }
+    }
+
+    private void mostrarErrorEstadisticasMesoneros(Throwable error) {
+        java.util.logging.Logger.getLogger(Sistema.class.getName())
+                .log(java.util.logging.Level.WARNING, "Fallo al cargar estadísticas de mesoneros por período", error);
+        if (lblTopMesoneroDestacado != null) lblTopMesoneroDestacado.setText("<html><span style='color:red;'>Error</span></html>");
+        if (lblMesonerosTotalUsd != null) lblMesonerosTotalUsd.setText("<html><span style='color:red;'>Error</span></html>");
+        if (lblMesonerosTotalPedidos != null) lblMesonerosTotalPedidos.setText("<html><span style='color:red;'>Error</span></html>");
+        mostrarAvisoEnBanda("Estadísticas de Mesoneros: " + mensajeError(error));
+    }
+
+    private void exportarPdfEstadisticasMesoneros() {
+        final java.util.List<com.restaurante.shared.dto.ItemEstadisticaMesoneroDto> snapshot =
+                estadisticasMesonerosEnPantalla != null ? java.util.List.copyOf(estadisticasMesonerosEnPantalla) : java.util.List.of();
+        final java.time.LocalDate fDesde = rangoMesonerosEnPantalla != null ? rangoMesonerosEnPantalla[0] : null;
+        final java.time.LocalDate fHasta = rangoMesonerosEnPantalla != null ? rangoMesonerosEnPantalla[1] : null;
+        final String etiqueta = etiquetaPeriodoMesonerosEnPantalla;
+        final String usuario = usuarioEmisorResumen();
+        final Modelo.Config cfgActual = conf;
+        if (btnPdfMesoneros != null) btnPdfMesoneros.setEnabled(false);
+
+        new javax.swing.SwingWorker<java.nio.file.Path, Void>() {
+            @Override
+            protected java.nio.file.Path doInBackground() {
+                Modelo.Config cfg = cfgActual != null ? cfgActual : obtenerEmpresaOffEdt();
+                return new Servicio.GeneradorPdfReportesOperativos()
+                        .generarEstadisticasMesoneros(snapshot, fDesde, fHasta, etiqueta, cfg, usuario);
+            }
+
+            @Override
+            protected void done() {
+                if (btnPdfMesoneros != null) btnPdfMesoneros.setEnabled(true);
+                try {
+                    java.nio.file.Path pdf = get();
+                    mostrarAvisoEnBanda("PDF de mesoneros generado: " + pdf.getFileName());
+                    try {
+                        abrirPdfOEnvolver(pdf);
+                    } catch (Exception ignored) {
+                        JOptionPane.showMessageDialog(Sistema.this,
+                                "PDF generado en:\n" + pdf.toAbsolutePath(),
+                                "Estadísticas de Mesoneros", JOptionPane.INFORMATION_MESSAGE);
+                    }
+                } catch (Exception ex) {
+                    Throwable causa = ex.getCause() == null ? ex : ex.getCause();
+                    JOptionPane.showMessageDialog(Sistema.this,
+                            "No se pudo generar el PDF de mesoneros: " + mensajeError(causa),
+                            "Estadísticas de Mesoneros", JOptionPane.ERROR_MESSAGE);
+                }
+            }
+        }.execute();
+    }
+
+    private void exportarCsvEstadisticasMesoneros() {
+        final java.util.List<com.restaurante.shared.dto.ItemEstadisticaMesoneroDto> snapshot =
+                estadisticasMesonerosEnPantalla != null ? java.util.List.copyOf(estadisticasMesonerosEnPantalla) : java.util.List.of();
+        final java.time.LocalDate fDesde = rangoMesonerosEnPantalla != null ? rangoMesonerosEnPantalla[0] : null;
+        final java.time.LocalDate fHasta = rangoMesonerosEnPantalla != null ? rangoMesonerosEnPantalla[1] : null;
+        final String etiqueta = etiquetaPeriodoMesonerosEnPantalla;
+
+        javax.swing.JFileChooser chooser = new javax.swing.JFileChooser(
+                com.restaurante.shared.config.LectorArchivoEnv.resolverDirectorioFacturasPorDefecto().toFile());
+        chooser.setDialogTitle("Guardar estadísticas de mesoneros (CSV)");
+        chooser.setSelectedFile(new java.io.File(
+                Servicio.GeneradorCsvEstadisticasMesoneros.nombreSugerido(fDesde, fHasta)));
+        if (chooser.showSaveDialog(this) != javax.swing.JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+        java.io.File elegido = chooser.getSelectedFile();
+        final java.nio.file.Path destino = elegido.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".csv")
+                ? elegido.toPath()
+                : elegido.toPath().resolveSibling(elegido.getName() + ".csv");
+
+        if (btnCsvMesoneros != null) btnCsvMesoneros.setEnabled(false);
+        new javax.swing.SwingWorker<java.nio.file.Path, Void>() {
+            @Override
+            protected java.nio.file.Path doInBackground() {
+                return new Servicio.GeneradorCsvEstadisticasMesoneros()
+                        .generarEnArchivo(snapshot, fDesde, fHasta, etiqueta, destino);
+            }
+
+            @Override
+            protected void done() {
+                if (btnCsvMesoneros != null) btnCsvMesoneros.setEnabled(true);
+                try {
+                    java.nio.file.Path csv = get();
+                    mostrarAvisoEnBanda("CSV de mesoneros generado: " + csv.getFileName());
+                    JOptionPane.showMessageDialog(Sistema.this,
+                            "CSV generado en:\n" + csv.toAbsolutePath(),
+                            "Estadísticas de Mesoneros", JOptionPane.INFORMATION_MESSAGE);
+                } catch (Exception ex) {
+                    Throwable causa = ex.getCause() == null ? ex : ex.getCause();
+                    JOptionPane.showMessageDialog(Sistema.this,
+                            "No se pudo generar el CSV de mesoneros: " + mensajeError(causa),
+                            "Estadísticas de Mesoneros", JOptionPane.ERROR_MESSAGE);
+                }
+            }
+        }.execute();
+    }
+
     private void mostrarErrorDashboard(Throwable error) {
         java.util.logging.Logger.getLogger(Sistema.class.getName())
                 .log(java.util.logging.Level.WARNING, "Fallo al actualizar métricas del dashboard", error);
@@ -11110,9 +11540,6 @@ public final class Sistema extends javax.swing.JFrame {
         if (lblTopPlatoEstrella != null) lblTopPlatoEstrella.setText("<html><span style='color:red;'>Error</span></html>");
         if (lblTopPlatosTotalUsd != null) lblTopPlatosTotalUsd.setText("<html><span style='color:red;'>Error</span></html>");
         if (lblTopPlatosUnidades != null) lblTopPlatosUnidades.setText("<html><span style='color:red;'>Error</span></html>");
-        if (lblTopMesoneroDestacado != null) lblTopMesoneroDestacado.setText("<html><span style='color:red;'>Error</span></html>");
-        if (lblMesonerosTotalUsd != null) lblMesonerosTotalUsd.setText("<html><span style='color:red;'>Error</span></html>");
-        if (lblMesonerosTotalPedidos != null) lblMesonerosTotalPedidos.setText("<html><span style='color:red;'>Error</span></html>");
 
         String sugerencia = "";
         if (msg.contains("clientes") || msg.contains("Unknown column") || msg.contains("doesn't exist")) {
@@ -16714,6 +17141,42 @@ public final class Sistema extends javax.swing.JFrame {
         return tableMesonerosDashboard;
     }
 
+    javax.swing.JComboBox<com.restaurante.shared.dto.PeriodoEstadisticaMesonero> getComboPeriodoMesoneros() {
+        return comboPeriodoMesoneros;
+    }
+
+    javax.swing.JSpinner getSpinnerDesdeMesoneros() {
+        return spinnerDesdeMesoneros;
+    }
+
+    javax.swing.JSpinner getSpinnerHastaMesoneros() {
+        return spinnerHastaMesoneros;
+    }
+
+    javax.swing.JButton getBtnVerMesoneros() {
+        return btnVerMesoneros;
+    }
+
+    javax.swing.JLabel getLblTopMesoneroDestacado() {
+        return lblTopMesoneroDestacado;
+    }
+
+    javax.swing.JLabel getLblMesonerosTotalUsd() {
+        return lblMesonerosTotalUsd;
+    }
+
+    javax.swing.JLabel getLblMesonerosTotalPedidos() {
+        return lblMesonerosTotalPedidos;
+    }
+
+    javax.swing.JLabel getLblPeriodoMesonerosActivo() {
+        return lblPeriodoMesonerosActivo;
+    }
+
+    void fijarClienteRepositorioParaPruebas(Modelo.ClienteRepositorio repo) {
+        this.clienteRepositorioOverridePruebas = repo;
+    }
+
     public javax.swing.JTable getTableClientes() {
         return tableClientes;
     }
@@ -18142,6 +18605,9 @@ public final class Sistema extends javax.swing.JFrame {
     }
 
     private Modelo.ClienteRepositorio repositorioClientesActivo() {
+        if (clienteRepositorioOverridePruebas != null) {
+            return clienteRepositorioOverridePruebas;
+        }
         return clienteRepositorioRemoto != null ? clienteRepositorioRemoto : clienteDao;
     }
 
@@ -18203,6 +18669,12 @@ public final class Sistema extends javax.swing.JFrame {
                 stats.setEstadisticasMesoneros(mapearItemsEstadistica(dto.estadisticasMesoneros()));
                 stats.setPagosPorMetodoHoy(mapearItemsEstadistica(dto.pagosPorMetodoHoy()));
                 return stats;
+            }
+
+            @Override
+            public List<com.restaurante.shared.dto.ItemEstadisticaMesoneroDto> listarEstadisticasMesoneros(
+                    java.time.LocalDate desde, java.time.LocalDate hasta) {
+                return adaptador.listarEstadisticasMesoneros(desde, hasta);
             }
         };
     }

@@ -1,10 +1,9 @@
 package com.restaurante.backend.informes;
 
 import com.restaurante.shared.dto.SolicitudInformeDto;
+import com.restaurante.shared.informes.SanitizadorCsv;
 
-import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.List;
 
 /** Generador CSV de informes: UTF-8 con BOM, separador ';' y neutralización de formula injection. */
@@ -26,22 +25,11 @@ public final class GeneradorCsvInforme {
     }
 
     static String linea(List<String> celdas) {
-        List<String> escapadas = new ArrayList<>(celdas.size());
-        for (String celda : celdas) {
-            escapadas.add(escapeCelda(celda));
-        }
-        return String.join(";", escapadas);
+        return SanitizadorCsv.linea(celdas);
     }
 
     /** Neutraliza el inicio de fórmula y entrecomilla celdas con separador, comillas o saltos. */
     static String escapeCelda(String celda) {
-        String valor = celda == null ? "" : celda;
-        if (!valor.isEmpty() && "=+-@|\t".indexOf(valor.charAt(0)) >= 0) {
-            valor = "'" + valor;
-        }
-        if (valor.indexOf(';') >= 0 || valor.indexOf('"') >= 0 || valor.indexOf('\n') >= 0 || valor.indexOf('\r') >= 0) {
-            valor = "\"" + valor.replace("\"", "\"\"") + "\"";
-        }
-        return valor;
+        return SanitizadorCsv.escapeCelda(celda);
     }
 }

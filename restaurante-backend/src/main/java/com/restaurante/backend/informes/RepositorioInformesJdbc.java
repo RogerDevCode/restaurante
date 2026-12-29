@@ -431,54 +431,66 @@ public final class RepositorioInformesJdbc implements RepositorioInformesBackend
         List<String> encabezados = List.of("Mesonero", "Facturas", "Anuladas", "Importe USD", "Importe Bs", "Ticket promedio USD");
         try (Connection con = dataSource.getConnection()) {
             String sql = """
-                    SELECT COALESCE(NULLIF(TRIM(p.mesonero_nombre), ''), NULLIF(TRIM(p.usuario), ''), 'Caja') AS nombre,
-                           COUNT(p.id) AS cant,
-                           COALESCE(SUM(p.total), 0) AS total_usd,
-                    """ + "COALESCE(SUM(" + TOTAL_BS_PEDIDO_P + "), 0) AS total_bs\n"
-                    + """
-                    FROM pedidos p
-                    WHERE p.estado = 'FINALIZADO'
-                      AND DATE(COALESCE(p.cerrada_en, p.fecha)) BETWEEN ? AND ?
-                    GROUP BY COALESCE(NULLIF(TRIM(p.mesonero_nombre), ''), NULLIF(TRIM(p.usuario), ''), 'Caja')
-                    ORDER BY total_usd DESC
+                    SELECT t.nombre,
+                           SUM(t.es_finalizado) AS cant,
+                           SUM(t.es_anulada_real) AS anuladas,
+                           COALESCE(SUM(t.importe_usd), 0.00) AS total_usd,
+                           COALESCE(SUM(t.importe_bs), 0.00) AS total_bs
+                    FROM (
+                        SELECT COALESCE(NULLIF(TRIM(m.nombre_completo), ''), NULLIF(TRIM(p.mesonero_nombre), ''), NULLIF(TRIM(p.usuario), ''), 'Sin Mesonero Asignado') AS nombre,
+                               CASE WHEN p.estado = 'FINALIZADO' THEN 1 ELSE 0 END AS es_finalizado,
+                               CASE WHEN p.estado = 'ANULADO'
+                                         AND NOT (
+                                             COALESCE(p.total, 0.00) = 0.00
+                                             AND EXISTS (
+                                                 SELECT 1 FROM auditoria_pedidos a
+                                                 WHERE a.id_pedido = p.id
+                                                   AND a.accion IN ('FUSION_MESA', 'TRANSFERENCIA_ITEMS')
+                                             )
+                                             AND NOT EXISTS (
+                                                 SELECT 1 FROM auditoria_pedidos a2
+                                                 WHERE a2.id_pedido = p.id
+                                                   AND a2.accion LIKE 'ANULACION%'
+                                             )
+                                         )
+                                    THEN 1 ELSE 0 END AS es_anulada_real,
+                               CASE WHEN p.estado = 'FINALIZADO' THEN COALESCE(p.total, 0.00) ELSE 0.00 END AS importe_usd,
+                               CASE WHEN p.estado = 'FINALIZADO' THEN\s""" + TOTAL_BS_PEDIDO_P + """
+                                    ELSE 0.00 END AS importe_bs
+                        FROM pedidos p
+                        LEFT JOIN mesoneros m ON m.id = p.id_mesonero
+                        WHERE p.estado IN ('FINALIZADO', 'ANULADO')
+                          AND DATE(COALESCE(p.cerrada_en, p.fecha)) BETWEEN ? AND ?
+                    ) t
+                    GROUP BY t.nombre
+                    HAVING cant > 0 OR anuladas > 0
+                    ORDER BY total_usd DESC, cant DESC, t.nombre ASC
                     """;
-            List<List<String>> filas = consultar(con, sql, solicitud, rs -> {
-                int cant = rs.getInt("cant");
-                BigDecimal usd = rs.getBigDecimal("total_usd");
-                BigDecimal ticket = cant > 0
-                        ? usd.divide(BigDecimal.valueOf(cant), 2, RoundingMode.HALF_UP)
-                        : BigDecimal.ZERO.setScale(2);
-                return List.of(texto(rs.getString("nombre")), entero(cant), "0",
-                        dinero(usd), dinero(rs.getBigDecimal("total_bs")), dinero(ticket));
-            });
-            // Anuladas atribuibles por mesonero (segunda pasada, índice por nombre).
-            java.util.Map<String, Integer> anuladasPorMesonero = new java.util.HashMap<>();
-            String sqlAnuladas = """
-                    SELECT COALESCE(NULLIF(TRIM(mesonero_nombre), ''), NULLIF(TRIM(usuario), ''), 'Caja') AS nombre,
-                           COUNT(id) AS cant
-                    FROM pedidos
-                    WHERE estado = 'ANULADO'
-                      AND DATE(COALESCE(cerrada_en, fecha)) BETWEEN ? AND ?
-                    GROUP BY COALESCE(NULLIF(TRIM(mesonero_nombre), ''), NULLIF(TRIM(usuario), ''), 'Caja')
-                    """;
-            for (List<String> filaAnulada : consultar(con, sqlAnuladas, solicitud,
-                    rs -> List.of(texto(rs.getString("nombre")), entero(rs.getInt("cant"))))) {
-                anuladasPorMesonero.put(filaAnulada.get(0), Integer.parseInt(filaAnulada.get(1)));
-            }
-            List<List<String>> completas = new ArrayList<>(filas.size());
+            List<List<String>> completas = new ArrayList<>();
             int totalFacturas = 0;
             int totalAnuladas = 0;
             BigDecimal totalUsdMes = BigDecimal.ZERO;
             BigDecimal totalBsMes = BigDecimal.ZERO;
-            for (List<String> fila : filas) {
-                List<String> copia = new ArrayList<>(fila);
-                int an = anuladasPorMesonero.getOrDefault(fila.get(0), 0);
-                copia.set(2, entero(an));
-                totalFacturas += Integer.parseInt(copia.get(1));
-                totalAnuladas += an;
-                totalUsdMes = totalUsdMes.add(new BigDecimal(copia.get(3)));
-                totalBsMes = totalBsMes.add(new BigDecimal(copia.get(4)));
-                completas.add(List.copyOf(copia));
+            try (PreparedStatement ps = con.prepareStatement(sql)) {
+                ps.setObject(1, solicitud.desde());
+                ps.setObject(2, solicitud.hasta());
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        int cant = rs.getInt("cant");
+                        int an = rs.getInt("anuladas");
+                        BigDecimal usd = rs.getBigDecimal("total_usd");
+                        BigDecimal bs = rs.getBigDecimal("total_bs");
+                        BigDecimal ticket = cant > 0
+                                ? usd.divide(BigDecimal.valueOf(cant), 2, RoundingMode.HALF_UP)
+                                : BigDecimal.ZERO.setScale(2);
+                        completas.add(List.of(texto(rs.getString("nombre")), entero(cant), entero(an),
+                                dinero(usd), dinero(bs), dinero(ticket)));
+                        totalFacturas += cant;
+                        totalAnuladas += an;
+                        totalUsdMes = totalUsdMes.add(usd);
+                        totalBsMes = totalBsMes.add(bs);
+                    }
+                }
             }
             BigDecimal ticketMes = totalFacturas > 0
                     ? totalUsdMes.divide(BigDecimal.valueOf(totalFacturas), 2, RoundingMode.HALF_UP)

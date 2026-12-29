@@ -87,6 +87,11 @@ public final class AdaptadorOperacionHttp {
         return clienteHttp.obtenerResumenVentas(tokenActivo(), desde, hasta, usuario);
     }
 
+    public List<com.restaurante.shared.dto.ItemEstadisticaMesoneroDto> listarEstadisticasMesoneros(
+            java.time.LocalDate desde, java.time.LocalDate hasta) {
+        return clienteHttp.listarEstadisticasMesoneros(tokenActivo(), desde, hasta);
+    }
+
     /** Descarga el informe ya generado por el backend (CSV/PDF); la emisión queda auditada en el servidor. */
     public ClienteHttpBackend.InformeDescargado descargarInforme(SolicitudInformeDto solicitud) {
         return clienteHttp.descargarInforme(tokenActivo(), solicitud);

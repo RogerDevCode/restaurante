@@ -809,6 +809,17 @@ public final class ClienteHttpBackend implements AutoCloseable {
         return ejecutarListaConBearer("GET", ruta.toString(), null, bearerToken, ItemVentaProductoDto.class);
     }
 
+    public List<com.restaurante.shared.dto.ItemEstadisticaMesoneroDto> listarEstadisticasMesoneros(
+            String bearerToken, LocalDate desde, LocalDate hasta) {
+        StringBuilder ruta = new StringBuilder("api/v1/dashboard/estadisticas-mesoneros");
+        if (desde != null && hasta != null) {
+            ruta.append("?desde=").append(codificar(desde.toString()))
+                .append("&hasta=").append(codificar(hasta.toString()));
+        }
+        return ejecutarListaConBearer("GET", ruta.toString(), null, bearerToken,
+                com.restaurante.shared.dto.ItemEstadisticaMesoneroDto.class);
+    }
+
     public List<MovimientoInventarioDto> listarMovimientosInventario(
             String bearerToken, Integer idPlato, int limite) {
         StringBuilder ruta = new StringBuilder("api/v1/inventario/movimientos?limite=").append(Math.max(1, limite));

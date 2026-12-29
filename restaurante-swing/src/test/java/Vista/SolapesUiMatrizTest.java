@@ -100,6 +100,25 @@ class SolapesUiMatrizTest extends UiTestBase {
                     } else if ("Dashboard".equals(titulo)) {
                         fallos.addAll(auditarSubTabs(sistema, "tabDashboardInterno",
                                 "Dashboard", tam[0], tam[1], escala));
+                        JTabbedPane tabDash = campo(sistema, "tabDashboardInterno", JTabbedPane.class);
+                        int idxRend = -1;
+                        for (int r = 0; r < tabDash.getTabCount(); r++) {
+                            if ("Rendimiento".equals(tabDash.getTitleAt(r))) {
+                                idxRend = r;
+                                break;
+                            }
+                        }
+                        if (idxRend >= 0) {
+                            final int idxRendFinal = idxRend;
+                            enEdt(() -> {
+                                tabDash.setSelectedIndex(idxRendFinal);
+                                sistema.revalidate();
+                            });
+                            Thread.sleep(90);
+                            fallos.addAll(auditarSubTabs(sistema, "tabLeftDashboard",
+                                    "Dashboard/Rendimiento", tam[0], tam[1], escala));
+                            enEdt(() -> tabDash.setSelectedIndex(0));
+                        }
                     }
                 }
             }

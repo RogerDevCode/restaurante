@@ -1,5 +1,7 @@
 package Modelo;
 
+import com.restaurante.shared.dto.ItemEstadisticaMesoneroDto;
+import java.time.LocalDate;
 import java.util.List;
 
 public interface ClienteRepositorio {
@@ -11,4 +13,7 @@ public interface ClienteRepositorio {
         return List.of();
     }
     EstadisticasDashboard obtenerEstadisticasDashboard();
+    default List<ItemEstadisticaMesoneroDto> listarEstadisticasMesoneros(LocalDate desde, LocalDate hasta) {
+        return List.of();
+    }
 }

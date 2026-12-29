@@ -17,6 +17,7 @@ import com.itextpdf.text.pdf.PdfPCell;
 import com.itextpdf.text.pdf.PdfPTable;
 import com.itextpdf.text.pdf.PdfWriter;
 import com.restaurante.shared.config.LectorArchivoEnv;
+import com.restaurante.shared.dto.ItemEstadisticaMesoneroDto;
 import com.restaurante.shared.dto.ItemInventarioDto;
 import com.restaurante.shared.dto.ItemVentaProductoDto;
 
@@ -398,6 +399,107 @@ public final class GeneradorPdfReportesOperativos {
             return salida;
         } catch (Exception ex) {
             throw new ErrorAplicacionException("No se pudo generar el informe PDF del dashboard: " + ex.getMessage(), ex);
+        }
+    }
+
+    public Path generarEstadisticasMesoneros(
+            List<ItemEstadisticaMesoneroDto> items,
+            java.time.LocalDate desde,
+            java.time.LocalDate hasta,
+            String etiquetaPeriodo,
+            Config config,
+            String usuarioEmisor) {
+        List<ItemEstadisticaMesoneroDto> lista = items != null ? items : List.of();
+        Path salida = prepararArchivo("estadisticas_mesoneros");
+        Document doc = new Document(PageSize.A4.rotate(), 22f, 22f, 22f, 22f);
+        try (OutputStream os = new FileOutputStream(salida.toFile())) {
+            PdfWriter.getInstance(doc, os).setPdfVersion(PdfWriter.PDF_VERSION_1_7);
+            doc.open();
+            agregarCabecera(doc, "ESTADÍSTICAS DE ATENCIÓN POR MESONERO", config, usuarioEmisor);
+
+            String rangoTxt = (desde != null && hasta != null)
+                    ? (desde + " al " + hasta)
+                    : "Histórico total";
+            String etiqueta = (etiquetaPeriodo != null && !etiquetaPeriodo.isBlank())
+                    ? etiquetaPeriodo.trim()
+                    : rangoTxt;
+            Paragraph pFiltro = new Paragraph(
+                    "Período: " + etiqueta + (etiqueta.equals(rangoTxt) ? "" : " (" + rangoTxt + ")"),
+                    FONT_SUB);
+            pFiltro.setSpacingAfter(8f);
+            doc.add(pFiltro);
+
+            int totalPedidos = lista.stream().mapToInt(ItemEstadisticaMesoneroDto::pedidos).sum();
+            int totalAnuladas = lista.stream().mapToInt(ItemEstadisticaMesoneroDto::anuladas).sum();
+            BigDecimal totalUsd = lista.stream()
+                    .map(ItemEstadisticaMesoneroDto::totalUsd)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal totalBs = lista.stream()
+                    .map(ItemEstadisticaMesoneroDto::totalBs)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal totalCortesias = lista.stream()
+                    .map(ItemEstadisticaMesoneroDto::cortesiasUsd)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal ticketPromGlobal = totalPedidos > 0
+                    ? totalUsd.divide(BigDecimal.valueOf(totalPedidos), 2, RoundingMode.HALF_UP)
+                    : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+
+            String destacado = lista.stream()
+                    .filter(it -> it.esMesoneroAsignado() && it.pedidos() > 0)
+                    .findFirst()
+                    .or(() -> lista.stream().filter(it -> it.pedidos() > 0).findFirst())
+                    .map(ItemEstadisticaMesoneroDto::nombre)
+                    .orElse("—");
+
+            agregarKpis(doc, new String[][]{
+                    {"MESONERO DESTACADO", destacado},
+                    {"VENTAS NETAS USD", "$ " + fmt(totalUsd)},
+                    {"FACTURAS / ANULADAS", totalPedidos + " / " + totalAnuladas},
+                    {"TICKET PROM. / CORTESÍAS", "$ " + fmt(ticketPromGlobal) + " / $ " + fmt(totalCortesias)}
+            });
+
+            PdfPTable tabla = new PdfPTable(new float[]{2.8f, 0.9f, 0.9f, 1.25f, 1.4f, 1.25f, 1.15f});
+            tabla.setWidthPercentage(100);
+            agregarEncabezados(tabla, "Mesonero", "Facturas", "Anuladas", "Ventas USD", "Ventas Bs.", "Ticket Prom. USD", "Cortesías USD");
+            for (int i = 0; i < lista.size(); i++) {
+                ItemEstadisticaMesoneroDto it = lista.get(i);
+                BaseColor bg = (i % 2 == 1) ? COLOR_ZEBRA : BaseColor.WHITE;
+                tabla.addCell(celda(it.nombre(), FONT_TD_BOLD, Element.ALIGN_LEFT, bg));
+                tabla.addCell(celda(String.valueOf(it.pedidos()), FONT_TD_BOLD, Element.ALIGN_CENTER, bg));
+                tabla.addCell(celda(String.valueOf(it.anuladas()), FONT_TD, Element.ALIGN_CENTER, bg));
+                tabla.addCell(celda("$ " + fmt(it.totalUsd()), FONT_TD, Element.ALIGN_RIGHT, bg));
+                tabla.addCell(celda("Bs. " + fmt(it.totalBs()), FONT_TD, Element.ALIGN_RIGHT, bg));
+                tabla.addCell(celda("$ " + fmt(it.ticketPromedioUsd()), FONT_TD, Element.ALIGN_RIGHT, bg));
+                tabla.addCell(celda("$ " + fmt(it.cortesiasUsd()), FONT_TD, Element.ALIGN_RIGHT, bg));
+            }
+            if (lista.isEmpty()) {
+                PdfPCell vacio = celda("No se registraron pedidos atendidos ni anulados en el período seleccionado.",
+                        FONT_SUB, Element.ALIGN_CENTER, BaseColor.WHITE);
+                vacio.setColspan(7);
+                tabla.addCell(vacio);
+            } else {
+                BaseColor bgTotal = new BaseColor(226, 232, 240);
+                tabla.addCell(celda("TOTALES (" + lista.size() + " registros)", FONT_TD_BOLD, Element.ALIGN_LEFT, bgTotal));
+                tabla.addCell(celda(String.valueOf(totalPedidos), FONT_TD_BOLD, Element.ALIGN_CENTER, bgTotal));
+                tabla.addCell(celda(String.valueOf(totalAnuladas), FONT_TD_BOLD, Element.ALIGN_CENTER, bgTotal));
+                tabla.addCell(celda("$ " + fmt(totalUsd), FONT_TD_BOLD, Element.ALIGN_RIGHT, bgTotal));
+                tabla.addCell(celda("Bs. " + fmt(totalBs), FONT_TD_BOLD, Element.ALIGN_RIGHT, bgTotal));
+                tabla.addCell(celda("$ " + fmt(ticketPromGlobal), FONT_TD_BOLD, Element.ALIGN_RIGHT, bgTotal));
+                tabla.addCell(celda("$ " + fmt(totalCortesias), FONT_TD_BOLD, Element.ALIGN_RIGHT, bgTotal));
+            }
+            doc.add(tabla);
+
+            Paragraph nota = new Paragraph(
+                    "* Ventas netas en USD y Bs. excluyen pagos por cortesía. "
+                            + "Las anulaciones contabilizan únicamente anulaciones reales (excluyen fusiones de mesa y transferencias de ítems).",
+                    FONT_PIE);
+            nota.setSpacingBefore(6f);
+            doc.add(nota);
+            agregarPie(doc);
+            doc.close();
+            return salida;
+        } catch (Exception ex) {
+            throw new ErrorAplicacionException("No se pudo generar el PDF de estadísticas de mesoneros: " + ex.getMessage(), ex);
         }
     }
 

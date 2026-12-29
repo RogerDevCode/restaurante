@@ -10,7 +10,9 @@ import com.restaurante.shared.dto.DashboardGerencialDto;
 import com.restaurante.shared.dto.EstadoCocinaDto;
 import com.restaurante.shared.dto.FacturaClienteDto;
 import com.restaurante.shared.dto.ItemCocinaDto;
+import com.restaurante.shared.dto.ItemEstadisticaMesoneroDto;
 import com.restaurante.shared.dto.ItemInventarioDto;
+import com.restaurante.shared.dto.SolicitudInformeDto;
 import com.restaurante.shared.dto.ItemVentaProductoDto;
 import com.restaurante.shared.dto.LibroVentasDto;
 import com.restaurante.shared.dto.MatrizPermisosRolDto;
@@ -543,5 +545,24 @@ public final class ServicioOperacionBackend {
                     "La fecha 'hasta' no puede ser anterior a 'desde'.");
         }
         return repositorio.listarVentasPorProducto(fDesde, fHasta, soloControlStock);
+    }
+
+    public List<ItemEstadisticaMesoneroDto> listarEstadisticasMesoneros(LocalDate desde, LocalDate hasta) {
+        if ((desde == null) != (hasta == null)) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION,
+                    "Debe indicar ambas fechas (desde y hasta) o ninguna para histórico.");
+        }
+        if (desde != null) {
+            if (hasta.isBefore(desde)) {
+                throw new ExcepcionApi(CodigoErrorApi.VALIDACION,
+                        "La fecha inicial no puede ser posterior a la final.");
+            }
+            long dias = java.time.temporal.ChronoUnit.DAYS.between(desde, hasta) + 1;
+            if (dias > SolicitudInformeDto.MAX_DIAS_RANGO) {
+                throw new ExcepcionApi(CodigoErrorApi.VALIDACION,
+                        "El rango no puede superar " + SolicitudInformeDto.MAX_DIAS_RANGO + " días.");
+            }
+        }
+        return repositorio.listarEstadisticasMesoneros(desde, hasta);
     }
 }

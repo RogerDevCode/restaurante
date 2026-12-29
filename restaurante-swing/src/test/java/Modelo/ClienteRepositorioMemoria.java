@@ -14,6 +14,14 @@ public final class ClienteRepositorioMemoria implements ClienteRepositorio {
 
     private final Map<String, Cliente> porDocumento = new LinkedHashMap<>();
     private final AtomicInteger secuencia = new AtomicInteger(0);
+    private java.util.function.BiFunction<java.time.LocalDate, java.time.LocalDate, List<com.restaurante.shared.dto.ItemEstadisticaMesoneroDto>> proveedorMesoneros =
+            (d, h) -> List.of();
+
+    public ClienteRepositorioMemoria conEstadisticasMesoneros(
+            java.util.function.BiFunction<java.time.LocalDate, java.time.LocalDate, List<com.restaurante.shared.dto.ItemEstadisticaMesoneroDto>> proveedor) {
+        this.proveedorMesoneros = proveedor != null ? proveedor : (d, h) -> List.of();
+        return this;
+    }
 
     public ClienteRepositorioMemoria sembrar(Cliente... clientes) {
         for (Cliente cliente : clientes) {
@@ -74,6 +82,12 @@ public final class ClienteRepositorioMemoria implements ClienteRepositorio {
         EstadisticasDashboard estadisticas = new EstadisticasDashboard();
         estadisticas.setTotalClientes(porDocumento.size());
         return estadisticas;
+    }
+
+    @Override
+    public List<com.restaurante.shared.dto.ItemEstadisticaMesoneroDto> listarEstadisticasMesoneros(
+            java.time.LocalDate desde, java.time.LocalDate hasta) {
+        return proveedorMesoneros.apply(desde, hasta);
     }
 
     private static boolean contiene(String valor, String buscadoMinusculas) {

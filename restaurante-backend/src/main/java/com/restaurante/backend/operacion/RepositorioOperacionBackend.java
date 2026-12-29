@@ -5,6 +5,7 @@ import com.restaurante.shared.dto.ClienteResumenDto;
 import com.restaurante.shared.dto.DashboardGerencialDto;
 import com.restaurante.shared.dto.FacturaClienteDto;
 import com.restaurante.shared.dto.ItemCocinaDto;
+import com.restaurante.shared.dto.ItemEstadisticaMesoneroDto;
 import com.restaurante.shared.dto.ItemInventarioDto;
 import com.restaurante.shared.dto.ItemVentaProductoDto;
 import com.restaurante.shared.dto.MesoneroDetalleDto;
@@ -93,6 +94,10 @@ public interface RepositorioOperacionBackend {
     List<MovimientoInventarioDto> listarMovimientosInventario(Integer idPlato, int limite);
 
     List<ItemVentaProductoDto> listarVentasPorProducto(LocalDate desde, LocalDate hasta, boolean soloControlStock);
+
+    default List<ItemEstadisticaMesoneroDto> listarEstadisticasMesoneros(LocalDate desde, LocalDate hasta) {
+        return List.of();
+    }
 
     record ComandaCocinaRow(
             int idPedido,
