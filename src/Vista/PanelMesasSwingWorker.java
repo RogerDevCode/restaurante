@@ -18,23 +18,38 @@ final class PanelMesasSwingWorker extends SwingWorker<PanelMesasSwingWorker.Dato
         private final Map<Integer, String> mesonerosMesas;
         private final Map<Integer, com.restaurante.shared.dto.MesaUnidaDto> mesasUnidas;
         private final java.util.Set<Integer> mesasPorLimpiar;
+        private final Map<Integer, Modelo.PedidosRepositorio.InfoMesaResumen> detallesMesas;
+        private final Map<Integer, Long> preFacturasActivas;
 
         public DatosMesasSala(Map<Integer, Integer> pedidosPendientes, Map<Integer, String> mesonerosMesas) {
-            this(pedidosPendientes, mesonerosMesas, Collections.emptyMap(), Collections.emptySet());
+            this(pedidosPendientes, mesonerosMesas, Collections.emptyMap(), Collections.emptySet(),
+                    Collections.emptyMap(), Collections.emptyMap());
         }
 
         public DatosMesasSala(Map<Integer, Integer> pedidosPendientes, Map<Integer, String> mesonerosMesas,
                 Map<Integer, com.restaurante.shared.dto.MesaUnidaDto> mesasUnidas) {
-            this(pedidosPendientes, mesonerosMesas, mesasUnidas, Collections.emptySet());
+            this(pedidosPendientes, mesonerosMesas, mesasUnidas, Collections.emptySet(),
+                    Collections.emptyMap(), Collections.emptyMap());
         }
 
         public DatosMesasSala(Map<Integer, Integer> pedidosPendientes, Map<Integer, String> mesonerosMesas,
                 Map<Integer, com.restaurante.shared.dto.MesaUnidaDto> mesasUnidas,
                 java.util.Set<Integer> mesasPorLimpiar) {
+            this(pedidosPendientes, mesonerosMesas, mesasUnidas, mesasPorLimpiar,
+                    Collections.emptyMap(), Collections.emptyMap());
+        }
+
+        public DatosMesasSala(Map<Integer, Integer> pedidosPendientes, Map<Integer, String> mesonerosMesas,
+                Map<Integer, com.restaurante.shared.dto.MesaUnidaDto> mesasUnidas,
+                java.util.Set<Integer> mesasPorLimpiar,
+                Map<Integer, Modelo.PedidosRepositorio.InfoMesaResumen> detallesMesas,
+                Map<Integer, Long> preFacturasActivas) {
             this.pedidosPendientes = pedidosPendientes != null ? pedidosPendientes : Collections.emptyMap();
             this.mesonerosMesas = mesonerosMesas != null ? mesonerosMesas : Collections.emptyMap();
             this.mesasUnidas = mesasUnidas != null ? mesasUnidas : Collections.emptyMap();
             this.mesasPorLimpiar = mesasPorLimpiar != null ? mesasPorLimpiar : Collections.emptySet();
+            this.detallesMesas = detallesMesas != null ? detallesMesas : Collections.emptyMap();
+            this.preFacturasActivas = preFacturasActivas != null ? preFacturasActivas : Collections.emptyMap();
         }
 
         public Map<Integer, Integer> getPedidosPendientes() {
@@ -51,6 +66,14 @@ final class PanelMesasSwingWorker extends SwingWorker<PanelMesasSwingWorker.Dato
 
         public java.util.Set<Integer> getMesasPorLimpiar() {
             return mesasPorLimpiar;
+        }
+
+        public Map<Integer, Modelo.PedidosRepositorio.InfoMesaResumen> getDetallesMesas() {
+            return detallesMesas;
+        }
+
+        public Map<Integer, Long> getPreFacturasActivas() {
+            return preFacturasActivas;
         }
     }
 
@@ -81,10 +104,15 @@ final class PanelMesasSwingWorker extends SwingWorker<PanelMesasSwingWorker.Dato
                     controlador.buscarPedidoPendiente(numeroMesa, idSala));
         }
         Map<Integer, String> mesoneros = controlador.consultarMesonerosMesasPendientes(idSala);
+        Map<Integer, Modelo.PedidosRepositorio.InfoMesaResumen> detalles =
+                controlador.consultarDetalleMesasPendientes(idSala);
         Map<Integer, com.restaurante.shared.dto.MesaUnidaDto> unidas =
                 controlador.consultarMesasUnidasEnSala(idSala);
         java.util.Set<Integer> porLimpiar = controlador.consultarMesasPorLimpiarEnSala(idSala);
-        return new DatosMesasSala(Collections.unmodifiableMap(pedidosPendientes), mesoneros, unidas, porLimpiar);
+        Map<Integer, Long> preFacturas = controlador.consultarPreFacturasActivas();
+        return new DatosMesasSala(
+                Collections.unmodifiableMap(pedidosPendientes),
+                mesoneros, unidas, porLimpiar, detalles, preFacturas);
     }
 
     @Override

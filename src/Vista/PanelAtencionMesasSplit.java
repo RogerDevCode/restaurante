@@ -122,6 +122,10 @@ public class PanelAtencionMesasSplit extends JPanel {
     private JLabel lblCabeceraMesa;
     private JButton btnAtajosSplit;
     private JTextField txtBuscarPlato;
+    private javax.swing.Timer timerDebounceBuscarSplit;
+    private boolean filtroSplitPendiente;
+    private boolean filtroSplitEnCurso;
+    private boolean agregarAlCompletarFiltroSplit;
     private JTable tblCatalogoPlatos;
     private DefaultTableModel modeloCatalogoPlatos;
     private final Map<Integer, Platos> platosPorId = new HashMap<>();
@@ -378,17 +382,48 @@ public class PanelAtencionMesasSplit extends JPanel {
         txtBuscarPlato.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         txtBuscarPlato.putClientProperty("JTextField.placeholderText", "Buscar plato (F1) / Enter para agregar...");
         txtBuscarPlato.setToolTipText("Buscar platos por código o nombre (Atajos: F1 Buscar, F4 Favoritos, Enter Agregar, Flechas Navegar)");
+        timerDebounceBuscarSplit = new javax.swing.Timer(150, ev -> {
+            filtroSplitPendiente = false;
+            filtrarCatalogoPlatos(txtBuscarPlato.getText().trim());
+        });
+        timerDebounceBuscarSplit.setRepeats(false);
         txtBuscarPlato.addKeyListener(new KeyAdapter() {
             @Override
             public void keyReleased(KeyEvent e) {
-                if (e.getKeyCode() == KeyEvent.VK_ENTER) {
+                int code = e.getKeyCode();
+                if (code == KeyEvent.VK_ESCAPE) {
+                    timerDebounceBuscarSplit.stop();
+                    filtroSplitPendiente = false;
+                    agregarAlCompletarFiltroSplit = false;
+                    txtBuscarPlato.setText("");
+                    filtrarCatalogoPlatos("");
+                    return;
+                }
+                if (code == KeyEvent.VK_ENTER) {
+                    if (filtroSplitPendiente || timerDebounceBuscarSplit.isRunning()) {
+                        timerDebounceBuscarSplit.stop();
+                        filtroSplitPendiente = false;
+                        agregarAlCompletarFiltroSplit = true;
+                        filtrarCatalogoPlatos(txtBuscarPlato.getText().trim());
+                        return;
+                    }
+                    if (filtroSplitEnCurso) {
+                        agregarAlCompletarFiltroSplit = true;
+                        return;
+                    }
                     if (tblCatalogoPlatos.getSelectedRow() < 0 && tblCatalogoPlatos.getRowCount() > 0) {
                         tblCatalogoPlatos.setRowSelectionInterval(0, 0);
                     }
                     agregarPlatoSeleccionadoAlCarrito();
                     return;
                 }
-                if (e.getKeyCode() == KeyEvent.VK_DOWN) {
+                if (code == KeyEvent.VK_DOWN) {
+                    agregarAlCompletarFiltroSplit = false;
+                    if (filtroSplitPendiente || timerDebounceBuscarSplit.isRunning()) {
+                        timerDebounceBuscarSplit.stop();
+                        filtroSplitPendiente = false;
+                        filtrarCatalogoPlatos(txtBuscarPlato.getText().trim());
+                    }
                     if (tblCatalogoPlatos.getRowCount() > 0) {
                         tblCatalogoPlatos.requestFocusInWindow();
                         if (tblCatalogoPlatos.getSelectedRow() < 0) {
@@ -397,7 +432,7 @@ public class PanelAtencionMesasSplit extends JPanel {
                     }
                     return;
                 }
-                if (e.getKeyCode() == KeyEvent.VK_RIGHT) {
+                if (code == KeyEvent.VK_RIGHT) {
                     if (tblCarrito.getRowCount() > 0) {
                         tblCarrito.requestFocusInWindow();
                         if (tblCarrito.getSelectedRow() < 0) {
@@ -406,7 +441,9 @@ public class PanelAtencionMesasSplit extends JPanel {
                     }
                     return;
                 }
-                filtrarCatalogoPlatos(txtBuscarPlato.getText().trim());
+                agregarAlCompletarFiltroSplit = false;
+                filtroSplitPendiente = true;
+                timerDebounceBuscarSplit.restart();
             }
         });
         pnlBuscar.add(new JLabel(" Buscar: "), BorderLayout.WEST);
@@ -422,6 +459,9 @@ public class PanelAtencionMesasSplit extends JPanel {
         btnLimpiarBuscar.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnLimpiarBuscar.setToolTipText("Limpiar filtro de búsqueda (ESC)");
         btnLimpiarBuscar.addActionListener(e -> {
+            timerDebounceBuscarSplit.stop();
+            filtroSplitPendiente = false;
+            agregarAlCompletarFiltroSplit = false;
             txtBuscarPlato.setText("");
             filtrarCatalogoPlatos("");
             txtBuscarPlato.requestFocusInWindow();
@@ -1366,7 +1406,7 @@ public class PanelAtencionMesasSplit extends JPanel {
             }
 
             String escCodigoMesa = escapeHtml(codigoMesa);
-            String escTiempo = escapeHtml(tiempo);
+            String badgeTiempoHtml = ServicioMesa.construirBadgeTiempoHtml(tiempo, minActiva, umbralAlertaEsperaMin);
             String escVisualMesonero = visualMesonero != null ? escapeHtml(visualMesonero) : null;
             String escTotalFmt = escapeHtml(totalFmt);
             String aliasGrupo = ocupada ? ultimosAliasActivos.getOrDefault(idPed, "") : "";
@@ -1382,13 +1422,14 @@ public class PanelAtencionMesasSplit extends JPanel {
                 btnMesa.setForeground(Color.WHITE);
                 btnMesa.setText("<html><center><span style='font-size:" + pxCodigo + "px;'><b>" + escCodigoMesa + "</b></span><br>"
                         + "<span style='font-size:" + pxSec + "px;'><b>" + (salaSeleccionadaEsBarra ? "Puesto " : "Mesa ") + numMesa + "</b>"
-                        + (!escTiempo.isEmpty() ? " • <b>" + escTiempo + "</b>" : "") + "</span><br>"
+                        + badgeTiempoHtml + "</span><br>"
                         + "<span style='font-size:" + pxSmall + "px; background-color:#0D47A1; color:#FFFFFF; padding:1px 3px;'><b>[CUENTA]</b></span> "
                         + "<span style='font-size:" + pxSec + "px; color:#FFF176;'><b>$" + escTotalFmt + "</b></span>"
                         + (escAliasCorto != null ? "<br><span style='font-size:" + pxSmall + "px; color:#FFE082;'><b>" + escAliasCorto + "</b></span>"
                             : (escVisualMesonero != null ? "<br><span style='font-size:" + pxSmall + "px;'>" + escVisualMesonero + "</span>" : ""))
                         + "</center></html>");
                 btnMesa.setToolTipText("Cuenta pedida (" + codigoMesa + ") - Pedido #" + idPed + " - $" + totalFmt
+                        + (!tiempo.isEmpty() ? " · " + tiempo : "")
                         + (!aliasGrupo.isEmpty() ? " · Grupo: " + aliasGrupo : "")
                         + (nombreMesonero != null ? " (" + nombreMesonero + ")" : ""));
             } else if (ocupada) {
@@ -1396,12 +1437,13 @@ public class PanelAtencionMesasSplit extends JPanel {
                 btnMesa.setForeground(Color.WHITE);
                 btnMesa.setText("<html><center><span style='font-size:" + pxCodigo + "px;'><b>" + escCodigoMesa + "</b></span><br>"
                         + "<span style='font-size:" + pxSec + "px;'><b>" + (salaSeleccionadaEsBarra ? "Puesto " : "Mesa ") + numMesa + "</b>"
-                        + (!escTiempo.isEmpty() ? " • <b>" + escTiempo + "</b>" : "") + "</span><br>"
+                        + badgeTiempoHtml + "</span><br>"
                         + (totalUsd.compareTo(BigDecimal.ZERO) > 0 ? "<span style='font-size:" + pxSec + "px; color:#FFF176;'><b>$" + escTotalFmt + "</b></span><br>" : "")
                         + (escAliasCorto != null ? "<span style='font-size:" + pxSmall + "px; color:#FFE082;'><b>" + escAliasCorto + "</b></span>"
                             : (escVisualMesonero != null ? "<span style='font-size:" + pxSec + "px;'><b>" + escVisualMesonero + "</b></span>" : "<span style='font-size:" + pxSmall + "px;'>Activa</span>"))
                         + "</center></html>");
                 btnMesa.setToolTipText("Ocupada (" + codigoMesa + ") - Pedido #" + idPed
+                        + (!tiempo.isEmpty() ? " · " + tiempo : "")
                         + (!aliasGrupo.isEmpty() ? " · Grupo: " + aliasGrupo : "")
                         + (totalUsd.compareTo(BigDecimal.ZERO) > 0 ? " - $" + totalFmt : "")
                         + (nombreMesonero != null ? " (" + nombreMesonero + ")" : ""));
@@ -2065,6 +2107,7 @@ public class PanelAtencionMesasSplit extends JPanel {
 
     private void filtrarCatalogoPlatos(String filtro) {
         final long miTokenFiltro = tokenFiltroPlatos.incrementAndGet();
+        filtroSplitEnCurso = true;
         new javax.swing.SwingWorker<List<Platos>, Void>() {
             @Override
             protected List<Platos> doInBackground() {
@@ -2160,7 +2203,22 @@ public class PanelAtencionMesasSplit extends JPanel {
                         tblCatalogoPlatos.getColumnModel().getColumn(i).setCellRenderer(renderer);
                     }
                     tblCatalogoPlatos.repaint();
-                } catch (Exception ignored) {}
+                    filtroSplitEnCurso = false;
+                    if (agregarAlCompletarFiltroSplit) {
+                        agregarAlCompletarFiltroSplit = false;
+                        if (tblCatalogoPlatos.getSelectedRow() < 0 && tblCatalogoPlatos.getRowCount() > 0) {
+                            tblCatalogoPlatos.setRowSelectionInterval(0, 0);
+                        }
+                        if (tblCatalogoPlatos.getRowCount() > 0) {
+                            agregarPlatoSeleccionadoAlCarrito();
+                        }
+                    }
+                } catch (Exception ignored) {
+                    if (miTokenFiltro == tokenFiltroPlatos.get()) {
+                        filtroSplitEnCurso = false;
+                        agregarAlCompletarFiltroSplit = false;
+                    }
+                }
             }
         }.execute();
     }

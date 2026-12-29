@@ -183,6 +183,11 @@ public final class Sistema extends javax.swing.JFrame {
     private Integer desplazarAPlatoIdToma = null;
     private javax.swing.JCheckBox chkFiltroRapidoAdminPlatos;
     private javax.swing.JTextField txtBuscarAdminPlatos;
+    private javax.swing.Timer timerDebounceBuscarPlato;
+    private boolean filtroPlatosPendiente;
+    private boolean filtroPlatosEnCurso;
+    private boolean agregarAlCompletarFiltroPlatos;
+    private javax.swing.Timer timerDebounceBuscarAdminPlatos;
     private Integer desplazarAPlatoIdAdmin = null;
     private boolean desplazarAlInicioAdminPlatos = false;
     private Integer idMesoneroEdicionOriginal = null;
@@ -7060,22 +7065,78 @@ public final class Sistema extends javax.swing.JFrame {
         panelSalas();
     }//GEN-LAST:event_labelLogoMouseClicked
 
-    private void txtBuscarPlatoKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtBuscarPlatoKeyReleased
-        ListarPlatos(tblTemPlatos, txtBuscarPlato.getText());
-        if (evt.getKeyCode() == java.awt.event.KeyEvent.VK_ENTER) {
-            // A1: Enter agrega la fila SELECCIONADA (nunca se fuerza la primera).
-            int fila = tblTemPlatos.getSelectedRow();
-            if (fila >= 0 && fila < tblTemPlatos.getRowCount()) {
-                btnAddPlato.doClick();
-                // Animación visual rápida de feedback (Verde) en la tabla
-                tblTemPlatos.setSelectionBackground(new java.awt.Color(144, 238, 144));
-                javax.swing.Timer timerFeedback = new javax.swing.Timer(300, e -> {
-                    tblTemPlatos.setSelectionBackground(javax.swing.UIManager.getColor("Table.selectionBackground"));
-                });
-                timerFeedback.setRepeats(false);
-                timerFeedback.start();
-            }
+    private void ejecutarFiltroPlatosPendienteAhora() {
+        if (timerDebounceBuscarPlato != null) {
+            timerDebounceBuscarPlato.stop();
         }
+        filtroPlatosPendiente = false;
+        if (tblTemPlatos != null && txtBuscarPlato != null) {
+            ListarPlatos(tblTemPlatos, txtBuscarPlato.getText());
+        }
+    }
+
+    private void intentarAgregarDesdeBuscadorClasico() {
+        // A1: Enter agrega la fila SELECCIONADA; si hay una sola coincidencia inequívoca, la selecciona y agrega.
+        int fila = tblTemPlatos.getSelectedRow();
+        if (fila < 0 && tblTemPlatos.getRowCount() == 1) {
+            tblTemPlatos.setRowSelectionInterval(0, 0);
+            fila = 0;
+        }
+        if (fila >= 0 && fila < tblTemPlatos.getRowCount()) {
+            btnAddPlato.doClick();
+            // Animación visual rápida de feedback (Verde) en la tabla
+            tblTemPlatos.setSelectionBackground(new java.awt.Color(144, 238, 144));
+            javax.swing.Timer timerFeedback = new javax.swing.Timer(300, e -> {
+                tblTemPlatos.setSelectionBackground(javax.swing.UIManager.getColor("Table.selectionBackground"));
+            });
+            timerFeedback.setRepeats(false);
+            timerFeedback.start();
+        }
+    }
+
+    private void txtBuscarPlatoKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtBuscarPlatoKeyReleased
+        int code = evt.getKeyCode();
+        if (code == java.awt.event.KeyEvent.VK_ESCAPE) {
+            if (timerDebounceBuscarPlato != null) timerDebounceBuscarPlato.stop();
+            filtroPlatosPendiente = false;
+            agregarAlCompletarFiltroPlatos = false;
+            txtBuscarPlato.setText("");
+            ListarPlatos(tblTemPlatos, "");
+            return;
+        }
+        if (code == java.awt.event.KeyEvent.VK_DOWN) {
+            agregarAlCompletarFiltroPlatos = false;
+            if (filtroPlatosPendiente || (timerDebounceBuscarPlato != null && timerDebounceBuscarPlato.isRunning())) {
+                ejecutarFiltroPlatosPendienteAhora();
+            }
+            if (tblTemPlatos != null && tblTemPlatos.getRowCount() > 0) {
+                tblTemPlatos.requestFocusInWindow();
+                if (tblTemPlatos.getSelectedRow() < 0) {
+                    tblTemPlatos.setRowSelectionInterval(0, 0);
+                }
+            }
+            return;
+        }
+        if (code == java.awt.event.KeyEvent.VK_ENTER) {
+            if (filtroPlatosPendiente || (timerDebounceBuscarPlato != null && timerDebounceBuscarPlato.isRunning())) {
+                agregarAlCompletarFiltroPlatos = true;
+                ejecutarFiltroPlatosPendienteAhora();
+                return;
+            }
+            if (filtroPlatosEnCurso) {
+                agregarAlCompletarFiltroPlatos = true;
+                return;
+            }
+            intentarAgregarDesdeBuscadorClasico();
+            return;
+        }
+        agregarAlCompletarFiltroPlatos = false;
+        if (timerDebounceBuscarPlato == null) {
+            timerDebounceBuscarPlato = new javax.swing.Timer(180, e -> ejecutarFiltroPlatosPendienteAhora());
+            timerDebounceBuscarPlato.setRepeats(false);
+        }
+        filtroPlatosPendiente = true;
+        timerDebounceBuscarPlato.restart();
     }//GEN-LAST:event_txtBuscarPlatoKeyReleased
 
     private void btnAddPlatoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAddPlatoActionPerformed
@@ -14948,10 +15009,22 @@ public final class Sistema extends javax.swing.JFrame {
             txtBuscarAdminPlatos = new javax.swing.JTextField();
             txtBuscarAdminPlatos.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 12));
             txtBuscarAdminPlatos.putClientProperty("JTextField.placeholderText", "Buscar por nombre o categoría...");
+            timerDebounceBuscarAdminPlatos = new javax.swing.Timer(180, ev ->
+                    ListarPlatos(TablePlatos, txtBuscarAdminPlatos.getText().trim()));
+            timerDebounceBuscarAdminPlatos.setRepeats(false);
             txtBuscarAdminPlatos.addKeyListener(new java.awt.event.KeyAdapter() {
                 @Override
                 public void keyReleased(java.awt.event.KeyEvent e) {
-                    ListarPlatos(TablePlatos, txtBuscarAdminPlatos.getText().trim());
+                    if (e.getKeyCode() == java.awt.event.KeyEvent.VK_ESCAPE) {
+                        timerDebounceBuscarAdminPlatos.stop();
+                        txtBuscarAdminPlatos.setText("");
+                        ListarPlatos(TablePlatos, "");
+                    } else if (e.getKeyCode() == java.awt.event.KeyEvent.VK_ENTER) {
+                        timerDebounceBuscarAdminPlatos.stop();
+                        ListarPlatos(TablePlatos, txtBuscarAdminPlatos.getText().trim());
+                    } else {
+                        timerDebounceBuscarAdminPlatos.restart();
+                    }
                 }
             });
             pnlBuscarAdmin.add(txtBuscarAdminPlatos, java.awt.BorderLayout.CENTER);
@@ -14964,6 +15037,7 @@ public final class Sistema extends javax.swing.JFrame {
             btnLimpiarAdmin.setFocusable(false);
             btnLimpiarAdmin.setToolTipText("Limpiar filtro");
             btnLimpiarAdmin.addActionListener(e -> {
+                if (timerDebounceBuscarAdminPlatos != null) timerDebounceBuscarAdminPlatos.stop();
                 txtBuscarAdminPlatos.setText("");
                 ListarPlatos(TablePlatos, "");
                 txtBuscarAdminPlatos.requestFocusInWindow();
@@ -15469,7 +15543,7 @@ public final class Sistema extends javax.swing.JFrame {
         mostrarPanelMesas(id_sala, nombreSala, cant, new PanelMesasSwingWorker.DatosMesasSala(estados, Collections.emptyMap()));
     }
 
-    private void mostrarPanelMesas(int id_sala, String nombreSala, int cant, PanelMesasSwingWorker.DatosMesasSala datos) {
+    void mostrarPanelMesas(int id_sala, String nombreSala, int cant, PanelMesasSwingWorker.DatosMesasSala datos) {
         this.idSalaActualMesas = id_sala;
         this.nombreSalaActualMesas = nombreSala;
         this.cantMesasActual = cant;
@@ -15492,9 +15566,19 @@ public final class Sistema extends javax.swing.JFrame {
                 datos != null ? datos.getMesasUnidas() : Collections.emptyMap();
         java.util.Set<Integer> mesasPorLimpiar =
                 datos != null ? datos.getMesasPorLimpiar() : Collections.emptySet();
+        Map<Integer, Modelo.PedidosRepositorio.InfoMesaResumen> detallesMesas =
+                datos != null ? datos.getDetallesMesas() : Collections.emptyMap();
+        Map<Integer, Long> preFacturasActivas =
+                datos != null ? datos.getPreFacturasActivas() : Collections.emptyMap();
+        for (Integer idPre : preFacturasActivas.keySet()) {
+            ServicioMesa.marcarPreFactura(idPre);
+        }
         Map<String, String> nombresVisuales = ServicioMesoneroNombre.resolverNombresVisualesDesdeStrings(mesonerosMesas.values());
 
         String prefijoSala = salaIdAPrefijo.getOrDefault(id_sala, ServicioMesa.sugerirPrefijoBase(nombreSala, esBarra));
+        long ahoraMs = System.currentTimeMillis();
+        final int umbralEsperaMin = 45;
+        final int umbralCuentaMin = 15;
 
         List<JButton> botonesMesa = new ArrayList<>();
         for (int i = 1; i <= cant; i++) {
@@ -15529,28 +15613,63 @@ public final class Sistema extends javax.swing.JFrame {
                     ? nombresVisuales.getOrDefault(nombreMesonero.trim(), ServicioMesoneroNombre.extraerPrimerNombre(nombreMesonero))
                     : null;
 
+            Modelo.PedidosRepositorio.InfoMesaResumen info = detallesMesas.get(num_mesa);
+            String tiempo = (info != null && info.fechaTexto() != null)
+                    ? ServicioMesa.formatearTiempoTranscurrido(info.fechaTexto())
+                    : "";
+            long minActiva = (info != null && info.fechaTexto() != null)
+                    ? ServicioMesa.calcularMinutosTranscurridos(info.fechaTexto())
+                    : 0L;
+            Long tsPre = verificar > 0 ? preFacturasActivas.get(verificar) : null;
+            Long minPre = (tsPre != null) ? Math.max(0L, (ahoraMs - tsPre) / 60_000L) : null;
+            com.restaurante.shared.catalogo.AlertaRotacionMesa alertaRot = verificar > 0
+                    ? com.restaurante.shared.catalogo.MetadatosMesaCodec.evaluarAlertaRotacion(
+                            minActiva, minPre, umbralEsperaMin, umbralCuentaMin)
+                    : com.restaurante.shared.catalogo.AlertaRotacionMesa.NONE;
+            java.math.BigDecimal totalUsd = (info != null && info.totalUsd() != null)
+                    ? info.totalUsd() : java.math.BigDecimal.ZERO;
+            String totalFmt = String.format(java.util.Locale.US, "%.2f", totalUsd);
+
             String prefijoTexto = esBarra ? "PUESTO " : "MESA ";
-            boolean prefactura = verificar > 0 && ServicioMesa.tienePreFactura(verificar);
+            boolean prefactura = verificar > 0 && (tsPre != null || ServicioMesa.tienePreFactura(verificar));
             String escCodigoMesa = escapeHtml(codigoMesa);
             String escPrefijoTexto = escapeHtml(prefijoTexto);
             String escVisual = visual != null ? escapeHtml(visual) : null;
+            String badgeTiempoHtml = ServicioMesa.construirBadgeTiempoHtml(tiempo, minActiva, umbralEsperaMin);
 
             if (prefactura) {
                 boton.setBackground(Servicio.ServicioMesa.FONDO_MESA_PREFACTURA);
                 boton.setText("<html><center><font size='+2'><b>" + escCodigoMesa + "</b></font><br>"
-                        + "<span style='font-size:11px;'><b>" + escPrefijoTexto + i + "</b></span><br>"
+                        + "<span style='font-size:11px;'><b>" + escPrefijoTexto + i + "</b>" + badgeTiempoHtml + "</span><br>"
                         + "<span style='font-size:10px; background-color:#0D47A1; color:#FFFFFF; padding:1px 3px;'><b>[CUENTA]</b></span>"
+                        + (totalUsd.compareTo(java.math.BigDecimal.ZERO) > 0 ? " <span style='font-size:11px; color:#FFF176;'><b>$" + totalFmt + "</b></span>" : "")
                         + (escVisual != null ? "<br><span style='font-size:10px;'><b>" + escVisual + "</b></span>" : "")
                         + "</center></html>");
-                boton.setToolTipText("Cuenta solicitada (" + codigoMesa + ") - Pedido #" + verificar + (nombreMesonero != null ? " (" + nombreMesonero + ")" : ""));
+                boton.setToolTipText("Cuenta solicitada (" + codigoMesa + ") - Pedido #" + verificar
+                        + (totalUsd.compareTo(java.math.BigDecimal.ZERO) > 0 ? " - $" + totalFmt : "")
+                        + (!tiempo.isEmpty() ? " · " + tiempo : "")
+                        + (nombreMesonero != null ? " (" + nombreMesonero + ")" : ""));
             } else if (verificar > 0) {
                 boton.setBackground(Servicio.ServicioMesa.FONDO_MESA_OCUPADA);
+                String lineaTotal = totalUsd.compareTo(java.math.BigDecimal.ZERO) > 0
+                        ? "<br><span style='font-size:11px; color:#FFF176;'><b>$" + totalFmt + "</b></span>" : "";
                 if (escVisual != null && !escVisual.isBlank()) {
-                    boton.setText("<html><center><font size='+2'><b>" + escCodigoMesa + "</b></font><br><span style='font-size:12px;'><b>" + escPrefijoTexto + i + "</b></span><br><span style='font-size:12px;'><b>" + escVisual + "</b></span></center></html>");
-                    boton.setToolTipText((esBarra ? "Puesto Ocupado (" : "Mesa Ocupada (") + codigoMesa + ") - Atendida por: " + nombreMesonero);
+                    boton.setText("<html><center><font size='+2'><b>" + escCodigoMesa + "</b></font><br>"
+                            + "<span style='font-size:11px;'><b>" + escPrefijoTexto + i + "</b>" + badgeTiempoHtml + "</span>"
+                            + lineaTotal
+                            + "<br><span style='font-size:11px;'><b>" + escVisual + "</b></span></center></html>");
+                    boton.setToolTipText((esBarra ? "Puesto Ocupado (" : "Mesa Ocupada (") + codigoMesa + ")"
+                            + (!tiempo.isEmpty() ? " · " + tiempo : "")
+                            + (totalUsd.compareTo(java.math.BigDecimal.ZERO) > 0 ? " - $" + totalFmt : "")
+                            + " - Atendida por: " + nombreMesonero);
                 } else {
-                    boton.setText("<html><center><font size='+2'><b>" + escCodigoMesa + "</b></font><br><span style='font-size:12px;'><b>" + escPrefijoTexto + i + "</b></span></center></html>");
-                    boton.setToolTipText((esBarra ? "Puesto Ocupado (" : "Mesa Ocupada (") + codigoMesa + ") (Sin mesonero asignado)");
+                    boton.setText("<html><center><font size='+2'><b>" + escCodigoMesa + "</b></font><br>"
+                            + "<span style='font-size:11px;'><b>" + escPrefijoTexto + i + "</b>" + badgeTiempoHtml + "</span>"
+                            + lineaTotal + "</center></html>");
+                    boton.setToolTipText((esBarra ? "Puesto Ocupado (" : "Mesa Ocupada (") + codigoMesa + ")"
+                            + (!tiempo.isEmpty() ? " · " + tiempo : "")
+                            + (totalUsd.compareTo(java.math.BigDecimal.ZERO) > 0 ? " - $" + totalFmt : "")
+                            + " (Sin mesonero asignado)");
                 }
             } else if (vinculoUnida != null) {
                 String prefPrinc = salaIdAPrefijo.getOrDefault(vinculoUnida.idSalaPrincipal(),
@@ -15576,10 +15695,25 @@ public final class Sistema extends javax.swing.JFrame {
                 boton.setToolTipText((esBarra ? "Puesto " : "Mesa ") + i + " (" + codigoMesa + ") Disponible");
             }
             boton.setForeground(Color.WHITE);
-            // Borde visible por estado (el fondo aclara/oscurece el contorno) y margen
-            // interno para que el texto no toque el borde.
+            // Borde visible por estado / alerta de rotación y margen interno.
+            java.awt.Color colorBorde;
+            int grosorBorde;
+            if (alertaRot == com.restaurante.shared.catalogo.AlertaRotacionMesa.CUENTA_DEMORADA) {
+                colorBorde = ServicioMesa.BORDE_ALERTA_CUENTA;
+                grosorBorde = 3;
+                boton.setToolTipText(boton.getToolTipText()
+                        + " · ⚠ Cuenta demorada (" + (minPre != null ? minPre : 0) + " min desde pre-factura)");
+            } else if (alertaRot == com.restaurante.shared.catalogo.AlertaRotacionMesa.ESPERA_ALTA) {
+                colorBorde = ServicioMesa.BORDE_ALERTA_ESPERA;
+                grosorBorde = 3;
+                boton.setToolTipText(boton.getToolTipText()
+                        + " · ⚠ Espera alta (" + minActiva + " min activa)");
+            } else {
+                colorBorde = boton.getBackground().darker();
+                grosorBorde = 2;
+            }
             boton.setBorder(javax.swing.BorderFactory.createCompoundBorder(
-                    javax.swing.BorderFactory.createLineBorder(boton.getBackground().darker(), 2),
+                    javax.swing.BorderFactory.createLineBorder(colorBorde, grosorBorde),
                     javax.swing.BorderFactory.createEmptyBorder(4, 6, 4, 6)));
             boton.setFocusable(false);
             boton.setCursor(new Cursor(Cursor.HAND_CURSOR));
@@ -17218,16 +17352,30 @@ public final class Sistema extends javax.swing.JFrame {
     private void ListarPlatos(JTable tabla, String filtro) {
         boolean menuPedido = tabla == tblTemPlatos;
         long version = menuPedido ? ++versionMenuPlatos : ++versionCatalogoPlatos;
+        if (menuPedido) {
+            filtroPlatosEnCurso = true;
+        }
         String fecha = fechaActual();
         new ListaPlatosSwingWorker(platosControlador, filtro, fecha, menuPedido,
                 platos -> {
                     long actual = menuPedido ? versionMenuPlatos : versionCatalogoPlatos;
                     if (actual == version) {
+                        if (menuPedido) {
+                            filtroPlatosEnCurso = false;
+                        }
                         mostrarPlatosEnTabla(tabla, platos);
+                        if (menuPedido && agregarAlCompletarFiltroPlatos) {
+                            agregarAlCompletarFiltroPlatos = false;
+                            intentarAgregarDesdeBuscadorClasico();
+                        }
                     }
                 }, error -> {
                     long actual = menuPedido ? versionMenuPlatos : versionCatalogoPlatos;
                     if (actual == version) {
+                        if (menuPedido) {
+                            filtroPlatosEnCurso = false;
+                            agregarAlCompletarFiltroPlatos = false;
+                        }
                         mostrarErrorCargaPlatos(error);
                     }
                 }).execute();

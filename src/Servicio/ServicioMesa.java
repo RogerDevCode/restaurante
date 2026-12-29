@@ -123,6 +123,31 @@ public final class ServicioMesa {
     }
 
     /**
+     * Genera el fragmento HTML del tiempo de ocupación para tarjetas de mesa:
+     * discreto por debajo del umbral, píldora ámbar al alcanzar el umbral de espera
+     * y píldora naranja intensa en demora prolongada (≥ max(90, umbral + 30) min).
+     */
+    public static String construirBadgeTiempoHtml(String tiempoFormateado, long minutosTranscurridos, int umbralAlertaMin) {
+        if (tiempoFormateado == null || tiempoFormateado.isBlank()) {
+            return "";
+        }
+        String esc = tiempoFormateado.trim()
+                .replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;")
+                .replace("\"", "&quot;");
+        int umbral = umbralAlertaMin > 0 ? umbralAlertaMin : 60;
+        int umbralCritico = Math.max(90, umbral + 30);
+        if (minutosTranscurridos >= umbralCritico) {
+            return " <span style='background-color:#E65100; color:#FFFFFF; padding:0px 3px;'><b>" + esc + "</b></span>";
+        }
+        if (minutosTranscurridos >= umbral) {
+            return " <span style='background-color:#F59E0B; color:#111827; padding:0px 3px;'><b>" + esc + "</b></span>";
+        }
+        return " • <b>" + esc + "</b>";
+    }
+
+    /**
      * Registro inmutable que representa una mesa identificada tras parsear un código directo.
      */
     public record MesaIdentificada(int idSala, int numMesa, String codigoFormateado) {}
