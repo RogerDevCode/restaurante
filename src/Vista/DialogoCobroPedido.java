@@ -755,6 +755,7 @@ public class DialogoCobroPedido extends JDialog {
                 ? pedido.getClienteNombre() : CLIENTE_NOMBRE_DEFECTO;
         lblClienteResumen = etiqueta("Cliente: " + nomIni, 11, Font.PLAIN, COLOR_TEXTO);
         lblClienteResumen.setName("lblCobroClienteResumen");
+        AjusteTextoUi.marcarTruncadoIntencional(lblClienteResumen);
         pnlCliente.add(lblClienteResumen, BorderLayout.CENTER);
 
         btnCambiarCliente = new JButton("Editar");
@@ -808,6 +809,7 @@ public class DialogoCobroPedido extends JDialog {
         lblIgtfEstimado.setName("lblCobroIgtfEstimado");
         lblIgtfEstimado.getAccessibleContext().setAccessibleName("IGTF estimado antes de confirmar el cobro");
         lblIgtfEstimado.setToolTipText("Estimado según los pagos en efectivo USD; el importe definitivo se confirma al cobrar.");
+        AjusteTextoUi.marcarTruncadoIntencional(lblIgtfEstimado);
         cardTotal.add(lblIgtfEstimado);
         pnl.add(cardTotal);
         pnl.add(Box.createVerticalStrut(4));
@@ -2078,6 +2080,7 @@ public class DialogoCobroPedido extends JDialog {
         if (alicuotaIgtf == null) {
             lblIgtfEstimado.setText("IGTF estimado: no disponible; se confirmará al cobrar");
             lblIgtfEstimado.setForeground(Nivel.AVISO.color);
+            AjusteTextoUi.marcarTruncadoIntencional(lblIgtfEstimado);
             return;
         }
         BigDecimal montoUsd = BigDecimal.ZERO.setScale(2);
@@ -2093,6 +2096,7 @@ public class DialogoCobroPedido extends JDialog {
                 + montoUsd.setScale(2, RoundingMode.HALF_UP).toPlainString() + " · Bs "
                 + montoBs.setScale(2, RoundingMode.HALF_UP).toPlainString());
         lblIgtfEstimado.setForeground(montoUsd.signum() > 0 ? Nivel.AVISO.color : COLOR_TEXTO);
+        AjusteTextoUi.marcarTruncadoIntencional(lblIgtfEstimado);
     }
 
     public void mostrarGuiaAyudaCobro() {
