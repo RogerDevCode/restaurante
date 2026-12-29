@@ -51,11 +51,16 @@
     .mesa-card:active { transform: scale(0.96); }
     .mesa-card.libre { border-color: rgba(16, 185, 129, 0.4); background: rgba(16, 185, 129, 0.08); color: #34d399; }
     .mesa-card.ocupada { border-color: rgba(239, 68, 68, 0.4); background: rgba(239, 68, 68, 0.08); color: #f87171; }
+    .mesa-card.unida { border-color: rgba(168, 85, 247, 0.75); background: rgba(107, 33, 168, 0.28); color: #e9d5ff; }
+    .mesa-card.limpiar { border-color: rgba(148, 163, 184, 0.65); background: rgba(71, 85, 105, 0.35); color: #cbd5e1; }
     .mesa-card.precuenta { border-color: rgba(59, 130, 246, 0.7); background: rgba(21, 101, 192, 0.25); color: #60a5fa; }
-    .mesa-card.demora { border-color: #f59e0b; box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.35); }
+    .mesa-card.demora { border-color: #f59e0b; box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.45); }
+    .mesa-card.cuenta-demorada { border-color: #f97316; box-shadow: inset 0 0 0 2px rgba(249, 115, 22, 0.55); }
     .mesa-card.seleccionada { border-color: #38bdf8; box-shadow: 0 0 0 2px #38bdf8; }
     .mesa-num { font-size: 1.25rem; font-weight: 800; color: #fff; }
-    .mesa-sub { font-size: 0.72rem; margin-top: 2px; }
+    .mesa-sub { font-size: 0.72rem; margin-top: 2px; overflow-wrap: anywhere; }
+    .mesa-badge-anexas { font-size: 0.68rem; font-weight: 800; color: #fde68a; background: rgba(107, 33, 168, 0.6); border-radius: 6px; padding: 1px 5px; margin-top: 3px; display: inline-block; }
+    .mesa-alias { font-size: 0.7rem; font-weight: 700; color: #e0f2fe; margin-top: 2px; overflow-wrap: anywhere; }
     .mesa-tiempo { font-size: 0.72rem; font-weight: 700; color: #cbd5e1; margin-top: 2px; }
     .mesa-card.demora .mesa-tiempo { color: #fbbf24; }
     .mesa-monto { font-size: 0.75rem; font-weight: 700; color: #38bdf8; margin-top: 3px; }
@@ -261,6 +266,7 @@
       salas: [],
       salaActual: null,
       mesaSeleccionada: null,
+      mesaDestinoSalaId: null,
       platos: [],
       platosFiltrados: [],
       categoriaActual: 'TODOS',
@@ -542,7 +548,7 @@
       const nav = document.getElementById('salasNav');
       nav.innerHTML = state.salas.map(s => `
         <button class="tab-btn ${s.id === state.salaActual.id ? 'active' : ''}" onclick="seleccionarSala(${s.id})">
-          ${s.nombre} (${s.mesas_ocupadas || 0}/${s.mesas})
+          ${escHtml(s.nombre)} (${s.mesas_ocupadas || 0}/${s.mesas})
         </button>
       `).join('');
     }
@@ -553,6 +559,25 @@
       renderMesas();
     }
 
+    async function marcarMesaListaPwa(idSala, numMesa) {
+      try {
+        const res = await authFetch(`/api/v1/mesas/${idSala}/${numMesa}/marcar-lista`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: '{}'
+        });
+        if (res.ok) {
+          mostrarToastPwa(`Mesa #${numMesa} marcada como lista (Libre).`, 'ok');
+          await renderMesas();
+        } else {
+          const err = await res.json().catch(() => ({}));
+          mostrarToastPwa(err.mensaje || err.error || 'No se pudo marcar la mesa lista.', 'err');
+        }
+      } catch (e) {
+        mostrarToastPwa('Error de red al marcar mesa lista.', 'err');
+      }
+    }
+
     async function renderMesas() {
       const grid = document.getElementById('mesasGrid');
       let listaMesas = [];
@@ -561,58 +586,127 @@
         if (res.ok) listaMesas = await res.json();
       } catch (e) {}
 
-      const mapaOcupadas = new Map();
+      const mapaMesas = new Map();
       (Array.isArray(listaMesas) ? listaMesas : []).forEach(m => {
         const num = m.numMesa ?? m.num_mesa;
-        const estaOcupada = (m.ocupada !== undefined) ? Boolean(m.ocupada) : true;
-        if (num && estaOcupada) {
-          mapaOcupadas.set(num, {
-            num_mesa: num,
-            idPedidoPendiente: m.idPedidoPendiente ?? m.id_pedido ?? null,
-            mesonero: m.mesoneroNombre ?? m.mesonero ?? 'Mesa',
-            minutos_activa: Number(m.minutos_activa ?? m.minutosActiva ?? 0),
-            total: m.total ?? null,
-            precuenta: Boolean(m.precuenta)
-          });
-        }
+        if (!num) return;
+        const idPedUnida = m.idPedidoUnidaA ?? m.id_pedido_unida_a ?? null;
+        const idSalaUnida = m.idSalaUnidaA ?? m.id_sala_unida_a ?? null;
+        const numMesaUnida = m.numMesaUnidaA ?? m.num_mesa_unida_a ?? null;
+        const porLimpiar = Boolean(m.porLimpiar ?? m.por_limpiar);
+        const estaOcupada = (m.ocupada !== undefined) ? Boolean(m.ocupada) : (m.idPedidoPendiente != null || idPedUnida != null);
+        mapaMesas.set(num, {
+          num_mesa: num,
+          codigo: m.codigo || ('#' + num),
+          ocupada: estaOcupada,
+          idPedidoPendiente: m.idPedidoPendiente ?? m.id_pedido ?? null,
+          mesonero: m.mesoneroNombre ?? m.mesonero ?? '',
+          idPedidoUnidaA: idPedUnida,
+          idSalaUnidaA: idSalaUnida,
+          numMesaUnidaA: numMesaUnida,
+          porLimpiar: !estaOcupada && porLimpiar,
+          mesasAnexas: Array.isArray(m.mesasAnexas) ? m.mesasAnexas : [],
+          aliasGrupo: m.aliasGrupo || '',
+          minutos_activa: Number(m.minutos_activa ?? m.minutosActiva ?? 0),
+          minutosPreFactura: m.minutosPreFactura != null ? Number(m.minutosPreFactura) : null,
+          alertaRotacion: m.alertaRotacion || 'NONE',
+          total: m.total ?? null,
+          precuenta: Boolean(m.precuenta || m.minutosPreFactura != null)
+        });
       });
 
       grid.innerHTML = '';
       for (let i = 1; i <= state.salaActual.mesas; i++) {
-        const oc = mapaOcupadas.get(i);
+        const info = mapaMesas.get(i) || null;
+        const esUnida = Boolean(info && info.idPedidoUnidaA);
+        const esPorLimpiar = Boolean(info && info.porLimpiar && !info.ocupada && !esUnida);
+        const oc = (info && info.ocupada && !esUnida) ? info : null;
         const btn = document.createElement('div');
-        const esSel = state.mesaSeleccionada === i;
+        const esSel = state.mesaSeleccionada === i && (!state.mesaDestinoSalaId || state.mesaDestinoSalaId === state.salaActual.id);
         const esPrecuenta = oc && (oc.precuenta === true);
-        const esDemora = oc && !esPrecuenta && oc.minutos_activa >= 45;
-        const claseEstado = oc ? (esPrecuenta ? 'precuenta' : 'ocupada') : 'libre';
+        const esCuentaDemorada = oc && oc.alertaRotacion === 'CUENTA_DEMORADA';
+        const esDemora = oc && (oc.alertaRotacion === 'ESPERA_ALTA' || (!esPrecuenta && oc.minutos_activa >= 45));
+        const claseEstado = esUnida ? 'unida' : (esPorLimpiar ? 'limpiar' : (oc ? (esPrecuenta ? 'precuenta' : 'ocupada') : 'libre'));
 
-        btn.className = `mesa-card ${claseEstado} ${esDemora ? 'demora' : ''} ${esSel ? 'seleccionada' : ''}`;
-        btn.onclick = () => manejarClickMesa(i, oc);
+        btn.className = `mesa-card ${claseEstado} ${esCuentaDemorada ? 'cuenta-demorada' : (esDemora ? 'demora' : '')} ${esSel ? 'seleccionada' : ''}`;
+        btn.onclick = () => manejarClickMesa(i, oc, info);
+
+        const badgeAnexas = (oc && oc.mesasAnexas && oc.mesasAnexas.length > 0)
+          ? '<div class="mesa-badge-anexas">' + escHtml(oc.mesasAnexas.length <= 2 ? '(+ ' + oc.mesasAnexas.join(', ') + ')' : '(+' + oc.mesasAnexas.length + ')') + '</div>'
+          : '';
+        const badgeAlias = (oc && oc.aliasGrupo)
+          ? '<div class="mesa-alias">🏷️ ' + escHtml(oc.aliasGrupo) + '</div>'
+          : '';
+        let subHtml = 'Libre';
+        if (esUnida) {
+          subHtml = '🔗 Unida → Mesa #' + escHtml(String(info.numMesaUnidaA || ''));
+        } else if (esPorLimpiar) {
+          subHtml = '🧹 Por limpiar';
+        } else if (oc) {
+          subHtml = esPrecuenta ? '🧾 Pre-cuenta' : escHtml(oc.mesonero || 'Ocupada');
+        }
+        const tiempoHtml = (oc && oc.minutos_activa > 0)
+          ? '<div class="mesa-tiempo">⏱ ' + oc.minutos_activa + 'm'
+            + (esCuentaDemorada ? ' · Cuenta demorada' : (esDemora ? ' · Atender' : '')) + '</div>'
+          : '';
 
         btn.innerHTML = `
           <div class="mesa-num">#${i}</div>
-          <div class="mesa-sub">${oc ? (esPrecuenta ? '🧾 Pre-cuenta' : (oc.mesonero || 'Ocupada')) : 'Libre'}</div>
-          ${oc && oc.minutos_activa > 0 ? '<div class="mesa-tiempo">⏱ ' + oc.minutos_activa + 'm' + (esDemora ? ' · Atender' : '') + '</div>' : ''}
+          <div class="mesa-sub">${subHtml}</div>
+          ${badgeAnexas}
+          ${badgeAlias}
+          ${tiempoHtml}
           ${oc && oc.total !== null ? '<div class="mesa-monto">$' + Number(oc.total).toFixed(2) + '</div>' : ''}
         `;
         grid.appendChild(btn);
       }
     }
 
-    function manejarClickMesa(num, ocupadaData) {
+    function manejarClickMesa(num, ocupadaData, infoMesa) {
+      if (infoMesa && infoMesa.idPedidoUnidaA) {
+        const idSalaPrinc = infoMesa.idSalaUnidaA || state.salaActual.id;
+        const numPrinc = infoMesa.numMesaUnidaA || num;
+        state.mesaSeleccionada = numPrinc;
+        state.mesaDestinoSalaId = idSalaPrinc;
+        const salaPrincObj = state.salas.find(s => s.id === idSalaPrinc);
+        const nombreSalaPrinc = salaPrincObj ? salaPrincObj.nombre : state.salaActual.nombre;
+        document.getElementById('lblMesaSel').textContent = nombreSalaPrinc + ' — Mesa #' + numPrinc + ' (desde #' + num + ')';
+        actualizarBotonEnviar();
+        mostrarToastPwa(`Mesa #${num} unida físicamente a Mesa #${numPrinc} — abriendo cuenta principal.`, 'warn');
+        abrirModalMesaOcupada(numPrinc, {
+          idPedidoPendiente: infoMesa.idPedidoUnidaA,
+          mesonero: '',
+          mesasAnexas: [],
+          aliasGrupo: ''
+        }, nombreSalaPrinc);
+        return;
+      }
+
+      if (infoMesa && infoMesa.porLimpiar && !ocupadaData) {
+        if (confirm(`La Mesa #${num} está pendiente 'Por limpiar'.\n¿Marcarla lista (Libre) ahora?`)) {
+          marcarMesaListaPwa(state.salaActual.id, num);
+        }
+        return;
+      }
+
       state.mesaSeleccionada = num;
+      state.mesaDestinoSalaId = state.salaActual.id;
       document.getElementById('lblMesaSel').textContent = state.salaActual.nombre + ' — Mesa #' + num;
       actualizarBotonEnviar();
 
       if (ocupadaData) {
-        abrirModalMesaOcupada(num, ocupadaData);
+        abrirModalMesaOcupada(num, ocupadaData, state.salaActual.nombre);
       } else {
         renderMesas();
       }
     }
 
-    async function abrirModalMesaOcupada(num, oc) {
-      document.getElementById('lblMesaOcupadaTitulo').textContent = state.salaActual.nombre + ' — Mesa #' + num;
+    async function abrirModalMesaOcupada(num, oc, nombreSalaOverride) {
+      const nombreSala = nombreSalaOverride || state.salaActual.nombre;
+      const anexasTxt = (oc && oc.mesasAnexas && oc.mesasAnexas.length > 0)
+        ? ' (+ ' + oc.mesasAnexas.join(', ') + ')'
+        : '';
+      document.getElementById('lblMesaOcupadaTitulo').textContent = nombreSala + ' — Mesa #' + num + anexasTxt;
       const body = document.getElementById('bodyMesaOcupada');
       body.innerHTML = '<div style="text-align:center; padding:16px;">Consultando cuenta...</div>';
       document.getElementById('modalMesaOcupada').classList.add('open');
@@ -633,13 +727,15 @@
         const totalUsd = Number(ped.total ?? ped.total_usd ?? 0);
         const totalVes = Number(ped.totalBs ?? ped.total_ves ?? 0);
         const mesNombre = ped.mesoneroNombre || ped.usuario || oc.mesonero || 'Sala';
+        const aliasTxt = oc.aliasGrupo || '';
 
         let html = `
           <div style="background:#0f172a; border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:12px;">
             <div style="display:flex; justify-content:space-between; font-weight:bold; font-size:0.95rem;">
-              <span>Mesonero: ${mesNombre}</span>
+              <span>Mesonero: ${escHtml(mesNombre)}</span>
               <span style="color:#f59e0b;">Pedido #${ped.id}</span>
             </div>
+            ${aliasTxt ? '<div style="font-size:0.82rem; color:#fde68a; margin-top:4px; font-weight:700;">🏷️ Grupo: ' + escHtml(aliasTxt) + '</div>' : ''}
             <div style="font-size:0.85rem; color:#38bdf8; margin-top:4px; font-weight:800;">
               Total: $${totalUsd.toFixed(2)} · Bs. ${totalVes.toFixed(2)}
             </div>
@@ -651,7 +747,7 @@
             const pUnit = Number(it.precio ?? it.precio_usd ?? 0);
             return `
             <div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid #1f2937; font-size:0.85rem;">
-              <span>${it.cantidad}x ${it.nombre} ${it.variantes ? '<small style="color:#94a3b8">(' + it.variantes + ')</small>' : ''} ${it.comentario ? '<small style="color:#94a3b8">(' + it.comentario + ')</small>' : ''}</span>
+              <span>${it.cantidad}x ${escHtml(it.nombre)} ${it.variantes ? '<small style="color:#94a3b8">(' + escHtml(it.variantes) + ')</small>' : ''} ${it.comentario ? '<small style="color:#94a3b8">(' + escHtml(it.comentario) + ')</small>' : ''}</span>
               <span style="font-weight:bold;">$${(pUnit * Number(it.cantidad || 1)).toFixed(2)}</span>
             </div>`;
           }).join('');
@@ -1344,9 +1440,10 @@
       btn.disabled = true;
       btn.textContent = 'Enviando...';
 
+      const idSalaEnvio = state.mesaDestinoSalaId || state.salaActual.id;
       let versionEsperada = null;
       try {
-        const vRes = await authFetch(`/api/v1/pedidos/version-mesa?idSala=${state.salaActual.id}&numeroMesa=${state.mesaSeleccionada}`);
+        const vRes = await authFetch(`/api/v1/pedidos/version-mesa?idSala=${idSalaEnvio}&numeroMesa=${state.mesaSeleccionada}`);
         if (vRes.ok) {
           const vJson = await vRes.json();
           if (typeof vJson.version === 'number') versionEsperada = vJson.version;
@@ -1354,7 +1451,7 @@
       } catch (e) {}
 
       const payload = {
-        idSala: state.salaActual.id,
+        idSala: idSalaEnvio,
         numeroMesa: state.mesaSeleccionada,
         versionEsperada: versionEsperada,
         imprimirComanda: (document.getElementById('chkImprimirComanda')?.checked ?? true),

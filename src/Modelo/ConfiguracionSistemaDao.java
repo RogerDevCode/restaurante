@@ -153,7 +153,7 @@ public class ConfiguracionSistemaDao implements ConfiguracionRepositorio {
             while (rs.next()) {
                 String c = rs.getString("clave");
                 String v = rs.getString("valor");
-                if (c != null) {
+                if (c != null && !com.restaurante.shared.catalogo.MetadatosMesaCodec.esClaveOperativaInterna(c)) {
                     resultado.put(c, v != null ? v : "");
                 }
             }
@@ -173,7 +173,7 @@ public class ConfiguracionSistemaDao implements ConfiguracionRepositorio {
             while (rs.next()) {
                 String clave = rs.getString("clave");
                 String valor = rs.getString("valor");
-                if (clave != null) {
+                if (clave != null && !com.restaurante.shared.catalogo.MetadatosMesaCodec.esClaveOperativaInterna(clave)) {
                     resultado.put(clave, valor != null ? valor : "");
                 }
             }

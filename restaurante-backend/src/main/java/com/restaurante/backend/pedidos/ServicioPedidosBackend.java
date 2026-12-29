@@ -102,7 +102,9 @@ public final class ServicioPedidosBackend {
         }
         String actorLimpio = actor.trim();
         ResultadoComandaDto resultado = repositorio.registrarComanda(solicitud, clave.toString(), actorLimpio, idMesonero);
-        if (!resultado.repetida() && solicitud.imprimirComanda() && tieneMovimientosImprimibles(resultado)) {
+        if (!resultado.repetida() && Boolean.TRUE.equals(solicitud.imprimirComanda())
+                && !Boolean.TRUE.equals(solicitud.imprimirEnCliente())
+                && tieneMovimientosImprimibles(resultado)) {
             try {
                 impresor.despachar(solicitud, resultado, actorLimpio);
             } catch (RuntimeException ex) {
@@ -229,6 +231,60 @@ public final class ServicioPedidosBackend {
         return resultado;
     }
 
+    public com.restaurante.shared.dto.ResultadoAnexarMesaLibreDto anexarMesaLibre(
+            int idPedidoPrincipal, com.restaurante.shared.dto.SolicitudAnexarMesaLibreDto solicitud, String actor) {
+        Objects.requireNonNull(solicitud, "solicitud es obligatoria");
+        if (idPedidoPrincipal <= 0) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "El identificador del pedido debe ser positivo.");
+        }
+        if (actor == null || actor.isBlank()) {
+            throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO, "La sesión no identifica al usuario.");
+        }
+        var resultado = repositorio.anexarMesaLibre(idPedidoPrincipal, solicitud, actor.trim());
+        publicarEvento(TopicosEventos.MESAS, Map.of(
+                "idPedidoPrincipal", idPedidoPrincipal,
+                "idSalaPrincipal", resultado.idSalaPrincipal(),
+                "idSalaSecundaria", resultado.idSalaSecundaria()));
+        return resultado;
+    }
+
+    public boolean marcarMesaLista(int idSala, int numMesa, String actor) {
+        if (idSala <= 0 || numMesa <= 0) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "La sala y la mesa deben ser positivas.");
+        }
+        if (actor == null || actor.isBlank()) {
+            throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO, "La sesión no identifica al usuario.");
+        }
+        boolean estaba = repositorio.marcarMesaLista(idSala, numMesa, actor.trim());
+        publicarEvento(TopicosEventos.MESAS, Map.of("idSala", idSala, "numMesa", numMesa));
+        return estaba;
+    }
+
+    public long marcarPreFactura(int idPedido, String actor) {
+        if (idPedido <= 0) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "El identificador del pedido debe ser positivo.");
+        }
+        if (actor == null || actor.isBlank()) {
+            throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO, "La sesión no identifica al usuario.");
+        }
+        long ts = repositorio.marcarPreFactura(idPedido, actor.trim());
+        publicarEvento(TopicosEventos.MESAS, Map.of("idPedido", idPedido, "prefacturaEnMs", ts));
+        return ts;
+    }
+
+    public String actualizarAliasPedido(int idPedido, String alias, String actor) {
+        if (idPedido <= 0) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "El identificador del pedido debe ser positivo.");
+        }
+        if (actor == null || actor.isBlank()) {
+            throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO, "La sesión no identifica al usuario.");
+        }
+        String normalizado = com.restaurante.shared.catalogo.AliasMesaSanitizador.validarYNormalizar(alias);
+        String guardado = repositorio.actualizarAliasPedido(idPedido, normalizado, actor.trim());
+        publicarEvento(TopicosEventos.MESAS, Map.of("idPedido", idPedido, "aliasGrupo", guardado));
+        return guardado;
+    }
+
     public com.restaurante.shared.dto.ResultadoTransferirItemsDto transferirItems(
             int idPedidoOrigen, com.restaurante.shared.dto.SolicitudTransferirItemsDto solicitud, String actor) {
         Objects.requireNonNull(solicitud, "solicitud es obligatoria");
@@ -296,7 +352,9 @@ public final class ServicioPedidosBackend {
         }
         String actorLimpio = actor.trim();
         ResultadoComandaDto resultado = repositorio.ajustarComanda(idPedido, solicitud, clave.toString(), actorLimpio, idMesonero);
-        if (!resultado.repetida() && solicitud.imprimirComanda() && tieneMovimientosImprimibles(resultado)) {
+        if (!resultado.repetida() && Boolean.TRUE.equals(solicitud.imprimirComanda())
+                && !Boolean.TRUE.equals(solicitud.imprimirEnCliente())
+                && tieneMovimientosImprimibles(resultado)) {
             SolicitudComandaDto solicitudImpresion = new SolicitudComandaDto(resultado.idSala(), resultado.numeroMesa(),
                     solicitud.items(), solicitud.versionEsperada(), true);
             try {

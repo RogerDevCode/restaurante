@@ -1139,4 +1139,107 @@ class RepositorioPedidosJdbcIT {
             }
         }
     }
+
+    @Test
+    void matrizCruzadaAnexarAliasPreFacturaYPorLimpiarEnMysql() throws Exception {
+        MysqlDataSource ds = dataSourceIntegracion();
+        RepositorioPedidosJdbc repo = new RepositorioPedidosJdbc(ds);
+        var repoCat = new com.restaurante.backend.catalogo.RepositorioCatalogoJdbc(ds);
+        int sala = crearSalaUnica(ds, "Salon Matriz");
+        int plato = primerPlatoClasificado(ds);
+
+        // 0. Activar estado opcional mesa_estado_por_limpiar = 1 para probar el ciclo completo
+        try (Connection con = ds.getConnection(); PreparedStatement ps = con.prepareStatement(
+                "INSERT INTO configuracion_sistema(clave, valor, descripcion) VALUES('mesa_estado_por_limpiar','1','IT') "
+                        + "ON DUPLICATE KEY UPDATE valor='1'")) {
+            ps.executeUpdate();
+        }
+        try {
+            // 1. Abrir cuenta en Mesa 1 con 2 unidades
+            var cmd = repo.registrarComanda(new SolicitudComandaDto(sala, 1,
+                    List.of(new ItemComandaDto(plato, 2, "matriz")), 0, true),
+                    UUID.randomUUID().toString(), "it-maitre", null);
+            int idPed = cmd.idPedido();
+
+            // 2. Anexar Mesa 4 libre (idempotente en segunda llamada)
+            var resAnexo1 = repo.anexarMesaLibre(idPed,
+                    new com.restaurante.shared.dto.SolicitudAnexarMesaLibreDto(sala, 4, "Grupo 8"), "Maitre Ana");
+            assertThat(resAnexo1.yaEstabaAnexada()).isFalse();
+            var resAnexo2 = repo.anexarMesaLibre(idPed,
+                    new com.restaurante.shared.dto.SolicitudAnexarMesaLibreDto(sala, 4, "Grupo 8"), "Maitre Ana");
+            assertThat(resAnexo2.yaEstabaAnexada()).isTrue();
+
+            // 3. Guardar alias sanitizado y marcar pre-factura (primera vez conserva timestamp)
+            String alias = repo.actualizarAliasPedido(idPed, "Cumpleaños Ana", "Maitre Ana");
+            assertThat(alias).isEqualTo("Cumpleaños Ana");
+            long ts1 = repo.marcarPreFactura(idPed, "Maitre Ana");
+            Thread.sleep(25);
+            long ts2 = repo.marcarPreFactura(idPed, "Maitre Ana");
+            assertThat(ts2).isEqualTo(ts1);
+
+            // 4. listarMesas expone mesasAnexas, aliasGrupo, minutosPreFactura y la secundaria unida
+            var mesas = repoCat.listarMesas(sala);
+            var m1 = mesas.stream().filter(m -> m.numMesa() == 1).findFirst().orElseThrow();
+            var m4 = mesas.stream().filter(m -> m.numMesa() == 4).findFirst().orElseThrow();
+            assertThat(m1.mesasAnexas()).hasSize(1);
+            assertThat(m1.aliasGrupo()).isEqualTo("Cumpleaños Ana");
+            assertThat(m1.minutosPreFactura()).isNotNull();
+            assertThat(m4.esMesaUnidaSecundaria()).isTrue();
+            assertThat(m4.idPedidoUnidaA()).isEqualTo(idPed);
+
+            // 5. Dividir cuenta (1 unidad a cuenta independiente) conserva la anexa en el pedido principal
+            var pedAntesDiv = repo.obtenerPendiente(idPed);
+            int idDet = pedAntesDiv.detalles().get(0).id();
+            var resDiv = repo.dividirCuenta(idPed,
+                    new com.restaurante.shared.dto.SolicitudDividirCuentaDto(
+                            pedAntesDiv.version(),
+                            List.of(new com.restaurante.shared.dto.ItemTransferenciaDto(idDet, 1)),
+                            null, null, "Split parcial"),
+                    "Maitre Ana");
+            assertThat(resDiv.idPedidoNuevo()).isPositive();
+            var m4PostDiv = repoCat.listarMesas(sala).stream().filter(m -> m.numMesa() == 4).findFirst().orElseThrow();
+            assertThat(m4PostDiv.idPedidoUnidaA()).isEqualTo(idPed);
+
+            // 6. Cobrar el pedido principal libera la anexa, borra alias/prefactura y marca M1 + M4 'porLimpiar'
+            var pedCobro = repo.obtenerPendiente(idPed);
+            var pago = new com.restaurante.shared.dto.PagoCobroDto(
+                    "TRANSFERENCIA", "VES", pedCobro.totalBs(), pedCobro.totalBs(), BigDecimal.ZERO, "", 1);
+            repo.cobrar(idPed, new com.restaurante.shared.dto.SolicitudCobroDto(
+                    pedCobro.version(), "Cliente IT", "V-12345678", List.of(pago), ""),
+                    UUID.randomUUID().toString(), "Cajero IT");
+
+            var mesasPostCobro = repoCat.listarMesas(sala);
+            var m1Post = mesasPostCobro.stream().filter(m -> m.numMesa() == 1).findFirst().orElseThrow();
+            var m4Post = mesasPostCobro.stream().filter(m -> m.numMesa() == 4).findFirst().orElseThrow();
+            assertThat(m1Post.ocupada()).isFalse();
+            assertThat(m1Post.porLimpiar()).isTrue();
+            assertThat(m4Post.ocupada()).isFalse();
+            assertThat(m4Post.esMesaUnidaSecundaria()).isFalse();
+            assertThat(m4Post.porLimpiar()).isTrue();
+
+            // Verificar 0 claves huérfanas alias/prefactura del pedido cobrado
+            try (Connection con = ds.getConnection()) {
+                assertThat(MetadatosMesaBackendJdbc.consultarAliasActivos(con)).doesNotContainKey(idPed);
+                assertThat(MetadatosMesaBackendJdbc.consultarPreFacturasActivas(con)).doesNotContainKey(idPed);
+            }
+
+            // 7. Marcar M1 lista -> libre; abrir pedido en M4 auto-limpia su marca 'porLimpiar'
+            assertThat(repo.marcarMesaLista(sala, 1, "Mesonero IT")).isTrue();
+            assertThat(repo.marcarMesaLista(sala, 1, "Mesonero IT")).isFalse(); // idempotente
+            var m1Lista = repoCat.listarMesas(sala).stream().filter(m -> m.numMesa() == 1).findFirst().orElseThrow();
+            assertThat(m1Lista.porLimpiar()).isFalse();
+
+            repo.registrarComanda(new SolicitudComandaDto(sala, 4,
+                    List.of(new ItemComandaDto(plato, 1, "auto-clear")), 0, true),
+                    UUID.randomUUID().toString(), "it-maitre", null);
+            var m4Reabierta = repoCat.listarMesas(sala).stream().filter(m -> m.numMesa() == 4).findFirst().orElseThrow();
+            assertThat(m4Reabierta.ocupada()).isTrue();
+            assertThat(m4Reabierta.porLimpiar()).isFalse();
+        } finally {
+            try (Connection con = ds.getConnection(); PreparedStatement ps = con.prepareStatement(
+                    "UPDATE configuracion_sistema SET valor='0' WHERE clave='mesa_estado_por_limpiar'")) {
+                ps.executeUpdate();
+            }
+        }
+    }
 }

@@ -17,16 +17,24 @@ final class PanelMesasSwingWorker extends SwingWorker<PanelMesasSwingWorker.Dato
         private final Map<Integer, Integer> pedidosPendientes;
         private final Map<Integer, String> mesonerosMesas;
         private final Map<Integer, com.restaurante.shared.dto.MesaUnidaDto> mesasUnidas;
+        private final java.util.Set<Integer> mesasPorLimpiar;
 
         public DatosMesasSala(Map<Integer, Integer> pedidosPendientes, Map<Integer, String> mesonerosMesas) {
-            this(pedidosPendientes, mesonerosMesas, Collections.emptyMap());
+            this(pedidosPendientes, mesonerosMesas, Collections.emptyMap(), Collections.emptySet());
         }
 
         public DatosMesasSala(Map<Integer, Integer> pedidosPendientes, Map<Integer, String> mesonerosMesas,
                 Map<Integer, com.restaurante.shared.dto.MesaUnidaDto> mesasUnidas) {
+            this(pedidosPendientes, mesonerosMesas, mesasUnidas, Collections.emptySet());
+        }
+
+        public DatosMesasSala(Map<Integer, Integer> pedidosPendientes, Map<Integer, String> mesonerosMesas,
+                Map<Integer, com.restaurante.shared.dto.MesaUnidaDto> mesasUnidas,
+                java.util.Set<Integer> mesasPorLimpiar) {
             this.pedidosPendientes = pedidosPendientes != null ? pedidosPendientes : Collections.emptyMap();
             this.mesonerosMesas = mesonerosMesas != null ? mesonerosMesas : Collections.emptyMap();
             this.mesasUnidas = mesasUnidas != null ? mesasUnidas : Collections.emptyMap();
+            this.mesasPorLimpiar = mesasPorLimpiar != null ? mesasPorLimpiar : Collections.emptySet();
         }
 
         public Map<Integer, Integer> getPedidosPendientes() {
@@ -39,6 +47,10 @@ final class PanelMesasSwingWorker extends SwingWorker<PanelMesasSwingWorker.Dato
 
         public Map<Integer, com.restaurante.shared.dto.MesaUnidaDto> getMesasUnidas() {
             return mesasUnidas;
+        }
+
+        public java.util.Set<Integer> getMesasPorLimpiar() {
+            return mesasPorLimpiar;
         }
     }
 
@@ -71,7 +83,8 @@ final class PanelMesasSwingWorker extends SwingWorker<PanelMesasSwingWorker.Dato
         Map<Integer, String> mesoneros = controlador.consultarMesonerosMesasPendientes(idSala);
         Map<Integer, com.restaurante.shared.dto.MesaUnidaDto> unidas =
                 controlador.consultarMesasUnidasEnSala(idSala);
-        return new DatosMesasSala(Collections.unmodifiableMap(pedidosPendientes), mesoneros, unidas);
+        java.util.Set<Integer> porLimpiar = controlador.consultarMesasPorLimpiarEnSala(idSala);
+        return new DatosMesasSala(Collections.unmodifiableMap(pedidosPendientes), mesoneros, unidas, porLimpiar);
     }
 
     @Override

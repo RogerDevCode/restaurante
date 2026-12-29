@@ -185,6 +185,48 @@ class ServicioPedidosBackendTest {
     }
 
     @Test
+    void registrarConImpresionEnClienteOmiteDespachoYDevuelveLaMarcha() throws Exception {
+        AtomicInteger impresiones = new AtomicInteger();
+        List<EventoActualizacion> eventos = new CopyOnWriteArrayList<>();
+        BusEventos bus = new BusEventos();
+        var movimiento = new MovimientoComandaDto("PREPARAR", 1, "Arepa", 2, "sin cebolla", 9,
+                "USD", new BigDecimal("10.00"), true, false, new BigDecimal("16.00"));
+        ResultadoComandaDto resultado = new ResultadoComandaDto(3, 2, 4, 2, 7, 1, 1, false,
+                new ComandaDto(7, 3, 1, "INICIAL", List.of(movimiento)));
+        ServicioPedidosBackend servicio = new ServicioPedidosBackend(
+                repositorio((s, k, a) -> resultado), (s, r, a) -> impresiones.incrementAndGet())
+                .conBusEventos(bus);
+        try (AutoCloseable ignored = bus.suscribir(eventos::add)) {
+            var solicitudLocal = new SolicitudComandaDto(2, 4, solicitud.items(), 0, true, "MESA", true);
+            assertThat(solicitudLocal.imprimirEnCliente()).isTrue();
+
+            ResultadoComandaDto devuelto = servicio.registrarComanda(
+                    solicitudLocal, UUID.randomUUID().toString(), "Ana");
+
+            assertThat(impresiones).hasValue(0);
+            assertThat(devuelto.comanda()).isNotNull();
+            assertThat(devuelto.comanda().movimientos()).hasSize(1);
+            assertThat(eventos).extracting(EventoActualizacion::topico).containsExactly("comandas", "pedidos", "mesas");
+        }
+    }
+
+    @Test
+    void registrarConImpresionEnBackendDespachaNormalmente() {
+        AtomicInteger impresiones = new AtomicInteger();
+        var movimiento = new MovimientoComandaDto("PREPARAR", 1, "Arepa", 2, "sin cebolla", 9,
+                "USD", new BigDecimal("10.00"), true, false, new BigDecimal("16.00"));
+        ResultadoComandaDto resultado = new ResultadoComandaDto(3, 2, 4, 2, 7, 1, 1, false,
+                new ComandaDto(7, 3, 1, "INICIAL", List.of(movimiento)));
+        ServicioPedidosBackend servicio = new ServicioPedidosBackend(
+                repositorio((s, k, a) -> resultado), (s, r, a) -> impresiones.incrementAndGet());
+
+        servicio.registrarComanda(new SolicitudComandaDto(2, 4, solicitud.items(), 0, true, "MESA", false),
+                UUID.randomUUID().toString(), "Ana");
+
+        assertThat(impresiones).hasValue(1);
+    }
+
+    @Test
     void consultaVersionDeMesaODevuelveCeroSiEstaLibre() {
         PedidoDto pendiente = new PedidoDto(41, 2, 4, "MESA", "PENDIENTE", 7,
                 BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ONE,
@@ -291,6 +333,40 @@ class ServicioPedidosBackendTest {
             assertThat(eventos).extracting(EventoActualizacion::topico)
                     .containsExactly("comandas", "pedidos", "mesas");
         }
+    }
+
+    @Test
+    void ajusteConImpresionEnClienteOmiteDespachoYConservaComandaYEventos() throws Exception {
+        AtomicInteger impresiones = new AtomicInteger();
+        List<EventoActualizacion> eventos = new CopyOnWriteArrayList<>();
+        BusEventos bus = new BusEventos();
+        try (AutoCloseable ignored = bus.suscribir(eventos::add)) {
+            ResultadoComandaDto real = resultadoAjuste(false, true);
+            ServicioPedidosBackend servicio = servicioConAjuste(real, impresiones).conBusEventos(bus);
+            var solicitudLocal = new SolicitudAjustarComandaDto(7, "Ajuste local",
+                    List.of(new ItemComandaDto(9, 1, "sin cebolla")), true, true);
+
+            var devuelto = servicio.ajustarComanda(41, solicitudLocal, UUID.randomUUID().toString(), "Caja", null);
+
+            assertThat(impresiones).hasValue(0);
+            assertThat(devuelto.comanda()).isNotNull();
+            assertThat(devuelto.comanda().movimientos()).hasSize(1);
+            assertThat(eventos).extracting(EventoActualizacion::topico)
+                    .containsExactly("comandas", "pedidos", "mesas");
+        }
+    }
+
+    @Test
+    void hashDeIdempotenciaDistingueImpresionEnClienteSinCambiarElContenido() {
+        var base = new SolicitudComandaDto(2, 4, solicitud.items(), 0, true, "MESA", false);
+        var local = new SolicitudComandaDto(2, 4, solicitud.items(), 0, true, "MESA", true);
+        assertThat(RepositorioPedidosJdbc.hashSolicitud(base))
+                .isNotEqualTo(RepositorioPedidosJdbc.hashSolicitud(local));
+
+        var ajusteBase = new SolicitudAjustarComandaDto(7, "Ajuste", solicitud.items(), true, false);
+        var ajusteLocal = new SolicitudAjustarComandaDto(7, "Ajuste", solicitud.items(), true, true);
+        assertThat(RepositorioPedidosJdbc.hashSolicitud(41, ajusteBase))
+                .isNotEqualTo(RepositorioPedidosJdbc.hashSolicitud(41, ajusteLocal));
     }
 
     @Test

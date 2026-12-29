@@ -222,12 +222,20 @@ public final class Sistema extends javax.swing.JFrame {
     private javax.swing.JButton btnRestablecerLogo;
     private javax.swing.JCheckBox chkImprimirLogoTicket;
     private javax.swing.JCheckBox chkImprimirComandaCocina;
+    private javax.swing.JCheckBox chkImprimirComandaLocal;
+    private javax.swing.JCheckBox chkPorLimpiarMesas;
+    private javax.swing.JTextField txtAlertaEsperaMin;
+    private javax.swing.JTextField txtAlertaCuentaMin;
+    private javax.swing.JTextField txtImpresoraCocinaIp;
+    private javax.swing.JTextField txtImpresoraCocinaPuerto;
     private javax.swing.JCheckBox chkPantallaCocina;
     private javax.swing.JTextArea txtIndicacionesCocina;
     private javax.swing.JComboBox<String> cbImpresorasConfig;
     private javax.swing.JComboBox<Modelo.ModoSalidaTicket> cbModoSalidaConfig;
     private javax.swing.JComboBox<String> cbModoCobroConfig;
     private String modoCobroActual = com.restaurante.shared.config.CatalogoConfiguracionOperativa.MODO_COBRO_MULTIMETODO;
+    private boolean imprimirComandaLocalActual;
+    private boolean colaComandasRemotasReintentada;
     private static final String[] NOMBRES_MODOS_COBRO = {
         "A · Clásica (botones rápidos)",
         "B · Multimétodo (planilla $ ↔ Bs)",
@@ -449,6 +457,7 @@ public final class Sistema extends javax.swing.JFrame {
         this.verificadorVigenciaRemota = verificadorVigenciaRemota;
         this.alCerrarSesion = alCerrarSesion;
         this.adaptadorConfigHttp = adaptadorConfigHttp;
+        infraestructura.impresion.SpoolerCocinaTcp.configurarSesionRemota(adaptadorConfigHttp != null);
         this.gestorBloqueoCobro = new Servicio.GestorBloqueoCobro(adaptadorConfigHttp != null
                 ? adaptadorConfigHttp : new Modelo.ConfiguracionSistemaDao());
         this.adaptadorOperacionHttp = adaptadorOperacionHttp;
@@ -1140,9 +1149,48 @@ public final class Sistema extends javax.swing.JFrame {
         chkPantallaCocina.setBounds(30, 216, 440, 26);
         panelImpresionConfig.add(chkPantallaCocina);
 
+        chkImprimirComandaLocal = new javax.swing.JCheckBox("Imprimir Comanda desde esta Terminal (Monolito/Swing)");
+        chkImprimirComandaLocal.setName("chkImprimirComandaLocal");
+        chkImprimirComandaLocal.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
+        chkImprimirComandaLocal.setSelected(false);
+        chkImprimirComandaLocal.setOpaque(false);
+        chkImprimirComandaLocal.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        chkImprimirComandaLocal.setToolTipText("En modo remoto, si está activo el backend solo registra la marcha y esta terminal la imprime con la IP/puerto de cocina o la impresora local");
+        chkImprimirComandaLocal.setBounds(30, 244, 500, 26);
+        panelImpresionConfig.add(chkImprimirComandaLocal);
+
+        javax.swing.JLabel lblImpresoraCocinaTit = new javax.swing.JLabel("Impresora de Cocina (TCP RAW / IP y Puerto):");
+        lblImpresoraCocinaTit.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
+        lblImpresoraCocinaTit.setBounds(30, 278, 480, 20);
+        panelImpresionConfig.add(lblImpresoraCocinaTit);
+
+        txtImpresoraCocinaIp = new javax.swing.JTextField();
+        txtImpresoraCocinaIp.setName("txtImpresoraCocinaIp");
+        txtImpresoraCocinaIp.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 12));
+        txtImpresoraCocinaIp.setBackground(COLOR_TIFFANY);
+        txtImpresoraCocinaIp.setForeground(COLOR_TEXTO_INPUT);
+        txtImpresoraCocinaIp.setBounds(30, 300, 250, 30);
+        txtImpresoraCocinaIp.setToolTipText("IP o host de la impresora térmica de cocina; deje vacío para usar la impresora local del sistema");
+        panelImpresionConfig.add(txtImpresoraCocinaIp);
+
+        txtImpresoraCocinaPuerto = new javax.swing.JTextField();
+        txtImpresoraCocinaPuerto.setName("txtImpresoraCocinaPuerto");
+        txtImpresoraCocinaPuerto.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 12));
+        txtImpresoraCocinaPuerto.setBackground(COLOR_TIFFANY);
+        txtImpresoraCocinaPuerto.setForeground(COLOR_TEXTO_INPUT);
+        txtImpresoraCocinaPuerto.setBounds(300, 300, 80, 30);
+        txtImpresoraCocinaPuerto.setToolTipText("Puerto TCP RAW de la impresora de cocina (por defecto 9100)");
+        panelImpresionConfig.add(txtImpresoraCocinaPuerto);
+
+        javax.swing.JLabel lblImpresoraCocinaAyuda = new javax.swing.JLabel("IP vacía = impresora local del sistema (Impresora de Tickets)");
+        lblImpresoraCocinaAyuda.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 11));
+        lblImpresoraCocinaAyuda.setForeground(new java.awt.Color(70, 70, 70));
+        lblImpresoraCocinaAyuda.setBounds(30, 334, 480, 18);
+        panelImpresionConfig.add(lblImpresoraCocinaAyuda);
+
         javax.swing.JLabel lblIndicacionesCocina = new javax.swing.JLabel("Indicaciones rápidas de cocina (una por línea, máx. 20):");
         lblIndicacionesCocina.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
-        lblIndicacionesCocina.setBounds(30, 250, 480, 20);
+        lblIndicacionesCocina.setBounds(30, 362, 480, 20);
         panelImpresionConfig.add(lblIndicacionesCocina);
 
         txtIndicacionesCocina = new javax.swing.JTextArea();
@@ -1155,7 +1203,7 @@ public final class Sistema extends javax.swing.JFrame {
                 BorderFactory.createLineBorder(new java.awt.Color(180, 180, 180)),
                 BorderFactory.createEmptyBorder(4, 6, 4, 6)));
         javax.swing.JScrollPane scrollIndicaciones = new javax.swing.JScrollPane(txtIndicacionesCocina);
-        scrollIndicaciones.setBounds(30, 272, 480, 120);
+        scrollIndicaciones.setBounds(30, 384, 480, 120);
         scrollIndicaciones.setVerticalScrollBarPolicy(javax.swing.ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED);
         scrollIndicaciones.setHorizontalScrollBarPolicy(javax.swing.ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
         panelImpresionConfig.add(scrollIndicaciones);
@@ -1163,7 +1211,7 @@ public final class Sistema extends javax.swing.JFrame {
         btnProbarImpresion = new javax.swing.JButton("Probar Impresión de Ticket");
         btnProbarImpresion.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
         IconosSistema.aplicarAdaptativo(btnProbarImpresion, IconosSistema.Tipo.IMPRIMIR, 18);
-        btnProbarImpresion.setBounds(30, 400, 250, 34);
+        btnProbarImpresion.setBounds(30, 512, 250, 34);
         btnProbarImpresion.setToolTipText("Enviar un ticket de prueba usando la impresora y modo seleccionados");
         btnProbarImpresion.addActionListener(e -> probarImpresionTicket());
         panelImpresionConfig.add(btnProbarImpresion);
@@ -1175,12 +1223,12 @@ public final class Sistema extends javax.swing.JFrame {
                 + "Nota: Si 'PDF24' no está instalado en este equipo, el sistema abrirá automáticamente el visor PDF estándar.",
                 new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 11),
                 new java.awt.Color(70, 70, 70));
-        txtInfoModos.setBounds(30, 440, 480, 200);
+        txtInfoModos.setBounds(30, 552, 480, 200);
         panelImpresionConfig.add(txtInfoModos);
 
         javax.swing.JLabel lblModoCobroTit = new javax.swing.JLabel("Pantalla de cobro predeterminada (A / B / C):");
         lblModoCobroTit.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
-        lblModoCobroTit.setBounds(30, 652, 480, 22);
+        lblModoCobroTit.setBounds(30, 762, 480, 22);
         panelImpresionConfig.add(lblModoCobroTit);
 
         cbModoCobroConfig = new javax.swing.JComboBox<>(NOMBRES_MODOS_COBRO);
@@ -1188,10 +1236,53 @@ public final class Sistema extends javax.swing.JFrame {
         cbModoCobroConfig.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 12));
         cbModoCobroConfig.setSelectedIndex(indiceModoCobro(modoCobroActual));
         cbModoCobroConfig.setToolTipText("Elige la pantalla con la que abre el cobro: A Clásica, B Multimétodo (por defecto) o C Grilla POS");
-        cbModoCobroConfig.setBounds(30, 676, 420, 32);
+        cbModoCobroConfig.setBounds(30, 786, 420, 32);
         panelImpresionConfig.add(cbModoCobroConfig);
 
-        panelImpresionConfig.setPreferredSize(new java.awt.Dimension(540, 720));
+        chkPorLimpiarMesas = new javax.swing.JCheckBox("Marcar mesas como 'Por limpiar' al cobrar (opcional)");
+        chkPorLimpiarMesas.setName("chkPorLimpiarMesas");
+        chkPorLimpiarMesas.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
+        chkPorLimpiarMesas.setSelected(false);
+        chkPorLimpiarMesas.setOpaque(false);
+        chkPorLimpiarMesas.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        chkPorLimpiarMesas.setToolTipText("Si se activa, al cobrar una mesa (y sus anexas) pasará a estado gris 'Por limpiar' hasta marcarla lista");
+        chkPorLimpiarMesas.setBounds(30, 828, 480, 26);
+        panelImpresionConfig.add(chkPorLimpiarMesas);
+
+        javax.swing.JLabel lblAlertasRotacionTit = new javax.swing.JLabel("Alertas de rotación de mesas (min; 0 desactiva):");
+        lblAlertasRotacionTit.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
+        lblAlertasRotacionTit.setBounds(30, 862, 480, 20);
+        panelImpresionConfig.add(lblAlertasRotacionTit);
+
+        javax.swing.JLabel lblAlertaEsp = new javax.swing.JLabel("Espera alta (min):");
+        lblAlertaEsp.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 12));
+        lblAlertaEsp.setBounds(30, 888, 125, 28);
+        panelImpresionConfig.add(lblAlertaEsp);
+
+        txtAlertaEsperaMin = new javax.swing.JTextField("45");
+        txtAlertaEsperaMin.setName("txtAlertaEsperaMin");
+        txtAlertaEsperaMin.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 12));
+        txtAlertaEsperaMin.setBackground(COLOR_TIFFANY);
+        txtAlertaEsperaMin.setForeground(COLOR_TEXTO_INPUT);
+        txtAlertaEsperaMin.setBounds(158, 888, 70, 28);
+        txtAlertaEsperaMin.setToolTipText("Minutos de permanencia antes de resaltar alerta ámbar (0 = desactivar)");
+        panelImpresionConfig.add(txtAlertaEsperaMin);
+
+        javax.swing.JLabel lblAlertaCta = new javax.swing.JLabel("Cuenta demorada (min):");
+        lblAlertaCta.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 12));
+        lblAlertaCta.setBounds(250, 888, 165, 28);
+        panelImpresionConfig.add(lblAlertaCta);
+
+        txtAlertaCuentaMin = new javax.swing.JTextField("15");
+        txtAlertaCuentaMin.setName("txtAlertaCuentaMin");
+        txtAlertaCuentaMin.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 12));
+        txtAlertaCuentaMin.setBackground(COLOR_TIFFANY);
+        txtAlertaCuentaMin.setForeground(COLOR_TEXTO_INPUT);
+        txtAlertaCuentaMin.setBounds(418, 888, 70, 28);
+        txtAlertaCuentaMin.setToolTipText("Minutos desde la pre-factura antes de resaltar alerta naranja (0 = desactivar)");
+        panelImpresionConfig.add(txtAlertaCuentaMin);
+
+        panelImpresionConfig.setPreferredSize(new java.awt.Dimension(540, 940));
 
         javax.swing.JScrollPane scrollImpresionConfig = new javax.swing.JScrollPane(panelImpresionConfig,
                 javax.swing.JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
@@ -1538,6 +1629,12 @@ public final class Sistema extends javax.swing.JFrame {
         EscalaTexto.escalarContenedorCoordenadas(jPanel7);
         EscalaTexto.escalarContenedorCoordenadas(panelLogoConfigRef);
         EscalaTexto.escalarContenedorCoordenadas(panelImpresionConfigRef);
+        if (chkImprimirComandaLocal != null) {
+            chkImprimirComandaLocal.setEnabled(adaptadorConfigHttp != null);
+            chkImprimirComandaLocal.setToolTipText(adaptadorConfigHttp != null
+                    ? "En modo remoto, si está activo el backend solo registra la marcha y esta terminal la imprime con la IP/puerto de cocina o la impresora local"
+                    : "En modo monolítico la comanda siempre se imprime desde esta aplicación");
+        }
         // Tras escalar fuentes (bold + factor), registrar y re-medir botones (P1).
         // Los botones con wrapper propio del Split los gestiona PanelAtencionMesasSplit.
         java.util.Set<java.awt.Component> excluidosEscala = panelSplitScreen != null
@@ -2509,6 +2606,9 @@ public final class Sistema extends javax.swing.JFrame {
         }
         if (chkPantallaCocina != null) {
             chkPantallaCocina.addActionListener(e -> marcarEdicion.run());
+        }
+        if (chkPorLimpiarMesas != null) {
+            chkPorLimpiarMesas.addActionListener(e -> marcarEdicion.run());
         }
         if (cbImpresorasConfig != null) {
             cbImpresorasConfig.addActionListener(e -> marcarEdicion.run());
@@ -5686,6 +5786,9 @@ public final class Sistema extends javax.swing.JFrame {
         if (candidata == null) {
             return;
         }
+        if (!validarCamposImpresionCocina()) {
+            return;
+        }
         boolean tasaCambio = candidata.getTasaDolar() != null && (
                 conf == null || conf.getTasaDolar() == null
                 || conf.getTasaDolar().compareTo(candidata.getTasaDolar()) != 0
@@ -5796,15 +5899,75 @@ public final class Sistema extends javax.swing.JFrame {
         return candidata;
     }
 
+    private boolean validarCamposImpresionCocina() {
+        try {
+            if (txtImpresoraCocinaIp != null) {
+                com.restaurante.shared.config.CatalogoConfiguracionOperativa.validarYNormalizarEntrada(
+                        Modelo.ConfigClaves.IMPRESORA_COCINA_IP, txtImpresoraCocinaIp.getText());
+            }
+            if (txtImpresoraCocinaPuerto != null) {
+                com.restaurante.shared.config.CatalogoConfiguracionOperativa.validarYNormalizarEntrada(
+                        Modelo.ConfigClaves.IMPRESORA_COCINA_PUERTO, txtImpresoraCocinaPuerto.getText());
+            }
+            return true;
+        } catch (com.restaurante.shared.error.ExcepcionApi ex) {
+            String mensaje = ex.getMessage() == null ? "Datos de impresora de cocina inválidos." : ex.getMessage();
+            if (mensaje.toLowerCase(java.util.Locale.ROOT).contains("puerto") && txtImpresoraCocinaPuerto != null) {
+                mostrarAlertaCampo(txtImpresoraCocinaPuerto, mensaje);
+            } else if (txtImpresoraCocinaIp != null) {
+                mostrarAlertaCampo(txtImpresoraCocinaIp, mensaje);
+            }
+            return false;
+        }
+    }
+
     private Map<String, String> recogerFlagsOperativasCocina() {
         Map<String, String> flags = new java.util.LinkedHashMap<>();
         if (chkImprimirComandaCocina != null) {
             flags.put(Modelo.ConfigClaves.IMPRIMIR_COMANDA_COCINA,
                     chkImprimirComandaCocina.isSelected() ? "1" : "0");
         }
+        if (chkImprimirComandaLocal != null) {
+            flags.put(Modelo.ConfigClaves.IMPRIMIR_COMANDA_LOCAL,
+                    chkImprimirComandaLocal.isSelected() ? "1" : "0");
+        }
+        try {
+            if (txtImpresoraCocinaIp != null) {
+                flags.put(Modelo.ConfigClaves.IMPRESORA_COCINA_IP,
+                        com.restaurante.shared.config.CatalogoConfiguracionOperativa.validarYNormalizarEntrada(
+                                Modelo.ConfigClaves.IMPRESORA_COCINA_IP, txtImpresoraCocinaIp.getText()));
+            }
+            if (txtImpresoraCocinaPuerto != null) {
+                flags.put(Modelo.ConfigClaves.IMPRESORA_COCINA_PUERTO,
+                        com.restaurante.shared.config.CatalogoConfiguracionOperativa.validarYNormalizarEntrada(
+                                Modelo.ConfigClaves.IMPRESORA_COCINA_PUERTO, txtImpresoraCocinaPuerto.getText()));
+            }
+        } catch (com.restaurante.shared.error.ExcepcionApi ex) {
+            throw Modelo.ErrorAplicacionException.validacion(
+                    ex.getMessage() == null ? "Datos de impresora de cocina inválidos." : ex.getMessage());
+        }
         if (chkPantallaCocina != null) {
             flags.put(Modelo.ConfigClaves.PANTALLA_COCINA_HABILITADA,
                     chkPantallaCocina.isSelected() ? "1" : "0");
+        }
+        if (chkPorLimpiarMesas != null) {
+            flags.put(Modelo.ConfigClaves.MESA_ESTADO_POR_LIMPIAR,
+                    chkPorLimpiarMesas.isSelected() ? "1" : "0");
+        }
+        try {
+            if (txtAlertaEsperaMin != null) {
+                flags.put(Modelo.ConfigClaves.MESA_ALERTA_ESPERA_MIN,
+                        com.restaurante.shared.config.CatalogoConfiguracionOperativa.validarYNormalizarEntrada(
+                                Modelo.ConfigClaves.MESA_ALERTA_ESPERA_MIN, txtAlertaEsperaMin.getText()));
+            }
+            if (txtAlertaCuentaMin != null) {
+                flags.put(Modelo.ConfigClaves.MESA_ALERTA_CUENTA_MIN,
+                        com.restaurante.shared.config.CatalogoConfiguracionOperativa.validarYNormalizarEntrada(
+                                Modelo.ConfigClaves.MESA_ALERTA_CUENTA_MIN, txtAlertaCuentaMin.getText()));
+            }
+        } catch (com.restaurante.shared.error.ExcepcionApi ex) {
+            throw Modelo.ErrorAplicacionException.validacion(
+                    ex.getMessage() == null ? "Umbrales de alerta de mesa inválidos." : ex.getMessage());
         }
         if (txtIndicacionesCocina != null) {
             String valorCrudo = txtIndicacionesCocina.getText();
@@ -5899,8 +6062,8 @@ public final class Sistema extends javax.swing.JFrame {
                     if (btnActualizarConfig != null) {
                         btnActualizarConfig.setEnabled(true);
                     }
-                    if (ok.modificado() || ok.resTasa() != null) {
-                        aplicarConfiguracionGuardadaEnEdt(candidata, ok.resTasa(), null);
+                    if (ok.modificado() || ok.resTasa() != null || !operativasCocina.isEmpty()) {
+                        aplicarConfiguracionGuardadaEnEdt(candidata, ok.resTasa(), null, operativasCocina);
                     } else {
                         mostrarAvisoEnBanda("No había cambios en la configuración");
                     }
@@ -5999,7 +6162,7 @@ public final class Sistema extends javax.swing.JFrame {
                     if (btnActualizarConfig != null) {
                         btnActualizarConfig.setEnabled(true);
                     }
-                    aplicarConfiguracionGuardadaEnEdt(ok.guardada(), ok.resultadoTasa(), ok.estadoTasa());
+                    aplicarConfiguracionGuardadaEnEdt(ok.guardada(), ok.resultadoTasa(), ok.estadoTasa(), operativasCocina);
                 },
                 ex -> {
                     if (btnActualizarConfig != null) {
@@ -6041,8 +6204,23 @@ public final class Sistema extends javax.swing.JFrame {
     private void aplicarConfiguracionGuardadaEnEdt(
             Config guardada,
             Modelo.ResultadoActualizacionPrecios resTasa,
-            com.restaurante.shared.dto.EstadoTasaCambioDto estadoTasaRemoto) {
+            com.restaurante.shared.dto.EstadoTasaCambioDto estadoTasaRemoto,
+            Map<String, String> operativasCocina) {
         conf = guardada;
+        if (operativasCocina != null) {
+            if (operativasCocina.containsKey(Modelo.ConfigClaves.IMPRIMIR_COMANDA_LOCAL)) {
+                imprimirComandaLocalActual = parsearBooleanoConfig(
+                        operativasCocina.get(Modelo.ConfigClaves.IMPRIMIR_COMANDA_LOCAL), false);
+            }
+            boolean contieneIp = operativasCocina.containsKey(Modelo.ConfigClaves.IMPRESORA_COCINA_IP);
+            boolean contienePuerto = operativasCocina.containsKey(Modelo.ConfigClaves.IMPRESORA_COCINA_PUERTO);
+            if (contieneIp || contienePuerto) {
+                String ip = operativasCocina.getOrDefault(Modelo.ConfigClaves.IMPRESORA_COCINA_IP, "");
+                int puerto = parsearPuertoCocinaSeguro(
+                        operativasCocina.getOrDefault(Modelo.ConfigClaves.IMPRESORA_COCINA_PUERTO, "9100"));
+                infraestructura.impresion.SpoolerCocinaTcp.configurarDestinoCocina(ip, puerto);
+            }
+        }
         actualizarNombreRestaurante(conf.getNombre());
         actualizarLogoEIcono(conf.getLogoPath());
         Servicio.ServicioImpresionTicket.setImpresoraGlobal(conf.getImpresoraTickets());
@@ -6060,6 +6238,7 @@ public final class Sistema extends javax.swing.JFrame {
             RefrescoVistas.notificar(RefrescoVistas.PLATOS, resTasa);
             RefrescoVistas.notificar(RefrescoVistas.PEDIDOS, resTasa);
         }
+        reintentarComandasRemotasPendientes(true);
         versionCargaConfig++;
         String aviso = "Configuración guardada";
         if (resTasa != null && resTasa.pedidosRecalculados() > 0) {
@@ -9049,6 +9228,34 @@ public final class Sistema extends javax.swing.JFrame {
         actualizarEstadoBotonesCarrito();
     }
 
+    private static boolean parsearBooleanoConfig(String valor, boolean porDefecto) {
+        if (valor == null || valor.isBlank()) {
+            return porDefecto;
+        }
+        String normalizado = valor.trim().toLowerCase(java.util.Locale.ROOT);
+        if ("1".equals(normalizado) || "true".equals(normalizado) || "si".equals(normalizado)
+                || "yes".equals(normalizado) || "on".equals(normalizado)) {
+            return true;
+        }
+        if ("0".equals(normalizado) || "false".equals(normalizado) || "no".equals(normalizado)
+                || "off".equals(normalizado)) {
+            return false;
+        }
+        return porDefecto;
+    }
+
+    private static int parsearPuertoCocinaSeguro(String valor) {
+        if (valor == null || valor.isBlank()) {
+            return 9100;
+        }
+        try {
+            int puerto = Integer.parseInt(valor.trim());
+            return puerto >= 1 && puerto <= 65535 ? puerto : 9100;
+        } catch (NumberFormatException ex) {
+            return 9100;
+        }
+    }
+
     private void LimpiarTableMenu() {
         idPedidoEdicion = -1;
         idSalaEdicion = -1;
@@ -9078,7 +9285,7 @@ public final class Sistema extends javax.swing.JFrame {
         Servicio.ConcurrenciaServicio.ejecutarAsync(
                 this::cargarConfigEnFondo,
                 carga -> { if (miVersion == versionCargaConfig) mostrarConfigEnPantalla(carga); },
-                ex -> { if (miVersion == versionCargaConfig) mostrarConfigEnPantalla(new CargaConfig(null, java.util.List.of(), true, true, null, true, null, modoCobroActual)); });
+                ex -> { if (miVersion == versionCargaConfig) mostrarConfigEnPantalla(new CargaConfig(null, java.util.List.of(), true, true, null, true, null, modoCobroActual, false, "", "9100", false, false, "45", "15")); });
     }
 
     private static Config nuevoConfigPorDefecto() {
@@ -9112,6 +9319,13 @@ public final class Sistema extends javax.swing.JFrame {
         String valComanda = "1";
         String valKds = "1";
         String valModoCobro = com.restaurante.shared.config.CatalogoConfiguracionOperativa.MODO_COBRO_MULTIMETODO;
+        String valLocal = "0";
+        String valPorLimpiar = "0";
+        String valAlertaEspera = "45";
+        String valAlertaCuenta = "15";
+        String valIp = "";
+        String valPuerto = "9100";
+        boolean destinoConfigurado = false;
         try {
             if (adaptadorConfigHttp != null) {
                 Map<String, String> ops = adaptadorConfigHttp.cargarOperativas().valores();
@@ -9119,6 +9333,15 @@ public final class Sistema extends javax.swing.JFrame {
                 valKds = ops.getOrDefault(Modelo.ConfigClaves.PANTALLA_COCINA_HABILITADA, "1");
                 valModoCobro = com.restaurante.shared.config.CatalogoConfiguracionOperativa.normalizarModoCobro(
                         ops.get(Modelo.ConfigClaves.MODO_COBRO), false);
+                valLocal = ops.getOrDefault(Modelo.ConfigClaves.IMPRIMIR_COMANDA_LOCAL, "0");
+                valPorLimpiar = ops.getOrDefault(Modelo.ConfigClaves.MESA_ESTADO_POR_LIMPIAR, "0");
+                valAlertaEspera = ops.getOrDefault(Modelo.ConfigClaves.MESA_ALERTA_ESPERA_MIN, "45");
+                valAlertaCuenta = ops.getOrDefault(Modelo.ConfigClaves.MESA_ALERTA_CUENTA_MIN, "15");
+                String ipRaw = ops.get(Modelo.ConfigClaves.IMPRESORA_COCINA_IP);
+                String puertoRaw = ops.get(Modelo.ConfigClaves.IMPRESORA_COCINA_PUERTO);
+                destinoConfigurado = ipRaw != null || puertoRaw != null;
+                valIp = ipRaw == null ? "" : ipRaw;
+                valPuerto = puertoRaw == null ? "9100" : puertoRaw;
             } else {
                 Modelo.ConfiguracionRepositorio repo = obtenerRepositorioConfiguracion();
                 valComanda = repo.obtener(Modelo.ConfigClaves.IMPRIMIR_COMANDA_COCINA, "1");
@@ -9127,6 +9350,15 @@ public final class Sistema extends javax.swing.JFrame {
                         repo.obtener(Modelo.ConfigClaves.MODO_COBRO,
                                 com.restaurante.shared.config.CatalogoConfiguracionOperativa.MODO_COBRO_MULTIMETODO),
                         false);
+                valLocal = repo.obtener(Modelo.ConfigClaves.IMPRIMIR_COMANDA_LOCAL, "0");
+                valPorLimpiar = repo.obtener(Modelo.ConfigClaves.MESA_ESTADO_POR_LIMPIAR, "0");
+                valAlertaEspera = repo.obtener(Modelo.ConfigClaves.MESA_ALERTA_ESPERA_MIN, "45");
+                valAlertaCuenta = repo.obtener(Modelo.ConfigClaves.MESA_ALERTA_CUENTA_MIN, "15");
+                String ipRaw = repo.obtener(Modelo.ConfigClaves.IMPRESORA_COCINA_IP, null);
+                String puertoRaw = repo.obtener(Modelo.ConfigClaves.IMPRESORA_COCINA_PUERTO, null);
+                destinoConfigurado = ipRaw != null || puertoRaw != null;
+                valIp = ipRaw == null ? "" : ipRaw;
+                valPuerto = puertoRaw == null ? "9100" : puertoRaw;
             }
         } catch (Exception ignored) {
         }
@@ -9148,7 +9380,36 @@ public final class Sistema extends javax.swing.JFrame {
         }
         boolean cmdCocina = !"0".equals(valComanda) && !"false".equalsIgnoreCase(valComanda);
         boolean kds = !"0".equals(valKds) && !"false".equalsIgnoreCase(valKds);
-        return new CargaConfig(c, impresoras, cmdCocina, kds, estadoTasa, errorCarga, valIndicaciones, valModoCobro);
+        boolean cmdLocal = parsearBooleanoConfig(valLocal, false);
+        boolean porLimpiar = parsearBooleanoConfig(valPorLimpiar, false);
+        int puertoSeguro = parsearPuertoCocinaSeguro(valPuerto);
+        return new CargaConfig(c, impresoras, cmdCocina, kds, estadoTasa, errorCarga, valIndicaciones,
+                valModoCobro, cmdLocal, valIp, String.valueOf(puertoSeguro), destinoConfigurado, porLimpiar,
+                valAlertaEspera, valAlertaCuenta);
+    }
+
+    /** Devuelve los umbrales de alertas de mesas vigentes desde memoria/configuración. */
+    Map<String, String> leerOperativasMesasActuales() {
+        Map<String, String> mapa = new java.util.LinkedHashMap<>();
+        try {
+            if (adaptadorConfigHttp != null) {
+                Map<String, String> ops = adaptadorConfigHttp.cargarOperativas().valores();
+                mapa.put(Modelo.ConfigClaves.MESA_ALERTA_ESPERA_MIN,
+                        ops.getOrDefault(Modelo.ConfigClaves.MESA_ALERTA_ESPERA_MIN, "45"));
+                mapa.put(Modelo.ConfigClaves.MESA_ALERTA_CUENTA_MIN,
+                        ops.getOrDefault(Modelo.ConfigClaves.MESA_ALERTA_CUENTA_MIN, "15"));
+            } else {
+                Modelo.ConfiguracionRepositorio repo = obtenerRepositorioConfiguracion();
+                mapa.put(Modelo.ConfigClaves.MESA_ALERTA_ESPERA_MIN,
+                        repo.obtener(Modelo.ConfigClaves.MESA_ALERTA_ESPERA_MIN, "45"));
+                mapa.put(Modelo.ConfigClaves.MESA_ALERTA_CUENTA_MIN,
+                        repo.obtener(Modelo.ConfigClaves.MESA_ALERTA_CUENTA_MIN, "15"));
+            }
+        } catch (Exception ignored) {
+            mapa.putIfAbsent(Modelo.ConfigClaves.MESA_ALERTA_ESPERA_MIN, "45");
+            mapa.putIfAbsent(Modelo.ConfigClaves.MESA_ALERTA_CUENTA_MIN, "15");
+        }
+        return mapa;
     }
 
     private record CargaConfig(
@@ -9159,7 +9420,14 @@ public final class Sistema extends javax.swing.JFrame {
             com.restaurante.shared.dto.EstadoTasaCambioDto estadoTasa,
             boolean errorCarga,
             String indicacionesCocina,
-            String modoCobro) {}
+            String modoCobro,
+            boolean imprimirComandaLocal,
+            String impresoraCocinaIp,
+            String impresoraCocinaPuerto,
+            boolean destinoCocinaConfigurado,
+            boolean estadoPorLimpiarMesas,
+            String alertaEsperaMin,
+            String alertaCuentaMin) {}
 
     private void mostrarConfigEnPantalla(CargaConfig carga) {
         if (carga.errorCarga() && this.conf != null) {
@@ -9198,6 +9466,36 @@ public final class Sistema extends javax.swing.JFrame {
             }
             if (chkImprimirComandaCocina != null) {
                 chkImprimirComandaCocina.setSelected(carga.imprimirComandaCocina());
+            }
+            if (chkImprimirComandaLocal != null) {
+                chkImprimirComandaLocal.setSelected(carga.imprimirComandaLocal());
+                chkImprimirComandaLocal.setEnabled(adaptadorConfigHttp != null);
+                chkImprimirComandaLocal.setToolTipText(adaptadorConfigHttp != null
+                        ? "En modo remoto, si está activo el backend solo registra la marcha y esta terminal la imprime con la IP/puerto de cocina o la impresora local"
+                        : "En modo monolítico la comanda siempre se imprime desde esta aplicación");
+            }
+            if (chkPorLimpiarMesas != null) {
+                chkPorLimpiarMesas.setSelected(carga.estadoPorLimpiarMesas());
+            }
+            if (txtAlertaEsperaMin != null) {
+                txtAlertaEsperaMin.setText(carga.alertaEsperaMin() != null ? carga.alertaEsperaMin() : "45");
+            }
+            if (txtAlertaCuentaMin != null) {
+                txtAlertaCuentaMin.setText(carga.alertaCuentaMin() != null ? carga.alertaCuentaMin() : "15");
+            }
+            if (txtImpresoraCocinaIp != null) {
+                txtImpresoraCocinaIp.setText(carga.impresoraCocinaIp() != null ? carga.impresoraCocinaIp() : "");
+            }
+            if (txtImpresoraCocinaPuerto != null) {
+                txtImpresoraCocinaPuerto.setText(carga.impresoraCocinaPuerto() != null
+                        ? carga.impresoraCocinaPuerto() : "9100");
+            }
+            imprimirComandaLocalActual = carga.imprimirComandaLocal();
+            if (carga.destinoCocinaConfigurado()) {
+                infraestructura.impresion.SpoolerCocinaTcp.configurarDestinoCocina(
+                        carga.impresoraCocinaIp(), parsearPuertoCocinaSeguro(carga.impresoraCocinaPuerto()));
+            } else {
+                infraestructura.impresion.SpoolerCocinaTcp.limpiarDestinoCocina();
             }
             if (chkPantallaCocina != null) {
                 chkPantallaCocina.setSelected(carga.pantallaCocinaHabilitada());
@@ -9246,6 +9544,7 @@ public final class Sistema extends javax.swing.JFrame {
         } else {
             actualizarEstadoTasaUI();
         }
+        reintentarComandasRemotasPendientes(false);
     }
 
     public void actualizarNombreRestaurante(String nombre) {
@@ -11266,6 +11565,9 @@ public final class Sistema extends javax.swing.JFrame {
     public javax.swing.JButton getBtnCierreTotal() { return btnCierreTotal; }
     public javax.swing.JCheckBox getChkImprimirLogoTicket() { return chkImprimirLogoTicket; }
     public javax.swing.JCheckBox getChkImprimirComandaCocina() { return chkImprimirComandaCocina; }
+    public javax.swing.JCheckBox getChkImprimirComandaLocal() { return chkImprimirComandaLocal; }
+    public javax.swing.JTextField getTxtImpresoraCocinaIp() { return txtImpresoraCocinaIp; }
+    public javax.swing.JTextField getTxtImpresoraCocinaPuerto() { return txtImpresoraCocinaPuerto; }
     public javax.swing.JCheckBox getChkPantallaCocina() { return chkPantallaCocina; }
     public javax.swing.JTextField getTxtClienteNombreFac() { return txtClienteNombreFac; }
     public javax.swing.JTextField getTxtClienteDocFac() { return txtClienteDocFac; }
@@ -11282,6 +11584,27 @@ public final class Sistema extends javax.swing.JFrame {
     public void imprimirComandaCocinaSiHabilitada(int idPedido, boolean esActualizacion) {
         java.util.logging.Logger.getLogger(Sistema.class.getName()).fine(
                 "Se omite impresión heredada del pedido #" + idPedido + "; use una ComandaMarcha persistida.");
+    }
+
+    public boolean isImprimirComandaLocal() {
+        return imprimirComandaLocalActual;
+    }
+
+    private void reintentarComandasRemotasPendientes(boolean forzar) {
+        if (!esModoRemoto()) {
+            return;
+        }
+        if (!forzar && colaComandasRemotasReintentada) {
+            return;
+        }
+        colaComandasRemotasReintentada = true;
+        Thread.ofVirtual().name("Reintento-Cola-Comandas-Remotas").start(() -> {
+            for (var pendiente : infraestructura.impresion.ColaComandasRemotasPendientes.listarPendientes()) {
+                Servicio.ServicioComandaCocina.imprimirAsync(
+                        pendiente.marcha(), pendiente.nombreSala(), pendiente.numMesa(),
+                        pendiente.nombreMesonero());
+            }
+        });
     }
 
     private boolean debeEmitirComandaCocina() {
@@ -13266,7 +13589,9 @@ public final class Sistema extends javax.swing.JFrame {
             return;
         }
         tabla.setRowHeight(Tables.ALTURA_FILA_DEFECTO);
-        tabla.setAutoResizeMode(javax.swing.JTable.AUTO_RESIZE_ALL_COLUMNS);
+        if (!Boolean.TRUE.equals(tabla.getClientProperty("ui.mantenerAutoResizeOff"))) {
+            tabla.setAutoResizeMode(javax.swing.JTable.AUTO_RESIZE_ALL_COLUMNS);
+        }
         javax.swing.table.TableColumnModel columnas = tabla.getColumnModel();
         for (int i = 0; i < columnas.getColumnCount(); i++) {
             columnas.getColumn(i).setResizable(true);
@@ -14641,6 +14966,7 @@ public final class Sistema extends javax.swing.JFrame {
         panelFooter.add(cuadroColor(Servicio.ServicioMesa.FONDO_MESA_OCUPADA, "Ocupada"));
         panelFooter.add(cuadroColor(Servicio.ServicioMesa.FONDO_MESA_UNIDA, "Unida"));
         panelFooter.add(cuadroColor(Servicio.ServicioMesa.FONDO_MESA_PREFACTURA, "Cuenta"));
+        panelFooter.add(cuadroColor(Servicio.ServicioMesa.FONDO_MESA_COBRADA, "Por limpiar"));
 
         jPanel22.add(panelFooter, java.awt.BorderLayout.SOUTH);
         jPanel22.revalidate();
@@ -14727,6 +15053,8 @@ public final class Sistema extends javax.swing.JFrame {
         Map<Integer, String> mesonerosMesas = datos != null ? datos.getMesonerosMesas() : Collections.emptyMap();
         Map<Integer, com.restaurante.shared.dto.MesaUnidaDto> mesasUnidas =
                 datos != null ? datos.getMesasUnidas() : Collections.emptyMap();
+        java.util.Set<Integer> mesasPorLimpiar =
+                datos != null ? datos.getMesasPorLimpiar() : Collections.emptySet();
         Map<String, String> nombresVisuales = ServicioMesoneroNombre.resolverNombresVisualesDesdeStrings(mesonerosMesas.values());
 
         String prefijoSala = salaIdAPrefijo.getOrDefault(id_sala, ServicioMesa.sugerirPrefijoBase(nombreSala, esBarra));
@@ -14758,6 +15086,7 @@ public final class Sistema extends javax.swing.JFrame {
             int verificar = estados.getOrDefault(num_mesa, 0);
             com.restaurante.shared.dto.MesaUnidaDto vinculoUnida =
                     (verificar <= 0) ? mesasUnidas.get(num_mesa) : null;
+            boolean esPorLimpiar = (verificar <= 0) && (vinculoUnida == null) && mesasPorLimpiar.contains(num_mesa);
             String nombreMesonero = mesonerosMesas.get(num_mesa);
             String visual = (nombreMesonero != null && !nombreMesonero.isBlank())
                     ? nombresVisuales.getOrDefault(nombreMesonero.trim(), ServicioMesoneroNombre.extraerPrimerNombre(nombreMesonero))
@@ -14797,6 +15126,13 @@ public final class Sistema extends javax.swing.JFrame {
                         + "</center></html>");
                 boton.setToolTipText("Unida físicamente a " + codigoPrinc + " (Pedido #"
                         + vinculoUnida.idPedidoPrincipal() + ") · Clic para abrir la cuenta principal");
+            } else if (esPorLimpiar) {
+                boton.setBackground(Servicio.ServicioMesa.FONDO_MESA_COBRADA);
+                boton.setText("<html><center><font size='+2'><b>" + escCodigoMesa + "</b></font><br>"
+                        + "<span style='font-size:11px;'><b>" + escPrefijoTexto + i + "</b></span><br>"
+                        + "<span style='font-size:10px; background-color:#37474F; color:#FFF176; padding:1px 3px;'><b>POR LIMPIAR</b></span>"
+                        + "</center></html>");
+                boton.setToolTipText("Pendiente por limpiar (" + codigoMesa + ") · Clic derecho para marcar lista");
             } else {
                 boton.setBackground(Servicio.ServicioMesa.FONDO_MESA_LIBRE);
                 boton.setText("<html><center><font size='+2'><b>" + escCodigoMesa + "</b></font><br><span style='font-size:12px;'><b>" + escPrefijoTexto + i + "</b></span><br><span style='font-size:12px;'><b>LIBRE</b></span></center></html>");
@@ -14830,6 +15166,10 @@ public final class Sistema extends javax.swing.JFrame {
                             miUnir.addActionListener(a -> abrirUnionMesasDesdeMapa(
                                     pedCtx, salaCtx, nombreSalaCtx, mesaCtx, cantCtx, esBarraCtx));
                             menu.add(miUnir);
+                            javax.swing.JMenuItem miAnexar = new javax.swing.JMenuItem("Anexar mesa libre...");
+                            miAnexar.addActionListener(a -> abrirAnexoMesaLibreDesdeMapa(
+                                    pedCtx, salaCtx, nombreSalaCtx, mesaCtx, cantCtx, esBarraCtx));
+                            menu.add(miAnexar);
                             javax.swing.JMenuItem miTransf = new javax.swing.JMenuItem("Transferir ítems...");
                             miTransf.addActionListener(a -> abrirTransferenciaItemsDesdeMapa(
                                     pedCtx, salaCtx, nombreSalaCtx, mesaCtx, cantCtx, esBarraCtx));
@@ -14873,6 +15213,38 @@ public final class Sistema extends javax.swing.JFrame {
                             miDesv.addActionListener(a -> desvincularMesaDesdeMapa(
                                     vincCtx, codigoCtx, salaOrigCtx, nombreSalaOrigCtx, cantOrigCtx, esBarraOrigCtx));
                             menu.add(miDesv);
+                            menu.show(boton, ev.getX(), ev.getY());
+                        }
+                    }
+                    @Override public void mousePressed(java.awt.event.MouseEvent ev) { intentarMenu(ev); }
+                    @Override public void mouseReleased(java.awt.event.MouseEvent ev) { intentarMenu(ev); }
+                });
+            } else if (esPorLimpiar && (politicaAcceso.permite(PoliticaAcceso.Accion.OPERAR_MESAS)
+                    || politicaAcceso.permite(PoliticaAcceso.Accion.REGISTRAR_PEDIDOS))) {
+                final int salaCtx = id_sala;
+                final int mesaCtx = num_mesa;
+                final String codigoCtx = codigoMesa;
+                final String nombreSalaOrigCtx = nombreSala != null ? nombreSala : ("SALA " + id_sala);
+                final int cantOrigCtx = cant;
+                final boolean esBarraOrigCtx = esBarra;
+                boton.addMouseListener(new java.awt.event.MouseAdapter() {
+                    private void intentarMenu(java.awt.event.MouseEvent ev) {
+                        if (ev.isPopupTrigger()) {
+                            javax.swing.JPopupMenu menu = new javax.swing.JPopupMenu();
+                            javax.swing.JMenuItem miLista = new javax.swing.JMenuItem("Marcar mesa " + codigoCtx + " lista (Libre)");
+                            miLista.addActionListener(a -> {
+                                String actor = getNombreUsuarioActual();
+                                new javax.swing.SwingWorker<Boolean, Void>() {
+                                    @Override protected Boolean doInBackground() {
+                                        return pedidosControlador.marcarMesaLista(salaCtx, mesaCtx, actor);
+                                    }
+                                    @Override protected void done() {
+                                        mostrarAvisoEnBanda("Mesa " + codigoCtx + " marcada como lista (Libre).");
+                                        panelMesas(salaCtx, nombreSalaOrigCtx, cantOrigCtx, esBarraOrigCtx);
+                                    }
+                                }.execute();
+                            });
+                            menu.add(miLista);
                             menu.show(boton, ev.getX(), ev.getY());
                         }
                     }
@@ -14937,7 +15309,7 @@ public final class Sistema extends javax.swing.JFrame {
         if (idPedido <= 0 || !politicaAcceso.permite(PoliticaAcceso.Accion.OPERAR_MESAS)) {
             return;
         }
-        record DatosMapa(int version, boolean tieneComandas, List<Salas> salas) {}
+        record DatosMapa(int version, boolean tieneComandas, List<Salas> salas, List<String> codigosAnexas) {}
         String actor = getNombreUsuarioActual();
         new javax.swing.SwingWorker<DatosMapa, Void>() {
             @Override
@@ -14956,7 +15328,8 @@ public final class Sistema extends javax.swing.JFrame {
                     } catch (Exception ignored) { }
                 }
                 List<Salas> salas = salasControlador.listar();
-                return new DatosMapa(version, tieneComandas, salas != null ? salas : List.of());
+                List<String> anexas = codigosAnexasDePedidoMapa(idPedido, salas);
+                return new DatosMapa(version, tieneComandas, salas != null ? salas : List.of(), anexas);
             }
 
             @Override
@@ -14984,10 +15357,15 @@ public final class Sistema extends javax.swing.JFrame {
                                 if (un != null) {
                                     un.forEach((m, v) -> ocup.putIfAbsent(m, v.idPedidoPrincipal()));
                                 }
+                                java.util.Set<Integer> limp = pedidosControlador.consultarMesasPorLimpiarEnSala(idSala);
+                                if (limp != null) {
+                                    limp.forEach(m -> ocup.putIfAbsent(m, -1));
+                                }
                                 return ocup;
                             },
                             (idSalaDest, numMesaDest, motivo) -> pedidosControlador.cambiarMesa(
-                                    idPedido, idSalaDest, numMesaDest, datos.version(), motivo, actor)
+                                    idPedido, idSalaDest, numMesaDest, datos.version(), motivo, actor),
+                            datos.codigosAnexas()
                     );
                     dlg.setVisible(true);
                     com.restaurante.shared.dto.ResultadoCambiarMesaDto res = dlg.getResultado();
@@ -15007,6 +15385,78 @@ public final class Sistema extends javax.swing.JFrame {
                             "No se pudo preparar el cambio de mesa:\n"
                                     + (causa.getMessage() != null ? causa.getMessage() : "Error inesperado"),
                             "Cambiar de mesa", JOptionPane.WARNING_MESSAGE);
+                }
+            }
+        }.execute();
+    }
+
+    private List<String> codigosAnexasDePedidoMapa(int idPedido, List<Salas> salas) {
+        List<com.restaurante.shared.dto.MesaUnidaDto> anexas = pedidosControlador.consultarAnexasDePedido(idPedido);
+        if (anexas == null || anexas.isEmpty()) return List.of();
+        Map<Integer, String> prefs = salas != null && !salas.isEmpty()
+                ? ServicioMesa.generarPrefijosSalas(salas)
+                : salaIdAPrefijo;
+        List<String> cods = new ArrayList<>();
+        for (var u : anexas) {
+            String pref = prefs.getOrDefault(u.idSalaSecundaria(), "S" + u.idSalaSecundaria());
+            cods.add(ServicioMesa.formatearCodigo(pref, u.numMesaSecundaria()));
+        }
+        return cods;
+    }
+
+    private void abrirAnexoMesaLibreDesdeMapa(int idPedidoPrinc, int idSalaPrinc, String nombreSalaPrinc,
+            int numMesaPrinc, int cantMesasOrig, boolean esBarraOrig) {
+        if (idPedidoPrinc <= 0 || !politicaAcceso.permite(PoliticaAcceso.Accion.OPERAR_MESAS)) {
+            return;
+        }
+        String actor = getNombreUsuarioActual();
+        new javax.swing.SwingWorker<List<Salas>, Void>() {
+            @Override
+            protected List<Salas> doInBackground() {
+                List<Salas> s = salasControlador.listar();
+                return s != null ? s : List.of();
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    List<Salas> salas = get();
+                    DialogoAnexarMesaLibre dlg = new DialogoAnexarMesaLibre(
+                            Sistema.this, idPedidoPrinc, idSalaPrinc, nombreSalaPrinc, numMesaPrinc, salas,
+                            idSala -> {
+                                Map<Integer, Modelo.PedidosRepositorio.InfoMesaResumen> det =
+                                        pedidosControlador.consultarDetalleMesasPendientes(idSala);
+                                Map<Integer, Integer> ocup = new java.util.HashMap<>();
+                                if (det != null) {
+                                    det.forEach((m, info) -> ocup.put(m, info != null ? info.idPedido() : 1));
+                                }
+                                Map<Integer, com.restaurante.shared.dto.MesaUnidaDto> un =
+                                        pedidosControlador.consultarMesasUnidasEnSala(idSala);
+                                if (un != null) {
+                                    un.forEach((m, v) -> ocup.putIfAbsent(m, v.idPedidoPrincipal()));
+                                }
+                                java.util.Set<Integer> limp = pedidosControlador.consultarMesasPorLimpiarEnSala(idSala);
+                                if (limp != null) {
+                                    limp.forEach(m -> ocup.putIfAbsent(m, -1));
+                                }
+                                return ocup;
+                            },
+                            (idSalaSec, numMesaSec, motivo) -> pedidosControlador.anexarMesaLibre(
+                                    idPedidoPrinc, idSalaSec, numMesaSec, motivo, actor)
+                    );
+                    dlg.setVisible(true);
+                    var res = dlg.getResultado();
+                    if (res != null) {
+                        mostrarAvisoEnBanda("Mesa " + res.codigoSecundaria()
+                                + " anexada físicamente a la cuenta #" + res.idPedidoPrincipal() + ".");
+                        panelMesas(idSalaPrinc, nombreSalaPrinc, cantMesasOrig, esBarraOrig);
+                    }
+                } catch (Exception ex) {
+                    Throwable causa = ex.getCause() != null ? ex.getCause() : ex;
+                    JOptionPane.showMessageDialog(Sistema.this,
+                            "No se pudo anexar la mesa libre:\n"
+                                    + (causa.getMessage() != null ? causa.getMessage() : "Error inesperado"),
+                            "Anexar mesa libre", JOptionPane.WARNING_MESSAGE);
                 }
             }
         }.execute();
@@ -15206,6 +15656,10 @@ public final class Sistema extends javax.swing.JFrame {
                                         pedidosControlador.consultarMesasUnidasEnSala(idSala);
                                 if (un != null) {
                                     un.forEach((m, v) -> ocup.putIfAbsent(m, v.idPedidoPrincipal()));
+                                }
+                                java.util.Set<Integer> limp = pedidosControlador.consultarMesasPorLimpiarEnSala(idSala);
+                                if (limp != null) {
+                                    limp.forEach(m -> ocup.putIfAbsent(m, -1));
                                 }
                                 return ocup;
                             },
@@ -17173,7 +17627,8 @@ public final class Sistema extends javax.swing.JFrame {
             pedido.setMesoneroNombre(m.getNombreCompleto());
         }
 
-        return pedidosControlador.registrarPedidoCompletoConMarcha(pedido, detalles, imprimirComanda);
+        return pedidosControlador.registrarPedidoCompletoConMarcha(
+                pedido, detalles, imprimirComanda, imprimirComandaLocalActual);
     }
 
     private Modelo.ResultadoPedidoComanda actualizarPedidoEnEdicion(boolean imprimirComanda) {
@@ -17214,7 +17669,8 @@ public final class Sistema extends javax.swing.JFrame {
             pedido.setMesoneroNombre(nombreMesoneroEdicionOriginal);
         }
 
-        return pedidosControlador.actualizarPedidoCompletoConMarcha(idPedidoEdicion, pedido, detalles, imprimirComanda);
+        return pedidosControlador.actualizarPedidoCompletoConMarcha(
+                idPedidoEdicion, pedido, detalles, imprimirComanda, imprimirComandaLocalActual);
     }
 
     private List<DetallePedido> construirDetallesDesdeCarrito() {

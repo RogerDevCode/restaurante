@@ -165,8 +165,11 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
                 BigDecimal ivaPorcentaje;
                 BigDecimal tasa;
                 int version;
+                int idSalaCobro;
+                int numMesaCobro;
+                String tipoPedidoCobro;
                 try (PreparedStatement ps = con.prepareStatement("""
-                        SELECT total,total_bs,subtotal_bs,iva_bs,iva_porcentaje,tasa_cambio,version_precio,estado,cerrada_en
+                        SELECT total,total_bs,subtotal_bs,iva_bs,iva_porcentaje,tasa_cambio,version_precio,estado,cerrada_en,id_sala,num_mesa,tipo_pedido
                         FROM pedidos WHERE id=? FOR UPDATE
                         """)) {
                     ps.setInt(1, idPedido);
@@ -184,6 +187,9 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
                         ivaPorcentaje = rs.getBigDecimal("iva_porcentaje");
                         tasa = rs.getBigDecimal("tasa_cambio");
                         version = rs.getInt("version_precio");
+                        idSalaCobro = rs.getInt("id_sala");
+                        numMesaCobro = rs.getInt("num_mesa");
+                        tipoPedidoCobro = rs.getString("tipo_pedido");
                     }
                 }
                 repetida = buscarCobroPorClave(con, claveIdempotencia, hashSolicitud);
@@ -288,7 +294,12 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
                     ps.setInt(1,idPedido); ps.setString(2,motivoAuditoria); ps.setString(3,actor); ps.executeUpdate();
                 }
                 anexarFacturaLedger(con,idPedido,"FAC-"+idPedido,fecha,subtotalBs,ivaBs,subtotalBs.add(ivaBs),leerRif(con));
-                MesasUnidasBackendJdbc.liberarMesasUnidasDePedido(con, idPedido);
+                var anexasLiberadas = MesasUnidasBackendJdbc.liberarMesasUnidasDePedidoYRetornar(con, idPedido);
+                MetadatosMesaBackendJdbc.limpiarMetadatosPedido(con, idPedido);
+                if ("MESA".equalsIgnoreCase(tipoPedidoCobro) && idSalaCobro > 0 && numMesaCobro > 0) {
+                    MetadatosMesaBackendJdbc.marcarPorLimpiarSiHabilitado(
+                            con, idPedido, idSalaCobro, numMesaCobro, anexasLiberadas, actor);
+                }
                 try (PreparedStatement ps=con.prepareStatement("UPDATE pedido_liquidaciones SET respuesta_json=? WHERE id=?")) {
                     ps.setString(1,serializarResultado(resultado)); ps.setLong(2,idLiquidacion); ps.executeUpdate();
                 }
@@ -617,6 +628,7 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
                 }
                 restaurarStockPedido(con, idPedido, "Anulación fuga #" + idPedido + ": " + motivo, actor);
                 MesasUnidasBackendJdbc.liberarMesasUnidasDePedido(con, idPedido);
+                MetadatosMesaBackendJdbc.limpiarMetadatosPedido(con, idPedido);
                 con.commit();
                 return true;
             } catch (SQLException | RuntimeException ex) {
@@ -1073,6 +1085,7 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
                         idPedidoOrigen, orig.idSala(), orig.numMesa(),
                         idPedidoDestino, dest.idSala(), dest.numMesa(),
                         solicitud.mantenerMesaOrigenOcupada());
+                MetadatosMesaBackendJdbc.heredarAliasYLimpiarOrigenEnFusion(con, idPedidoOrigen, idPedidoDestino);
 
                 con.commit();
                 return new com.restaurante.shared.dto.ResultadoUnirMesasDto(
@@ -1122,6 +1135,102 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
             }
         } catch (SQLException ex) {
             throw ErroresJdbcBackend.traducirErrorSql("Error iniciando desvinculación de mesa", ex);
+        }
+    }
+
+    @Override
+    public com.restaurante.shared.dto.ResultadoAnexarMesaLibreDto anexarMesaLibre(
+            int idPedidoPrincipal, com.restaurante.shared.dto.SolicitudAnexarMesaLibreDto solicitud, String actor) {
+        try (Connection con = dataSource.getConnection()) {
+            con.setAutoCommit(false);
+            try {
+                var res = MesasUnidasBackendJdbc.anexarMesaLibre(
+                        con, idPedidoPrincipal, solicitud.idSalaSecundaria(), solicitud.numMesaSecundaria(),
+                        solicitud.motivo(), actor);
+                con.commit();
+                return res;
+            } catch (SQLException | RuntimeException ex) {
+                try { con.rollback(); } catch (SQLException rollback) { ex.addSuppressed(rollback); }
+                if (ex instanceof ExcepcionApi api) throw api;
+                if (ex instanceof SQLException sql) throw ErroresJdbcBackend.traducirErrorSql("Error anexando mesa libre", sql);
+                throw ex;
+            } finally {
+                try { con.setAutoCommit(true); } catch (SQLException ignored) { }
+            }
+        } catch (SQLException ex) {
+            throw ErroresJdbcBackend.traducirErrorSql("Error iniciando anexo de mesa libre", ex);
+        }
+    }
+
+    @Override
+    public boolean marcarMesaLista(int idSala, int numMesa, String actor) {
+        if (idSala <= 0 || numMesa <= 0) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "La sala y el número de mesa deben ser positivos.");
+        }
+        try (Connection con = dataSource.getConnection()) {
+            con.setAutoCommit(false);
+            try {
+                boolean estaba = MetadatosMesaBackendJdbc.marcarMesaLista(con, idSala, numMesa);
+                con.commit();
+                return estaba;
+            } catch (SQLException | RuntimeException ex) {
+                try { con.rollback(); } catch (SQLException rollback) { ex.addSuppressed(rollback); }
+                if (ex instanceof ExcepcionApi api) throw api;
+                if (ex instanceof SQLException sql) throw ErroresJdbcBackend.traducirErrorSql("Error marcando mesa lista", sql);
+                throw ex;
+            } finally {
+                try { con.setAutoCommit(true); } catch (SQLException ignored) { }
+            }
+        } catch (SQLException ex) {
+            throw ErroresJdbcBackend.traducirErrorSql("Error iniciando marcar mesa lista", ex);
+        }
+    }
+
+    @Override
+    public long marcarPreFactura(int idPedido, String actor) {
+        if (idPedido <= 0) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "El identificador del pedido debe ser positivo.");
+        }
+        try (Connection con = dataSource.getConnection()) {
+            con.setAutoCommit(false);
+            try {
+                long ts = MetadatosMesaBackendJdbc.marcarPreFacturaPrimeraVez(con, idPedido);
+                con.commit();
+                return ts;
+            } catch (SQLException | RuntimeException ex) {
+                try { con.rollback(); } catch (SQLException rollback) { ex.addSuppressed(rollback); }
+                if (ex instanceof ExcepcionApi api) throw api;
+                if (ex instanceof SQLException sql) throw ErroresJdbcBackend.traducirErrorSql("Error marcando pre-factura", sql);
+                throw ex;
+            } finally {
+                try { con.setAutoCommit(true); } catch (SQLException ignored) { }
+            }
+        } catch (SQLException ex) {
+            throw ErroresJdbcBackend.traducirErrorSql("Error iniciando marca de pre-factura", ex);
+        }
+    }
+
+    @Override
+    public String actualizarAliasPedido(int idPedido, String alias, String actor) {
+        if (idPedido <= 0) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "El identificador del pedido debe ser positivo.");
+        }
+        try (Connection con = dataSource.getConnection()) {
+            con.setAutoCommit(false);
+            try {
+                String guardado = MetadatosMesaBackendJdbc.guardarAlias(con, idPedido, alias);
+                con.commit();
+                return guardado;
+            } catch (SQLException | RuntimeException ex) {
+                try { con.rollback(); } catch (SQLException rollback) { ex.addSuppressed(rollback); }
+                if (ex instanceof ExcepcionApi api) throw api;
+                if (ex instanceof SQLException sql) throw ErroresJdbcBackend.traducirErrorSql("Error actualizando alias de mesa", sql);
+                throw ex;
+            } finally {
+                try { con.setAutoCommit(true); } catch (SQLException ignored) { }
+            }
+        } catch (SQLException ex) {
+            throw ErroresJdbcBackend.traducirErrorSql("Error iniciando actualización de alias", ex);
         }
     }
 
@@ -2361,6 +2470,7 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
             BigDecimal tasa, BigDecimal iva) throws SQLException {
         if (!"RAPIDO".equals(sol.tipoPedido())) {
             MesasUnidasBackendJdbc.verificarMesaNoUnidaFisicamente(con, sol.idSala(), sol.numeroMesa());
+            MetadatosMesaBackendJdbc.limpiarPorLimpiarAlAbrir(con, sol.idSala(), sol.numeroMesa());
         }
         String sql = "INSERT INTO pedidos(id_sala,num_mesa,tipo_pedido,subtotal,iva_porcentaje,iva_monto,total,usuario,tasa_cambio,subtotal_bs,iva_bs,total_bs,version_precio,id_mesonero,mesonero_nombre) VALUES(?,?,?,0,?,0,0,?,?,0,0,0,0,?,?)";
         try (PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
@@ -2847,7 +2957,8 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
         StringBuilder canonico = new StringBuilder()
                 .append(solicitud.idSala()).append('|')
                 .append(solicitud.numeroMesa()).append('|').append(solicitud.tipoPedido()).append('|')
-                .append(solicitud.imprimirComanda());
+                .append(solicitud.imprimirComanda()).append('|')
+                .append(Boolean.TRUE.equals(solicitud.imprimirEnCliente()));
         for (ItemComandaDto item : solicitud.items()) {
             canonico.append('|').append(item.idPlato()).append(':').append(item.cantidad()).append(':').append(item.comentario())
                     .append(":var=").append(item.idsOpcionesVariantes())
@@ -2864,7 +2975,8 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
 
     static String hashSolicitud(int idPedido, SolicitudAjustarComandaDto solicitud) {
         StringBuilder canonico = new StringBuilder().append(idPedido).append('|').append(solicitud.versionEsperada()).append('|')
-                .append(solicitud.motivo()).append('|').append(solicitud.imprimirComanda());
+                .append(solicitud.motivo()).append('|').append(solicitud.imprimirComanda()).append('|')
+                .append(Boolean.TRUE.equals(solicitud.imprimirEnCliente()));
         for (ItemComandaDto item : solicitud.items()) {
             canonico.append('|').append(item.idPlato()).append(':').append(item.cantidad()).append(':').append(item.comentario())
                     .append(":var=").append(item.idsOpcionesVariantes())

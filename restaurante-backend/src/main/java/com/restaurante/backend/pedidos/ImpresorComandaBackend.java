@@ -121,13 +121,32 @@ public final class ImpresorComandaBackend implements DespachadorImpresionComanda
     }
 
     static byte[] formato(SolicitudComandaDto solicitud, ResultadoComandaDto resultado, String actor) {
+        return formato(solicitud, resultado, actor, java.util.List.of(), null);
+    }
+
+    static byte[] formato(SolicitudComandaDto solicitud, ResultadoComandaDto resultado, String actor,
+            java.util.List<String> codigosAnexas, String aliasGrupo) {
         boolean esAjuste = resultado.comanda() != null && "AJUSTE".equals(resultado.comanda().tipo());
+        String lineaMesa;
+        if (resultado.idSala() == 0 && resultado.numeroMesa() == 0) {
+            lineaMesa = "Pedido rápido";
+        } else {
+            String anexas = (codigosAnexas != null && !codigosAnexas.isEmpty())
+                    ? " (+ " + String.join(", ", codigosAnexas.stream().map(ImpresorComandaBackend::textoImprimible).toList()) + ")"
+                    : "";
+            lineaMesa = "Sala: " + resultado.idSala() + "  Mesa: " + resultado.numeroMesa() + anexas;
+        }
         StringBuilder ticket = new StringBuilder(esAjuste ? "*** AJUSTE DE COMANDA ***\n" : "*** COMANDA ***\n")
                 .append("Pedido: #").append(resultado.idPedido()).append("  Marcha: ")
                 .append(resultado.secuenciaMarcha()).append('\n')
-                .append(resultado.idSala() == 0 && resultado.numeroMesa() == 0
-                        ? "Pedido rápido" : "Sala: " + resultado.idSala() + "  Mesa: " + resultado.numeroMesa()).append('\n')
-                .append("Mesonero: ").append(textoImprimible(actor)).append("\n\n");
+                .append(lineaMesa).append('\n');
+        if (aliasGrupo != null && !aliasGrupo.isBlank()) {
+            String aliasEsc = com.restaurante.shared.catalogo.AliasMesaSanitizador.transliterarEscPos(aliasGrupo);
+            if (!aliasEsc.isEmpty()) {
+                ticket.append("Grupo: ").append(aliasEsc).append('\n');
+            }
+        }
+        ticket.append("Mesonero: ").append(textoImprimible(actor)).append("\n\n");
         if (resultado.comanda() != null) {
             for (MovimientoComandaDto movimiento : resultado.comanda().movimientos()) {
                 if (esAjuste) {

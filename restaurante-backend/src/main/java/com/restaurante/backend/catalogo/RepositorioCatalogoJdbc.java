@@ -248,7 +248,7 @@ public final class RepositorioCatalogoJdbc implements RepositorioCatalogoBackend
 
             Map<Integer, Map<Integer, Object[]>> ocupadas = new LinkedHashMap<>();
             StringBuilder sqlPend = new StringBuilder(
-                    "SELECT id, id_sala, num_mesa, mesonero_nombre FROM pedidos WHERE estado = 'PENDIENTE' AND cerrada_en IS NULL");
+                    "SELECT id, id_sala, num_mesa, mesonero_nombre, fecha FROM pedidos WHERE estado = 'PENDIENTE' AND cerrada_en IS NULL");
             if (idSala != null) {
                 sqlPend.append(" AND id_sala = ?");
             }
@@ -260,27 +260,68 @@ public final class RepositorioCatalogoJdbc implements RepositorioCatalogoBackend
                     while (rs.next()) {
                         int sId = rs.getInt("id_sala");
                         int nMesa = rs.getInt("num_mesa");
+                        Timestamp tsFecha = rs.getTimestamp("fecha");
                         ocupadas.computeIfAbsent(sId, k -> new LinkedHashMap<>())
-                                .put(nMesa, new Object[]{rs.getInt("id"), rs.getString("mesonero_nombre")});
+                                .put(nMesa, new Object[]{rs.getInt("id"), rs.getString("mesonero_nombre"), tsFecha});
                     }
                 }
             }
 
-            Map<Integer, Map<Integer, com.restaurante.shared.dto.MesaUnidaDto>> unidas =
-                    com.restaurante.backend.pedidos.MesasUnidasBackendJdbc.consultarActivas(con, idSala);
+            Map<Integer, Map<Integer, com.restaurante.shared.dto.MesaUnidaDto>> unidasTodas =
+                    com.restaurante.backend.pedidos.MesasUnidasBackendJdbc.consultarActivas(con, null);
+            Map<Integer, Map<Integer, com.restaurante.shared.catalogo.MetadatosMesaCodec.DatosPorLimpiar>> porLimpiarTodas =
+                    com.restaurante.backend.pedidos.MetadatosMesaBackendJdbc.consultarPorLimpiar(con, idSala);
+            Map<Integer, Long> preFacturasActivas =
+                    com.restaurante.backend.pedidos.MetadatosMesaBackendJdbc.consultarPreFacturasActivas(con);
+            Map<Integer, String> aliasActivos =
+                    com.restaurante.backend.pedidos.MetadatosMesaBackendJdbc.consultarAliasActivos(con);
+            int umbralEsperaMin = com.restaurante.backend.pedidos.MetadatosMesaBackendJdbc.leerUmbralEsperaMin(con);
+            int umbralCuentaMin = com.restaurante.backend.pedidos.MetadatosMesaBackendJdbc.leerUmbralCuentaMin(con);
+            long ahoraMs = System.currentTimeMillis();
+            Map<Integer, List<String>> anexasPorPedido = new LinkedHashMap<>();
+            for (var entrySala : unidasTodas.entrySet()) {
+                String prefSec = prefijos.getOrDefault(entrySala.getKey(), "S" + entrySala.getKey());
+                for (var u : entrySala.getValue().values()) {
+                    anexasPorPedido.computeIfAbsent(u.idPedidoPrincipal(), k -> new ArrayList<>())
+                            .add(ReglasCatalogo.formatearCodigoMesa(prefSec, u.numMesaSecundaria()));
+                }
+            }
 
             List<MesaDto> mesas = new ArrayList<>();
             for (SalaDto sala : objetivo) {
                 boolean esBarra = ReglasCatalogo.TIPO_SALA_BARRA.equalsIgnoreCase(sala.tipo());
                 String prefijo = prefijos.getOrDefault(sala.id(), ReglasCatalogo.sugerirPrefijoSala(sala.nombre(), esBarra));
                 Map<Integer, Object[]> ocupadasSala = ocupadas.getOrDefault(sala.id(), Map.of());
-                Map<Integer, com.restaurante.shared.dto.MesaUnidaDto> unidasSala = unidas.getOrDefault(sala.id(), Map.of());
+                Map<Integer, com.restaurante.shared.dto.MesaUnidaDto> unidasSala = unidasTodas.getOrDefault(sala.id(), Map.of());
+                Map<Integer, com.restaurante.shared.catalogo.MetadatosMesaCodec.DatosPorLimpiar> limpiarSala =
+                        porLimpiarTodas.getOrDefault(sala.id(), Map.of());
                 for (int num = 1; num <= sala.mesas(); num++) {
                     Object[] info = ocupadasSala.get(num);
                     com.restaurante.shared.dto.MesaUnidaDto vinculo = (info == null) ? unidasSala.get(num) : null;
                     boolean ocupada = info != null || vinculo != null;
+                    boolean porLimpiar = !ocupada && limpiarSala.containsKey(num);
                     Integer idPed = info != null ? (Integer) info[0] : null;
                     String mesonero = info != null ? (String) info[1] : null;
+                    Timestamp tsApertura = info != null ? (Timestamp) info[2] : null;
+                    List<String> anexas = idPed != null ? anexasPorPedido.getOrDefault(idPed, List.of()) : List.of();
+                    Integer minutosActiva = null;
+                    Integer minutosPreFactura = null;
+                    com.restaurante.shared.catalogo.AlertaRotacionMesa alerta =
+                            com.restaurante.shared.catalogo.AlertaRotacionMesa.NONE;
+                    if (idPed != null) {
+                        long minAct = tsApertura != null
+                                ? Math.max(0L, (ahoraMs - tsApertura.getTime()) / 60_000L)
+                                : 0L;
+                        minutosActiva = (int) Math.min(Integer.MAX_VALUE, minAct);
+                        Long tsPre = preFacturasActivas.get(idPed);
+                        Long minPreLong = null;
+                        if (tsPre != null) {
+                            minPreLong = Math.max(0L, (ahoraMs - tsPre) / 60_000L);
+                            minutosPreFactura = (int) Math.min(Integer.MAX_VALUE, minPreLong);
+                        }
+                        alerta = com.restaurante.shared.catalogo.MetadatosMesaCodec.evaluarAlertaRotacion(
+                                minAct, minPreLong, umbralEsperaMin, umbralCuentaMin);
+                    }
                     mesas.add(new MesaDto(
                             sala.id(),
                             sala.nombre(),
@@ -294,7 +335,13 @@ public final class RepositorioCatalogoJdbc implements RepositorioCatalogoBackend
                             mesonero,
                             vinculo != null ? vinculo.idPedidoPrincipal() : null,
                             vinculo != null ? vinculo.idSalaPrincipal() : null,
-                            vinculo != null ? vinculo.numMesaPrincipal() : null
+                            vinculo != null ? vinculo.numMesaPrincipal() : null,
+                            porLimpiar,
+                            idPed != null ? aliasActivos.getOrDefault(idPed, "") : "",
+                            anexas,
+                            minutosActiva,
+                            minutosPreFactura,
+                            alerta
                     ));
                 }
             }

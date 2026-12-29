@@ -281,6 +281,34 @@ class ControladorWebPwaUxContratoTest {
         }
     }
 
+    @Test
+    void pwaReflejaMesasUnidasAnexasPorLimpiarConEscapeHtmlYCsp() {
+        assertThat(pwaHtml)
+                .as("Debe existir estilo CSS para mesa unida y mesa por limpiar")
+                .contains(".mesa-card.unida")
+                .contains(".mesa-card.limpiar")
+                .as("Debe interpretar campos de mesas unidas, anexas y por limpiar del MesaDto")
+                .contains("idPedidoUnidaA")
+                .contains("mesasAnexas")
+                .contains("porLimpiar")
+                .as("Debe invocar /marcar-lista para mesas por limpiar")
+                .contains("/marcar-lista")
+                .as("Debe escapar texto dinámico en tarjetas y modales con escHtml")
+                .contains("escHtml(mesNombre)")
+                .contains("escHtml(s.nombre)");
+
+        io.javalin.Javalin app = io.javalin.Javalin.create(cfg -> {
+            new ControladorWebPwaHttp().registrar(cfg.routes);
+        });
+        io.javalin.testtools.JavalinTest.test(app, (server, client) -> {
+            var res = client.get("/");
+            assertThat(res.code()).isEqualTo(200);
+            assertThat(res.headers().get("Content-Security-Policy"))
+                    .isNotNull()
+                    .anyMatch(v -> v.contains("default-src 'self'"));
+        });
+    }
+
     private static String extraerFuncion(String html, String nombreFuncion) {
         Matcher m = Pattern.compile("(async\\s+)?function\\s+" + Pattern.quote(nombreFuncion) + "\\s*\\([^)]*\\)\\s*\\{")
                 .matcher(html);

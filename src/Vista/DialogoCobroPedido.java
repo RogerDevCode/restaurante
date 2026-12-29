@@ -1079,6 +1079,16 @@ public class DialogoCobroPedido extends JDialog {
         itVisor.addActionListener(e -> previsualizarTicket());
         menu.add(itVisor);
 
+        JMenuItem itDividirN = new JMenuItem("÷ Dividir saldo entre N...");
+        itDividirN.setName("itemCobroDividirN");
+        itDividirN.addActionListener(e -> solicitarDivisionEquitativaCobro());
+        menu.add(itDividirN);
+
+        JMenuItem itPreDiv = new JMenuItem("🧾 Pre-cuenta dividida ÷ N...");
+        itPreDiv.setName("itemCobroPreFacturaDividida");
+        itPreDiv.addActionListener(e -> solicitarPreFacturaDividida());
+        menu.add(itPreDiv);
+
         menu.addSeparator();
 
         JMenuItem itFuga = new JMenuItem("🚪 No pagó (Fuga / Anular)");
@@ -1622,12 +1632,21 @@ public class DialogoCobroPedido extends JDialog {
     }
 
     private void emitirPreFactura() {
+        emitirPreFactura(0);
+    }
+
+    private void emitirPreFactura(int dividirEntrePersonas) {
         if (enProcesamiento) {
             return;
         }
         setProcesando(true);
         new SwingWorker<Boolean, Void>() {
-            @Override protected Boolean doInBackground() { return controlador.emitirPreFactura(idPedido); }
+            @Override protected Boolean doInBackground() {
+                if (dividirEntrePersonas >= 2) {
+                    return controlador.emitirPreFactura(idPedido, java.util.List.of(), null, dividirEntrePersonas);
+                }
+                return controlador.emitirPreFactura(idPedido);
+            }
             @Override protected void done() {
                 setProcesando(false);
                 try {
@@ -1642,6 +1661,67 @@ public class DialogoCobroPedido extends JDialog {
                 }
             }
         }.execute();
+    }
+
+    /**
+     * Aplica la cuota equitativa {@code ÷ personas} sobre el saldo restante actual en cualquier modo de cobro (A/B/C),
+     * sin pre-hornear IGTF y manteniendo una única factura fiscal.
+     */
+    public com.restaurante.shared.finanzas.CalculadoraDivisionEquitativa.ResultadoDivision
+            aplicarDivisionEquitativa(int personas) {
+        if (esModoMultimetodo() && panelMultimetodo != null) {
+            var res = panelMultimetodo.aplicarCuotaDivisionEquitativa(personas);
+            estado("Cuota ÷ " + res.personas() + ": $" + res.cuotaUsd().toPlainString()
+                    + " (Bs " + res.cuotaBs().toPlainString() + ") c/u · sin IGTF", Nivel.INFO);
+            return res;
+        }
+        Saldo s = plan.saldoDisponible();
+        var res = com.restaurante.shared.finanzas.CalculadoraDivisionEquitativa.calcular(s.usd(), s.bs(), personas);
+        BigDecimal cuota = metodoActivo.enUsd() ? res.cuotaUsd() : res.cuotaBs();
+        establecerMonto(cuota.toPlainString(), true);
+        txtMonto.requestFocusInWindow();
+        txtMonto.selectAll();
+        estado("Cuota ÷ " + res.personas() + ": $" + res.cuotaUsd().toPlainString()
+                + " (Bs " + res.cuotaBs().toPlainString() + ") c/u"
+                + (res.tieneResiduoUsd() ? " · últ. $" + res.ultimaCuotaUsd().toPlainString() : "")
+                + " · sin IGTF", Nivel.INFO);
+        return res;
+    }
+
+    private void solicitarDivisionEquitativaCobro() {
+        if (enProcesamiento) return;
+        Object raw = JOptionPane.showInputDialog(this,
+                "¿Entre cuántas personas dividir el saldo restante (2 a 50)?",
+                "Dividir saldo ÷ N",
+                JOptionPane.PLAIN_MESSAGE, null, null, "2");
+        if (raw == null) return;
+        try {
+            int n = Integer.parseInt(raw.toString().trim());
+            aplicarDivisionEquitativa(n);
+        } catch (NumberFormatException ex) {
+            estado("Ingrese un número entero entre 2 y 50 personas.", Nivel.AVISO);
+        } catch (com.restaurante.shared.error.ExcepcionApi ex) {
+            estado(ex.getMessage(), Nivel.AVISO);
+        }
+    }
+
+    private void solicitarPreFacturaDividida() {
+        if (enProcesamiento) return;
+        Object raw = JOptionPane.showInputDialog(this,
+                "¿Entre cuántas personas dividir la pre-cuenta referencial (2 a 50)?",
+                "Pre-cuenta dividida ÷ N",
+                JOptionPane.PLAIN_MESSAGE, null, null, "2");
+        if (raw == null) return;
+        try {
+            int n = Integer.parseInt(raw.toString().trim());
+            if (n < com.restaurante.shared.finanzas.CalculadoraDivisionEquitativa.MIN_PERSONAS
+                    || n > com.restaurante.shared.finanzas.CalculadoraDivisionEquitativa.MAX_PERSONAS) {
+                throw new NumberFormatException();
+            }
+            emitirPreFactura(n);
+        } catch (NumberFormatException ex) {
+            estado("Ingrese un número entero entre 2 y 50 personas.", Nivel.AVISO);
+        }
     }
 
     private void previsualizarTicket() {

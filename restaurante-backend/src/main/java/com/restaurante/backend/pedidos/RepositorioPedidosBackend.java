@@ -48,6 +48,23 @@ public interface RepositorioPedidosBackend {
         throw new ExcepcionApi(CodigoErrorApi.SERVICIO_NO_DISPONIBLE,
                 "La desvinculación de mesas no está implementada en este repositorio.");
     }
+    default com.restaurante.shared.dto.ResultadoAnexarMesaLibreDto anexarMesaLibre(
+            int idPedidoPrincipal, com.restaurante.shared.dto.SolicitudAnexarMesaLibreDto solicitud, String actor) {
+        throw new ExcepcionApi(CodigoErrorApi.SERVICIO_NO_DISPONIBLE,
+                "Anexar mesa libre no está implementado en este repositorio.");
+    }
+    default boolean marcarMesaLista(int idSala, int numMesa, String actor) {
+        throw new ExcepcionApi(CodigoErrorApi.SERVICIO_NO_DISPONIBLE,
+                "Marcar mesa lista no está implementado en este repositorio.");
+    }
+    default long marcarPreFactura(int idPedido, String actor) {
+        throw new ExcepcionApi(CodigoErrorApi.SERVICIO_NO_DISPONIBLE,
+                "La persistencia de pre-factura no está implementada en este repositorio.");
+    }
+    default String actualizarAliasPedido(int idPedido, String alias, String actor) {
+        throw new ExcepcionApi(CodigoErrorApi.SERVICIO_NO_DISPONIBLE,
+                "El alias de grupo no está implementado en este repositorio.");
+    }
     default com.restaurante.shared.dto.ResultadoTransferirItemsDto transferirItems(
             int idPedidoOrigen, com.restaurante.shared.dto.SolicitudTransferirItemsDto solicitud, String actor) {
         throw new ExcepcionApi(CodigoErrorApi.SERVICIO_NO_DISPONIBLE,

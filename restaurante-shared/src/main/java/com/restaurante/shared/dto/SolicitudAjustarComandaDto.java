@@ -10,8 +10,14 @@ public record SolicitudAjustarComandaDto(
         int versionEsperada,
         String motivo,
         List<ItemComandaDto> items,
-        Boolean imprimirComanda
+        Boolean imprimirComanda,
+        Boolean imprimirEnCliente
 ) {
+    public SolicitudAjustarComandaDto(int versionEsperada, String motivo, List<ItemComandaDto> items,
+            Boolean imprimirComanda) {
+        this(versionEsperada, motivo, items, imprimirComanda, false);
+    }
+
     public SolicitudAjustarComandaDto {
         if (versionEsperada <= 0) {
             throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "La versión esperada debe ser positiva.");
@@ -24,6 +30,7 @@ public record SolicitudAjustarComandaDto(
             throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "El ajuste debe conservar entre 1 y 100 líneas.");
         }
         if (imprimirComanda == null) imprimirComanda = true;
+        if (imprimirEnCliente == null) imprimirEnCliente = false;
         items = List.copyOf(items);
     }
 }

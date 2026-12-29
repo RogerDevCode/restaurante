@@ -1409,7 +1409,40 @@ public final class DiaCompletoFiscalE2EVirtual {
             if (fila >= 0) return leerPedido(tabla, fila, robot);
             Thread.sleep(200);
         }
-        throw new AssertionError("Timeout: pedido de mesa " + mesa + " con estado " + estado + " visible en el historial");
+        JTextField tempMesa = (JTextField) robot.campo(sistema, "txtTempNumMesa");
+        JTextField tempSala = (JTextField) robot.campo(sistema, "txtTempIdSala");
+        JTable carrito = (JTable) robot.campo(sistema, "tableMenu");
+        JButton btnGenerar = (JButton) robot.campo(sistema, "btnGenerarPedido");
+        String diagnostico = robot.edt(() -> {
+            StringBuilder sb = new StringBuilder("; tab=")
+                    .append(sistema.getJTabbedPane1().getSelectedIndex())
+                    .append('/').append(sistema.getJTabbedPane1().getTitleAt(sistema.getJTabbedPane1().getSelectedIndex()))
+                    .append(", tempSala=").append(tempSala.getText())
+                    .append(", tempMesa=").append(tempMesa.getText())
+                    .append(", carritoFilas=").append(carrito.getRowCount())
+                    .append(", btnGenerarEnabled=").append(btnGenerar.isEnabled())
+                    .append(", btnGenerarShowing=").append(btnGenerar.isShowing())
+                    .append(", btnGenerarTexto=").append(btnGenerar.getText());
+            for (Window ventana : Window.getWindows()) {
+                if (!ventana.isShowing() || ventana == sistema) continue;
+                sb.append(", ventana=").append(ventana.getClass().getSimpleName());
+                if (ventana instanceof javax.swing.JDialog dialog) sb.append('(').append(dialog.getTitle()).append(')');
+                java.util.ArrayDeque<Component> pendientes = new java.util.ArrayDeque<>();
+                if (ventana instanceof java.awt.Container contenedor) pendientes.add(contenedor);
+                while (!pendientes.isEmpty()) {
+                    Component actual = pendientes.removeFirst();
+                    if (actual instanceof JLabel etiqueta && etiqueta.getText() != null) {
+                        sb.append('[').append(etiqueta.getText()).append(']');
+                    }
+                    if (actual instanceof java.awt.Container contenedor) {
+                        java.util.Collections.addAll(pendientes, contenedor.getComponents());
+                    }
+                }
+            }
+            return sb.toString();
+        });
+        throw new AssertionError("Timeout: pedido de mesa " + mesa + " con estado " + estado
+                + " visible en el historial" + diagnostico);
     }
 
     private static PedidoUi esperarPedidoPorId(Sistema sistema, DiaE2ERobot robot,

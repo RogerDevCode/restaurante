@@ -119,21 +119,227 @@ public final class MesasUnidasBackendJdbc {
      * (cobro, anulación por fuga, cortesía, cambio de mesa del principal o cierre por transferencia total).
      */
     public static int liberarMesasUnidasDePedido(Connection con, int idPedido) throws SQLException {
-        if (idPedido <= 0) return 0;
+        return liberarMesasUnidasDePedidoYRetornar(con, idPedido).size();
+    }
+
+    public static List<MesaRef> liberarMesasUnidasDePedidoYRetornar(Connection con, int idPedido) throws SQLException {
+        if (idPedido <= 0) return Collections.emptyList();
         String claveIdx = MesasUnidasCodec.clavePedido(idPedido);
         String valIdx = leerClaveForUpdate(con, claveIdx);
         TreeSet<MesaRef> refs = new TreeSet<>(MesasUnidasCodec.parsearListaMesas(valIdx));
         for (MesaUnidaDto u : buscarPorPedidoPrincipalForUpdate(con, idPedido)) {
             refs.add(new MesaRef(u.idSalaSecundaria(), u.numMesaSecundaria()));
         }
-        int liberadas = 0;
+        List<MesaRef> liberadas = new ArrayList<>();
         for (MesaRef r : refs) {
             if (borrarClaveSiPerteneceA(con, MesasUnidasCodec.claveMesa(r.idSala(), r.numMesa()), idPedido)) {
-                liberadas++;
+                liberadas.add(r);
             }
         }
         borrarClave(con, claveIdx);
         return liberadas;
+    }
+
+    /**
+     * Anexa físicamente una mesa libre {@code (idSalaSec, numMesaSec)} a un pedido {@code MESA} {@code PENDIENTE}.
+     * Respeta el orden global de locks {@code salas(id ASC) -> pedidos(id ASC) -> configuracion_sistema(clave ASC)}
+     * y reclama {@code mesa.unida.<s2>.<m2>} mediante {@code INSERT IGNORE} (mutex atómico sobre PK, sin gap-locks).
+     */
+    public static com.restaurante.shared.dto.ResultadoAnexarMesaLibreDto anexarMesaLibre(
+            Connection con,
+            int idPedidoPrincipal,
+            int idSalaSec,
+            int numMesaSec,
+            String motivo,
+            String actor) throws SQLException {
+        if (idPedidoPrincipal <= 0 || idSalaSec <= 0 || numMesaSec <= 0) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "El pedido principal y la mesa a anexar deben ser válidos.");
+        }
+        // 1. Pista sin lock para determinar orden ascendente de salas
+        int idSalaHint = 0;
+        try (PreparedStatement ps = con.prepareStatement("SELECT id_sala FROM pedidos WHERE id=?")) {
+            ps.setInt(1, idPedidoPrincipal);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    throw new ExcepcionApi(CodigoErrorApi.NO_ENCONTRADO, "Pedido no encontrado: #" + idPedidoPrincipal);
+                }
+                idSalaHint = rs.getInt("id_sala");
+            }
+        }
+        if (idSalaHint <= 0) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "Solo los pedidos de tipo MESA pueden anexar mesas.");
+        }
+
+        // 2. Lock de salas en orden ascendente de ID (mismo orden que registrarComanda)
+        int[] salasOrden = (idSalaHint == idSalaSec)
+                ? new int[]{idSalaSec}
+                : new int[]{Math.min(idSalaHint, idSalaSec), Math.max(idSalaHint, idSalaSec)};
+        String nombreSalaSec = "";
+        String tipoSalaSec = "SALON";
+        int capacidadSec = 0;
+        for (int sLock : salasOrden) {
+            try (PreparedStatement ps = con.prepareStatement(
+                    "SELECT nombre, mesas, COALESCE(tipo, 'SALON') AS tipo FROM salas WHERE id=? FOR UPDATE")) {
+                ps.setInt(1, sLock);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (!rs.next()) {
+                        throw new ExcepcionApi(CodigoErrorApi.NO_ENCONTRADO, "Sala no encontrada: #" + sLock);
+                    }
+                    if (sLock == idSalaSec) {
+                        nombreSalaSec = rs.getString("nombre");
+                        capacidadSec = rs.getInt("mesas");
+                        tipoSalaSec = rs.getString("tipo");
+                    }
+                }
+            }
+        }
+        if (numMesaSec > capacidadSec) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION,
+                    "La mesa #" + numMesaSec + " está fuera del rango de '" + nombreSalaSec + "' (1-" + capacidadSec + ").");
+        }
+
+        // 3. Lock del pedido principal y verificación de invariantes
+        int idSalaPrinc;
+        int numMesaPrinc;
+        String tipoPedido;
+        String estado;
+        boolean cerrada;
+        try (PreparedStatement ps = con.prepareStatement(
+                "SELECT id_sala, num_mesa, tipo_pedido, estado, cerrada_en FROM pedidos WHERE id=? FOR UPDATE")) {
+            ps.setInt(1, idPedidoPrincipal);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    throw new ExcepcionApi(CodigoErrorApi.NO_ENCONTRADO, "Pedido no encontrado: #" + idPedidoPrincipal);
+                }
+                idSalaPrinc = rs.getInt("id_sala");
+                numMesaPrinc = rs.getInt("num_mesa");
+                tipoPedido = rs.getString("tipo_pedido");
+                estado = rs.getString("estado");
+                cerrada = rs.getTimestamp("cerrada_en") != null;
+            }
+        }
+        if (idSalaPrinc != idSalaHint) {
+            throw new ExcepcionApi(CodigoErrorApi.CONFLICTO,
+                    "La cuenta principal cambió de sala durante la operación; actualiza e intenta de nuevo.");
+        }
+        if (!"MESA".equalsIgnoreCase(tipoPedido)) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "Solo se pueden anexar mesas a cuentas de tipo MESA.");
+        }
+        if (!"PENDIENTE".equalsIgnoreCase(estado) || cerrada) {
+            throw new ExcepcionApi(CodigoErrorApi.CONFLICTO, "La cuenta principal ya no está abierta.");
+        }
+        if (idSalaPrinc == idSalaSec && numMesaPrinc == numMesaSec) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "No se puede anexar la mesa principal consigo misma.");
+        }
+
+        // Verificar que la mesa secundaria no tiene un pedido abierto propio
+        try (PreparedStatement ps = con.prepareStatement(
+                "SELECT id FROM pedidos WHERE id_sala=? AND num_mesa=? AND estado='PENDIENTE' AND cerrada_en IS NULL")) {
+            ps.setInt(1, idSalaSec);
+            ps.setInt(2, numMesaSec);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    throw new ExcepcionApi(CodigoErrorApi.CONFLICTO,
+                            "La mesa " + numMesaSec + " ya tiene una cuenta abierta (#" + rs.getInt("id")
+                                    + "). Usa 'Unir con otra mesa' en su lugar.");
+                }
+            }
+        }
+
+        // 4. Reclamo atómico por INSERT IGNORE sobre PK de configuracion_sistema (sin gap-lock deadlock)
+        String claveMesa = MesasUnidasCodec.claveMesa(idSalaSec, numMesaSec);
+        String valorNuevo = MesasUnidasCodec.codificarValorMesa(idPedidoPrincipal, idSalaPrinc, numMesaPrinc);
+        boolean yaEstaba = false;
+        int inserted;
+        try (PreparedStatement ps = con.prepareStatement(
+                "INSERT IGNORE INTO configuracion_sistema(clave, valor, descripcion) VALUES(?,?,?)")) {
+            ps.setString(1, claveMesa);
+            ps.setString(2, valorNuevo);
+            ps.setString(3, "Mesa libre anexada físicamente al pedido #" + idPedidoPrincipal);
+            inserted = ps.executeUpdate();
+        }
+        if (inserted == 0) {
+            String existente = leerClaveForUpdate(con, claveMesa);
+            MesaUnidaDto dtoExist = MesasUnidasCodec.parsearEntradaMesa(claveMesa, existente);
+            if (dtoExist != null && dtoExist.idPedidoPrincipal() == idPedidoPrincipal) {
+                yaEstaba = true;
+            } else if (dtoExist != null && esPedidoPendienteAbierto(con, dtoExist.idPedidoPrincipal())) {
+                throw new ExcepcionApi(CodigoErrorApi.CONFLICTO,
+                        "La mesa " + numMesaSec + " ya está unida físicamente a la cuenta #"
+                                + dtoExist.idPedidoPrincipal() + " (Mesa " + dtoExist.numMesaPrincipal() + ").");
+            } else {
+                // Vínculo huérfano: auto-reparar
+                upsertClave(con, claveMesa, valorNuevo,
+                        "Mesa libre anexada físicamente al pedido #" + idPedidoPrincipal);
+                if (dtoExist != null) {
+                    quitarDeIndicePedido(con, dtoExist.idPedidoPrincipal(), new MesaRef(idSalaSec, numMesaSec));
+                }
+            }
+        }
+
+        // 5. Actualizar índice pedido.mesas_unidas.<idPedidoPrincipal> (deduplicado y ordenado)
+        String claveIdx = MesasUnidasCodec.clavePedido(idPedidoPrincipal);
+        String valIdx = leerClaveForUpdate(con, claveIdx);
+        TreeSet<MesaRef> refs = new TreeSet<>(MesasUnidasCodec.parsearListaMesas(valIdx));
+        refs.add(new MesaRef(idSalaSec, numMesaSec));
+        upsertClave(con, claveIdx, MesasUnidasCodec.codificarListaMesas(refs),
+                "Índice de mesas secundarias unidas al pedido #" + idPedidoPrincipal);
+
+        // Limpiar eventual marca por_limpiar si existía en esa mesa
+        borrarClave(con, com.restaurante.shared.catalogo.MetadatosMesaCodec.clavePorLimpiar(idSalaSec, numMesaSec));
+
+        String prefSec = com.restaurante.shared.catalogo.ReglasCatalogo.sugerirPrefijoSala(
+                nombreSalaSec, com.restaurante.shared.catalogo.ReglasCatalogo.TIPO_SALA_BARRA.equalsIgnoreCase(tipoSalaSec));
+        String codigoSec = com.restaurante.shared.catalogo.ReglasCatalogo.formatearCodigoMesa(prefSec, numMesaSec);
+
+        if (!yaEstaba) {
+            String sufijo = (motivo == null || motivo.isBlank()) ? "" : (" | " + motivo.trim());
+            String aud = "Mesa libre anexada: " + nombreSalaSec + " M-" + numMesaSec + " (" + codigoSec + ")" + sufijo;
+            if (aud.length() > 255) aud = aud.substring(0, 255);
+            try (PreparedStatement ps = con.prepareStatement(
+                    "INSERT INTO auditoria_pedidos(id_pedido,accion,motivo,usuario,fecha_hora) "
+                            + "VALUES(?,'ANEXAR_MESA',?,?,CURRENT_TIMESTAMP)")) {
+                ps.setInt(1, idPedidoPrincipal);
+                ps.setString(2, aud);
+                ps.setString(3, actor);
+                ps.executeUpdate();
+            }
+        }
+        return new com.restaurante.shared.dto.ResultadoAnexarMesaLibreDto(
+                idPedidoPrincipal, idSalaPrinc, numMesaPrinc, idSalaSec, numMesaSec, codigoSec, yaEstaba);
+    }
+
+    /** Devuelve todas las mesas anexas activas de un pedido principal ordenadas por (idSala, numMesa). */
+    public static List<MesaUnidaDto> consultarAnexasDePedido(Connection con, int idPedidoPrincipal) throws SQLException {
+        if (idPedidoPrincipal <= 0) return Collections.emptyList();
+        String valIdx = null;
+        try (PreparedStatement ps = con.prepareStatement(
+                "SELECT valor FROM configuracion_sistema WHERE clave=?")) {
+            if (ps == null) return Collections.emptyList();
+            ps.setString(1, MesasUnidasCodec.clavePedido(idPedidoPrincipal));
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs != null && rs.next()) valIdx = rs.getString("valor");
+            }
+        }
+        List<MesaRef> refs = MesasUnidasCodec.parsearListaMesas(valIdx);
+        if (refs.isEmpty()) return Collections.emptyList();
+        List<MesaUnidaDto> salida = new ArrayList<>();
+        for (MesaRef r : refs) {
+            String clave = MesasUnidasCodec.claveMesa(r.idSala(), r.numMesa());
+            try (PreparedStatement ps = con.prepareStatement(
+                    "SELECT valor FROM configuracion_sistema WHERE clave=?")) {
+                ps.setString(1, clave);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) {
+                        MesaUnidaDto dto = MesasUnidasCodec.parsearEntradaMesa(clave, rs.getString("valor"));
+                        if (dto != null && dto.idPedidoPrincipal() == idPedidoPrincipal) {
+                            salida.add(dto);
+                        }
+                    }
+                }
+            }
+        }
+        return salida;
     }
 
     /**

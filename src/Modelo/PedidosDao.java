@@ -99,6 +99,8 @@ public class PedidosDao implements PedidosRepositorio {
                 if (!pedido.esPedidoRapido()) {
                     MesasUnidasJdbcHelper.verificarMesaNoUnidaFisicamente(
                             conexion, pedido.getId_sala(), pedido.getNum_mesa());
+                    MetadatosMesaJdbcHelper.limpiarPorLimpiarAlAbrir(
+                            conexion, pedido.getId_sala(), pedido.getNum_mesa());
                 }
                 calcularYConsolidarSnapshot(conexion, pedido, detalles);
                 componerVariantesSiHayIds(conexion, detalles);
@@ -1205,8 +1207,11 @@ public class PedidosDao implements PedidosRepositorio {
                 BigDecimal ivaBs;
                 BigDecimal tasa;
                 int versionPrecio;
+                int idSalaCobro;
+                int numMesaCobro;
+                String tipoPedidoCobro;
                 try (PreparedStatement ps = conexion.prepareStatement(
-                        "SELECT total, total_bs, subtotal_bs, iva_bs, tasa_cambio, cerrada_en, version_precio FROM pedidos WHERE id = ? AND estado = 'PENDIENTE' FOR UPDATE")) {
+                        "SELECT total, total_bs, subtotal_bs, iva_bs, tasa_cambio, cerrada_en, version_precio, id_sala, num_mesa, tipo_pedido FROM pedidos WHERE id = ? AND estado = 'PENDIENTE' FOR UPDATE")) {
                     ps.setInt(1, id_pedido);
                     try (ResultSet rs = ps.executeQuery()) {
                         if (!rs.next()) {
@@ -1227,6 +1232,9 @@ public class PedidosDao implements PedidosRepositorio {
                         subtotalBs = rs.getBigDecimal("subtotal_bs");
                         ivaBs = rs.getBigDecimal("iva_bs");
                         versionPrecio = rs.getInt("version_precio");
+                        idSalaCobro = rs.getInt("id_sala");
+                        numMesaCobro = rs.getInt("num_mesa");
+                        tipoPedidoCobro = rs.getString("tipo_pedido");
                     }
                 }
 
@@ -1303,7 +1311,12 @@ public class PedidosDao implements PedidosRepositorio {
                     }
                     ErrorAplicacionException.resultadoUnaFila(filas, "finalizar pedido " + id_pedido);
                 }
-                MesasUnidasJdbcHelper.liberarMesasUnidasDePedido(conexion, id_pedido);
+                var anexasLiberadas = MesasUnidasJdbcHelper.liberarMesasUnidasDePedidoYRetornar(conexion, id_pedido);
+                MetadatosMesaJdbcHelper.limpiarMetadatosPedido(conexion, id_pedido);
+                if ("MESA".equalsIgnoreCase(tipoPedidoCobro) && idSalaCobro > 0 && numMesaCobro > 0) {
+                    MetadatosMesaJdbcHelper.marcarPorLimpiarSiHabilitado(
+                            conexion, id_pedido, idSalaCobro, numMesaCobro, anexasLiberadas, nom);
+                }
 
                 long idLiquidacion = 0;
                 String idempLiq = "LIQ-" + id_pedido + "-V" + versionPrecio;
@@ -1486,7 +1499,8 @@ public class PedidosDao implements PedidosRepositorio {
             }
 
             if (exito) {
-                MesasUnidasJdbcHelper.liberarMesasUnidasDePedido(conexion, id_pedido);
+                var anexasLibSimple = MesasUnidasJdbcHelper.liberarMesasUnidasDePedidoYRetornar(conexion, id_pedido);
+                MetadatosMesaJdbcHelper.limpiarMetadatosPedido(conexion, id_pedido);
                 try {
                     String sqlCliente = """
                         INSERT INTO clientes (documento, nombre)
@@ -1503,10 +1517,17 @@ public class PedidosDao implements PedidosRepositorio {
                 }
 
                 try (PreparedStatement psPed = conexion.prepareStatement(
-                        "SELECT total_bs, subtotal_bs, iva_bs FROM pedidos WHERE id = ?")) {
+                        "SELECT total_bs, subtotal_bs, iva_bs, id_sala, num_mesa, tipo_pedido FROM pedidos WHERE id = ?")) {
                     psPed.setInt(1, id_pedido);
                     try (ResultSet rsPed = psPed.executeQuery()) {
                         if (rsPed.next()) {
+                            int sId = rsPed.getInt("id_sala");
+                            int nMesa = rsPed.getInt("num_mesa");
+                            String tp = rsPed.getString("tipo_pedido");
+                            if ("MESA".equalsIgnoreCase(tp) && sId > 0 && nMesa > 0) {
+                                MetadatosMesaJdbcHelper.marcarPorLimpiarSiHabilitado(
+                                        conexion, id_pedido, sId, nMesa, anexasLibSimple, nom);
+                            }
                             BigDecimal totBs = rsPed.getBigDecimal("total_bs");
                             BigDecimal subBs = rsPed.getBigDecimal("subtotal_bs");
                             BigDecimal ivaBs = rsPed.getBigDecimal("iva_bs");
@@ -1599,6 +1620,7 @@ public class PedidosDao implements PedidosRepositorio {
                 }
             } else {
                 MesasUnidasJdbcHelper.liberarMesasUnidasDePedido(con, id_pedido);
+                MetadatosMesaJdbcHelper.limpiarMetadatosPedido(con, id_pedido);
             }
             return filas > 0;
         } catch (SQLException ex) {
@@ -1739,6 +1761,7 @@ public class PedidosDao implements PedidosRepositorio {
                 }
                 if (filas > 0) {
                     MesasUnidasJdbcHelper.liberarMesasUnidasDePedido(con, id_pedido);
+                    MetadatosMesaJdbcHelper.limpiarMetadatosPedido(con, id_pedido);
                 }
                 if (filas == 0) {
                     String sqlVerif = "SELECT estado FROM pedidos WHERE id = ?";
@@ -1867,6 +1890,7 @@ public class PedidosDao implements PedidosRepositorio {
                 }
                 if (filas > 0) {
                     MesasUnidasJdbcHelper.liberarMesasUnidasDePedido(con, id_pedido);
+                    MetadatosMesaJdbcHelper.limpiarMetadatosPedido(con, id_pedido);
                 }
                 if (filas == 0) {
                     String sqlVerif = "SELECT estado FROM pedidos WHERE id = ?";
@@ -2501,6 +2525,111 @@ public class PedidosDao implements PedidosRepositorio {
             }
         } catch (SQLException ex) {
             throw new DataAccessException("No se pudo conectar para desvincular la mesa.", ex);
+        }
+    }
+
+    @Override
+    public com.restaurante.shared.dto.ResultadoAnexarMesaLibreDto anexarMesaLibre(
+            int idPedidoPrincipal, com.restaurante.shared.dto.SolicitudAnexarMesaLibreDto solicitud, String actor) {
+        if (idPedidoPrincipal <= 0 || solicitud == null) {
+            throw ErrorAplicacionException.validacion("El pedido principal y la solicitud son obligatorios.");
+        }
+        try (Connection con = conexiones.getConnection()) {
+            boolean autoCommitPrevio = con.getAutoCommit();
+            con.setAutoCommit(false);
+            try {
+                var res = MesasUnidasJdbcHelper.anexarMesaLibre(
+                        con, idPedidoPrincipal, solicitud.idSalaSecundaria(), solicitud.numMesaSecundaria(),
+                        solicitud.motivo(), actor);
+                con.commit();
+                return res;
+            } catch (SQLException | RuntimeException ex) {
+                try { con.rollback(); } catch (SQLException rb) { ex.addSuppressed(rb); }
+                if (ex instanceof ErrorAplicacionException e) throw e;
+                throw new DataAccessException("No se pudo anexar la mesa libre.", ex);
+            } finally {
+                try { con.setAutoCommit(autoCommitPrevio); } catch (SQLException ignored) {}
+            }
+        } catch (SQLException ex) {
+            throw new DataAccessException("No se pudo conectar para anexar la mesa libre.", ex);
+        }
+    }
+
+    @Override
+    public List<com.restaurante.shared.dto.MesaUnidaDto> consultarAnexasDePedido(int idPedidoPrincipal) {
+        if (idPedidoPrincipal <= 0) return Collections.emptyList();
+        try (Connection con = conexiones.getConnection()) {
+            return Collections.unmodifiableList(MesasUnidasJdbcHelper.consultarAnexasDePedido(con, idPedidoPrincipal));
+        } catch (SQLException ex) {
+            LOGGER.warning("Aviso consultando mesas anexas del pedido #" + idPedidoPrincipal + ": " + ex.getMessage());
+            return Collections.emptyList();
+        }
+    }
+
+    @Override
+    public boolean marcarMesaLista(int idSala, int numMesa, String actor) {
+        if (idSala <= 0 || numMesa <= 0) {
+            throw ErrorAplicacionException.validacion("La sala y el número de mesa deben ser positivos.");
+        }
+        try (Connection con = conexiones.getConnection()) {
+            return MetadatosMesaJdbcHelper.marcarMesaLista(con, idSala, numMesa);
+        } catch (SQLException ex) {
+            throw new DataAccessException("No se pudo marcar la mesa como lista.", ex);
+        }
+    }
+
+    @Override
+    public java.util.Set<Integer> consultarMesasPorLimpiarEnSala(int idSala) {
+        if (idSala <= 0) return Collections.emptySet();
+        try (Connection con = conexiones.getConnection()) {
+            var porSala = MetadatosMesaJdbcHelper.consultarPorLimpiar(con, idSala).get(idSala);
+            return porSala != null ? Collections.unmodifiableSet(porSala.keySet()) : Collections.emptySet();
+        } catch (SQLException ex) {
+            LOGGER.warning("Aviso consultando mesas por limpiar en sala #" + idSala + ": " + ex.getMessage());
+            return Collections.emptySet();
+        }
+    }
+
+    @Override
+    public long marcarPreFacturaPersistida(int idPedido) {
+        if (idPedido <= 0) return 0L;
+        try (Connection con = conexiones.getConnection()) {
+            return MetadatosMesaJdbcHelper.marcarPreFacturaPrimeraVez(con, idPedido);
+        } catch (SQLException ex) {
+            LOGGER.warning("Aviso persistiendo pre-factura para pedido #" + idPedido + ": " + ex.getMessage());
+            return System.currentTimeMillis();
+        }
+    }
+
+    @Override
+    public java.util.Map<Integer, Long> consultarPreFacturasActivas() {
+        try (Connection con = conexiones.getConnection()) {
+            return Collections.unmodifiableMap(MetadatosMesaJdbcHelper.consultarPreFacturasActivas(con));
+        } catch (SQLException ex) {
+            LOGGER.warning("Aviso consultando pre-facturas activas: " + ex.getMessage());
+            return Collections.emptyMap();
+        }
+    }
+
+    @Override
+    public String actualizarAliasPedido(int idPedido, String alias, String actor) {
+        if (idPedido <= 0) {
+            throw ErrorAplicacionException.validacion("El pedido debe ser válido.");
+        }
+        try (Connection con = conexiones.getConnection()) {
+            return MetadatosMesaJdbcHelper.guardarAlias(con, idPedido, alias);
+        } catch (SQLException ex) {
+            throw new DataAccessException("No se pudo guardar el alias de grupo.", ex);
+        }
+    }
+
+    @Override
+    public java.util.Map<Integer, String> consultarAliasActivos() {
+        try (Connection con = conexiones.getConnection()) {
+            return Collections.unmodifiableMap(MetadatosMesaJdbcHelper.consultarAliasActivos(con));
+        } catch (SQLException ex) {
+            LOGGER.warning("Aviso consultando alias activos: " + ex.getMessage());
+            return Collections.emptyMap();
         }
     }
 
@@ -3300,6 +3429,7 @@ public class PedidosDao implements PedidosRepositorio {
                         idPedidoOrigen, orig.idSala(), orig.numMesa(),
                         idPedidoDestino, dest.idSala(), dest.numMesa(),
                         solicitud.mantenerMesaOrigenOcupada());
+                MetadatosMesaJdbcHelper.heredarAliasYLimpiarOrigenEnFusion(con, idPedidoOrigen, idPedidoDestino);
 
                 con.commit();
                 return new com.restaurante.shared.dto.ResultadoUnirMesasDto(

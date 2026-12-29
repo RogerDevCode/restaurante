@@ -58,8 +58,14 @@ public final class PedidosControlador {
 
     public Modelo.ResultadoPedidoComanda registrarPedidoCompletoConMarcha(
             Pedidos pedido, List<DetallePedido> detalles, boolean imprimirComanda) {
+        return registrarPedidoCompletoConMarcha(pedido, detalles, imprimirComanda, false);
+    }
+
+    public Modelo.ResultadoPedidoComanda registrarPedidoCompletoConMarcha(
+            Pedidos pedido, List<DetallePedido> detalles, boolean imprimirComanda, boolean imprimirEnCliente) {
         exigirPermiso(PoliticaAcceso.Accion.REGISTRAR_PEDIDOS);
-        return servicio.registrarPedidoCompletoConMarcha(pedido, detalles, imprimirComanda);
+        return servicio.registrarPedidoCompletoConMarcha(
+                pedido, detalles, imprimirComanda, imprimirEnCliente);
     }
 
     public boolean actualizarPedidoCompleto(int idPedido, Pedidos pedido, List<DetallePedido> detalles) {
@@ -74,8 +80,15 @@ public final class PedidosControlador {
 
     public Modelo.ResultadoPedidoComanda actualizarPedidoCompletoConMarcha(
             int idPedido, Pedidos pedido, List<DetallePedido> detalles, boolean imprimirComanda) {
+        return actualizarPedidoCompletoConMarcha(idPedido, pedido, detalles, imprimirComanda, false);
+    }
+
+    public Modelo.ResultadoPedidoComanda actualizarPedidoCompletoConMarcha(
+            int idPedido, Pedidos pedido, List<DetallePedido> detalles, boolean imprimirComanda,
+            boolean imprimirEnCliente) {
         exigirPermiso(PoliticaAcceso.Accion.EDITAR_PEDIDOS_ABIERTOS);
-        return servicio.actualizarPedidoCompletoConMarcha(idPedido, pedido, detalles, imprimirComanda);
+        return servicio.actualizarPedidoCompletoConMarcha(
+                idPedido, pedido, detalles, imprimirComanda, imprimirEnCliente);
     }
 
     public Modelo.ComandaMarcha obtenerComandaMarcha(long idMarcha) {
@@ -204,6 +217,42 @@ public final class PedidosControlador {
         return servicio.consultarMesasUnidasEnSala(idSala);
     }
 
+    public com.restaurante.shared.dto.ResultadoAnexarMesaLibreDto anexarMesaLibre(
+            int idPedidoPrincipal, int idSalaSecundaria, int numMesaSecundaria, String motivo, String usuario) {
+        exigirPermiso(PoliticaAcceso.Accion.OPERAR_MESAS);
+        var solicitud = new com.restaurante.shared.dto.SolicitudAnexarMesaLibreDto(
+                idSalaSecundaria, numMesaSecundaria, motivo);
+        return servicio.anexarMesaLibre(idPedidoPrincipal, solicitud, usuario);
+    }
+
+    public java.util.List<com.restaurante.shared.dto.MesaUnidaDto> consultarAnexasDePedido(int idPedidoPrincipal) {
+        return servicio.consultarAnexasDePedido(idPedidoPrincipal);
+    }
+
+    public boolean marcarMesaLista(int idSala, int numMesa, String usuario) {
+        return servicio.marcarMesaLista(idSala, numMesa, usuario);
+    }
+
+    public java.util.Set<Integer> consultarMesasPorLimpiarEnSala(int idSala) {
+        return servicio.consultarMesasPorLimpiarEnSala(idSala);
+    }
+
+    public long marcarPreFacturaPersistida(int idPedido) {
+        return servicio.marcarPreFacturaPersistida(idPedido);
+    }
+
+    public java.util.Map<Integer, Long> consultarPreFacturasActivas() {
+        return servicio.consultarPreFacturasActivas();
+    }
+
+    public String actualizarAliasPedido(int idPedido, String alias, String usuario) {
+        return servicio.actualizarAliasPedido(idPedido, alias, usuario);
+    }
+
+    public java.util.Map<Integer, String> consultarAliasActivos() {
+        return servicio.consultarAliasActivos();
+    }
+
     public com.restaurante.shared.dto.ResultadoTransferirItemsDto transferirItems(
             int idPedidoOrigen, int idPedidoDestino, int versionOrigen, int versionDestino,
             List<com.restaurante.shared.dto.ItemTransferenciaDto> items, String motivo, String usuario) {
@@ -253,7 +302,20 @@ public final class PedidosControlador {
 
     public boolean emitirPreFactura(int idPedido) {
         exigirPermiso(PoliticaAcceso.Accion.CONSULTAR_PEDIDOS_PENDIENTES);
-        return servicioPdf.emitirPreFactura(idPedido);
+        boolean ok = servicioPdf.emitirPreFactura(idPedido);
+        if (ok) {
+            try { servicio.marcarPreFacturaPersistida(idPedido); } catch (RuntimeException ignored) {}
+        }
+        return ok;
+    }
+
+    public boolean emitirPreFactura(int idPedido, java.util.List<String> codigosAnexas, String aliasGrupo, int dividirEntrePersonas) {
+        exigirPermiso(PoliticaAcceso.Accion.CONSULTAR_PEDIDOS_PENDIENTES);
+        boolean ok = servicioPdf.emitirPreFactura(idPedido, codigosAnexas, aliasGrupo, dividirEntrePersonas);
+        if (ok) {
+            try { servicio.marcarPreFacturaPersistida(idPedido); } catch (RuntimeException ignored) {}
+        }
+        return ok;
     }
 
     public Servicio.CierreCajaServicio.ResultadoCierre imprimirCierreCaja(String fecha, Modelo.CierreCaja.TipoCierre tipo, String usuarioEmisor) {

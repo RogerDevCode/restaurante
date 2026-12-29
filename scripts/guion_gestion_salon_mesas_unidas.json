@@ -1,0 +1,101 @@
+{
+  "voz": "es-CL-LorenzoNeural",
+  "velocidad": "+0%",
+  "resolucion": [1280, 720],
+  "fps": 24,
+  "fade_out_s": 1.5,
+  "salida_mp4": "videos/tutorial_gestion_salon_mesas_unidas_HD.mp4",
+  "salida_srt": "videos/tutorial_gestion_salon_mesas_unidas_HD.srt",
+  "escenas": [
+    {
+      "id": "00_intro",
+      "titulo": "Gestión de Salón y Mesas Unidas",
+      "subtitulo": "Operaciones de mesa · Grupos grandes · División y rotación",
+      "locucion": "Bienvenido al tutorial completo de gestión de salón y mesas unidas en Restaurante 2026. Desde Atención Directa, con el botón Operaciones de mesa o con clic derecho en el mapa, resuelves traslados, grupos grandes, fusiones, cuentas divididas, alias, cuotas equitativas y limpieza de mesas sin anular comandas ni descuadrar inventario. Observa además el encabezado unificado con el control de tamaño de letra a la derecha y el nombre completo del restaurante."
+    },
+    {
+      "id": "01_anexar_mesa",
+      "titulo": "Anexar mesa libre (Grupos grandes)",
+      "subtitulo": "Bloquea mesas contiguas sin crear pedidos vacíos",
+      "locucion": "Comencemos por grupos grandes: cuando llega una familia y necesitas juntar una mesa libre a una cuenta ya abierta, abre Operaciones de mesa y elige Anexar mesa libre. Selecciona la mesa disponible, por ejemplo Mesa 4, escribe un motivo opcional y confirma. Al instante, Mesa 4 aparece en morado como Unida a P-1 y la cabecera muestra P-1 más P-4 en una sola cuenta, sin duplicar pedidos ni tocar cocina."
+    },
+    {
+      "id": "02_cambiar_aviso_ok",
+      "titulo": "1. Cambiar de mesa + Aviso preventivo",
+      "subtitulo": "Advierte si hay mesas anexas antes de trasladar",
+      "locucion": "Primera operación clásica: cambiar de mesa. Si la cuenta tiene mesas anexas, el diálogo muestra este aviso preventivo en ámbar advirtiendo que las mesas anexas se liberarán automáticamente al mudar la mesa principal. Elige la mesa libre destino, deja marcada la casilla Avisar a cocina y barra y pulsa Confirmar traslado. La cuenta pasa intacta a Mesa 5, tanto P-1 como P-4 quedan libres y la confirmación aparece arriba sin tapar el título."
+    },
+    {
+      "id": "02_cambiar_error",
+      "titulo": "1. Cambiar de mesa — Qué no hacer",
+      "subtitulo": "Solo mesas libres · Bloqueo si está en cobro",
+      "locucion": "Qué no hacer al cambiar de mesa: el selector solo lista mesas libres, por eso nunca podrás pisar una cuenta ocupada ni elegir la misma mesa origen. Además, si la cuenta está siendo cobrada en otra caja, el sistema bloquea el traslado y evita cobros duplicados."
+    },
+    {
+      "id": "03_unir_fisica_ok",
+      "titulo": "2. Unir mesas + Unión física hasta cobrar",
+      "subtitulo": "Mantiene la mesa origen ocupada visualmente en morado",
+      "locucion": "Segunda operación: unir con otra mesa. Cuando dos mesas ocupadas se juntan en una sola cuenta, abre Unir con otra mesa y selecciona el destino, como Mesa 2. Ahora puedes marcar la casilla Mantener mesa origen ocupada hasta cobrar. Al confirmar en Unir cuentas, los platos se consolidan sin descontar stock de nuevo, P-5 queda en morado como Unida a P-2 y la cabecera muestra P-2 más P-5. Si haces clic sobre P-5, el sistema te redirige automáticamente a la cuenta principal P-2."
+    },
+    {
+      "id": "03_unir_error_desvincular",
+      "titulo": "2. Unir mesas — Qué no hacer y Desvincular",
+      "subtitulo": "Libera mesas anexas al instante con clic derecho",
+      "locucion": "Error común al unir mesas: nunca borres platos para volverlos a cargar porque duplicas comandas y descuadras inventario, ni intentes fusionar cuentas que ya tengan pagos. Y si el grupo se reduce antes de pagar y deseas soltar la mesa secundaria, haz clic derecho sobre la tarjeta morada y elige Desvincular mesa para liberarla al momento."
+    },
+    {
+      "id": "04_transferir_ok",
+      "titulo": "3. Transferir ítems — Flujo correcto",
+      "subtitulo": "Mueve platos específicos hacia otra mesa ocupada",
+      "locucion": "Tercera operación: transferir ítems. Úsala cuando solo algunos platos o un comensal pasan a otra mesa ocupada. Abre Transferir ítems, marca la casilla Mover, ajusta la cantidad a mover, elige la mesa ocupada destino y confirma. Ambas cuentas se recalculan automáticamente y solo se mueven los productos seleccionados."
+    },
+    {
+      "id": "04_transferir_error",
+      "titulo": "3. Transferir ítems — Qué no hacer",
+      "subtitulo": "El botón permanece deshabilitado hasta marcar ítems",
+      "locucion": "Qué no hacer al transferir ítems: mientras no marques al menos una casilla Mover, el botón Transferir ítems permanece deshabilitado para evitar envíos vacíos. Y si mueves el cien por ciento de los platos de la mesa origen, esa mesa se libera sola."
+    },
+    {
+      "id": "05_dividir_ok",
+      "titulo": "4. Dividir cuenta por ítems — Flujo correcto",
+      "subtitulo": "Crea subcuenta independiente o en mesa libre",
+      "locucion": "Cuarta operación: dividir cuenta por ítems. Marca Separar en los platos elegidos, decide si pasan a una cuenta independiente lista para cobrar o a una mesa libre, y usa la casilla Abrir cobro de la nueva cuenta inmediatamente si deseas facturar enseguida. Pulsa Dividir cuenta sin anular ni recapturar platos."
+    },
+    {
+      "id": "05_dividir_error",
+      "titulo": "4. Dividir cuenta — Qué no hacer",
+      "subtitulo": "Conserva al menos un ítem en la cuenta original",
+      "locucion": "Error frecuente al dividir cuenta: intentar separar todos los platos dejando vacía la mesa origen. El sistema bloquea esa acción porque exige conservar al menos un ítem en la cuenta original. Para mover la cuenta entera, usa Cambiar de mesa o Transferir ítems."
+    },
+    {
+      "id": "06_mesonero_ok",
+      "titulo": "5. Reasignar mesonero — Flujo correcto y reglas",
+      "subtitulo": "Relevo de turno sin tocar cocina ni totales",
+      "locucion": "Quinta operación: cambiar o reasignar mesonero. Ideal para relevos de turno. El selector solo lista mesoneros activos distintos al actual, impidiendo asignar inactivos o repetir el mismo. Escribe un motivo opcional como Relevo de turno y pulsa Reasignar: el cambio queda auditado sin imprimir tickets innecesarios en cocina ni tocar totales."
+    },
+    {
+      "id": "07_alias_grupo",
+      "titulo": "Alias corto de grupo (Identificación rápida)",
+      "subtitulo": "Visible en tarjetas, cabecera, cocina, pre-cuenta y PWA",
+      "locucion": "Nueva función: etiquetar grupo con un alias corto. Abre Operaciones de mesa y elige Etiquetar grupo o alias. Escribe un nombre breve de hasta cuarenta caracteres, por ejemplo Cumpleaños Ana, y acepta. El alias queda sanitizado contra caracteres peligrosos y se muestra de inmediato en la tarjeta de mesa, en la cabecera, en las comandas de cocina, en la pre-cuenta y en la comandera móvil de mesoneros."
+    },
+    {
+      "id": "08_division_n_cobro",
+      "titulo": "División equitativa ÷ N en Pre-cuenta y Cobro",
+      "subtitulo": "Cuota exacta sobre saldo restante · Una sola factura fiscal",
+      "locucion": "Cuando los clientes piden dividir la cuenta en partes iguales, puedes emitir una pre-cuenta referencial dividida entre N desde el menú, o usar el nuevo botón dividir entre N directamente dentro de la pantalla de Cobro Multimétodo. Al dividir el saldo restante, el sistema calcula la cuota exacta al centavo absorbiendo cualquier residuo en la última cuota, mantiene una sola factura fiscal y aplica el IGTF dinámicamente solo a los pagos realmente recibidos en dólares en efectivo."
+    },
+    {
+      "id": "09_por_limpiar_y_alertas",
+      "titulo": "Estado 'Por limpiar', alertas y PWA sincronizada",
+      "subtitulo": "Configuración operativa opcional para control de rotación",
+      "locucion": "Finalmente, en Configuración de Empresa, pestaña Impresión y Operativa, puedes activar la casilla opcional Marcar mesas como Por limpiar al cobrar y ajustar los minutos de alerta para Espera alta y Cuenta demorada. Cuando está activo, al cobrar una mesa y sus anexas estas pasan a gris Por limpiar hasta que caja o un mesonero desde el escritorio o la comandera móvil PWA la marquen lista. La PWA de mesoneros también refleja en tiempo real las mesas unidas en morado, los alias de grupo y las alertas de tiempo."
+    },
+    {
+      "id": "10_cierre",
+      "titulo": "Resumen operativo — Restaurante 2026",
+      "subtitulo": "Salón ágil · Inventario, cocina y Cierre Z intactos",
+      "locucion": "Con estas herramientas de gestión de salón resuelves desde cambios simples hasta grupos grandes con mesas unidas, alias, cuotas equitativas y control de limpieza en segundos, manteniendo siempre intactos el inventario, la cocina y el Cierre Z. Muchas gracias por ver este tutorial."
+    }
+  ]
+}

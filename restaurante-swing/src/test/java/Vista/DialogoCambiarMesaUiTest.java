@@ -150,4 +150,36 @@ class DialogoCambiarMesaUiTest {
             SwingUtilities.invokeAndWait(dlg::dispose);
         }
     }
+
+    @Test
+    void muestraAvisoPreventivoCuandoCuentaTieneMesasAnexas() throws Exception {
+        Assumptions.assumeFalse(GraphicsEnvironment.isHeadless(), "Requiere entorno gráfico");
+
+        Salas salon = new Salas(1, "Salón", 5);
+        AtomicReference<DialogoCambiarMesa> ref = new AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> {
+            DialogoCambiarMesa dlg = new DialogoCambiarMesa(
+                    null,
+                    42, 1, "Salón", 2, 3,
+                    true,
+                    List.of(salon),
+                    idSala -> Map.of(2, 42, 5, 42),
+                    (idSalaDest, numMesaDest, motivo) -> new ResultadoCambiarMesaDto(
+                            42, 1, "Salón", 2, idSalaDest, "Salón", numMesaDest,
+                            4, "Carlos", motivo, true, List.of("COCINA")),
+                    List.of("P-5", "P-6")
+            );
+            dlg.cargarMesasSincronoParaTest();
+            ref.set(dlg);
+        });
+
+        DialogoCambiarMesa dlg = ref.get();
+        try {
+            SwingUtilities.invokeAndWait(() -> {
+                assertThat(dlg.getTextoAvisoAnexas()).contains("P-5").contains("P-6").containsIgnoringCase("libres");
+            });
+        } finally {
+            SwingUtilities.invokeAndWait(dlg::dispose);
+        }
+    }
 }

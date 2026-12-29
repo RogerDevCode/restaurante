@@ -15,6 +15,8 @@ import com.restaurante.shared.dto.SolicitudAjustarComandaDto;
 import com.restaurante.shared.dto.SolicitudCobroDto;
 import com.restaurante.shared.dto.SolicitudAnularFacturaDto;
 import com.restaurante.shared.dto.SolicitudCierreCajaDto;
+import com.restaurante.shared.dto.ComandaDto;
+import com.restaurante.shared.dto.ResultadoComandaDto;
 import com.restaurante.shared.dto.ResultadoReenvioComandaDto;
 import com.restaurante.shared.dto.ResultadoReimpresionComandaDto;
 import com.restaurante.shared.error.CodigoErrorApi;
@@ -55,12 +57,19 @@ public final class AdaptadorPedidosHttp implements PedidosRepositorio {
     @Override
     public ResultadoPedidoComanda registrarPedidoCompletoConMarcha(
             Pedidos pedido, List<DetallePedido> detalles, boolean imprimirComanda) {
+        return registrarPedidoCompletoConMarcha(pedido, detalles, imprimirComanda, false);
+    }
+
+    @Override
+    public ResultadoPedidoComanda registrarPedidoCompletoConMarcha(
+            Pedidos pedido, List<DetallePedido> detalles, boolean imprimirComanda, boolean imprimirEnCliente) {
         Objects.requireNonNull(pedido, "pedido es obligatorio");
         List<ItemComandaDto> items = detalles.stream().map(AdaptadorPedidosHttp::aItem).toList();
         String tipoPedido = "RAPIDO".equalsIgnoreCase(pedido.getTipoPedido()) ? "RAPIDO" : "MESA";
         int sala = "RAPIDO".equals(tipoPedido) ? 0 : pedido.getId_sala();
         int numeroMesa = "RAPIDO".equals(tipoPedido) ? 0 : pedido.getNum_mesa();
-        var solicitud = new SolicitudComandaDto(sala, numeroMesa, items, 0, imprimirComanda, tipoPedido);
+        var solicitud = new SolicitudComandaDto(sala, numeroMesa, items, 0, imprimirComanda, tipoPedido,
+                imprimirEnCliente);
         String mesa = "RAPIDO".equals(tipoPedido)
                 ? clavePedidoRapido(pedido.getId() > 0 ? pedido.getId() : System.identityHashCode(pedido))
                 : claveMesa(sala, numeroMesa);
@@ -68,8 +77,8 @@ public final class AdaptadorPedidosHttp implements PedidosRepositorio {
         String clave = clavesIdempotencia.clavePara(mesa, huella);
         var respuesta = cliente.registrarComanda(tokenActual(), clave, solicitud);
         clavesIdempotencia.olvidar(mesa, huella);
-        // La impresora del backend ya despachó esta marcha; no pedirle al Swing que la vuelva a imprimir.
-        return new ResultadoPedidoComanda(respuesta.idPedido(), true, null);
+        return new ResultadoPedidoComanda(respuesta.idPedido(), true,
+                marchaParaImpresionLocal(respuesta, imprimirComanda, imprimirEnCliente));
     }
 
     @Override
@@ -80,6 +89,13 @@ public final class AdaptadorPedidosHttp implements PedidosRepositorio {
     @Override
     public ResultadoPedidoComanda actualizarPedidoCompletoConMarcha(
             int idPedido, Pedidos pedido, List<DetallePedido> detalles, boolean imprimirComanda) {
+        return actualizarPedidoCompletoConMarcha(idPedido, pedido, detalles, imprimirComanda, false);
+    }
+
+    @Override
+    public ResultadoPedidoComanda actualizarPedidoCompletoConMarcha(
+            int idPedido, Pedidos pedido, List<DetallePedido> detalles, boolean imprimirComanda,
+            boolean imprimirEnCliente) {
         PedidoDto actual = cliente.consultarPedidoPendiente(tokenActual(), idPedido);
         Map<Integer, DetallePedidoDto> existentes = new HashMap<>();
         for (DetallePedidoDto detalle : actual.detalles()) existentes.put(detalle.id(), detalle);
@@ -108,14 +124,37 @@ public final class AdaptadorPedidosHttp implements PedidosRepositorio {
         }
 
         SolicitudAjustarComandaDto solicitud = new SolicitudAjustarComandaDto(actual.version(),
-                "Ajuste o anulación de líneas solicitado desde Swing", destino, imprimirComanda);
+                "Ajuste o anulación de líneas solicitado desde Swing", destino, imprimirComanda,
+                imprimirEnCliente);
         String mesa = "RAPIDO".equalsIgnoreCase(actual.tipoPedido())
                 ? clavePedidoRapido(actual.id()) : claveMesa(actual.idSala(), actual.numeroMesa());
         String huella = huella(solicitud);
         String clave = clavesIdempotencia.clavePara(mesa, huella);
         var respuesta = cliente.ajustarComanda(tokenActual(), idPedido, clave, solicitud);
         clavesIdempotencia.olvidar(mesa, huella);
-        return new ResultadoPedidoComanda(respuesta.idPedido(), true, null);
+        return new ResultadoPedidoComanda(respuesta.idPedido(), true,
+                marchaParaImpresionLocal(respuesta, imprimirComanda, imprimirEnCliente));
+    }
+
+    private static ComandaMarcha marchaParaImpresionLocal(ResultadoComandaDto respuesta, boolean imprimirComanda,
+            boolean imprimirEnCliente) {
+        if (!imprimirComanda || !imprimirEnCliente || respuesta == null || respuesta.repetida()
+                || respuesta.comanda() == null || respuesta.comanda().movimientos().isEmpty()) {
+            return null;
+        }
+        return aMarcha(respuesta.comanda());
+    }
+
+    private static ComandaMarcha aMarcha(ComandaDto dto) {
+        return new ComandaMarcha(dto.id(), dto.idPedido(), dto.secuencia(),
+                ComandaMarcha.Tipo.valueOf(dto.tipo()),
+                dto.movimientos().stream()
+                        .map(mov -> new MovimientoComanda(
+                                MovimientoComanda.Accion.valueOf(mov.accion()), mov.nombre(),
+                                mov.cantidad(), mov.comentario(), mov.idPlato(), mov.monedaBase(),
+                                mov.precio(), mov.aplicaIva(), mov.precioIncluyeIva(),
+                                mov.ivaPorcentaje(), mov.variantes()))
+                        .toList());
     }
 
     private static String claveMesa(int sala, int mesa) { return sala + ":" + mesa; }
@@ -123,7 +162,8 @@ public final class AdaptadorPedidosHttp implements PedidosRepositorio {
 
     private static String huella(SolicitudComandaDto solicitud) {
         StringBuilder valor = new StringBuilder().append(solicitud.tipoPedido()).append('|')
-                .append(solicitud.imprimirComanda()).append('|');
+                .append(solicitud.imprimirComanda()).append('|')
+                .append(Boolean.TRUE.equals(solicitud.imprimirEnCliente())).append('|');
         for (ItemComandaDto item : solicitud.items()) {
             valor.append(item.idPlato()).append(':').append(item.cantidad()).append(':')
                     .append(item.comentario()).append(":var=").append(item.idsOpcionesVariantes())
@@ -134,7 +174,8 @@ public final class AdaptadorPedidosHttp implements PedidosRepositorio {
 
     private static String huella(SolicitudAjustarComandaDto solicitud) {
         StringBuilder valor = new StringBuilder().append(solicitud.versionEsperada()).append('|')
-                .append(solicitud.motivo()).append('|').append(solicitud.imprimirComanda());
+                .append(solicitud.motivo()).append('|').append(solicitud.imprimirComanda()).append('|')
+                .append(Boolean.TRUE.equals(solicitud.imprimirEnCliente()));
         for (ItemComandaDto item : solicitud.items()) {
             valor.append('|').append(item.idPlato()).append(':').append(item.cantidad()).append(':')
                     .append(item.comentario()).append(":var=").append(item.idsOpcionesVariantes())
@@ -392,6 +433,88 @@ public final class AdaptadorPedidosHttp implements PedidosRepositorio {
     public com.restaurante.shared.dto.ResultadoDesvincularMesaDto desvincularMesaUnida(
             int idSala, int numMesa, String actor) {
         return cliente.desvincularMesaUnida(tokenActual(), idSala, numMesa);
+    }
+
+    @Override
+    public com.restaurante.shared.dto.ResultadoAnexarMesaLibreDto anexarMesaLibre(
+            int idPedidoPrincipal, com.restaurante.shared.dto.SolicitudAnexarMesaLibreDto solicitud, String actor) {
+        return cliente.anexarMesaLibre(tokenActual(), idPedidoPrincipal, solicitud);
+    }
+
+    @Override
+    public java.util.List<com.restaurante.shared.dto.MesaUnidaDto> consultarAnexasDePedido(int idPedidoPrincipal) {
+        if (idPedidoPrincipal <= 0) return java.util.List.of();
+        try {
+            return cliente.listarMesas(tokenActual(), null).stream()
+                    .filter(m -> m.esMesaUnidaSecundaria()
+                            && m.idPedidoUnidaA() != null && m.idPedidoUnidaA() == idPedidoPrincipal
+                            && m.idSalaUnidaA() != null && m.numMesaUnidaA() != null)
+                    .map(m -> new com.restaurante.shared.dto.MesaUnidaDto(
+                            m.idSala(), m.numMesa(), m.idPedidoUnidaA(), m.idSalaUnidaA(), m.numMesaUnidaA()))
+                    .toList();
+        } catch (RuntimeException ignored) {
+            return java.util.List.of();
+        }
+    }
+
+    @Override
+    public boolean marcarMesaLista(int idSala, int numMesa, String actor) {
+        return cliente.marcarMesaLista(tokenActual(), idSala, numMesa);
+    }
+
+    @Override
+    public java.util.Set<Integer> consultarMesasPorLimpiarEnSala(int idSala) {
+        if (idSala <= 0) return java.util.Set.of();
+        try {
+            return cliente.listarMesas(tokenActual(), idSala).stream()
+                    .filter(com.restaurante.shared.dto.MesaDto::porLimpiar)
+                    .map(com.restaurante.shared.dto.MesaDto::numMesa)
+                    .collect(java.util.stream.Collectors.toUnmodifiableSet());
+        } catch (RuntimeException ignored) {
+            return java.util.Set.of();
+        }
+    }
+
+    @Override
+    public long marcarPreFacturaPersistida(int idPedido) {
+        if (idPedido <= 0) return 0L;
+        return cliente.marcarPreFactura(tokenActual(), idPedido);
+    }
+
+    @Override
+    public java.util.Map<Integer, Long> consultarPreFacturasActivas() {
+        try {
+            long ahora = System.currentTimeMillis();
+            java.util.Map<Integer, Long> mapa = new java.util.LinkedHashMap<>();
+            for (var m : cliente.listarMesas(tokenActual(), null)) {
+                if (m.idPedidoPendiente() != null && m.minutosPreFactura() != null) {
+                    mapa.put(m.idPedidoPendiente(), Math.max(1L, ahora - m.minutosPreFactura() * 60_000L));
+                }
+            }
+            return java.util.Collections.unmodifiableMap(mapa);
+        } catch (RuntimeException ignored) {
+            return java.util.Map.of();
+        }
+    }
+
+    @Override
+    public String actualizarAliasPedido(int idPedido, String alias, String actor) {
+        return cliente.actualizarAliasPedido(tokenActual(), idPedido, alias);
+    }
+
+    @Override
+    public java.util.Map<Integer, String> consultarAliasActivos() {
+        try {
+            java.util.Map<Integer, String> mapa = new java.util.LinkedHashMap<>();
+            for (var m : cliente.listarMesas(tokenActual(), null)) {
+                if (m.idPedidoPendiente() != null && m.aliasGrupo() != null && !m.aliasGrupo().isBlank()) {
+                    mapa.put(m.idPedidoPendiente(), m.aliasGrupo().trim());
+                }
+            }
+            return java.util.Collections.unmodifiableMap(mapa);
+        } catch (RuntimeException ignored) {
+            return java.util.Map.of();
+        }
     }
 
     @Override

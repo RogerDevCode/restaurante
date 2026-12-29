@@ -49,6 +49,12 @@ public interface PedidosRepositorio {
                 new ComandaMarcha(0, idPedido, 1, ComandaMarcha.Tipo.INICIAL, movimientos));
     }
 
+    /** Permite decidir si la impresión local ocurre en el cliente (modo remoto) sin cambiar el monolito. */
+    default ResultadoPedidoComanda registrarPedidoCompletoConMarcha(
+            Pedidos pedido, List<DetallePedido> detalles, boolean imprimirComanda, boolean imprimirEnCliente) {
+        return registrarPedidoCompletoConMarcha(pedido, detalles, imprimirComanda);
+    }
+
     /** Actualiza un pedido pendiente sobrescribiendo sus totales y detalles. */
     boolean actualizarPedidoCompleto(int idPedido, Pedidos pedidoModificado, List<DetallePedido> detallesNuevos);
 
@@ -64,6 +70,13 @@ public interface PedidosRepositorio {
             throw ErrorAplicacionException.validacion("No se pudo actualizar el pedido pendiente.");
         }
         return new ResultadoPedidoComanda(idPedido, true, null);
+    }
+
+    /** Permite decidir si la impresión local ocurre en el cliente (modo remoto) sin cambiar el monolito. */
+    default ResultadoPedidoComanda actualizarPedidoCompletoConMarcha(
+            int idPedido, Pedidos pedidoModificado, List<DetallePedido> detallesNuevos,
+            boolean imprimirComanda, boolean imprimirEnCliente) {
+        return actualizarPedidoCompletoConMarcha(idPedido, pedidoModificado, detallesNuevos, imprimirComanda);
     }
 
     /** Recupera una marcha exacta e inmutable para reimpresión. */
@@ -112,8 +125,49 @@ public interface PedidosRepositorio {
         throw new UnsupportedOperationException("La desvinculación de mesas no está implementada en este repositorio.");
     }
 
+    /** Anexa físicamente una mesa libre a una cuenta pendiente abierta (grupos grandes). */
+    default com.restaurante.shared.dto.ResultadoAnexarMesaLibreDto anexarMesaLibre(
+            int idPedidoPrincipal, com.restaurante.shared.dto.SolicitudAnexarMesaLibreDto solicitud, String actor) {
+        throw new UnsupportedOperationException("Anexar mesa libre no está implementado en este repositorio.");
+    }
+
+    /** Devuelve todas las mesas secundarias anexadas físicamente a un pedido principal. */
+    default java.util.List<com.restaurante.shared.dto.MesaUnidaDto> consultarAnexasDePedido(int idPedidoPrincipal) {
+        return java.util.Collections.emptyList();
+    }
+
     /** Consulta las mesas secundarias unidas físicamente activas en una sala (numMesa -> vínculo). */
     default java.util.Map<Integer, com.restaurante.shared.dto.MesaUnidaDto> consultarMesasUnidasEnSala(int idSala) {
+        return java.util.Collections.emptyMap();
+    }
+
+    /** Marca una mesa pendiente por limpiar como lista (libre) de forma idempotente. */
+    default boolean marcarMesaLista(int idSala, int numMesa, String actor) {
+        return false;
+    }
+
+    /** Devuelve los números de mesa actualmente marcados como "Por limpiar" en la sala indicada. */
+    default java.util.Set<Integer> consultarMesasPorLimpiarEnSala(int idSala) {
+        return java.util.Collections.emptySet();
+    }
+
+    /** Persiste la marca de primera pre-factura emitida para el pedido y devuelve su epochMs. */
+    default long marcarPreFacturaPersistida(int idPedido) {
+        return System.currentTimeMillis();
+    }
+
+    /** Devuelve mapa {@code idPedido -> epochMs} de pre-facturas activas persistidas. */
+    default java.util.Map<Integer, Long> consultarPreFacturasActivas() {
+        return java.util.Collections.emptyMap();
+    }
+
+    /** Guarda o elimina (si vacío) el alias corto de grupo de una cuenta pendiente. */
+    default String actualizarAliasPedido(int idPedido, String alias, String actor) {
+        return "";
+    }
+
+    /** Devuelve mapa {@code idPedido -> aliasGrupo} de los alias activos. */
+    default java.util.Map<Integer, String> consultarAliasActivos() {
         return java.util.Collections.emptyMap();
     }
 

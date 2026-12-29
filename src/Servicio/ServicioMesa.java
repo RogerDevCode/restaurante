@@ -31,6 +31,8 @@ public final class ServicioMesa {
     public static final java.awt.Color FONDO_MESA_PREFACTURA = new java.awt.Color(21, 101, 192); // Azul #1565C0: Cuenta pedida
     public static final java.awt.Color FONDO_MESA_COBRADA = new java.awt.Color(97, 97, 97); // Gris #616161: Pendiente limpiar
     public static final java.awt.Color BORDE_MESA_SELECCIONADA = new java.awt.Color(255, 214, 0);
+    public static final java.awt.Color BORDE_ALERTA_ESPERA = new java.awt.Color(245, 158, 11); // Ámbar: espera alta
+    public static final java.awt.Color BORDE_ALERTA_CUENTA = new java.awt.Color(230, 81, 0);   // Naranja: cuenta demorada
 
     /** Registro en memoria de pedidos con pre-factura emitida y esperando pago. */
     private static final java.util.Set<Integer> PEDIDOS_PREFACTURADOS = java.util.concurrent.ConcurrentHashMap.newKeySet();
@@ -101,6 +103,23 @@ public final class ServicioMesa {
         } catch (Exception ignored) {
         }
         return "";
+    }
+
+    /** Devuelve los minutos transcurridos desde una fecha SQL o {@code 0} si no se puede parsear. */
+    public static long calcularMinutosTranscurridos(String fechaTexto) {
+        if (fechaTexto == null || fechaTexto.isBlank()) return 0L;
+        String texto = fechaTexto.trim();
+        try {
+            if (texto.length() >= 19) {
+                java.time.LocalDateTime ldt = java.time.LocalDateTime.parse(
+                        texto.substring(0, 19).replace(' ', 'T'));
+                long diffMs = System.currentTimeMillis()
+                        - ldt.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli();
+                return Math.max(0L, diffMs / 60_000L);
+            }
+        } catch (Exception ignored) {
+        }
+        return 0L;
     }
 
     /**
@@ -181,6 +200,32 @@ public final class ServicioMesa {
      */
     public static String formatearCodigo(String prefijo, int numMesa) {
         return ReglasCatalogo.formatearCodigoMesa(prefijo, numMesa);
+    }
+
+    /**
+     * Formatea la etiqueta de una mesa principal junto a sus mesas anexadas físicamente.
+     * En modo compacto (tarjetas a 150 %) muestra {@code P-2 (+ P-5)} para 1 anexa o {@code P-2 (+3)} para 2+.
+     */
+    public static String formatearMesaConAnexas(String codigoPrincipal, List<String> codigosAnexas, boolean compacto) {
+        String base = codigoPrincipal == null ? "" : codigoPrincipal.trim();
+        if (codigosAnexas == null || codigosAnexas.isEmpty()) {
+            return base;
+        }
+        List<String> limpias = codigosAnexas.stream()
+                .filter(s -> s != null && !s.isBlank())
+                .map(String::trim)
+                .distinct()
+                .toList();
+        if (limpias.isEmpty()) {
+            return base;
+        }
+        if (limpias.size() == 1) {
+            return base + " (+ " + limpias.get(0) + ")";
+        }
+        if (compacto) {
+            return base + " (+" + limpias.size() + ")";
+        }
+        return base + " (+ " + String.join(", ", limpias) + ")";
     }
 
     /**

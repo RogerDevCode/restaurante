@@ -54,6 +54,8 @@ class SolicitudComandaDtoTest {
         var items = List.of(new ItemComandaDto(1, 1, ""));
         assertThat(new SolicitudComandaDto(1, 1, items, 0).imprimirComanda()).isTrue();
         assertThat(new SolicitudComandaDto(1, 1, items, 0, false).imprimirComanda()).isFalse();
+        assertThat(new SolicitudComandaDto(1, 1, items, 0).imprimirEnCliente()).isFalse();
+        assertThat(new SolicitudComandaDto(1, 1, items, 0, true, "MESA", true).imprimirEnCliente()).isTrue();
     }
 
     @Test

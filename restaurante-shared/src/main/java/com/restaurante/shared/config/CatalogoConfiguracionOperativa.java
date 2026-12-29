@@ -36,9 +36,18 @@ public final class CatalogoConfiguracionOperativa {
     public static final String MODO_COBRO_GRILLA_DIRECTA = "GRILLA_DIRECTA";
     public static final String FILTRO_RAPIDO_PLATOS = "filtro_rapido_platos";
     public static final String IMPRIMIR_COMANDA_COCINA = "imprimir_comanda_cocina";
+    public static final String IMPRIMIR_COMANDA_LOCAL = "imprimir_comanda_local";
+    public static final String IMPRESORA_COCINA_IP = "impresora_cocina_ip";
+    public static final String IMPRESORA_COCINA_PUERTO = "impresora_cocina_puerto";
     public static final String PANTALLA_COCINA_HABILITADA = "pantalla_cocina_habilitada";
     public static final String FISCAL_ALICUOTA_IGTF = "fiscal_alicuota_igtf";
     public static final String INDICACIONES_COCINA = "indicaciones_cocina";
+    public static final String MESA_ESTADO_POR_LIMPIAR = "mesa_estado_por_limpiar";
+    public static final String MESA_ALERTA_ESPERA_MIN = "mesa_alerta_espera_min";
+    public static final String MESA_ALERTA_CUENTA_MIN = "mesa_alerta_cuenta_min";
+
+    public static final int MESA_ALERTA_ESPERA_DEFECTO = 45;
+    public static final int MESA_ALERTA_CUENTA_DEFECTO = 15;
 
     public static final List<String> INDICACIONES_COCINA_DEFECTO = List.of(
             "Término medio", "Bien cocido", "Sin cebolla", "Bien fría",
@@ -64,6 +73,9 @@ public final class CatalogoConfiguracionOperativa {
             MODO_COBRO,
             FILTRO_RAPIDO_PLATOS,
             IMPRIMIR_COMANDA_COCINA,
+            IMPRIMIR_COMANDA_LOCAL,
+            IMPRESORA_COCINA_IP,
+            IMPRESORA_COCINA_PUERTO,
             PANTALLA_COCINA_HABILITADA,
             IMPRESORA_TICKETS,
             MODO_SALIDA_TICKETS,
@@ -72,7 +84,10 @@ public final class CatalogoConfiguracionOperativa {
             CLIENTE_DEFAULT_DOCUMENTO,
             MESES_RETENCION_PEDIDOS,
             FISCAL_ALICUOTA_IGTF,
-            INDICACIONES_COCINA
+            INDICACIONES_COCINA,
+            MESA_ESTADO_POR_LIMPIAR,
+            MESA_ALERTA_ESPERA_MIN,
+            MESA_ALERTA_CUENTA_MIN
     );
 
     private static final int MAX_MESES_RETENCION = 600;
@@ -120,8 +135,13 @@ public final class CatalogoConfiguracionOperativa {
             case MODO_ATENCION -> normalizarModoAtencion(valorCrudo, true);
             case MODO_COBRO -> normalizarModoCobro(valorCrudo, true);
             case MODO_SALIDA_TICKETS -> normalizarModoSalida(valorCrudo, true);
-            case FILTRO_RAPIDO_PLATOS, IMPRIMIR_COMANDA_COCINA, PANTALLA_COCINA_HABILITADA ->
+            case FILTRO_RAPIDO_PLATOS, IMPRIMIR_COMANDA_COCINA, IMPRIMIR_COMANDA_LOCAL,
+                    PANTALLA_COCINA_HABILITADA, MESA_ESTADO_POR_LIMPIAR ->
                     parsearBooleano(valorCrudo, clave) ? "1" : "0";
+            case MESA_ALERTA_ESPERA_MIN -> validarEnteroEnRango(valorCrudo, 0, 480, MESA_ALERTA_ESPERA_MIN);
+            case MESA_ALERTA_CUENTA_MIN -> validarEnteroEnRango(valorCrudo, 0, 240, MESA_ALERTA_CUENTA_MIN);
+            case IMPRESORA_COCINA_IP -> normalizarHostCocina(valorCrudo);
+            case IMPRESORA_COCINA_PUERTO -> normalizarPuertoCocina(valorCrudo);
             case IMPRIMIR_LOGO_TICKET -> parsearBooleano(valorCrudo, clave) ? "true" : "false";
             case IMPRESORA_TICKETS -> textoAcotado(valorCrudo, "DEFAULT", 150, true, "impresora_tickets");
             case CLIENTE_DEFAULT_NOMBRE -> textoAcotado(valorCrudo, null, 150, false, "cliente_predeterminado_nombre");
@@ -180,6 +200,18 @@ public final class CatalogoConfiguracionOperativa {
             if (!permitido) {
                 throw validacion("Caracteres no permitidos en indicación de cocina: " + linea);
             }
+        }
+    }
+
+    private static String validarEnteroEnRango(String raw, int min, int max, String nombre) {
+        try {
+            int val = Integer.parseInt(raw.trim());
+            if (val < min || val > max) {
+                throw validacion("El valor de '" + nombre + "' debe estar entre " + min + " y " + max + ".");
+            }
+            return Integer.toString(val);
+        } catch (NumberFormatException | NullPointerException ex) {
+            throw validacion("El valor de '" + nombre + "' debe ser un entero válido.");
         }
     }
 
@@ -280,6 +312,93 @@ public final class CatalogoConfiguracionOperativa {
             return String.valueOf(validarMesesRetencion(meses));
         } catch (NumberFormatException ex) {
             throw validacion("El período de retención debe ser un entero positivo.");
+        }
+    }
+
+    private static String normalizarHostCocina(String valorCrudo) {
+        String limpio = valorCrudo.trim();
+        if (limpio.isEmpty()) {
+            return "";
+        }
+        if (limpio.length() > 253) {
+            throw validacion("La IP/host de la impresora de cocina excede el máximo de 253 caracteres.");
+        }
+        if (!esIpv4LiteralValida(limpio) && !esHostnameDnsValido(limpio)) {
+            throw validacion("La IP/host de la impresora de cocina debe ser una IPv4 literal o un hostname DNS válido (sin ':' ni caracteres especiales).");
+        }
+        return limpio;
+    }
+
+    private static boolean esIpv4LiteralValida(String texto) {
+        String[] partes = texto.split("\\.", -1);
+        if (partes.length != 4) {
+            return false;
+        }
+        for (String parte : partes) {
+            if (parte.isEmpty() || parte.length() > 3) {
+                return false;
+            }
+            for (int i = 0; i < parte.length(); i++) {
+                char c = parte.charAt(i);
+                if (c < '0' || c > '9') {
+                    return false;
+                }
+            }
+            int valor = Integer.parseInt(parte);
+            if (valor < 0 || valor > 255) {
+                return false;
+            }
+            if (parte.length() > 1 && parte.charAt(0) == '0') {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean esHostnameDnsValido(String texto) {
+        if (texto.startsWith("-") || texto.endsWith("-") || texto.startsWith(".") || texto.endsWith(".")) {
+            return false;
+        }
+        String[] etiquetas = texto.split("\\.", -1);
+        if (etiquetas.length == 0) {
+            return false;
+        }
+        for (String etiqueta : etiquetas) {
+            if (etiqueta.isEmpty() || etiqueta.length() > 63) {
+                return false;
+            }
+            if (etiqueta.startsWith("-") || etiqueta.endsWith("-")) {
+                return false;
+            }
+            for (int i = 0; i < etiqueta.length(); i++) {
+                char c = etiqueta.charAt(i);
+                boolean permitido = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+                        || (c >= '0' && c <= '9') || c == '-';
+                if (!permitido) {
+                    return false;
+                }
+            }
+        }
+        String soloDigitosYPuntos = texto.replace(".", "");
+        if (!soloDigitosYPuntos.isEmpty() && soloDigitosYPuntos.chars().allMatch(c -> c >= '0' && c <= '9')) {
+            return false;
+        }
+        return true;
+    }
+
+    private static String normalizarPuertoCocina(String valorCrudo) {
+        String limpio = valorCrudo.trim();
+        if (limpio.isEmpty()) {
+            return "9100";
+        }
+        try {
+            int puerto = Integer.parseInt(limpio);
+            if (puerto < 1 || puerto > 65535) {
+                throw validacion("El puerto de la impresora de cocina debe estar entre 1 y 65535.");
+            }
+            return String.valueOf(puerto);
+        } catch (NumberFormatException ex) {
+            throw validacion("El puerto de la impresora de cocina debe ser un número entero válido.");
         }
     }
 

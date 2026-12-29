@@ -129,6 +129,27 @@ class ServicioConfiguracionBackendTest {
         assertThat(filtrada.valores()).containsExactlyEntriesOf(Map.of("modo_atencion", "OPCION_C"));
         assertThat(filtrada.actualizadoEn()).containsOnlyKeys("modo_atencion");
 
+        when(repo.consultarConfiguracionOperativa()).thenReturn(new ConfiguracionOperativaDto(
+                Map.of(
+                        "imprimir_comanda_local", "1",
+                        "impresora_cocina_ip", "192.168.1.50",
+                        "impresora_cocina_puerto", "9100",
+                        "pantalla_cocina_token", "secret"
+                ),
+                Map.of(
+                        "imprimir_comanda_local", MEDIODIA_HOY,
+                        "impresora_cocina_ip", MEDIODIA_HOY,
+                        "impresora_cocina_puerto", MEDIODIA_HOY
+                )
+        ));
+        ConfiguracionOperativaDto impresionLocal = servicio.consultarConfiguracionOperativa();
+        assertThat(impresionLocal.valores()).containsOnly(
+                Map.entry("imprimir_comanda_local", "1"),
+                Map.entry("impresora_cocina_ip", "192.168.1.50"),
+                Map.entry("impresora_cocina_puerto", "9100"));
+        assertThat(impresionLocal.actualizadoEn()).containsOnlyKeys(
+                "imprimir_comanda_local", "impresora_cocina_ip", "impresora_cocina_puerto");
+
         ResultadoTasaCambioDto esperado = new ResultadoTasaCambioDto(
                 new BigDecimal("40.0000"), new BigDecimal("45.0000"), 1,
                 new BigDecimal("100.00"), new BigDecimal("112.50"), List.of(7), false);

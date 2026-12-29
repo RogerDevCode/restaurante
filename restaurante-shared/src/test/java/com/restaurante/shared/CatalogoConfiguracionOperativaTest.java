@@ -33,6 +33,22 @@ class CatalogoConfiguracionOperativaTest {
         assertThat(CatalogoConfiguracionOperativa.validarYNormalizarEntrada(
                 CatalogoConfiguracionOperativa.IMPRESORA_TICKETS, "  ")).isEqualTo("DEFAULT");
         assertThat(CatalogoConfiguracionOperativa.validarYNormalizarEntrada(
+                CatalogoConfiguracionOperativa.IMPRIMIR_COMANDA_LOCAL, "si")).isEqualTo("1");
+        assertThat(CatalogoConfiguracionOperativa.validarYNormalizarEntrada(
+                CatalogoConfiguracionOperativa.IMPRIMIR_COMANDA_LOCAL, "false")).isEqualTo("0");
+        assertThat(CatalogoConfiguracionOperativa.validarYNormalizarEntrada(
+                CatalogoConfiguracionOperativa.IMPRESORA_COCINA_IP, " 192.168.1.50 ")).isEqualTo("192.168.1.50");
+        assertThat(CatalogoConfiguracionOperativa.validarYNormalizarEntrada(
+                CatalogoConfiguracionOperativa.IMPRESORA_COCINA_IP, "impresora.local")).isEqualTo("impresora.local");
+        assertThat(CatalogoConfiguracionOperativa.validarYNormalizarEntrada(
+                CatalogoConfiguracionOperativa.IMPRESORA_COCINA_IP, "localhost")).isEqualTo("localhost");
+        assertThat(CatalogoConfiguracionOperativa.validarYNormalizarEntrada(
+                CatalogoConfiguracionOperativa.IMPRESORA_COCINA_IP, "   ")).isEmpty();
+        assertThat(CatalogoConfiguracionOperativa.validarYNormalizarEntrada(
+                CatalogoConfiguracionOperativa.IMPRESORA_COCINA_PUERTO, " 9101 ")).isEqualTo("9101");
+        assertThat(CatalogoConfiguracionOperativa.validarYNormalizarEntrada(
+                CatalogoConfiguracionOperativa.IMPRESORA_COCINA_PUERTO, "  ")).isEqualTo("9100");
+        assertThat(CatalogoConfiguracionOperativa.validarYNormalizarEntrada(
                 CatalogoConfiguracionOperativa.CLIENTE_DEFAULT_NOMBRE, "  " + "A".repeat(150) + " "))
                 .hasSize(150);
         assertThat(CatalogoConfiguracionOperativa.validarYNormalizarEntrada(
@@ -54,14 +70,19 @@ class CatalogoConfiguracionOperativaTest {
                 Map.entry("tunel_ssh_clave_privada", "BEGIN PRIVATE KEY"), Map.entry("tunel_ssh_token_admin", "adm-tok"),
                 Map.entry("fiscal_proveedor_token", "tok-fiscal"), Map.entry("broma_inicio_conteo", "2"),
                 Map.entry("tasa_dolar", "45.0000"), Map.entry("modo_atencion", "OPCION_C"),
-                Map.entry("fiscal_alicuota_igtf", "3.00"), Map.entry("imprimir_comanda_cocina", "1")
+                Map.entry("fiscal_alicuota_igtf", "3.00"), Map.entry("imprimir_comanda_cocina", "1"),
+                Map.entry("imprimir_comanda_local", "1"), Map.entry("impresora_cocina_ip", "192.168.1.50"),
+                Map.entry("impresora_cocina_puerto", "9100")
         );
 
         Map<String, String> filtrados = CatalogoConfiguracionOperativa.filtrarClavesVisibles(crudos);
         assertThat(filtrados).containsExactlyInAnyOrderEntriesOf(Map.of(
                 "modo_atencion", "OPCION_C",
                 "fiscal_alicuota_igtf", "3.00",
-                "imprimir_comanda_cocina", "1"
+                "imprimir_comanda_cocina", "1",
+                "imprimir_comanda_local", "1",
+                "impresora_cocina_ip", "192.168.1.50",
+                "impresora_cocina_puerto", "9100"
         ));
 
         for (String claveProhibida : java.util.List.of(
@@ -117,6 +138,35 @@ class CatalogoConfiguracionOperativaTest {
         assertThatThrownBy(() -> CatalogoConfiguracionOperativa.validarYNormalizarEntrada(
                 CatalogoConfiguracionOperativa.FISCAL_ALICUOTA_IGTF, "3.001"))
                 .isInstanceOf(ExcepcionApi.class);
+        assertThatThrownBy(() -> CatalogoConfiguracionOperativa.validarYNormalizarEntrada(
+                CatalogoConfiguracionOperativa.IMPRESORA_COCINA_IP, "192.168.1.50; rm -rf /"))
+                .isInstanceOf(ExcepcionApi.class);
+        assertThatThrownBy(() -> CatalogoConfiguracionOperativa.validarYNormalizarEntrada(
+                CatalogoConfiguracionOperativa.IMPRESORA_COCINA_IP, "A".repeat(151)))
+                .isInstanceOf(ExcepcionApi.class);
+        assertThatThrownBy(() -> CatalogoConfiguracionOperativa.validarYNormalizarEntrada(
+                CatalogoConfiguracionOperativa.IMPRESORA_COCINA_IP, "A".repeat(254)))
+                .isInstanceOf(ExcepcionApi.class);
+        for (String hostInvalido : java.util.List.of(
+                "192.168.1.50:9100", "192.168.1.256", "999.999.999.999", "host_con_guion_bajo.local",
+                "impresora..local", "-impresora.local", "impresora.local-")) {
+            assertThatThrownBy(() -> CatalogoConfiguracionOperativa.validarYNormalizarEntrada(
+                    CatalogoConfiguracionOperativa.IMPRESORA_COCINA_IP, hostInvalido))
+                    .as("host inválido: %s", hostInvalido)
+                    .isInstanceOf(ExcepcionApi.class);
+        }
+        assertThatThrownBy(() -> CatalogoConfiguracionOperativa.validarYNormalizarEntrada(
+                CatalogoConfiguracionOperativa.IMPRESORA_COCINA_PUERTO, "0"))
+                .isInstanceOf(ExcepcionApi.class);
+        assertThatThrownBy(() -> CatalogoConfiguracionOperativa.validarYNormalizarEntrada(
+                CatalogoConfiguracionOperativa.IMPRESORA_COCINA_PUERTO, "65536"))
+                .isInstanceOf(ExcepcionApi.class);
+        assertThatThrownBy(() -> CatalogoConfiguracionOperativa.validarYNormalizarEntrada(
+                CatalogoConfiguracionOperativa.IMPRESORA_COCINA_PUERTO, "abc"))
+                .isInstanceOf(ExcepcionApi.class);
+        assertThatThrownBy(() -> CatalogoConfiguracionOperativa.validarYNormalizarEntrada(
+                CatalogoConfiguracionOperativa.IMPRIMIR_COMANDA_LOCAL, "quizas"))
+                .isInstanceOf(ExcepcionApi.class);
     }
 
     @Test
@@ -165,5 +215,26 @@ class CatalogoConfiguracionOperativaTest {
         }
         assertThatThrownBy(() -> CatalogoConfiguracionOperativa.validarYNormalizarEntrada(clave, null))
                 .isInstanceOf(ExcepcionApi.class);
+    }
+
+    @Test
+    void validaClavesOperativasDeSalonPorLimpiarYAlertas() {
+        assertThat(CatalogoConfiguracionOperativa.validarYNormalizarEntrada(
+                CatalogoConfiguracionOperativa.MESA_ESTADO_POR_LIMPIAR, "si")).isEqualTo("1");
+        assertThat(CatalogoConfiguracionOperativa.validarYNormalizarEntrada(
+                CatalogoConfiguracionOperativa.MESA_ESTADO_POR_LIMPIAR, "0")).isEqualTo("0");
+        assertThat(CatalogoConfiguracionOperativa.validarYNormalizarEntrada(
+                CatalogoConfiguracionOperativa.MESA_ALERTA_ESPERA_MIN, " 45 ")).isEqualTo("45");
+        assertThat(CatalogoConfiguracionOperativa.validarYNormalizarEntrada(
+                CatalogoConfiguracionOperativa.MESA_ALERTA_ESPERA_MIN, "0")).isEqualTo("0");
+        assertThat(CatalogoConfiguracionOperativa.validarYNormalizarEntrada(
+                CatalogoConfiguracionOperativa.MESA_ALERTA_CUENTA_MIN, "15")).isEqualTo("15");
+
+        assertThatThrownBy(() -> CatalogoConfiguracionOperativa.validarYNormalizarEntrada(
+                CatalogoConfiguracionOperativa.MESA_ALERTA_ESPERA_MIN, "481")).isInstanceOf(ExcepcionApi.class);
+        assertThatThrownBy(() -> CatalogoConfiguracionOperativa.validarYNormalizarEntrada(
+                CatalogoConfiguracionOperativa.MESA_ALERTA_CUENTA_MIN, "-1")).isInstanceOf(ExcepcionApi.class);
+        assertThatThrownBy(() -> CatalogoConfiguracionOperativa.validarYNormalizarEntrada(
+                CatalogoConfiguracionOperativa.MESA_ALERTA_CUENTA_MIN, "241")).isInstanceOf(ExcepcionApi.class);
     }
 }

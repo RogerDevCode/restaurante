@@ -12,19 +12,25 @@ public record SolicitudComandaDto(
         List<ItemComandaDto> items,
         Integer versionEsperada,
         Boolean imprimirComanda,
-        String tipoPedido
+        String tipoPedido,
+        Boolean imprimirEnCliente
 ) {
     public SolicitudComandaDto(int idSala, int numeroMesa, List<ItemComandaDto> items) {
-        this(idSala, numeroMesa, items, null, true, "MESA");
+        this(idSala, numeroMesa, items, null, true, "MESA", false);
     }
 
     public SolicitudComandaDto(int idSala, int numeroMesa, List<ItemComandaDto> items, Integer versionEsperada) {
-        this(idSala, numeroMesa, items, versionEsperada, true, "MESA");
+        this(idSala, numeroMesa, items, versionEsperada, true, "MESA", false);
     }
 
     public SolicitudComandaDto(int idSala, int numeroMesa, List<ItemComandaDto> items, Integer versionEsperada,
             Boolean imprimirComanda) {
-        this(idSala, numeroMesa, items, versionEsperada, imprimirComanda, "MESA");
+        this(idSala, numeroMesa, items, versionEsperada, imprimirComanda, "MESA", false);
+    }
+
+    public SolicitudComandaDto(int idSala, int numeroMesa, List<ItemComandaDto> items, Integer versionEsperada,
+            Boolean imprimirComanda, String tipoPedido) {
+        this(idSala, numeroMesa, items, versionEsperada, imprimirComanda, tipoPedido, false);
     }
 
     public SolicitudComandaDto {
@@ -45,6 +51,7 @@ public record SolicitudComandaDto(
             throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "La versión esperada no puede ser negativa.");
         }
         if (imprimirComanda == null) imprimirComanda = true;
+        if (imprimirEnCliente == null) imprimirEnCliente = false;
         items = List.copyOf(items);
     }
 }

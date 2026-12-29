@@ -293,6 +293,148 @@ class AdaptadorPedidosHttpTest {
     }
 
     @Test
+    void registraComandaConImpresionEnClienteYDevuelveLaMarchaMapeada() throws Exception {
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        ObjectMapper mapper = new ObjectMapper();
+        AtomicReference<String> cuerpo = new AtomicReference<>();
+        server.createContext("/api/v1/comandas", exchange -> {
+            cuerpo.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+            var movimiento = new MovimientoComandaDto("PREPARAR", 1, "Arepa", 2, "sin cebolla", 9,
+                    "USD", new java.math.BigDecimal("10.00"), true, false, new java.math.BigDecimal("16.00"), "Término medio");
+            var comanda = new ComandaDto(9, 41, 1, "INICIAL", List.of(movimiento));
+            byte[] response = mapper.writeValueAsBytes(new ResultadoComandaDto(41, 2, 4, 2, 9, 1, 1, false, comanda));
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(201, response.length);
+            try (OutputStream output = exchange.getResponseBody()) { output.write(response); }
+        });
+        server.start();
+        try (ClienteHttpBackend client = new ClienteHttpBackend(
+                URI.create("http://127.0.0.1:" + server.getAddress().getPort()), Duration.ofSeconds(2))) {
+            PedidosRepositorio legacy = mock(PedidosRepositorio.class);
+            var adapter = new AdaptadorPedidosHttp(client, () -> "token", legacy);
+            Pedidos pedido = new Pedidos();
+            pedido.setId_sala(2);
+            pedido.setNum_mesa(4);
+            DetallePedido linea = new DetallePedido();
+            linea.setIdPlato(9);
+            linea.setCantidad(2);
+            linea.setComentario("sin cebolla");
+
+            var resultado = adapter.registrarPedidoCompletoConMarcha(
+                    pedido, List.of(linea), true, true);
+
+            assertThat(cuerpo.get()).contains("\"imprimirComanda\":true", "\"imprimirEnCliente\":true");
+            assertThat(resultado.idPedido()).isEqualTo(41);
+            assertThat(resultado.marcha()).isNotNull();
+            assertThat(resultado.marcha().id()).isEqualTo(9);
+            assertThat(resultado.marcha().idPedido()).isEqualTo(41);
+            assertThat(resultado.marcha().secuencia()).isEqualTo(1);
+            assertThat(resultado.marcha().tipo()).isEqualTo(Modelo.ComandaMarcha.Tipo.INICIAL);
+            assertThat(resultado.marcha().movimientos()).singleElement().satisfies(mov -> {
+                assertThat(mov.accion()).isEqualTo(Modelo.MovimientoComanda.Accion.PREPARAR);
+                assertThat(mov.nombre()).isEqualTo("Arepa");
+                assertThat(mov.cantidad()).isEqualTo(2);
+                assertThat(mov.variantes()).isEqualTo("Término medio");
+            });
+            verifyNoInteractions(legacy);
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    void noDevuelveMarchaSiRespuestaEsRepetidaOCareceDeMovimientos() throws Exception {
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        ObjectMapper mapper = new ObjectMapper();
+        AtomicInteger llamadas = new AtomicInteger();
+        server.createContext("/api/v1/comandas", exchange -> {
+            exchange.getRequestBody().readAllBytes();
+            var movimiento = new MovimientoComandaDto("PREPARAR", 1, "Arepa", 1, "", 9,
+                    "USD", new java.math.BigDecimal("10.00"), true, false, new java.math.BigDecimal("16.00"));
+            var comanda = new ComandaDto(9, 41, 1, "INICIAL", List.of(movimiento));
+            ResultadoComandaDto result;
+            if (llamadas.incrementAndGet() == 1) {
+                result = new ResultadoComandaDto(41, 2, 4, 1, 9, 1, 1, true, comanda);
+            } else {
+                result = new ResultadoComandaDto(41, 2, 4, 1, 9, 1, 1, false,
+                        new ComandaDto(9, 41, 1, "INICIAL", List.of()));
+            }
+            byte[] response = mapper.writeValueAsBytes(result);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(201, response.length);
+            try (OutputStream output = exchange.getResponseBody()) { output.write(response); }
+        });
+        server.start();
+        try (ClienteHttpBackend client = new ClienteHttpBackend(
+                URI.create("http://127.0.0.1:" + server.getAddress().getPort()), Duration.ofSeconds(2))) {
+            var adapter = new AdaptadorPedidosHttp(client, () -> "token", mock(PedidosRepositorio.class));
+            Pedidos pedido = new Pedidos();
+            pedido.setId_sala(2);
+            pedido.setNum_mesa(4);
+            DetallePedido linea = new DetallePedido();
+            linea.setIdPlato(9);
+            linea.setCantidad(1);
+
+            assertThat(adapter.registrarPedidoCompletoConMarcha(pedido, List.of(linea), true, true).marcha()).isNull();
+            assertThat(adapter.registrarPedidoCompletoConMarcha(pedido, List.of(linea), true, true).marcha()).isNull();
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    void ajusteConImpresionEnClienteMapeaLaMarchaYActualizaHuellaDeIdempotencia() throws Exception {
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        ObjectMapper mapper = new ObjectMapper();
+        AtomicReference<String> primeraClave = new AtomicReference<>();
+        AtomicReference<String> segundaClave = new AtomicReference<>();
+        AtomicReference<String> cuerpo = new AtomicReference<>();
+        AtomicInteger llamadas = new AtomicInteger();
+        server.createContext("/api/v1/pedidos/41", exchange -> {
+            byte[] response = mapper.writeValueAsBytes(pedidoFixtureConLinea(3));
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, response.length);
+            try (OutputStream output = exchange.getResponseBody()) { output.write(response); }
+        });
+        server.createContext("/api/v1/pedidos/41/comanda", exchange -> {
+            int n = llamadas.incrementAndGet();
+            if (n == 1) primeraClave.set(exchange.getRequestHeaders().getFirst("Idempotency-Key"));
+            else segundaClave.set(exchange.getRequestHeaders().getFirst("Idempotency-Key"));
+            cuerpo.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+            var mov = new MovimientoComandaDto("RETIRAR", 1, "Arepa", 1, "", 9,
+                    "USD", new java.math.BigDecimal("10.00"), true, false, new java.math.BigDecimal("16.00"));
+            byte[] response = mapper.writeValueAsBytes(new ResultadoComandaDto(41, 2, 4, 1, 99, 3, 4, false,
+                    new ComandaDto(99, 41, 3, "AJUSTE", List.of(mov))));
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(201, response.length);
+            try (OutputStream output = exchange.getResponseBody()) { output.write(response); }
+        });
+        server.start();
+        try (ClienteHttpBackend client = new ClienteHttpBackend(
+                URI.create("http://127.0.0.1:" + server.getAddress().getPort()), Duration.ofSeconds(2))) {
+            var adapter = new AdaptadorPedidosHttp(client, () -> "token", mock(PedidosRepositorio.class));
+            Pedidos pedido = new Pedidos();
+            DetallePedido linea = new DetallePedido(8, "Arepa", new java.math.BigDecimal("10.00"), 1,
+                    "sin cebolla", 41);
+            linea.setIdPlato(9);
+
+            var sinLocal = adapter.actualizarPedidoCompletoConMarcha(41, pedido, List.of(linea), true, false);
+            var local = adapter.actualizarPedidoCompletoConMarcha(41, pedido, List.of(linea), true, true);
+
+            assertThat(sinLocal.marcha()).isNull();
+            assertThat(local.marcha()).isNotNull();
+            assertThat(local.marcha().tipo()).isEqualTo(Modelo.ComandaMarcha.Tipo.AJUSTE);
+            assertThat(local.marcha().movimientos()).singleElement()
+                    .extracting(Modelo.MovimientoComanda::accion)
+                    .isEqualTo(Modelo.MovimientoComanda.Accion.RETIRAR);
+            assertThat(cuerpo.get()).contains("\"imprimirEnCliente\":true");
+            assertThat(primeraClave.get()).isNotBlank().isNotEqualTo(segundaClave.get());
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
     void registraPedidoNuevoPorApiSinInvocarElRepositorioJdbc() throws Exception {
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         ObjectMapper mapper = new ObjectMapper();
@@ -300,7 +442,8 @@ class AdaptadorPedidosHttpTest {
             assertThat(exchange.getRequestHeaders().getFirst("Authorization")).isEqualTo("Bearer token");
             assertThat(exchange.getRequestHeaders().getFirst("Idempotency-Key")).isNotBlank();
             String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
-            assertThat(body).contains("\"versionEsperada\":0", "\"imprimirComanda\":false", "\"idPlato\":9");
+            assertThat(body).contains("\"versionEsperada\":0", "\"imprimirComanda\":false",
+                    "\"imprimirEnCliente\":false", "\"idPlato\":9");
             byte[] response = mapper.writeValueAsBytes(new ResultadoComandaDto(41, 2, 4, 2, 9, 1, 1, false));
             exchange.getResponseHeaders().add("Content-Type", "application/json");
             exchange.sendResponseHeaders(201, response.length);

@@ -28,6 +28,10 @@ public final class SpoolerCocinaTcp {
     private static final int TIMEOUT_SONDEO_MS = 1500;
 
     private static final CircuitBreakerImpresora CIRCUIT_BREAKER = new CircuitBreakerImpresora(3, 30_000L);
+    private record ConfiguracionDestino(String ipOverride, int puertoOverride, boolean sesionRemota) { }
+    private static final ConfiguracionDestino CONFIGURACION_INICIAL =
+            new ConfiguracionDestino(null, 9100, false);
+    private static volatile ConfiguracionDestino configuracion = CONFIGURACION_INICIAL;
 
     public enum ModoResultado {
         NO_CONFIGURADA,
@@ -49,16 +53,49 @@ public final class SpoolerCocinaTcp {
         return CIRCUIT_BREAKER;
     }
 
+    public static synchronized void configurarDestinoCocina(String ip, Integer puerto) {
+        String limpia = ip == null ? "" : ip.trim();
+        int puertoSeguro = puerto != null && puerto >= 1 && puerto <= 65535 ? puerto : 9100;
+        ConfiguracionDestino actual = configuracion;
+        configuracion = new ConfiguracionDestino(
+                limpia.isEmpty() ? null : limpia, puertoSeguro, actual.sesionRemota());
+    }
+
+    public static synchronized void configurarSesionRemota(boolean remota) {
+        ConfiguracionDestino actual = configuracion;
+        if (actual.sesionRemota() == remota) {
+            return;
+        }
+        configuracion = new ConfiguracionDestino(actual.ipOverride(), actual.puertoOverride(), remota);
+    }
+
+    public static synchronized void limpiarDestinoCocina() {
+        ConfiguracionDestino actual = configuracion;
+        configuracion = new ConfiguracionDestino(null, 9100, actual.sesionRemota());
+    }
+
+    public static synchronized void restablecerParaPruebas() {
+        configuracion = CONFIGURACION_INICIAL;
+    }
+
+    public static boolean isSesionRemota() {
+        return configuracion.sesionRemota();
+    }
+
     /**
-     * Resuelve la IP configurada para la impresora de cocina desde base de datos,
-     * variables de entorno o system properties.
+     * Resuelve la IP configurada para la impresora de cocina: override no vacío de Swing,
+     * luego variables de entorno y, solo fuera de sesión remota, base de datos local.
      */
     public static String obtenerIpCocinaConfigurada() {
+        ConfiguracionDestino cfg = configuracion;
+        if (cfg.ipOverride() != null) {
+            return cfg.ipOverride();
+        }
         String ip = LectorArchivoEnv.resolverValor("IMPRESORA_COCINA_IP", null);
-        if (ip == null || ip.isBlank()) {
+        if ((ip == null || ip.isBlank()) && !cfg.sesionRemota()) {
             try {
-                ConfiguracionServicio cfg = new ConfiguracionServicio();
-                ip = cfg.getString(ConfigClaves.IMPRESORA_COCINA_IP, "");
+                ConfiguracionServicio cfgLocal = new ConfiguracionServicio();
+                ip = cfgLocal.getString(ConfigClaves.IMPRESORA_COCINA_IP, "");
             } catch (Exception ignored) {
             }
         }
@@ -66,13 +103,19 @@ public final class SpoolerCocinaTcp {
     }
 
     public static int obtenerPuertoCocinaConfigurado() {
+        ConfiguracionDestino cfg = configuracion;
+        if (cfg.ipOverride() != null) {
+            return cfg.puertoOverride();
+        }
         int puerto = 9100;
         String pStr = LectorArchivoEnv.resolverValor("IMPRESORA_COCINA_PUERTO", null);
         if (pStr == null || pStr.isBlank()) {
-            try {
-                ConfiguracionServicio cfg = new ConfiguracionServicio();
-                puerto = cfg.getInt(ConfigClaves.IMPRESORA_COCINA_PUERTO, 9100);
-            } catch (Exception ignored) {
+            if (!cfg.sesionRemota()) {
+                try {
+                    ConfiguracionServicio cfgLocal = new ConfiguracionServicio();
+                    puerto = cfgLocal.getInt(ConfigClaves.IMPRESORA_COCINA_PUERTO, 9100);
+                } catch (Exception ignored) {
+                }
             }
         } else {
             try {
@@ -84,6 +127,9 @@ public final class SpoolerCocinaTcp {
     }
 
     public static boolean isFailoverHabilitado() {
+        if (configuracion.sesionRemota()) {
+            return true;
+        }
         try {
             ConfiguracionServicio cfg = new ConfiguracionServicio();
             return cfg.getBoolean(ConfigClaves.IMPRESORA_COCINA_FAILOVER, true);
@@ -93,6 +139,9 @@ public final class SpoolerCocinaTcp {
     }
 
     public static boolean isBuzzerHabilitado() {
+        if (configuracion.sesionRemota()) {
+            return true;
+        }
         try {
             ConfiguracionServicio cfg = new ConfiguracionServicio();
             return cfg.getBoolean(ConfigClaves.IMPRESORA_COCINA_BUZZER, true);

@@ -59,6 +59,13 @@ public final class ServicioComandaCocina {
     /** Genera un ticket fiel a una marcha persistida, incluyendo las acciones de ajuste. */
     public static Path generarDocumentoComanda(
             ComandaMarcha marcha, String nombreSala, int numMesa, String nombreMesonero) throws IOException {
+        return generarDocumentoComanda(marcha, nombreSala, numMesa, nombreMesonero, List.of(), null);
+    }
+
+    /** Genera un ticket fiel a una marcha persistida, incluyendo mesas anexas y alias de grupo opcionales. */
+    public static Path generarDocumentoComanda(
+            ComandaMarcha marcha, String nombreSala, int numMesa, String nombreMesonero,
+            List<String> codigosAnexas, String aliasGrupo) throws IOException {
 
         if (marcha == null || marcha.movimientos().isEmpty() || marcha.tipo() == ComandaMarcha.Tipo.BASE_LEGADA) {
             throw new IllegalArgumentException("No hay detalles de pedido para generar la comanda de cocina.");
@@ -122,13 +129,24 @@ public final class ServicioComandaCocina {
             if (numMesa <= 0) {
                 mesaTexto = "PEDIDO RÁPIDO / PARA LLEVAR";
             } else {
-                mesaTexto = "MESA: " + numMesa + (nombreSala != null && !nombreSala.isBlank() ? " (" + nombreSala.toUpperCase() + ")" : "");
+                String baseMesa = ServicioMesa.formatearMesaConAnexas(String.valueOf(numMesa), codigosAnexas, false);
+                mesaTexto = "MESA: " + baseMesa + (nombreSala != null && !nombreSala.isBlank() ? " (" + nombreSala.toUpperCase() + ")" : "");
             }
             Paragraph pMesa = new Paragraph(mesaTexto, fEncabezadoMesa);
             pMesa.setAlignment(Element.ALIGN_CENTER);
             pMesa.setSpacingBefore(3f);
             pMesa.setSpacingAfter(4f);
             doc.add(pMesa);
+
+            if (aliasGrupo != null && !aliasGrupo.isBlank()) {
+                String aliasSeguro = com.restaurante.shared.catalogo.AliasMesaSanitizador.transliterarEscPos(aliasGrupo);
+                if (!aliasSeguro.isEmpty()) {
+                    Paragraph pAlias = new Paragraph("Grupo: " + aliasSeguro, fSubtitulo);
+                    pAlias.setAlignment(Element.ALIGN_CENTER);
+                    pAlias.setSpacingAfter(2f);
+                    doc.add(pAlias);
+                }
+            }
 
             // 3. Metadatos del pedido (ID, fecha/hora, mesonero)
             doc.add(new Paragraph("Pedido: #" + marcha.idPedido() + "    Marcha: #" + marcha.secuencia()
@@ -238,8 +256,19 @@ public final class ServicioComandaCocina {
 
     public static void imprimirAsync(ComandaMarcha marcha, String nombreSala, int numMesa, String nombreMesonero) {
         if (marcha == null || marcha.movimientos().isEmpty()) return;
+        final boolean sesionRemota = infraestructura.impresion.SpoolerCocinaTcp.isSesionRemota();
         Thread.ofVirtual().name("Hilo-Impresion-Comanda-Cocina").start(() -> {
+            boolean impresa = false;
             try {
+                if (sesionRemota) {
+                    try {
+                        infraestructura.impresion.ColaComandasRemotasPendientes.registrar(
+                                marcha, nombreSala, numMesa, nombreMesonero);
+                    } catch (RuntimeException ex) {
+                        LOGGER.log(Level.WARNING, "No se pudo registrar la comanda remota pendiente del pedido #"
+                                + marcha.idPedido() + ": " + ex.getMessage(), ex);
+                    }
+                }
                 // 1. Intentar despacho mediante Spooler Bidireccional TCP RAW (Puerto 9100)
                 infraestructura.impresion.SpoolerCocinaTcp.ResultadoDespacho res =
                         infraestructura.impresion.SpoolerCocinaTcp.despacharComanda(marcha, nombreSala, numMesa, nombreMesonero);
@@ -248,6 +277,7 @@ public final class ServicioComandaCocina {
                     // 2. Si no hay IP de cocina configurada, usar el flujo tradicional de driver de sistema
                     Path archivoComanda = generarDocumentoComanda(marcha, nombreSala, numMesa, nombreMesonero);
                     boolean exito = ServicioImpresionTicket.procesarSalida(archivoComanda);
+                    impresa = exito;
                     if (exito) {
                         LOGGER.info(() -> "Comanda de cocina para pedido #" + marcha.idPedido()
                                 + ", marcha #" + marcha.secuencia() + " impresa exitosamente en tickera local.");
@@ -256,13 +286,22 @@ public final class ServicioComandaCocina {
                                 + ", marcha #" + marcha.secuencia() + " despachada a visor alternativo.");
                     }
                 } else if (res.modo() == infraestructura.impresion.SpoolerCocinaTcp.ModoResultado.EXITO_TCP_DIRECTO) {
+                    impresa = true;
                     LOGGER.info(() -> "Comanda de cocina #" + marcha.idPedido() + " enviada por socket TCP RAW exitosamente.");
                 } else if (res.modo() == infraestructura.impresion.SpoolerCocinaTcp.ModoResultado.FAILOVER_BARRA) {
+                    impresa = true;
                     LOGGER.warning(() -> "Comanda de cocina #" + marcha.idPedido() + " redirigida a impresora de barra (FAILOVER).");
+                } else if (res.modo() == infraestructura.impresion.SpoolerCocinaTcp.ModoResultado.ENCOLADO_DISCO) {
+                    // El spooler ya dejó la comanda en su cola TCP durable; se considera atendida.
+                    impresa = true;
                 }
             } catch (Exception ex) {
                 LOGGER.log(Level.WARNING, "No se pudo procesar la comanda de cocina del pedido #"
                         + marcha.idPedido() + ", marcha #" + marcha.secuencia() + ": " + ex.getMessage(), ex);
+            } finally {
+                if (sesionRemota && impresa) {
+                    infraestructura.impresion.ColaComandasRemotasPendientes.marcarImpresa(marcha);
+                }
             }
         });
     }

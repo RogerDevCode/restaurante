@@ -33,11 +33,29 @@ WORKDIR="$(mktemp -d "${TMPDIR:-/tmp}/restaurante-fase6-remota-XXXXXX")"
 mkdir -p "$WORKDIR/bin" "$WORKDIR/facturas" "$WORKDIR/backend"
 
 # lp falso: la comanda del backend y los tickets locales no deben tocar CUPS real.
+# Registra invocaciones/contenido en LP_LOG para poder auditar quién imprimió.
 cat > "$WORKDIR/bin/lp" <<'LP'
 #!/bin/sh
+if [ -n "${LP_LOG:-}" ]; then
+    {
+        printf 'CALL'
+        printf ' %s' "$@"
+        printf '\n'
+        if [ "$#" -eq 0 ]; then
+            cat
+        fi
+        printf '\n---END---\n'
+    } >> "$LP_LOG"
+else
+    if [ "$#" -eq 0 ]; then
+        cat >/dev/null
+    fi
+fi
 exit 0
 LP
 chmod +x "$WORKDIR/bin/lp"
+export LP_LOG="$WORKDIR/lp.log"
+: > "$LP_LOG"
 
 COMPOSE_FILE="$WORKDIR/compose.yml"
 cat > "$COMPOSE_FILE" <<EOF

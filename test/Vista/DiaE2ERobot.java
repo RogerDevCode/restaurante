@@ -88,20 +88,44 @@ public final class DiaE2ERobot {
         // Desplazar primero: en paneles con scroll (p. ej. la ficha de plato, 750px)
         // el control puede estar fuera del viewport y nunca aparecer "showing"
         // sin desplazarlo.
-        desplazarAVista(componente, new java.awt.Rectangle(0, 0, componente.getWidth(), componente.getHeight()));
-        robot.waitForIdle();
-        robot.delay(50);
-        esperar(componente::isShowing, "Componente visible antes de interactuar: " + componente);
-        esperar(componente::isShowing, "Componente visible tras scroll: " + componente);
-        Point punto = edt(componente::getLocationOnScreen);
-        Dimension tamano = edt(componente::getSize);
-        if (tamano.width <= 0 || tamano.height <= 0) {
-            throw new AssertionError("El control no tiene área visible para clicar: " + componente);
+        Point objetivo = null;
+        for (int intento = 0; intento < 10; intento++) {
+            desplazarAVista(componente, new java.awt.Rectangle(0, 0, componente.getWidth(), componente.getHeight()));
+            robot.waitForIdle();
+            robot.delay(intento == 0 ? 50 : 150);
+            esperar(componente::isShowing, "Componente visible antes de interactuar: " + componente);
+            Point punto = edt(componente::getLocationOnScreen);
+            Dimension tamano = edt(componente::getSize);
+            if (tamano.width <= 0 || tamano.height <= 0) {
+                throw new AssertionError("El control no tiene área visible para clicar: " + componente);
+            }
+            java.awt.Dimension screen = java.awt.Toolkit.getDefaultToolkit().getScreenSize();
+            int targetX = Math.min(screen.width - 2, Math.max(2, punto.x + tamano.width / 2));
+            int targetY = Math.min(screen.height - 2, Math.max(2, punto.y + tamano.height / 2));
+            boolean alcanzable = edt(() -> componenteAlcanzableEn(componente, targetX, targetY));
+            if (alcanzable) {
+                objetivo = new Point(targetX, targetY);
+                break;
+            }
         }
-        java.awt.Dimension screen = java.awt.Toolkit.getDefaultToolkit().getScreenSize();
-        int targetX = Math.min(screen.width - 2, Math.max(2, punto.x + tamano.width / 2));
-        int targetY = Math.min(screen.height - 2, Math.max(2, punto.y + tamano.height / 2));
-        clicarPunto(new Point(targetX, targetY), false);
+        if (objetivo == null) {
+            Point punto = edt(componente::getLocationOnScreen);
+            Dimension tamano = edt(componente::getSize);
+            throw new AssertionError("El componente no quedó visible/alcanzable tras scroll y re-layout: "
+                    + componente.getClass().getSimpleName() + " bounds=" + componente.getBounds()
+                    + " screen=" + punto + " size=" + tamano);
+        }
+        clicarPunto(objetivo, false);
+    }
+
+    private static boolean componenteAlcanzableEn(Component componente, int screenX, int screenY) {
+        javax.swing.JRootPane root = javax.swing.SwingUtilities.getRootPane(componente);
+        if (root == null) return true;
+        java.awt.Point local = new java.awt.Point(screenX, screenY);
+        javax.swing.SwingUtilities.convertPointFromScreen(local, root);
+        Component profundo = javax.swing.SwingUtilities.getDeepestComponentAt(root, local.x, local.y);
+        return profundo == componente
+                || (profundo != null && javax.swing.SwingUtilities.isDescendingFrom(profundo, componente));
     }
 
     /**
@@ -133,33 +157,64 @@ public final class DiaE2ERobot {
     }
 
     public void clicCelda(JTable tabla, int filaVista, int columnaVista) throws Exception {
-        java.awt.Rectangle celdaPrevia = edt(() -> tabla.getCellRect(filaVista, columnaVista, true));
-        desplazarAVista(tabla, celdaPrevia);
-        Point punto = edt(() -> {
-            if (!tabla.isShowing() || filaVista < 0 || filaVista >= tabla.getRowCount()
-                    || columnaVista < 0 || columnaVista >= tabla.getColumnCount()) {
-                throw new AssertionError("Celda no visible/valida: fila=" + filaVista + ", columna=" + columnaVista);
-            }
-            java.awt.Rectangle celda = tabla.getCellRect(filaVista, columnaVista, true);
-            Point origen = tabla.getLocationOnScreen();
-            return new Point(origen.x + celda.x + celda.width / 2, origen.y + celda.y + celda.height / 2);
-        });
+        Point punto = puntoCeldaAlcanzable(tabla, filaVista, columnaVista);
         clicarPunto(punto, false);
+    }
+
+    private Point puntoCeldaAlcanzable(JTable tabla, int filaVista, int columnaVista) throws Exception {
+        for (int intento = 0; intento < 10; intento++) {
+            java.awt.Rectangle celdaPrevia = edt(() -> tabla.getCellRect(filaVista, columnaVista, true));
+            desplazarAVista(tabla, celdaPrevia);
+            robot.waitForIdle();
+            robot.delay(intento == 0 ? 30 : 120);
+            Point punto = edt(() -> {
+                if (!tabla.isShowing() || filaVista < 0 || filaVista >= tabla.getRowCount()
+                        || columnaVista < 0 || columnaVista >= tabla.getColumnCount()) {
+                    throw new AssertionError("Celda no visible/valida: fila=" + filaVista + ", columna=" + columnaVista
+                            + ", filas=" + tabla.getRowCount() + ", columnas=" + tabla.getColumnCount());
+                }
+                java.awt.Rectangle celda = tabla.getCellRect(filaVista, columnaVista, true);
+                Point origen = tabla.getLocationOnScreen();
+                return new Point(origen.x + celda.x + celda.width / 2, origen.y + celda.y + celda.height / 2);
+            });
+            if (edt(() -> componenteAlcanzableEn(tabla, punto.x, punto.y))) {
+                return punto;
+            }
+        }
+        java.awt.Rectangle celdaFinal = edt(() -> tabla.getCellRect(filaVista, columnaVista, true));
+        Point origenFinal = edt(tabla::getLocationOnScreen);
+        Point centroFinal = new Point(origenFinal.x + celdaFinal.x + celdaFinal.width / 2,
+                origenFinal.y + celdaFinal.y + celdaFinal.height / 2);
+        String diag = edt(() -> {
+            javax.swing.JRootPane root = javax.swing.SwingUtilities.getRootPane(tabla);
+            java.awt.Point local = new java.awt.Point(centroFinal);
+            if (root != null) javax.swing.SwingUtilities.convertPointFromScreen(local, root);
+            Component profundo = root == null ? null
+                    : javax.swing.SwingUtilities.getDeepestComponentAt(root, local.x, local.y);
+            Component padre = tabla.getParent();
+            StringBuilder cols = new StringBuilder();
+            for (int i = 0; i < tabla.getColumnModel().getColumnCount(); i++) {
+                javax.swing.table.TableColumn col = tabla.getColumnModel().getColumn(i);
+                cols.append(i).append(':').append(col.getHeaderValue()).append("{w=").append(col.getWidth())
+                        .append(",pref=").append(col.getPreferredWidth()).append(",min=").append(col.getMinWidth())
+                        .append(",max=").append(col.getMaxWidth()).append("} ");
+            }
+            return "tablaScreen=" + tabla.getLocationOnScreen() + " size=" + tabla.getSize()
+                    + " pref=" + tabla.getPreferredSize()
+                    + " visibleRect=" + tabla.getVisibleRect() + " celda=" + celdaFinal
+                    + " centro=" + centroFinal + " root=" + (root == null ? "null" : root.getSize())
+                    + " profundo=" + (profundo == null ? "null" : profundo.getClass().getName()
+                            + " bounds=" + profundo.getBounds())
+                    + " padre=" + (padre == null ? "null" : padre.getClass().getName())
+                    + " columnas=[" + cols + "]";
+        });
+        throw new AssertionError("La celda no quedó visible/alcanzable en (" + filaVista + "," + columnaVista
+                + ") de " + tabla.getClass().getSimpleName() + "; " + diag);
     }
 
     /** Doble clic real (historial: la cuenta se carga con doble clic en la fila). */
     public void dobleClicCelda(JTable tabla, int filaVista, int columnaVista) throws Exception {
-        java.awt.Rectangle celdaPrevia = edt(() -> tabla.getCellRect(filaVista, columnaVista, true));
-        desplazarAVista(tabla, celdaPrevia);
-        Point punto = edt(() -> {
-            if (!tabla.isShowing() || filaVista < 0 || filaVista >= tabla.getRowCount()
-                    || columnaVista < 0 || columnaVista >= tabla.getColumnCount()) {
-                throw new AssertionError("Celda no visible/valida: fila=" + filaVista + ", columna=" + columnaVista);
-            }
-            java.awt.Rectangle celda = tabla.getCellRect(filaVista, columnaVista, true);
-            Point origen = tabla.getLocationOnScreen();
-            return new Point(origen.x + celda.x + celda.width / 2, origen.y + celda.y + celda.height / 2);
-        });
+        Point punto = puntoCeldaAlcanzable(tabla, filaVista, columnaVista);
         clicarPunto(punto, true);
     }
 

@@ -33,8 +33,16 @@ public final class ControladorWebPwaHttp {
                 RolRuta.PUBLICO);
     }
 
+    private static final String CSP_PWA =
+            "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
+                    + "img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'";
+
     private static void responder(Context ctx, String contentType, String contenido) {
         ctx.header("Cache-Control", "no-cache, no-store, must-revalidate");
+        ctx.header("X-Content-Type-Options", "nosniff");
+        if (contentType != null && contentType.startsWith("text/html")) {
+            ctx.header("Content-Security-Policy", CSP_PWA);
+        }
         ctx.contentType(contentType).result(contenido);
     }
 

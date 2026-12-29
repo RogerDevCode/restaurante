@@ -99,4 +99,21 @@ class ImpresorComandaBackendTest {
         assertThat(texto).contains("Pedido rápido").doesNotContain("Sala: 0", "Mesa: 0");
     }
 
+    @Test
+    void imprimeAnexasYAliasTransliteradoSinBytesDeControlEscPos() {
+        ResultadoComandaDto resultado = new ResultadoComandaDto(41, 1, 2, 1, 98, 1, 1, false,
+                new ComandaDto(98, 41, 1, "INICIAL", List.of()));
+        SolicitudComandaDto solicitud = new SolicitudComandaDto(1, 2,
+                List.of(new ItemComandaDto(12, 1, "")), 0, true, "MESA");
+
+        String texto = new String(ImpresorComandaBackend.formato(
+                solicitud, resultado, "Ana", List.of("P-5"), "Cumpleaños\u001b\u0070\u0000 José"),
+                StandardCharsets.UTF_8);
+
+        assertThat(texto).contains("(+ P-5)")
+                .contains("Grupo: Cumpleanosp Jose")
+                .doesNotContain("\u001b")
+                .doesNotContain("\u0000");
+    }
+
 }

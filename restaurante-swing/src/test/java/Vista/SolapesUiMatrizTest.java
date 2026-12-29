@@ -73,7 +73,7 @@ class SolapesUiMatrizTest extends UiTestBase {
         JTabbedPane tabs = enEdt(sistema::getJTabbedPane1);
         Set<String> fallos = new LinkedHashSet<>();
         int[][] tamanos = {{1024, 640}, {1366, 768}, {2732, 768}};
-        for (int escala : new int[]{150, 100}) {
+        for (int escala : new int[]{150, 125, 100}) {
             EscalaTexto.fijarNivelParaPruebas(escala);
             for (int[] tam : tamanos) {
                 enEdt(() -> {
@@ -108,11 +108,73 @@ class SolapesUiMatrizTest extends UiTestBase {
     }
 
     @Test
+    void panelImpresionYCocinaControlesNuevosSinHallazgosEnMatriz() throws Exception {
+        Sistema sistema = SistemaUiFixture.crearSistema(this);
+        JTabbedPane tabs = enEdt(sistema::getJTabbedPane1);
+        Set<String> fallos = new LinkedHashSet<>();
+        int[][] tamanos = {{1024, 640}, {1366, 768}, {2732, 768}};
+        for (int escala : new int[]{150, 125, 100}) {
+            EscalaTexto.fijarNivelParaPruebas(escala);
+            for (int[] tam : tamanos) {
+                enEdt(() -> {
+                    sistema.setBounds(0, 0, tam[0], tam[1]);
+                    sistema.setVisible(true);
+                    sistema.revalidate();
+                });
+                Thread.sleep(120);
+                int idxEmpresa = -1;
+                for (int i = 0; i < tabs.getTabCount(); i++) {
+                    if ("Datos de la Empresa".equals(tabs.getTitleAt(i))) {
+                        idxEmpresa = i;
+                        break;
+                    }
+                }
+                if (idxEmpresa < 0) throw new AssertionError("Falta la pestaña Datos de la Empresa.");
+                final int idxEmpresaFinal = idxEmpresa;
+                enEdt(() -> {
+                    tabs.setSelectedIndex(idxEmpresaFinal);
+                    sistema.revalidate();
+                });
+                Thread.sleep(120);
+                JTabbedPane sub = campo(sistema, "tabConfigDerecha", JTabbedPane.class);
+                int idxImpresion = -1;
+                for (int i = 0; i < sub.getTabCount(); i++) {
+                    if ("Impresión y Cocina".equals(sub.getTitleAt(i))) {
+                        idxImpresion = i;
+                        break;
+                    }
+                }
+                if (idxImpresion < 0) throw new AssertionError("Falta el subtab Impresión y Cocina.");
+                final int idxImpresionFinal = idxImpresion;
+                enEdt(() -> {
+                    sub.setSelectedIndex(idxImpresionFinal);
+                    sistema.revalidate();
+                });
+                Thread.sleep(100);
+                enEdt(() -> {
+                    assertThat(sistema.getChkImprimirComandaLocal()).isNotNull();
+                    assertThat(sistema.getTxtImpresoraCocinaIp()).isNotNull();
+                    assertThat(sistema.getTxtImpresoraCocinaPuerto()).isNotNull();
+                    assertThat(sistema.getChkImprimirComandaLocal().getName())
+                            .isEqualTo("chkImprimirComandaLocal");
+                    assertThat(sistema.getTxtImpresoraCocinaIp().getName()).isEqualTo("txtImpresoraCocinaIp");
+                    assertThat(sistema.getTxtImpresoraCocinaPuerto().getName())
+                            .isEqualTo("txtImpresoraCocinaPuerto");
+                });
+                Component panel = enEdt(() -> sub.getComponentAt(idxImpresionFinal));
+                fallos.addAll(auditarConScrollPorPasos(sistema, panel,
+                        "Impresión y Cocina @" + tam[0] + "x" + tam[1] + " " + escala + "%"));
+            }
+        }
+        assertThat(String.join("\n", fallos)).isEmpty();
+    }
+
+    @Test
     void dialogosSinHallazgos() throws Exception {
         Set<String> fallos = new LinkedHashSet<>();
         Frame owner = registrar(ejecutarEnEdt(() -> new Frame("owner-matriz")));
         List<Map.Entry<String, Supplier<JDialog>>> fabricas = construirDialogos(owner);
-        for (int escala : new int[]{150, 100}) {
+        for (int escala : new int[]{150, 125, 100}) {
             EscalaTexto.fijarNivelParaPruebas(escala);
             for (var entrada : fabricas) {
                 String nombre = entrada.getKey();

@@ -163,7 +163,7 @@ ALTER TABLE `usuarios` AUTO_INCREMENT = 2;
 
 -- 4. Limpiar cortes JTI, PINs de mesoneros y vínculos operativos de mesas unidas; habilitar acceso directo admin/admin
 SET @existe_cfg = (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'configuracion_sistema');
-SET @sql_cfg_del = IF(@existe_cfg > 0, 'DELETE FROM `configuracion_sistema` WHERE `clave` LIKE ''seguridad.revocacion.%'' OR `clave` LIKE ''seguridad.mesonero.pin.%'' OR `clave` LIKE ''mesa.unida.%'' OR `clave` LIKE ''pedido.mesas_unidas.%'' OR `clave` LIKE ''lock.cobro.pedido.%''', 'SELECT 1');
+SET @sql_cfg_del = IF(@existe_cfg > 0, 'DELETE FROM `configuracion_sistema` WHERE `clave` LIKE ''seguridad.revocacion.%'' OR `clave` LIKE ''seguridad.mesonero.pin.%'' OR `clave` LIKE ''mesa.unida.%'' OR `clave` LIKE ''pedido.mesas_unidas.%'' OR `clave` LIKE ''pedido.alias.%'' OR `clave` LIKE ''pedido.prefactura.%'' OR `clave` LIKE ''mesa.por_limpiar.%'' OR `clave` LIKE ''lock.cobro.pedido.%''', 'SELECT 1');
 PREPARE stmt_cfg_del FROM @sql_cfg_del;
 EXECUTE stmt_cfg_del;
 DEALLOCATE PREPARE stmt_cfg_del;

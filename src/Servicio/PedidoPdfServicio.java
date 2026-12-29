@@ -145,6 +145,10 @@ public final class PedidoPdfServicio {
     }
 
     public boolean emitirPreFactura(int idPedido) {
+        return emitirPreFactura(idPedido, java.util.List.of(), null, 0);
+    }
+
+    public boolean emitirPreFactura(int idPedido, java.util.List<String> codigosAnexas, String aliasGrupo, int dividirEntrePersonas) {
         if (idPedido <= 0) {
             throw ErrorAplicacionException.validacion("El identificador del pedido debe ser válido para emitir la pre-factura.");
         }
@@ -163,7 +167,8 @@ public final class PedidoPdfServicio {
             throw ErrorAplicacionException.validacion(
                     "El pedido " + idPedido + " no tiene consumos registrados para emitir la pre-factura.");
         }
-        Path archivo = generador.generarPreFactura(pedido, datosConfiguracion, lineas);
+        Path archivo = generador.generarPreFactura(pedido, datosConfiguracion, lineas,
+                codigosAnexas, aliasGrupo, dividirEntrePersonas);
         try {
             return abridor.abrir(archivo);
         } catch (IOException error) {

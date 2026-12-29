@@ -1,5 +1,19 @@
 # Bitácora de continuidad — preparación para producción
 
+snapshot 29/12/2026 00:22
+
+## Impresión local de comanda desde Swing en modo remoto + regresión E2E completa
+
+- Nuevas claves operativas en `configuracion_sistema` (sin DDL): `imprimir_comanda_local`, `impresora_cocina_ip`, `impresora_cocina_puerto` (validación/normalización compartida y exponer en `/api/v1/configuracion`). Nuevo campo por petición `SolicitudComandaDto/AjustarComandaDto.imprimirEnCliente`; el backend conserva la marcha y omite `impresor.despachar` cuando imprime Swing; `AdaptadorPedidosHttp` reconstruye `ComandaMarcha` desde `ResultadoComandaDto.comanda` y `SpoolerCocinaTcp` admite override de IP/puerto configurado por UI.
+- UI **Datos de la Empresa → Impresión y Cocina**: checkbox «Imprimir Comanda desde esta Terminal (Monolito/Swing)», IP y puerto TCP RAW, validación previa y aplicación al spooler; deshabilitado con nota en monolítico.
+- Corrección E2E detectada durante la regresión: `Sistema.configurarTodasLasTablas()` pisaba `AUTO_RESIZE_OFF` de `tblCatalogoPlatos`/`tblCarrito` del Split con `AUTO_RESIZE_ALL_COLUMNS`, desbordando el ancho de columnas (~16.5k px); se marca `ui.mantenerAutoResizeOff` y se respeta. Robot E2E estabilizado para verificar alcanzabilidad tras scroll/re-layout antes de clic.
+- `xvfb-run -a ./mvnw test` → `/tmp/opencode/impresion-local-mvn-final3.log` → **PASS** (shared 123, backend 190, swing 404, launcher 5 = **722/722**, 0 fallos/errores).
+- `./e2e_fase6_remota_virtual.sh Vista.ImpresionComandaLocalRemotaE2EVirtual` → `/tmp/opencode/impresion-local-e2e-final3.log` → **PASS** (`IMPRESION_LOCAL_REMOTA_E2E_OK`: configuración por UI, pedido rápido por UI, comanda recibida por TCP local falsa de 312 bytes, `lp.log` del backend sin comanda duplicada).
+- `./e2e_fase6_remota_virtual.sh Vista.Fase6RemotaE2EVirtual` → `/tmp/opencode/impresion-local-e2e-fase6-final3.log` → **PASS** (`FASE6_REMOTA_E2E_OK`).
+- `./e2e_dia_completo_virtual.sh` → `/tmp/opencode/impresion-local-e2e-dia-final.log` → **PASS** (`E2E_OK`: bootstrap por UI, semilla base y jornada fiscal completa incl. Split; sin regresiones).
+- `ant -q compile jar` → `/tmp/opencode/impresion-local-ant-final.log` → **BUILD SUCCESSFUL**; `unzip -l dist/RestauranteCliente.jar | grep -c com/mysql/` → `0`.
+- Evidencia de E2E remotos: `evidencias/produccion/2026-12-29/e2e_remoto_Vista.ImpresionComandaLocalRemotaE2EVirtual.log` y `...Fase6RemotaE2EVirtual.log`.
+
 snapshot 28/12/2026 21:40
 
 ## Unión física de mesas (Opción A pura, sin cambios de BD — `VERSION_ESQUEMA = 27`)
@@ -928,3 +942,30 @@ Umbrales JaCoCo finales (reportados con transparencia sin ocultar brechas):
 - Totales módulo: `shared` 78,6% / 58,5% · `backend` 73,9% / 54,6% (incluye corrida IT) · `swing` 63,0% / 42,0%.
 
 Entregables Fase 6: script ejecutable `./verificar_gates.sh` (`--strict-coverage`, `--with-e2e`), reporte HTML `docs/reporte_cobertura_final_fase6.html`, checklist `docs/plan_cobertura_tests_pantallas.html` **24/24**, conteos actualizados en `AGENTS.md`. Plan de cierre de brechas: priorizar ramas de `DialogoCobroPedido`, `DialogoAnulacionAsistida`, `PanelAtencionMesasSplit` y `PlanPagosCobro` (1,2 pp), más fixture dedicado para los 5 ITs de backend.
+
+
+---
+
+### Snapshot 29/12/2026 — Mejoras de Salón y Mesas Unidas (Tasks 0–8, VERSION_ESQUEMA = 27) + Video Tutorial Completo
+
+Plan auditado por RedTeam (`deepseek-reasoner`): `docs/superpowers/plans/2026-12-29-mejoras-salon-mesas-unidas-v27.md`. Cero cambios de esquema SQL (`VERSION_ESQUEMA = 27`, 29 tablas intactas).
+
+| Gate / Verificación | Resultado |
+|---|---|
+| IT MySQL 8.4 efímero (`3307`): `RepositorioPedidosJdbcIT#matrizCruzadaAnexarAliasPreFacturaYPorLimpiarEnMysql+unirMesasConUnionFisicaMantieneSecundariaOcupadaYLiberaAlCobrar` | **PASS (`IT_MATRIZ_3307_OK`)** — contenedor eliminado con `--volumes` |
+| Suite Maven 4 módulos (`xvfb-run -a -s "-screen 0 2732x768x24" ./mvnw -Djacoco.append=false test`) | **PASS — 737/737** (`shared` 132, `backend` 192, `swing` 408, `launcher` 5; 0 fallos, 0 errores) |
+| JaCoCo paquete `Vista` (`restaurante-swing/target/site/jacoco/jacoco.csv`) | **62,46 % líneas** (`16285/26072`) / **36,09 % ramas** (`4352/12059`) — supera línea base `61,41 % / 34,92 %` |
+| Paquete cliente Swing sin driver MySQL (`restaurante-swing-2.0.0-SNAPSHOT.jar`) | **PASS (`SWING_JAR_MYSQL_REFS=0`)** |
+| Build monolítico Ant (`ant -q compile jar && cp -f dist/Restaurante.jar Restaurante_Ejecutable/Restaurante.jar`) | **PASS (`BUILD SUCCESSFUL`)** |
+| Grafo de código (`GRAPHIFY_BACKEND=none graphify update .`) | **OK** (`10707 nodes, 39526 edges, 304 communities`) |
+| Video tutorial (`./e2e_video_gestion_salon_virtual.sh` en `Xvfb :98` + MySQL `8.4` aislado en `3308`) | **PASS (`VIDEO_GESTION_SALON_OK`)** — viejo `videos/tutorial_operaciones_mesa_1_a_5_HD.mp4` (+ `.srt`) borrado; nuevo `videos/tutorial_gestion_salon_mesas_unidas_HD.mp4` (`1280×720`, `24 fps`, `343.60 s`, `12.19 MB`, `h264 + aac 48 kHz`) + `.srt` verificado visualmente y por transcripción |
+
+Funcionalidades cerradas (Tasks 0–7, paridad monolítico + backend HTTP + Swing + PWA):
+- **Core / Hardening (Task 0):** `MetadatosMesaCodec`, `AlertaRotacionMesa`, `MesaDto` ampliado, filtrado de claves efímeras internas en `ConfiguracionSistemaDao` y purga en `limpiar_*.sql`.
+- **Anexar mesa libre + aviso preventivo (Task 1):** `POST /api/v1/pedidos/{id}/anexar-mesa` (lock `salas ASC -> pedidos -> INSERT IGNORE`), `DialogoAnexarMesaLibre`, banner ámbar preventivo en `DialogoCambiarMesa`.
+- **Etiqueta compuesta `P-2 (+ P-5)` (Task 2):** `ServicioMesa.formatearMesaConAnexas`, cabecera Split, comandas (`ServicioComandaCocina`, `ImpresorComandaBackend`), pre-cuenta (`GeneradorPdfPedido`) y `MesaDto.mesasAnexas`.
+- **Estado opcional *Por limpiar* (Task 3):** `mesa_estado_por_limpiar=0/1` (default `0`), `POST /api/v1/mesas/{idSala}/{numMesa}/marcar-lista`, auto-limpieza al abrir pedido, tarjetas grises `FONDO_MESA_COBRADA` en Split/mapa clásico y checkbox en Configuración operativa.
+- **PWA Mesoneros + CSP (Task 4):** `.mesa-card.unida`, `.mesa-card.limpiar`, redirección de mesa unida a principal, botón *Marcar lista*, `escHtml` en todo texto dinámico y cabecera `Content-Security-Policy` en `ControladorWebPwaHttp`.
+- **Pre-factura persistida + alertas de rotación (Task 5):** `POST /api/v1/pedidos/{id}/prefactura` (`INSERT IGNORE`), `minutosActiva`/`minutosPreFactura`/`alertaRotacion` en servidor (`MesaDto`), alertas visuales en Swing/PWA y umbrales `mesa_alerta_espera_min` / `mesa_alerta_cuenta_min` en Configuración operativa.
+- **Alias corto de grupo sanitizado (Task 6):** `AliasMesaSanitizador` (allowlist 40 chars + `transliterarEscPos` con 0 bytes `< 0x20`), `PUT /api/v1/pedidos/{id}/alias`, herencia en fusión, borrado al cobrar/anular y render escapado en Swing, PWA, cocina y pre-cuenta.
+- **División equitativa `÷ N` (Task 7):** `CalculadoraDivisionEquitativa` (`2..50`, residuo exacto en última cuota, 1 factura fiscal, sin pre-hornear IGTF), línea no fiscal en pre-cuenta y asistente `÷ N` en `PanelCobroMultimetodo` / `DialogoCobroPedido` / Split.

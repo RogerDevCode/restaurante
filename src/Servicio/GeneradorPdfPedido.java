@@ -151,6 +151,11 @@ public final class GeneradorPdfPedido {
     }
 
     public Path generarPreFactura(Pedidos pedido, Config configuracion, List<DetallePedido> detalles) {
+        return generarPreFactura(pedido, configuracion, detalles, List.of(), null, 0);
+    }
+
+    public Path generarPreFactura(Pedidos pedido, Config configuracion, List<DetallePedido> detalles,
+            List<String> codigosAnexas, String aliasGrupo, int dividirEntrePersonas) {
         if (pedido == null || pedido.getId() <= 0) {
             throw ErrorAplicacionException.validacion("El pedido debe tener un identificador válido para emitir la pre-factura.");
         }
@@ -171,14 +176,20 @@ public final class GeneradorPdfPedido {
         String timestamp = java.time.LocalDateTime.now()
                 .format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
         Path salida = dirDestino.resolve("prefactura-" + pedido.getId() + "_" + timestamp + ".pdf");
-        generarArchivoPreFactura(dirDestino, salida, pedido, configuracion, detalles);
+        generarArchivoPreFactura(dirDestino, salida, pedido, configuracion, detalles,
+                codigosAnexas, aliasGrupo, dividirEntrePersonas);
         return salida;
     }
 
-    private void generarArchivoPreFactura(Path dirDestino, Path salida, Pedidos pedido, Config configuracion, List<DetallePedido> detalles) {
+    private void generarArchivoPreFactura(Path dirDestino, Path salida, Pedidos pedido, Config configuracion,
+            List<DetallePedido> detalles, List<String> codigosAnexas, String aliasGrupo, int dividirEntrePersonas) {
         Image imagen = obtenerLogo(configuracion);
         boolean tieneIva = pedido.getIvaPorcentaje() != null && pedido.getIvaPorcentaje().compareTo(BigDecimal.ZERO) > 0;
-        float alto = calcularAltoTicket80mm(pedido, configuracion, detalles, imagen != null, tieneIva) + 45f;
+        float extra = 45f
+                + (codigosAnexas != null && !codigosAnexas.isEmpty() ? 14f : 0f)
+                + (aliasGrupo != null && !aliasGrupo.isBlank() ? 14f : 0f)
+                + (dividirEntrePersonas >= 2 ? 24f : 0f);
+        float alto = calcularAltoTicket80mm(pedido, configuracion, detalles, imagen != null, tieneIva) + extra;
         Rectangle tamanoTicket = new Rectangle(ANCHO_80MM, alto);
         Document documento = new Document(tamanoTicket, 10f, 10f, 10f, 15f);
 
@@ -187,9 +198,12 @@ public final class GeneradorPdfPedido {
             try (OutputStream archivo = Files.newOutputStream(salida)) {
                 PdfWriter.getInstance(documento, archivo);
                 documento.open();
-                agregarEncabezadoPreFactura80mm(documento, pedido, configuracion, imagen);
+                agregarEncabezadoPreFactura80mm(documento, pedido, configuracion, imagen, codigosAnexas, aliasGrupo);
                 agregarDetallesTicket80mm(documento, pedido, configuracion, detalles);
                 agregarCierreTicket80mm(documento, pedido, configuracion, detalles, true);
+                if (dividirEntrePersonas >= 2) {
+                    agregarReferenciaDivisionEquitativa(documento, pedido, configuracion, detalles, dividirEntrePersonas);
+                }
                 documento.close();
             }
         } catch (Exception error) {
@@ -466,6 +480,12 @@ public final class GeneradorPdfPedido {
 
     private void agregarEncabezadoPreFactura80mm(Document documento, Pedidos pedido, Config configuracion, Image imagen)
             throws DocumentException {
+        agregarEncabezadoPreFactura80mm(documento, pedido, configuracion, imagen, List.of(), null);
+    }
+
+    private void agregarEncabezadoPreFactura80mm(Document documento, Pedidos pedido, Config configuracion, Image imagen,
+            List<String> codigosAnexas, String aliasGrupo)
+            throws DocumentException {
         if (imagen != null) {
             imagen.setAlignment(Element.ALIGN_CENTER);
             imagen.scaleToFit(120f, 40f);
@@ -518,7 +538,12 @@ public final class GeneradorPdfPedido {
         if (pedido.esPedidoRapido()) {
             info.add("Modalidad: Pedido rápido para llevar\n");
         } else {
-            info.add("Sala: " + texto(pedido.getSala()) + "   N° Mesa: " + pedido.getNum_mesa() + "\n");
+            String mesaComp = ServicioMesa.formatearMesaConAnexas(
+                    String.valueOf(pedido.getNum_mesa()), codigosAnexas, false);
+            info.add("Sala: " + texto(pedido.getSala()) + "   N° Mesa: " + mesaComp + "\n");
+        }
+        if (aliasGrupo != null && !aliasGrupo.isBlank()) {
+            info.add(new Phrase("Grupo: " + aliasGrupo.trim() + "\n", fontNegrita));
         }
         String mesonero = (pedido.getMesoneroNombre() != null && !pedido.getMesoneroNombre().isBlank())
                 ? pedido.getMesoneroNombre() : pedido.getUsuario();
@@ -531,6 +556,33 @@ public final class GeneradorPdfPedido {
         Paragraph sep2 = new Paragraph("----------------------------------------------", fontSep);
         sep2.setAlignment(Element.ALIGN_CENTER);
         documento.add(sep2);
+    }
+
+    private void agregarReferenciaDivisionEquitativa(Document documento, Pedidos pedido, Config configuracion,
+            List<DetallePedido> detalles, int personas) throws DocumentException {
+        BigDecimal tasa = obtenerTasa(pedido, configuracion);
+        BigDecimal totalUsd = pedido.getTotalDecimal() != null ? pedido.getTotalDecimal() : BigDecimal.ZERO;
+        BigDecimal totalBs = pedido.getTotalBs() != null ? pedido.getTotalBs()
+                : totalUsd.multiply(tasa).setScale(2, java.math.RoundingMode.HALF_UP);
+        if (totalUsd.signum() <= 0 || personas < 2) return;
+        try {
+            var div = com.restaurante.shared.finanzas.CalculadoraDivisionEquitativa.calcular(totalUsd, totalBs, personas);
+            Font fDiv = new Font(Font.FontFamily.HELVETICA, 7.5f, Font.BOLD, BaseColor.BLACK);
+            StringBuilder txt = new StringBuilder();
+            txt.append("Referencia ÷ ").append(div.personas()).append(" pers.: $")
+                    .append(div.cuotaUsd().toPlainString())
+                    .append(" (Bs. ").append(div.cuotaBs().toPlainString()).append(") c/u");
+            if (div.tieneResiduoUsd()) {
+                txt.append(" | últ.: $").append(div.ultimaCuotaUsd().toPlainString());
+            }
+            txt.append(" (sin IGTF)");
+            Paragraph pDiv = new Paragraph(txt.toString(), fDiv);
+            pDiv.setAlignment(Element.ALIGN_CENTER);
+            pDiv.setSpacingBefore(3f);
+            documento.add(pDiv);
+        } catch (RuntimeException ignored) {
+            // Referencia informativa no fiscal: nunca bloquea la pre-factura
+        }
     }
 
     private void agregarDetallesTicket80mm(Document documento, Pedidos pedido, Config configuracion, List<DetallePedido> detalles)

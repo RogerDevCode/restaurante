@@ -113,10 +113,10 @@ def render_focus_overlay(width: int, height: int, foco: dict[str, Any], out_png:
 
     pad_x = max(8, min(16, int(w * 0.08)))
     pad_y = max(6, min(12, int(h * 0.22)))
-    ex1 = max(2, x - pad_x)
-    ey1 = max(2, y - pad_y)
-    ex2 = min(width - 3, x + w + pad_x)
-    ey2 = min(height - 3, y + h + pad_y)
+    ex1 = max(6, min(width - 26, x - pad_x))
+    ey1 = max(6, min(height - 26, y - pad_y))
+    ex2 = max(ex1 + 20, min(width - 6, x + w + pad_x))
+    ey2 = max(ey1 + 20, min(height - 6, y + h + pad_y))
 
     # Halo translúcido + doble elipse anti-aliased nítida
     draw.ellipse([ex1 - 4, ey1 - 4, ex2 + 4, ey2 + 4], outline=COLOR_ELIPSE_GLOW, width=8)

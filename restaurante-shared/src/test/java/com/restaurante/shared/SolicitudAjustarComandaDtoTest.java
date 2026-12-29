@@ -29,6 +29,8 @@ class SolicitudAjustarComandaDtoTest {
         assertThat(solicitud.motivo()).isEqualTo("anulación parcial");
         assertThat(solicitud.items()).containsExactly(item);
         assertThat(solicitud.imprimirComanda()).isTrue();
+        assertThat(solicitud.imprimirEnCliente()).isFalse();
+        assertThat(new SolicitudAjustarComandaDto(4, "ajuste", List.of(item), true, true).imprimirEnCliente()).isTrue();
         assertThatThrownBy(() -> solicitud.items().clear()).isInstanceOf(UnsupportedOperationException.class);
     }
 }

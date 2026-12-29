@@ -42,7 +42,14 @@ public final class ControladorPedidosHttp {
         routes.post("/api/v1/pedidos/{id}/anular-fuga", this::anularFuga, RolRuta.CANCELAR_CUENTA_PENDIENTE);
         routes.post("/api/v1/pedidos/{id}/cambiar-mesa", this::cambiarMesa, RolRuta.OPERAR_MESAS);
         routes.post("/api/v1/pedidos/{id}/unir-mesa", this::unirMesas, RolRuta.OPERAR_MESAS);
+        routes.post("/api/v1/pedidos/{id}/anexar-mesa", this::anexarMesaLibre, RolRuta.OPERAR_MESAS);
         routes.post("/api/v1/mesas/{idSala}/{numMesa}/desvincular", this::desvincularMesaUnida, RolRuta.OPERAR_MESAS);
+        routes.post("/api/v1/mesas/{idSala}/{numMesa}/marcar-lista", this::marcarMesaLista,
+                RolRuta.PEDIDOS_HIBRIDO, RolRuta.OPERAR_MESAS, RolRuta.REGISTRAR_PEDIDOS);
+        routes.post("/api/v1/pedidos/{id}/prefactura", this::marcarPreFactura,
+                RolRuta.PEDIDOS_HIBRIDO, RolRuta.CONSULTAR_PEDIDOS, RolRuta.REGISTRAR_PEDIDOS, RolRuta.COBRAR_PEDIDOS);
+        routes.put("/api/v1/pedidos/{id}/alias", this::actualizarAliasPedido,
+                RolRuta.PEDIDOS_HIBRIDO, RolRuta.OPERAR_MESAS, RolRuta.REGISTRAR_PEDIDOS);
         routes.post("/api/v1/pedidos/{id}/transferir-items", this::transferirItems, RolRuta.OPERAR_MESAS);
         routes.post("/api/v1/pedidos/{id}/dividir-cuenta", this::dividirCuenta, RolRuta.OPERAR_MESAS);
         routes.post("/api/v1/pedidos/{id}/reasignar-mesonero", this::reasignarMesonero, RolRuta.OPERAR_MESAS);
@@ -196,6 +203,42 @@ public final class ControladorPedidosHttp {
             throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO, "Se requiere sesión de usuario.");
         }
         ctx.status(200).json(servicio.desvincularMesaUnida(idSala, numMesa, sesion.nombre()));
+    }
+
+    private void anexarMesaLibre(Context ctx) {
+        requerirServicio();
+        int idPedido = enteroRequerido(ctx.pathParam("id"), "id");
+        com.restaurante.shared.dto.SolicitudAnexarMesaLibreDto solicitud =
+                ctx.bodyAsClass(com.restaurante.shared.dto.SolicitudAnexarMesaLibreDto.class);
+        UsuarioSesionDto sesion = ManejadorAccesoHttp.sesionActual(ctx);
+        if (sesion == null) {
+            throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO, "Se requiere sesión de usuario.");
+        }
+        ctx.status(200).json(servicio.anexarMesaLibre(idPedido, solicitud, sesion.nombre()));
+    }
+
+    private void marcarMesaLista(Context ctx) {
+        requerirServicio();
+        int idSala = enteroRequerido(ctx.pathParam("idSala"), "idSala");
+        int numMesa = enteroRequerido(ctx.pathParam("numMesa"), "numMesa");
+        boolean estaba = servicio.marcarMesaLista(idSala, numMesa, actorActual(ctx));
+        ctx.status(200).json(Map.of("idSala", idSala, "numMesa", numMesa, "estabaPorLimpiar", estaba));
+    }
+
+    private void marcarPreFactura(Context ctx) {
+        requerirServicio();
+        int idPedido = enteroRequerido(ctx.pathParam("id"), "id");
+        long ts = servicio.marcarPreFactura(idPedido, actorActual(ctx));
+        ctx.status(200).json(Map.of("idPedido", idPedido, "prefacturaEnMs", ts));
+    }
+
+    private void actualizarAliasPedido(Context ctx) {
+        requerirServicio();
+        int idPedido = enteroRequerido(ctx.pathParam("id"), "id");
+        com.restaurante.shared.dto.SolicitudAliasMesaDto sol =
+                ctx.bodyAsClass(com.restaurante.shared.dto.SolicitudAliasMesaDto.class);
+        String alias = servicio.actualizarAliasPedido(idPedido, sol != null ? sol.alias() : "", actorActual(ctx));
+        ctx.status(200).json(Map.of("idPedido", idPedido, "alias", alias));
     }
 
     private void transferirItems(Context ctx) {

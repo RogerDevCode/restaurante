@@ -67,6 +67,7 @@ public final class DialogoCambiarMesa extends JDialog {
     private final EjecutorCambioMesa ejecutor;
 
     private final JLabel lblOrigen;
+    private final JLabel lblAvisoAnexas;
     private final JComboBox<ItemSala> cbSalaDestino;
     private final JComboBox<ItemMesa> cbMesaDestino;
     private final JTextField txtMotivo;
@@ -90,6 +91,22 @@ public final class DialogoCambiarMesa extends JDialog {
             List<Salas> salas,
             Function<Integer, Map<Integer, Integer>> proveedorOcupacion,
             EjecutorCambioMesa ejecutor) {
+        this(owner, idPedido, idSalaOrigen, nombreSalaOrigen, numeroMesaOrigen, versionEsperada,
+                tieneComandasEnviadas, salas, proveedorOcupacion, ejecutor, List.of());
+    }
+
+    public DialogoCambiarMesa(
+            Window owner,
+            int idPedido,
+            int idSalaOrigen,
+            String nombreSalaOrigen,
+            int numeroMesaOrigen,
+            int versionEsperada,
+            boolean tieneComandasEnviadas,
+            List<Salas> salas,
+            Function<Integer, Map<Integer, Integer>> proveedorOcupacion,
+            EjecutorCambioMesa ejecutor,
+            List<String> codigosMesasAnexas) {
         super(owner, "Cambiar de mesa", ModalityType.APPLICATION_MODAL);
         this.idPedido = idPedido;
         this.idSalaOrigen = idSalaOrigen;
@@ -126,6 +143,26 @@ public final class DialogoCambiarMesa extends JDialog {
         lblOrigen.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         lblOrigen.setForeground(new Color(45, 70, 75));
         pnlHeader.add(lblOrigen, BorderLayout.CENTER);
+
+        List<String> anexasLimpias = codigosMesasAnexas == null ? List.of() : codigosMesasAnexas.stream()
+                .filter(s -> s != null && !s.isBlank()).map(String::trim).toList();
+        if (!anexasLimpias.isEmpty()) {
+            String resumen = anexasLimpias.size() <= 4
+                    ? String.join(", ", anexasLimpias)
+                    : String.join(", ", anexasLimpias.subList(0, 4)) + " (+" + (anexasLimpias.size() - 4) + ")";
+            lblAvisoAnexas = new JLabel("Aviso: mesas anexas (" + resumen + ") quedarán libres al trasladar.");
+            lblAvisoAnexas.setFont(new Font("Segoe UI", Font.BOLD, 11));
+            lblAvisoAnexas.setForeground(new Color(145, 72, 0));
+            lblAvisoAnexas.setOpaque(true);
+            lblAvisoAnexas.setBackground(new Color(255, 243, 205));
+            lblAvisoAnexas.setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createLineBorder(new Color(230, 180, 60), 1),
+                    BorderFactory.createEmptyBorder(4, 8, 4, 8)));
+            pnlHeader.add(lblAvisoAnexas, BorderLayout.SOUTH);
+        } else {
+            lblAvisoAnexas = new JLabel("");
+            lblAvisoAnexas.setVisible(false);
+        }
 
         root.add(pnlHeader, BorderLayout.NORTH);
 
@@ -441,5 +478,9 @@ public final class DialogoCambiarMesa extends JDialog {
 
     String getMensajeEstado() {
         return lblEstado.getText();
+    }
+
+    String getTextoAvisoAnexas() {
+        return lblAvisoAnexas != null && lblAvisoAnexas.isVisible() ? lblAvisoAnexas.getText() : "";
     }
 }

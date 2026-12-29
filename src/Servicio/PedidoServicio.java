@@ -39,9 +39,15 @@ public final class PedidoServicio {
 
     public Modelo.ResultadoPedidoComanda registrarPedidoCompletoConMarcha(
             Pedidos pedido, List<DetallePedido> detalles, boolean imprimirComanda) {
+        return registrarPedidoCompletoConMarcha(pedido, detalles, imprimirComanda, false);
+    }
+
+    public Modelo.ResultadoPedidoComanda registrarPedidoCompletoConMarcha(
+            Pedidos pedido, List<DetallePedido> detalles, boolean imprimirComanda, boolean imprimirEnCliente) {
         exigir(PoliticaAcceso.Accion.REGISTRAR_PEDIDOS);
         validar(pedido, detalles);
-        return repositorio.registrarPedidoCompletoConMarcha(pedido, detalles, imprimirComanda);
+        return repositorio.registrarPedidoCompletoConMarcha(
+                pedido, detalles, imprimirComanda, imprimirEnCliente);
     }
 
     public boolean actualizarPedidoCompleto(int idPedido, Pedidos pedido, List<DetallePedido> detalles) {
@@ -57,9 +63,16 @@ public final class PedidoServicio {
 
     public Modelo.ResultadoPedidoComanda actualizarPedidoCompletoConMarcha(
             int idPedido, Pedidos pedido, List<DetallePedido> detalles, boolean imprimirComanda) {
+        return actualizarPedidoCompletoConMarcha(idPedido, pedido, detalles, imprimirComanda, false);
+    }
+
+    public Modelo.ResultadoPedidoComanda actualizarPedidoCompletoConMarcha(
+            int idPedido, Pedidos pedido, List<DetallePedido> detalles, boolean imprimirComanda,
+            boolean imprimirEnCliente) {
         exigir(PoliticaAcceso.Accion.EDITAR_PEDIDOS_ABIERTOS);
         validar(pedido, detalles);
-        return repositorio.actualizarPedidoCompletoConMarcha(idPedido, pedido, detalles, imprimirComanda);
+        return repositorio.actualizarPedidoCompletoConMarcha(
+                idPedido, pedido, detalles, imprimirComanda, imprimirEnCliente);
     }
 
     public Modelo.ComandaMarcha obtenerComandaMarcha(long idMarcha) {
@@ -142,6 +155,69 @@ public final class PedidoServicio {
 
     public java.util.Map<Integer, com.restaurante.shared.dto.MesaUnidaDto> consultarMesasUnidasEnSala(int idSala) {
         return repositorio.consultarMesasUnidasEnSala(idSala);
+    }
+
+    public com.restaurante.shared.dto.ResultadoAnexarMesaLibreDto anexarMesaLibre(
+            int idPedidoPrincipal, com.restaurante.shared.dto.SolicitudAnexarMesaLibreDto solicitud, String actor) {
+        exigir(PoliticaAcceso.Accion.OPERAR_MESAS);
+        if (idPedidoPrincipal <= 0 || solicitud == null) {
+            throw ErrorAplicacionException.validacion("El pedido principal y la mesa a anexar son obligatorios.");
+        }
+        String usr = (actor != null && !actor.isBlank()) ? actor.trim() : "Sistema";
+        return repositorio.anexarMesaLibre(idPedidoPrincipal, solicitud, usr);
+    }
+
+    public java.util.List<com.restaurante.shared.dto.MesaUnidaDto> consultarAnexasDePedido(int idPedidoPrincipal) {
+        return repositorio.consultarAnexasDePedido(idPedidoPrincipal);
+    }
+
+    public boolean marcarMesaLista(int idSala, int numMesa, String actor) {
+        if (!politica.permite(PoliticaAcceso.Accion.OPERAR_MESAS)
+                && !politica.permite(PoliticaAcceso.Accion.REGISTRAR_PEDIDOS)) {
+            exigir(PoliticaAcceso.Accion.OPERAR_MESAS);
+        }
+        if (idSala <= 0 || numMesa <= 0) {
+            throw ErrorAplicacionException.validacion("La sala y el número de mesa deben ser positivos.");
+        }
+        String usr = (actor != null && !actor.isBlank()) ? actor.trim() : "Sistema";
+        return repositorio.marcarMesaLista(idSala, numMesa, usr);
+    }
+
+    public java.util.Set<Integer> consultarMesasPorLimpiarEnSala(int idSala) {
+        return repositorio.consultarMesasPorLimpiarEnSala(idSala);
+    }
+
+    public long marcarPreFacturaPersistida(int idPedido) {
+        if (idPedido <= 0) return 0L;
+        long ts = repositorio.marcarPreFacturaPersistida(idPedido);
+        ServicioMesa.marcarPreFactura(idPedido);
+        return ts;
+    }
+
+    public java.util.Map<Integer, Long> consultarPreFacturasActivas() {
+        return repositorio.consultarPreFacturasActivas();
+    }
+
+    public String actualizarAliasPedido(int idPedido, String alias, String actor) {
+        if (!politica.permite(PoliticaAcceso.Accion.OPERAR_MESAS)
+                && !politica.permite(PoliticaAcceso.Accion.REGISTRAR_PEDIDOS)) {
+            exigir(PoliticaAcceso.Accion.OPERAR_MESAS);
+        }
+        if (idPedido <= 0) {
+            throw ErrorAplicacionException.validacion("El pedido debe ser válido.");
+        }
+        String limpio;
+        try {
+            limpio = com.restaurante.shared.catalogo.AliasMesaSanitizador.validarYNormalizar(alias);
+        } catch (com.restaurante.shared.error.ExcepcionApi ex) {
+            throw ErrorAplicacionException.validacion(ex.getMessage());
+        }
+        String usr = (actor != null && !actor.isBlank()) ? actor.trim() : "Sistema";
+        return repositorio.actualizarAliasPedido(idPedido, limpio, usr);
+    }
+
+    public java.util.Map<Integer, String> consultarAliasActivos() {
+        return repositorio.consultarAliasActivos();
     }
 
     public com.restaurante.shared.dto.ResultadoTransferirItemsDto transferirItems(

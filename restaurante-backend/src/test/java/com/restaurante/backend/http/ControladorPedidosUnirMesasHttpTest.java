@@ -111,6 +111,21 @@ class ControladorPedidosUnirMesasHttpTest {
                     int idSala, int numMesa, String actor) {
                 return new com.restaurante.shared.dto.ResultadoDesvincularMesaDto(idSala, numMesa, 55, true);
             }
+            @Override public com.restaurante.shared.dto.ResultadoAnexarMesaLibreDto anexarMesaLibre(
+                    int idPedidoPrincipal, com.restaurante.shared.dto.SolicitudAnexarMesaLibreDto solicitud, String actor) {
+                return new com.restaurante.shared.dto.ResultadoAnexarMesaLibreDto(
+                        idPedidoPrincipal, 1, 2, solicitud.idSalaSecundaria(), solicitud.numMesaSecundaria(),
+                        "P-" + solicitud.numMesaSecundaria(), false);
+            }
+            @Override public boolean marcarMesaLista(int idSala, int numMesa, String actor) {
+                return true;
+            }
+            @Override public long marcarPreFactura(int idPedido, String actor) {
+                return 1735460000000L;
+            }
+            @Override public String actualizarAliasPedido(int idPedido, String alias, String actor) {
+                return com.restaurante.shared.catalogo.AliasMesaSanitizador.validarYNormalizar(alias);
+            }
         };
 
         Javalin app = new AplicacionBackend(
@@ -142,6 +157,41 @@ class ControladorPedidosUnirMesasHttpTest {
             var desv = MAPPER.readValue(desvOk.body().string(), com.restaurante.shared.dto.ResultadoDesvincularMesaDto.class);
             assertThat(desv.estabaVinculada()).isTrue();
             assertThat(desv.idPedidoPrincipal()).isEqualTo(55);
+
+            String bodyAnexar = "{\"idSalaSecundaria\":1,\"numMesaSecundaria\":6,\"motivo\":\"Grupo grande\"}";
+            assertThat(client.post("/api/v1/pedidos/55/anexar-mesa", bodyAnexar,
+                    req -> req.header("Authorization", "Bearer tok-mesonero")).code()).isEqualTo(403);
+            var anexarOk = client.post("/api/v1/pedidos/55/anexar-mesa", bodyAnexar,
+                    req -> req.header("Authorization", "Bearer tok-maitre"));
+            assertThat(anexarOk.code()).isEqualTo(200);
+            var resAnexar = MAPPER.readValue(anexarOk.body().string(),
+                    com.restaurante.shared.dto.ResultadoAnexarMesaLibreDto.class);
+            assertThat(resAnexar.idPedidoPrincipal()).isEqualTo(55);
+            assertThat(resAnexar.numMesaSecundaria()).isEqualTo(6);
+
+            // Marcar mesa lista (Por limpiar -> Libre): permitido para Mesonero (REGISTRAR_PEDIDOS) y Maitre (OPERAR_MESAS)
+            assertThat(client.post("/api/v1/mesas/1/2/marcar-lista", "{}").code()).isEqualTo(401);
+            assertThat(client.post("/api/v1/mesas/1/2/marcar-lista", "{}",
+                    req -> req.header("Authorization", "Bearer tok-mesonero")).code()).isEqualTo(200);
+            assertThat(client.post("/api/v1/mesas/1/2/marcar-lista", "{}",
+                    req -> req.header("Authorization", "Bearer tok-maitre")).code()).isEqualTo(200);
+
+            // Marcar pre-factura persistida: permitido para consultas/mesonero/maitre, rechazado sin auth
+            assertThat(client.post("/api/v1/pedidos/55/prefactura", "{}").code()).isEqualTo(401);
+            var preOk = client.post("/api/v1/pedidos/55/prefactura", "{}",
+                    req -> req.header("Authorization", "Bearer tok-mesonero"));
+            assertThat(preOk.code()).isEqualTo(200);
+            assertThat(preOk.body().string()).contains("1735460000000");
+
+            // Alias corto de grupo: 401 sin auth, 200 mesonero/maitre, 400 payload XSS/ESC-POS
+            String bodyAlias = "{\"alias\":\"Cumpleaños Ana\"}";
+            assertThat(client.put("/api/v1/pedidos/55/alias", bodyAlias).code()).isEqualTo(401);
+            var aliasOk = client.put("/api/v1/pedidos/55/alias", bodyAlias,
+                    req -> req.header("Authorization", "Bearer tok-mesonero"));
+            assertThat(aliasOk.code()).isEqualTo(200);
+            assertThat(aliasOk.body().string()).contains("Cumpleaños Ana");
+            assertThat(client.put("/api/v1/pedidos/55/alias", "{\"alias\":\"<script>x</script>\"}",
+                    req -> req.header("Authorization", "Bearer tok-maitre")).code()).isEqualTo(400);
 
             String bodyConflicto = """
                     {"idPedidoDestino":99,"versionEsperadaOrigen":2,"versionEsperadaDestino":4,"motivo":""}

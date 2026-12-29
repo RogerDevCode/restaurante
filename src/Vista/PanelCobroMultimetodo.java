@@ -53,6 +53,7 @@ public final class PanelCobroMultimetodo extends JPanel {
     private final List<FilaUi> filas = new ArrayList<>();
     private JPanel pnlFilas;
     private JButton btnAgregarFila;
+    private JButton btnDividirN;
     private JButton btnLimpiarTodo;
     private JButton btnCortesia;
     private JLabel lblResumenPagado;
@@ -112,6 +113,14 @@ public final class PanelCobroMultimetodo extends JPanel {
         btnAgregarFila.setToolTipText("Agregar otra fila (útil para 2 Pago Móvil o 2 tarjetas en la misma cuenta)");
         btnAgregarFila.addActionListener(e -> mostrarMenuAgregarFila());
         accionesTop.add(btnAgregarFila);
+
+        btnDividirN = new JButton("÷ N");
+        btnDividirN.setName("btnMultiDividirN");
+        btnDividirN.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        btnDividirN.setFocusable(false);
+        btnDividirN.setToolTipText("Calcular cuota equitativa sobre el saldo pendiente (2 a 50 personas, sin IGTF)");
+        btnDividirN.addActionListener(e -> solicitarDivisionEquitativaUi());
+        accionesTop.add(btnDividirN);
 
         btnLimpiarTodo = new JButton("Limpiar");
         btnLimpiarTodo.setName("btnMultiLimpiarTodo");
@@ -324,6 +333,79 @@ public final class PanelCobroMultimetodo extends JPanel {
     public void setHabilitado(boolean valor) {
         this.habilitado = valor;
         actualizarVistaInterna();
+    }
+
+    /**
+     * Calcula la cuota equitativa {@code ÷ personas} sobre el <b>saldo restante actual</b>
+     * y la precarga en una fila vacía del método activo (o añade una nueva fila si ya tiene monto),
+     * sin pre-hornear IGTF y manteniendo una única factura fiscal.
+     */
+    public com.restaurante.shared.finanzas.CalculadoraDivisionEquitativa.ResultadoDivision
+            aplicarCuotaDivisionEquitativa(int personas) {
+        EstadoCobro estado = estadoActual();
+        BigDecimal saldoUsd = MotorCobroGrillaDirecta.desdeCentimos(estado.pendienteUsdCents());
+        BigDecimal saldoBs = MotorCobroGrillaDirecta.desdeCentimos(estado.pendienteBsCents());
+        var res = com.restaurante.shared.finanzas.CalculadoraDivisionEquitativa.calcular(saldoUsd, saldoBs, personas);
+
+        Metodo m = (metodoActivo == null || metodoActivo == Metodo.CORTESIA || (!tasaValida && !metodoActivo.enUsd()))
+                ? Metodo.EFECTIVO_USD : metodoActivo;
+        FilaUi destino = null;
+        for (FilaUi f : filas) {
+            if (f.metodo == m && f.montoNativoCents == 0L) {
+                destino = f;
+                break;
+            }
+        }
+        if (destino == null) {
+            agregarFila(m, true);
+            destino = filas.get(filas.size() - 1);
+        }
+        long cuotaCents = m.enUsd()
+                ? MotorCobroGrillaDirecta.aCentimos(res.cuotaUsd())
+                : MotorCobroGrillaDirecta.aCentimos(res.cuotaBs());
+        sincronizando = true;
+        try {
+            motivoCortesia = null;
+            destino.fijarDesdeMontoNativo(cuotaCents);
+        } finally {
+            sincronizando = false;
+        }
+        actualizarVistaInterna();
+        notificarHost();
+        return res;
+    }
+
+    private void solicitarDivisionEquitativaUi() {
+        if (!habilitado) return;
+        Object raw = JOptionPane.showInputDialog(
+                this,
+                "¿Entre cuántas personas dividir el saldo restante (2 a 50)?",
+                "Dividir saldo ÷ N",
+                JOptionPane.PLAIN_MESSAGE,
+                null,
+                null,
+                "2");
+        if (raw == null) return;
+        try {
+            int n = Integer.parseInt(raw.toString().trim());
+            var res = aplicarCuotaDivisionEquitativa(n);
+            String notaRes = res.tieneResiduoUsd()
+                    ? "\nÚltima cuota (con residuo): $" + res.ultimaCuotaUsd().toPlainString()
+                            + " (Bs. " + res.ultimaCuotaBs().toPlainString() + ")"
+                    : "";
+            JOptionPane.showMessageDialog(this,
+                    "Cuota aplicada sobre el saldo restante (÷ " + res.personas() + "):\n"
+                            + "• $" + res.cuotaUsd().toPlainString() + " / Bs. " + res.cuotaBs().toPlainString()
+                            + " por persona (sin IGTF)." + notaRes,
+                    "Cuota equitativa ÷ " + res.personas(),
+                    JOptionPane.INFORMATION_MESSAGE);
+        } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(this, "Ingrese un número entero entre 2 y 50.",
+                    "Dividir saldo", JOptionPane.WARNING_MESSAGE);
+        } catch (com.restaurante.shared.error.ExcepcionApi ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(),
+                    "Dividir saldo", JOptionPane.WARNING_MESSAGE);
+        }
     }
 
     public void aplicarEscalaTexto() {

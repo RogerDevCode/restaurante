@@ -297,6 +297,41 @@ public final class ClienteHttpBackend implements AutoCloseable {
                 java.util.Map.of(), bearerToken, com.restaurante.shared.dto.ResultadoDesvincularMesaDto.class);
     }
 
+    public com.restaurante.shared.dto.ResultadoAnexarMesaLibreDto anexarMesaLibre(
+            String bearerToken, int idPedidoPrincipal, com.restaurante.shared.dto.SolicitudAnexarMesaLibreDto solicitud) {
+        Objects.requireNonNull(solicitud, "solicitud es obligatoria");
+        return ejecutarJsonConBearer("POST",
+                "api/v1/pedidos/" + validarId(idPedidoPrincipal) + "/anexar-mesa",
+                solicitud, bearerToken, com.restaurante.shared.dto.ResultadoAnexarMesaLibreDto.class);
+    }
+
+    public boolean marcarMesaLista(String bearerToken, int idSala, int numMesa) {
+        @SuppressWarnings("unchecked")
+        java.util.Map<String, Object> resp = ejecutarJsonConBearer("POST",
+                "api/v1/mesas/" + validarId(idSala) + "/" + validarId(numMesa) + "/marcar-lista",
+                java.util.Map.of(), bearerToken, java.util.Map.class);
+        return resp != null && Boolean.TRUE.equals(resp.get("estabaPorLimpiar"));
+    }
+
+    public long marcarPreFactura(String bearerToken, int idPedido) {
+        @SuppressWarnings("unchecked")
+        java.util.Map<String, Object> resp = ejecutarJsonConBearer("POST",
+                "api/v1/pedidos/" + validarId(idPedido) + "/prefactura",
+                java.util.Map.of(), bearerToken, java.util.Map.class);
+        if (resp != null && resp.get("prefacturaEnMs") instanceof Number n) {
+            return n.longValue();
+        }
+        return System.currentTimeMillis();
+    }
+
+    public String actualizarAliasPedido(String bearerToken, int idPedido, String alias) {
+        @SuppressWarnings("unchecked")
+        java.util.Map<String, Object> resp = ejecutarJsonConBearer("PUT",
+                "api/v1/pedidos/" + validarId(idPedido) + "/alias",
+                new com.restaurante.shared.dto.SolicitudAliasMesaDto(alias), bearerToken, java.util.Map.class);
+        return resp != null && resp.get("alias") != null ? resp.get("alias").toString() : "";
+    }
+
     public com.restaurante.shared.dto.ResultadoTransferirItemsDto transferirItems(
             String bearerToken, int idPedidoOrigen, com.restaurante.shared.dto.SolicitudTransferirItemsDto solicitud) {
         Objects.requireNonNull(solicitud, "solicitud es obligatoria");
