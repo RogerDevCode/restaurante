@@ -23,6 +23,8 @@ final class FinalizarPedidoSwingWorker extends SwingWorker<FinalizarPedidoSwingW
     private final java.math.BigDecimal efectivoBs;
     private final java.math.BigDecimal efectivoUsd;
     private final java.util.List<Modelo.PagoPedido> pagosMixtos;
+    private final String motivoCortesia;
+    private final Servicio.AutorizacionSupervisorContexto supervisor;
     private final Consumer<ResultadoFinalizacion> alCompletar;
     private final BiConsumer<Throwable, Boolean> alFallar;
     private volatile boolean finalizacionConfirmada;
@@ -60,6 +62,8 @@ final class FinalizarPedidoSwingWorker extends SwingWorker<FinalizarPedidoSwingW
         this.efectivoBs = efectivoBs;
         this.efectivoUsd = efectivoUsd;
         this.pagosMixtos = null;
+        this.motivoCortesia = null;
+        this.supervisor = null;
         this.alCompletar = alCompletar;
         this.alFallar = alFallar;
     }
@@ -67,6 +71,15 @@ final class FinalizarPedidoSwingWorker extends SwingWorker<FinalizarPedidoSwingW
     FinalizarPedidoSwingWorker(PedidosControlador controlador, int idPedido,
             String clienteNombre, String clienteDocumento, String metodoPago,
             java.util.List<Modelo.PagoPedido> pagosMixtos,
+            Consumer<ResultadoFinalizacion> alCompletar, BiConsumer<Throwable, Boolean> alFallar) {
+        this(controlador, idPedido, clienteNombre, clienteDocumento, metodoPago,
+                pagosMixtos, null, null, alCompletar, alFallar);
+    }
+
+    FinalizarPedidoSwingWorker(PedidosControlador controlador, int idPedido,
+            String clienteNombre, String clienteDocumento, String metodoPago,
+            java.util.List<Modelo.PagoPedido> pagosMixtos,
+            String motivoCortesia, Servicio.AutorizacionSupervisorContexto supervisor,
             Consumer<ResultadoFinalizacion> alCompletar, BiConsumer<Throwable, Boolean> alFallar) {
         if (controlador == null || idPedido <= 0 || alCompletar == null || alFallar == null) {
             throw ErrorAplicacionException.validacion("El pedido y callbacks de finalización son obligatorios.");
@@ -79,16 +92,24 @@ final class FinalizarPedidoSwingWorker extends SwingWorker<FinalizarPedidoSwingW
         this.efectivoBs = null;
         this.efectivoUsd = null;
         this.pagosMixtos = pagosMixtos != null ? java.util.List.copyOf(pagosMixtos) : null;
+        this.motivoCortesia = motivoCortesia;
+        this.supervisor = supervisor;
         this.alCompletar = alCompletar;
         this.alFallar = alFallar;
     }
 
     @Override
     protected ResultadoFinalizacion doInBackground() {
-        boolean finalizado = pagosMixtos != null
-                ? controlador.finalizarPedidoConCliente(idPedido, clienteNombre, clienteDocumento, metodoPago, pagosMixtos)
-                : controlador.finalizarPedidoConCliente(idPedido, clienteNombre, clienteDocumento,
-                        metodoPago, efectivoBs, efectivoUsd);
+        boolean finalizado;
+        if (pagosMixtos != null) {
+            finalizado = (motivoCortesia != null || (supervisor != null && supervisor.tieneSupervisor()))
+                    ? controlador.finalizarPedidoConCliente(idPedido, clienteNombre, clienteDocumento,
+                            metodoPago, pagosMixtos, motivoCortesia, supervisor)
+                    : controlador.finalizarPedidoConCliente(idPedido, clienteNombre, clienteDocumento, metodoPago, pagosMixtos);
+        } else {
+            finalizado = controlador.finalizarPedidoConCliente(idPedido, clienteNombre, clienteDocumento,
+                    metodoPago, efectivoBs, efectivoUsd);
+        }
         if (!finalizado) {
             return new ResultadoFinalizacion(false, ResultadoSalidaTicket.fallo("N/A", "Pedido no finalizado en BD"));
         }

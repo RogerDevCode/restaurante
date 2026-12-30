@@ -91,6 +91,26 @@ public final class PedidosControlador {
                 idPedido, pedido, detalles, imprimirComanda, imprimirEnCliente);
     }
 
+    public Modelo.ResultadoPedidoComanda actualizarPedidoCompletoConMarcha(
+            int idPedido, Pedidos pedido, List<DetallePedido> detalles, boolean imprimirComanda,
+            boolean imprimirEnCliente, Servicio.AutorizacionSupervisorContexto supervisor) {
+        if (supervisor == null || !supervisor.tieneSupervisor()) {
+            exigirPermiso(PoliticaAcceso.Accion.EDITAR_PEDIDOS_ABIERTOS);
+        }
+        return servicio.actualizarPedidoCompletoConMarcha(
+                idPedido, pedido, detalles, imprimirComanda, imprimirEnCliente, supervisor);
+    }
+
+    public Modelo.ResultadoPedidoComanda retirarUltimoItemYCancelarCuenta(
+            int idPedido, String motivo, String usuario, boolean imprimirComanda,
+            boolean imprimirEnCliente, Servicio.AutorizacionSupervisorContexto supervisor) {
+        if (supervisor == null || !supervisor.tieneSupervisor()) {
+            exigirPermiso(PoliticaAcceso.Accion.CANCELAR_CUENTA_PENDIENTE);
+        }
+        return servicio.retirarUltimoItemYCancelarCuenta(
+                idPedido, motivo, usuario, imprimirComanda, imprimirEnCliente, supervisor);
+    }
+
     public Modelo.ComandaMarcha obtenerComandaMarcha(long idMarcha) {
         exigirPermiso(PoliticaAcceso.Accion.CONSULTAR_HISTORIAL);
         return servicio.obtenerComandaMarcha(idMarcha);
@@ -280,9 +300,25 @@ public final class PedidosControlador {
         return servicio.reasignarMesonero(idPedido, solicitud, usuario);
     }
 
+    public boolean anularPedido(int idPedido, String motivo, String usuario,
+            Servicio.AutorizacionSupervisorContexto supervisor) {
+        if (supervisor == null || !supervisor.tieneSupervisor()) {
+            exigirPermiso(PoliticaAcceso.Accion.CANCELAR_CUENTA_PENDIENTE);
+        }
+        return consultas.anular(idPedido, motivo, usuario, supervisor);
+    }
+
     public boolean anularFacturaCobradaConDevolucion(int idPedido, String motivo, String usuario) {
         exigirPermiso(PoliticaAcceso.Accion.ANULAR_FACTURA_COBRADA);
         return consultas.anularFacturaCobradaConDevolucion(idPedido, motivo, usuario);
+    }
+
+    public boolean anularFacturaCobradaConDevolucion(int idPedido, String motivo, String usuario,
+            Servicio.AutorizacionSupervisorContexto supervisor) {
+        if (supervisor == null || !supervisor.tieneSupervisor()) {
+            exigirPermiso(PoliticaAcceso.Accion.ANULAR_FACTURA_COBRADA);
+        }
+        return consultas.anularFacturaCobradaConDevolucion(idPedido, motivo, usuario, supervisor);
     }
 
     public int anularPedidosPendientesPorFecha(java.time.LocalDate fecha, String motivo, String usuario) {
@@ -392,10 +428,25 @@ public final class PedidosControlador {
         return consultas.finalizarConCliente(idPedido, clienteNombre, clienteDocumento, metodoPago, pagos);
     }
 
+    public boolean finalizarPedidoConCliente(int idPedido, String clienteNombre, String clienteDocumento,
+            String metodoPago, List<Modelo.PagoPedido> pagos, String motivoCortesia,
+            Servicio.AutorizacionSupervisorContexto supervisor) {
+        exigirPermiso(PoliticaAcceso.Accion.COBRAR_PEDIDOS);
+        return consultas.finalizarConCliente(idPedido, clienteNombre, clienteDocumento,
+                metodoPago, pagos, motivoCortesia, supervisor);
+    }
+
     public com.restaurante.shared.dto.ResultadoCobroDto cobrarFiscalRemoto(int idPedido, String clave,
             com.restaurante.shared.dto.SolicitudCobroDto solicitud) {
         exigirPermiso(PoliticaAcceso.Accion.COBRAR_PEDIDOS);
         return consultas.cobrarFiscal(idPedido, clave, solicitud);
+    }
+
+    public com.restaurante.shared.dto.ResultadoCobroDto cobrarFiscalRemoto(int idPedido, String clave,
+            com.restaurante.shared.dto.SolicitudCobroDto solicitud,
+            Servicio.AutorizacionSupervisorContexto supervisor) {
+        exigirPermiso(PoliticaAcceso.Accion.COBRAR_PEDIDOS);
+        return consultas.cobrarFiscal(idPedido, clave, solicitud, supervisor);
     }
 
     public boolean soportaCobroFiscalRemoto() { return consultas.soportaCobroFiscalRemoto(); }
@@ -409,6 +460,15 @@ public final class PedidosControlador {
             int versionEsperada, String clave, String motivo) {
         exigirPermiso(PoliticaAcceso.Accion.ANULAR_FACTURA_COBRADA);
         return consultas.anularFacturaFiscal(idPedido, versionEsperada, clave, motivo);
+    }
+
+    public com.restaurante.shared.dto.ResultadoAnulacionFacturaDto anularFacturaFiscalRemota(int idPedido,
+            int versionEsperada, String clave, String motivo,
+            Servicio.AutorizacionSupervisorContexto supervisor) {
+        if (supervisor == null || !supervisor.tieneSupervisor()) {
+            exigirPermiso(PoliticaAcceso.Accion.ANULAR_FACTURA_COBRADA);
+        }
+        return consultas.anularFacturaFiscal(idPedido, versionEsperada, clave, motivo, supervisor);
     }
 
     public com.restaurante.shared.dto.ArqueoCajaDto consultarArqueoRemoto(java.time.LocalDate fecha) {

@@ -108,16 +108,42 @@ public final class ConsultaPedidosServicio {
 
     public boolean finalizarConCliente(int idPedido, String clienteNombre, String clienteDocumento,
             String metodoPago, java.util.List<Modelo.PagoPedido> pagos) {
+        return finalizarConCliente(idPedido, clienteNombre, clienteDocumento, metodoPago, pagos, null, null);
+    }
+
+    public boolean finalizarConCliente(int idPedido, String clienteNombre, String clienteDocumento,
+            String metodoPago, java.util.List<Modelo.PagoPedido> pagos, String motivoCortesia,
+            AutorizacionSupervisorContexto supervisor) {
         exigir(PoliticaAcceso.Accion.COBRAR_PEDIDOS);
         validarId(idPedido);
+        boolean esCortesia = "CORTESIA".equalsIgnoreCase(metodoPago)
+                || (pagos != null && pagos.stream().anyMatch(p -> p != null && "CORTESIA".equalsIgnoreCase(p.metodo())));
+        if (esCortesia && (supervisor == null || !supervisor.tieneSupervisor())) {
+            exigir(PoliticaAcceso.Accion.APLICAR_CORTESIA);
+        }
+        if (motivoCortesia != null || (supervisor != null && supervisor.tieneSupervisor())) {
+            return repositorio.actualizarEstadoConCliente(
+                    idPedido, clienteNombre, clienteDocumento, metodoPago, pagos, motivoCortesia, supervisor);
+        }
         return repositorio.actualizarEstadoConCliente(idPedido, clienteNombre, clienteDocumento, metodoPago, pagos);
     }
 
     public com.restaurante.shared.dto.ResultadoCobroDto cobrarFiscal(int idPedido, String clave,
             com.restaurante.shared.dto.SolicitudCobroDto solicitud) {
+        return cobrarFiscal(idPedido, clave, solicitud, null);
+    }
+
+    public com.restaurante.shared.dto.ResultadoCobroDto cobrarFiscal(int idPedido, String clave,
+            com.restaurante.shared.dto.SolicitudCobroDto solicitud,
+            AutorizacionSupervisorContexto supervisor) {
         exigir(PoliticaAcceso.Accion.COBRAR_PEDIDOS);
         validarId(idPedido);
-        return repositorio.cobrarFiscal(idPedido, clave, solicitud);
+        if (solicitud != null && solicitud.esCortesia() && (supervisor == null || !supervisor.tieneSupervisor())) {
+            exigir(PoliticaAcceso.Accion.APLICAR_CORTESIA);
+        }
+        return supervisor != null && supervisor.tieneSupervisor()
+                ? repositorio.cobrarFiscal(idPedido, clave, solicitud, supervisor)
+                : repositorio.cobrarFiscal(idPedido, clave, solicitud);
     }
 
     public boolean soportaCobroFiscalRemoto() { return repositorio.soportaCobroFiscalRemoto(); }
@@ -142,31 +168,57 @@ public final class ConsultaPedidosServicio {
     }
 
     public boolean anular(int idPedido, String motivo, String usuario) {
-        exigir(PoliticaAcceso.Accion.CANCELAR_CUENTA_PENDIENTE);
+        return anular(idPedido, motivo, usuario, null);
+    }
+
+    public boolean anular(int idPedido, String motivo, String usuario, AutorizacionSupervisorContexto supervisor) {
+        if (supervisor == null || !supervisor.tieneSupervisor()) {
+            exigir(PoliticaAcceso.Accion.CANCELAR_CUENTA_PENDIENTE);
+        }
         validarId(idPedido);
         if (motivo == null || motivo.trim().isEmpty()) {
             throw ErrorAplicacionException.validacion("Debe indicar el motivo de la anulación del pedido.");
         }
         String usr = (usuario != null && !usuario.isBlank()) ? usuario.trim() : "Sistema";
-        return repositorio.anularPedidoConAuditoria(idPedido, motivo.trim(), usr);
+        return supervisor != null && supervisor.tieneSupervisor()
+                ? repositorio.anularPedidoConAuditoria(idPedido, motivo.trim(), usr, supervisor)
+                : repositorio.anularPedidoConAuditoria(idPedido, motivo.trim(), usr);
     }
 
     public boolean anularFacturaCobradaConDevolucion(int idPedido, String motivo, String usuario) {
-        exigir(PoliticaAcceso.Accion.ANULAR_FACTURA_COBRADA);
+        return anularFacturaCobradaConDevolucion(idPedido, motivo, usuario, null);
+    }
+
+    public boolean anularFacturaCobradaConDevolucion(int idPedido, String motivo, String usuario,
+            AutorizacionSupervisorContexto supervisor) {
+        if (supervisor == null || !supervisor.tieneSupervisor()) {
+            exigir(PoliticaAcceso.Accion.ANULAR_FACTURA_COBRADA);
+        }
         validarId(idPedido);
         if (motivo == null || motivo.trim().isEmpty()) {
             throw ErrorAplicacionException.validacion("Debe indicar el motivo de la anulación de la factura.");
         }
         String usr = (usuario != null && !usuario.isBlank()) ? usuario.trim() : "Sistema";
-        return repositorio.anularFacturaCobradaConDevolucion(idPedido, motivo.trim(), usr);
+        return supervisor != null && supervisor.tieneSupervisor()
+                ? repositorio.anularFacturaCobradaConDevolucion(idPedido, motivo.trim(), usr, supervisor)
+                : repositorio.anularFacturaCobradaConDevolucion(idPedido, motivo.trim(), usr);
     }
 
     public com.restaurante.shared.dto.ResultadoAnulacionFacturaDto anularFacturaFiscal(int idPedido,
             int versionEsperada, String clave, String motivo) {
-        exigir(PoliticaAcceso.Accion.ANULAR_FACTURA_COBRADA);
+        return anularFacturaFiscal(idPedido, versionEsperada, clave, motivo, null);
+    }
+
+    public com.restaurante.shared.dto.ResultadoAnulacionFacturaDto anularFacturaFiscal(int idPedido,
+            int versionEsperada, String clave, String motivo, AutorizacionSupervisorContexto supervisor) {
+        if (supervisor == null || !supervisor.tieneSupervisor()) {
+            exigir(PoliticaAcceso.Accion.ANULAR_FACTURA_COBRADA);
+        }
         validarId(idPedido);
         if (motivo == null || motivo.isBlank()) throw ErrorAplicacionException.validacion("Debe indicar el motivo de anulación de la factura.");
-        return repositorio.anularFacturaFiscal(idPedido, versionEsperada, clave, motivo.trim());
+        return supervisor != null && supervisor.tieneSupervisor()
+                ? repositorio.anularFacturaFiscal(idPedido, versionEsperada, clave, motivo.trim(), supervisor)
+                : repositorio.anularFacturaFiscal(idPedido, versionEsperada, clave, motivo.trim());
     }
 
     public com.restaurante.shared.dto.ArqueoCajaDto consultarArqueoRemoto(java.time.LocalDate fecha) {

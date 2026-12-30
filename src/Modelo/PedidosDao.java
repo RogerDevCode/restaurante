@@ -239,6 +239,14 @@ public class PedidosDao implements PedidosRepositorio {
     @Override
     public ResultadoPedidoComanda actualizarPedidoCompletoConMarcha(
             int idPedido, Pedidos pedidoModificado, List<DetallePedido> detallesNuevos, boolean imprimirComanda) {
+        return actualizarPedidoCompletoConMarcha(idPedido, pedidoModificado, detallesNuevos, imprimirComanda, false, null);
+    }
+
+    @Override
+    public ResultadoPedidoComanda actualizarPedidoCompletoConMarcha(
+            int idPedido, Pedidos pedidoModificado, List<DetallePedido> detallesNuevos,
+            boolean imprimirComanda, boolean imprimirEnCliente,
+            Servicio.AutorizacionSupervisorContexto supervisor) {
         validarEstructuraPedido(pedidoModificado, detallesNuevos);
         
         String sqlUpdatePedido = """
@@ -307,6 +315,7 @@ public class PedidosDao implements PedidosRepositorio {
                 }
 
                 Map<Integer, Integer> cantidadesPrevias = leerCantidadesPorPlatoPedido(conexion, idPedido);
+                String resumenRetiros = detectarRetirosDetalles(leerDetallesPersistidos(conexion, idPedido), detallesNuevos);
 
                 delDetalles.setInt(1, idPedido);
                 delDetalles.executeUpdate();
@@ -349,6 +358,25 @@ public class PedidosDao implements PedidosRepositorio {
                                     : (tieneRetiro ? ComandaMarcha.Tipo.AJUSTE : ComandaMarcha.Tipo.INCREMENTO),
                             pedidoModificado.getUsuario(), movimientosComanda);
                 }
+                if (resumenRetiros != null || (supervisor != null && supervisor.tieneSupervisor())) {
+                    String motivoAud = supervisor != null && supervisor.tieneSupervisor()
+                            ? com.restaurante.shared.seguridad.FormateadorAuditoriaSupervisor.formatear(
+                                    null, supervisor.supervisorNombre(), supervisor.supervisorId(),
+                                    supervisor.motivo(), resumenRetiros,
+                                    com.restaurante.shared.seguridad.FormateadorAuditoriaSupervisor.MAX_AUDITORIA_PEDIDOS)
+                            : com.restaurante.shared.seguridad.FormateadorAuditoriaSupervisor.truncar(
+                                    resumenRetiros != null ? resumenRetiros : "Retiro de ítems",
+                                    com.restaurante.shared.seguridad.FormateadorAuditoriaSupervisor.MAX_AUDITORIA_PEDIDOS);
+                    String actorAud = pedidoModificado.getUsuario() != null && !pedidoModificado.getUsuario().isBlank()
+                            ? pedidoModificado.getUsuario().trim() : "Sistema";
+                    try (PreparedStatement psAud = conexion.prepareStatement(
+                            "INSERT INTO auditoria_pedidos (id_pedido, accion, motivo, usuario, fecha_hora) VALUES (?, 'RETIRO_ITEM', ?, ?, CURRENT_TIMESTAMP)")) {
+                        psAud.setInt(1, idPedido);
+                        psAud.setString(2, motivoAud);
+                        psAud.setString(3, actorAud);
+                        psAud.executeUpdate();
+                    }
+                }
                 conexion.commit();
                 return new ResultadoPedidoComanda(idPedido, true, marchaGenerada);
             } catch (SQLException error) {
@@ -368,6 +396,153 @@ public class PedidosDao implements PedidosRepositorio {
         } catch (SQLException ex) {
             throw new DataAccessException("No se pudo actualizar el pedido completo.", ex);
         }
+    }
+
+    @Override
+    public ResultadoPedidoComanda retirarUltimoItemYCancelarCuenta(
+            int idPedido, String motivo, String usuario, boolean imprimirComanda,
+            boolean imprimirEnCliente, Servicio.AutorizacionSupervisorContexto supervisor) {
+        if (idPedido <= 0) {
+            throw ErrorAplicacionException.validacion("El identificador del pedido debe ser válido.");
+        }
+        String razonBase = motivo == null ? "" : motivo.trim();
+        if (razonBase.isBlank()) {
+            throw ErrorAplicacionException.validacion("Debe indicar el motivo del retiro del último ítem.");
+        }
+        String actor = (usuario != null && !usuario.isBlank()) ? usuario.trim() : "Sistema";
+        String motivoAuditoria = supervisor != null && supervisor.tieneSupervisor()
+                ? com.restaurante.shared.seguridad.FormateadorAuditoriaSupervisor.formatear(
+                        null, supervisor.supervisorNombre(), supervisor.supervisorId(),
+                        razonBase, "Retiro último ítem",
+                        com.restaurante.shared.seguridad.FormateadorAuditoriaSupervisor.MAX_AUDITORIA_PEDIDOS)
+                : com.restaurante.shared.seguridad.FormateadorAuditoriaSupervisor.truncar(
+                        razonBase + " | Retiro último ítem",
+                        com.restaurante.shared.seguridad.FormateadorAuditoriaSupervisor.MAX_AUDITORIA_PEDIDOS);
+
+        try (Connection con = conexiones.getConnection()) {
+            boolean autoCommitPrevio = con.getAutoCommit();
+            con.setAutoCommit(false);
+            try {
+                try (PreparedStatement ps = con.prepareStatement(
+                        "SELECT estado, cerrada_en FROM pedidos WHERE id = ? FOR UPDATE")) {
+                    ps.setInt(1, idPedido);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (!rs.next()) {
+                            throw ErrorAplicacionException.validacion("Pedido no encontrado: #" + idPedido);
+                        }
+                        if (!"PENDIENTE".equalsIgnoreCase(rs.getString("estado"))
+                                || rs.getTimestamp("cerrada_en") != null) {
+                            throw ErrorAplicacionException.validacion(
+                                    "Solo se puede retirar el último ítem de una cuenta pendiente abierta.");
+                        }
+                    }
+                }
+                try (PreparedStatement psPagos = con.prepareStatement(
+                        "SELECT COUNT(*) FROM pedido_pagos WHERE id_pedido = ?")) {
+                    psPagos.setInt(1, idPedido);
+                    try (ResultSet rs = psPagos.executeQuery()) {
+                        rs.next();
+                        if (rs.getInt(1) > 0) {
+                            throw ErrorAplicacionException.validacion(
+                                    "La cuenta ya tiene pagos registrados y requiere anulación formal.");
+                        }
+                    }
+                }
+
+                List<MovimientoComanda> historial = leerMovimientosComanda(con, idPedido);
+                List<DetallePedido> enviados = ComandaMarcha.componerEstadoEnviado(historial);
+                List<MovimientoComanda> retiros = ComandaMarcha.calcularDiferencias(enviados, List.of());
+                ComandaMarcha marchaGenerada = null;
+                if (imprimirComanda && !retiros.isEmpty()) {
+                    marchaGenerada = insertarComandaMarcha(con, idPedido, ComandaMarcha.Tipo.AJUSTE, actor, retiros);
+                }
+
+                restaurarStockPedido(con, idPedido,
+                        com.restaurante.shared.seguridad.FormateadorAuditoriaSupervisor.truncar(
+                                "Retiro último ítem #" + idPedido + ": " + motivoAuditoria,
+                                com.restaurante.shared.seguridad.FormateadorAuditoriaSupervisor.MAX_INVENTARIO_MOVIMIENTOS),
+                        actor);
+
+                try (PreparedStatement psUpd = con.prepareStatement(
+                        "UPDATE pedidos SET estado = 'ANULADO', version_precio = version_precio + 1 WHERE id = ? AND estado = 'PENDIENTE'")) {
+                    psUpd.setInt(1, idPedido);
+                    if (psUpd.executeUpdate() != 1) {
+                        throw ErrorAplicacionException.validacion("El pedido cambió durante la cancelación.");
+                    }
+                }
+                try (PreparedStatement psAud = con.prepareStatement(
+                        "INSERT INTO auditoria_pedidos (id_pedido, accion, motivo, usuario, fecha_hora) VALUES (?, 'ANULACION', ?, ?, CURRENT_TIMESTAMP)")) {
+                    psAud.setInt(1, idPedido);
+                    psAud.setString(2, motivoAuditoria);
+                    psAud.setString(3, actor);
+                    psAud.executeUpdate();
+                }
+                MesasUnidasJdbcHelper.liberarMesasUnidasDePedido(con, idPedido);
+                MetadatosMesaJdbcHelper.limpiarMetadatosPedido(con, idPedido);
+                con.commit();
+                return new ResultadoPedidoComanda(idPedido, true, marchaGenerada);
+            } catch (SQLException | RuntimeException ex) {
+                try { con.rollback(); } catch (SQLException rb) { ex.addSuppressed(rb); }
+                if (ex instanceof RuntimeException r) throw r;
+                throw new DataAccessException("No se pudo cancelar la cuenta al retirar el último ítem.", ex);
+            } finally {
+                try { con.setAutoCommit(autoCommitPrevio); } catch (SQLException ignored) { }
+            }
+        } catch (SQLException ex) {
+            throw new DataAccessException("No se pudo iniciar la cancelación por retiro del último ítem.", ex);
+        }
+    }
+
+    private List<DetallePedido> leerDetallesPersistidos(Connection con, int idPedido) throws SQLException {
+        List<DetallePedido> lista = new ArrayList<>();
+        try (PreparedStatement ps = con.prepareStatement(
+                "SELECT id_plato, nombre, cantidad, variantes FROM detalle_pedidos WHERE id_pedido = ? AND cantidad > 0")) {
+            ps.setInt(1, idPedido);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    DetallePedido d = new DetallePedido();
+                    int idP = rs.getInt("id_plato");
+                    if (!rs.wasNull()) d.setIdPlato(idP);
+                    d.setNombre(rs.getString("nombre"));
+                    d.setCantidad(rs.getInt("cantidad"));
+                    d.setVariantes(rs.getString("variantes"));
+                    lista.add(d);
+                }
+            }
+        }
+        return lista;
+    }
+
+    private static String detectarRetirosDetalles(List<DetallePedido> actuales, List<DetallePedido> nuevos) {
+        Map<String, Integer> antes = new java.util.LinkedHashMap<>();
+        Map<String, String> nombres = new java.util.LinkedHashMap<>();
+        for (DetallePedido d : actuales) {
+            String k = claveProductoVariantes(d);
+            antes.merge(k, d.getCantidad(), Integer::sum);
+            nombres.putIfAbsent(k, d.getNombre());
+        }
+        Map<String, Integer> despues = new java.util.LinkedHashMap<>();
+        for (DetallePedido d : nuevos) {
+            String k = claveProductoVariantes(d);
+            despues.merge(k, d.getCantidad(), Integer::sum);
+        }
+        List<String> ret = new ArrayList<>();
+        for (Map.Entry<String, Integer> e : antes.entrySet()) {
+            int cantAntes = e.getValue();
+            int cantDesp = despues.getOrDefault(e.getKey(), 0);
+            if (cantDesp < cantAntes) {
+                ret.add((cantAntes - cantDesp) + "x " + nombres.getOrDefault(e.getKey(), "Ítem"));
+            }
+        }
+        return ret.isEmpty() ? null : "RETIRAR: " + String.join(", ", ret);
+    }
+
+    private static String claveProductoVariantes(DetallePedido d) {
+        String var = d.getVariantes() == null ? "" : d.getVariantes().trim().toLowerCase(java.util.Locale.ROOT);
+        String base = d.getIdPlato() != null && d.getIdPlato() > 0
+                ? "ID:" + d.getIdPlato()
+                : "NOM:" + (d.getNombre() == null ? "" : d.getNombre().trim().toLowerCase(java.util.Locale.ROOT));
+        return base + "|" + var;
     }
 
     /**
@@ -1802,6 +1977,58 @@ public class PedidosDao implements PedidosRepositorio {
         } catch (SQLException ex) {
             throw new DataAccessException("Error de conexión al anular el pedido: " + ex.getMessage(), ex);
         }
+    }
+
+    @Override
+    public boolean actualizarEstadoConCliente(int id_pedido, String clienteNombre, String clienteDocumento,
+            String metodoPago, List<PagoPedido> pagos, String motivoCortesia,
+            Servicio.AutorizacionSupervisorContexto supervisor) {
+        boolean ok = actualizarEstadoConCliente(id_pedido, clienteNombre, clienteDocumento, metodoPago, pagos);
+        if (ok && ((motivoCortesia != null && !motivoCortesia.isBlank()) || (supervisor != null && supervisor.tieneSupervisor()))) {
+            String motivoAud = supervisor != null && supervisor.tieneSupervisor()
+                    ? com.restaurante.shared.seguridad.FormateadorAuditoriaSupervisor.formatear(
+                            "CORTESIA: ", supervisor.supervisorNombre(), supervisor.supervisorId(),
+                            motivoCortesia, null,
+                            com.restaurante.shared.seguridad.FormateadorAuditoriaSupervisor.MAX_AUDITORIA_PEDIDOS)
+                    : com.restaurante.shared.seguridad.FormateadorAuditoriaSupervisor.truncar(
+                            "CORTESIA: " + motivoCortesia,
+                            com.restaurante.shared.seguridad.FormateadorAuditoriaSupervisor.MAX_AUDITORIA_PEDIDOS);
+            try (Connection conAud = conexiones.getConnection();
+                 PreparedStatement psAud = conAud.prepareStatement(
+                         "INSERT INTO auditoria_pedidos (id_pedido, accion, motivo, usuario, fecha_hora) VALUES (?, 'COBRO', ?, ?, CURRENT_TIMESTAMP)")) {
+                psAud.setInt(1, id_pedido);
+                psAud.setString(2, motivoAud);
+                psAud.setString(3, "Caja");
+                psAud.executeUpdate();
+            } catch (SQLException exAud) {
+                LOGGER.log(Level.WARNING, "No se pudo registrar auditoría de cortesía en pedido #" + id_pedido, exAud);
+            }
+        }
+        return ok;
+    }
+
+    @Override
+    public boolean anularPedidoConAuditoria(int id_pedido, String motivo, String usuario,
+            Servicio.AutorizacionSupervisorContexto supervisor) {
+        String motivoFinal = supervisor != null && supervisor.tieneSupervisor()
+                ? com.restaurante.shared.seguridad.FormateadorAuditoriaSupervisor.formatear(
+                        null, supervisor.supervisorNombre(), supervisor.supervisorId(), motivo, null,
+                        com.restaurante.shared.seguridad.FormateadorAuditoriaSupervisor.MAX_AUDITORIA_PEDIDOS)
+                : com.restaurante.shared.seguridad.FormateadorAuditoriaSupervisor.truncar(
+                        motivo, com.restaurante.shared.seguridad.FormateadorAuditoriaSupervisor.MAX_AUDITORIA_PEDIDOS);
+        return anularPedidoConAuditoria(id_pedido, motivoFinal, usuario);
+    }
+
+    @Override
+    public boolean anularFacturaCobradaConDevolucion(int id_pedido, String motivo, String usr,
+            Servicio.AutorizacionSupervisorContexto supervisor) {
+        String motivoFinal = supervisor != null && supervisor.tieneSupervisor()
+                ? com.restaurante.shared.seguridad.FormateadorAuditoriaSupervisor.formatear(
+                        null, supervisor.supervisorNombre(), supervisor.supervisorId(), motivo, null,
+                        com.restaurante.shared.seguridad.FormateadorAuditoriaSupervisor.MAX_AUDITORIA_PEDIDOS)
+                : com.restaurante.shared.seguridad.FormateadorAuditoriaSupervisor.truncar(
+                        motivo, com.restaurante.shared.seguridad.FormateadorAuditoriaSupervisor.MAX_AUDITORIA_PEDIDOS);
+        return anularFacturaCobradaConDevolucion(id_pedido, motivoFinal, usr);
     }
 
     @Override

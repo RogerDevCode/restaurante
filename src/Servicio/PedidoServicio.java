@@ -75,6 +75,40 @@ public final class PedidoServicio {
                 idPedido, pedido, detalles, imprimirComanda, imprimirEnCliente);
     }
 
+    public Modelo.ResultadoPedidoComanda actualizarPedidoCompletoConMarcha(
+            int idPedido, Pedidos pedido, List<DetallePedido> detalles, boolean imprimirComanda,
+            boolean imprimirEnCliente, AutorizacionSupervisorContexto supervisor) {
+        boolean tieneSupervisor = supervisor != null && supervisor.tieneSupervisor();
+        if (!tieneSupervisor) {
+            exigir(PoliticaAcceso.Accion.EDITAR_PEDIDOS_ABIERTOS);
+        } else if (!politica.permite(PoliticaAcceso.Accion.EDITAR_PEDIDOS_ABIERTOS)
+                && !politica.permite(PoliticaAcceso.Accion.COBRAR_PEDIDOS)
+                && !politica.permite(PoliticaAcceso.Accion.OPERAR_MESAS)) {
+            throw ErrorAplicacionException.validacion("Tu rol no permite operar comandas de mesa.");
+        }
+        validar(pedido, detalles);
+        return repositorio.actualizarPedidoCompletoConMarcha(
+                idPedido, pedido, detalles, imprimirComanda, imprimirEnCliente, supervisor);
+    }
+
+    public Modelo.ResultadoPedidoComanda retirarUltimoItemYCancelarCuenta(
+            int idPedido, String motivo, String usuario, boolean imprimirComanda,
+            boolean imprimirEnCliente, AutorizacionSupervisorContexto supervisor) {
+        boolean tieneSupervisor = supervisor != null && supervisor.tieneSupervisor();
+        if (!tieneSupervisor) {
+            exigir(PoliticaAcceso.Accion.CANCELAR_CUENTA_PENDIENTE);
+        }
+        if (idPedido <= 0) {
+            throw ErrorAplicacionException.validacion("El identificador del pedido debe ser válido.");
+        }
+        if (motivo == null || motivo.isBlank()) {
+            throw ErrorAplicacionException.validacion("Debe indicar el motivo del retiro del último ítem.");
+        }
+        String usr = (usuario != null && !usuario.isBlank()) ? usuario.trim() : "Sistema";
+        return repositorio.retirarUltimoItemYCancelarCuenta(
+                idPedido, motivo.trim(), usr, imprimirComanda, imprimirEnCliente, supervisor);
+    }
+
     public Modelo.ComandaMarcha obtenerComandaMarcha(long idMarcha) {
         exigir(PoliticaAcceso.Accion.CONSULTAR_HISTORIAL);
         if (idMarcha <= 0) throw ErrorAplicacionException.validacion("El identificador de marcha debe ser válido.");

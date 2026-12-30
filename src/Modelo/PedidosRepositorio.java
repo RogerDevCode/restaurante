@@ -79,6 +79,25 @@ public interface PedidosRepositorio {
         return actualizarPedidoCompletoConMarcha(idPedido, pedidoModificado, detallesNuevos, imprimirComanda);
     }
 
+    /** Sobrecarga con contexto de autorización puntual de supervisor para retiros de ítems ya persistidos. */
+    default ResultadoPedidoComanda actualizarPedidoCompletoConMarcha(
+            int idPedido, Pedidos pedidoModificado, List<DetallePedido> detallesNuevos,
+            boolean imprimirComanda, boolean imprimirEnCliente,
+            Servicio.AutorizacionSupervisorContexto supervisor) {
+        return actualizarPedidoCompletoConMarcha(idPedido, pedidoModificado, detallesNuevos,
+                imprimirComanda, imprimirEnCliente);
+    }
+
+    /**
+     * Retira el último ítem de una mesa abierta: emite marcha RETIRAR a cocina,
+     * revierte stock controla_stock=1, anula la cuenta pendiente, libera satélites y audita.
+     */
+    default ResultadoPedidoComanda retirarUltimoItemYCancelarCuenta(
+            int idPedido, String motivo, String usuario, boolean imprimirComanda,
+            boolean imprimirEnCliente, Servicio.AutorizacionSupervisorContexto supervisor) {
+        throw new UnsupportedOperationException("El retiro del último ítem no está implementado en este repositorio.");
+    }
+
     /** Recupera una marcha exacta e inmutable para reimpresión. */
     default ComandaMarcha obtenerComandaMarcha(long idMarcha) {
         return null;
@@ -264,9 +283,26 @@ public interface PedidosRepositorio {
         return false;
     }
 
+    default boolean actualizarEstadoConCliente(int idPedido, String clienteNombre, String clienteDocumento,
+            String metodoPago, List<PagoPedido> pagos, String motivoCortesia,
+            Servicio.AutorizacionSupervisorContexto supervisor) {
+        return actualizarEstadoConCliente(idPedido, clienteNombre, clienteDocumento, metodoPago, pagos);
+    }
+
+    default com.restaurante.shared.dto.ResultadoCobroDto cobrarFiscal(int idPedido, String claveIdempotencia,
+            com.restaurante.shared.dto.SolicitudCobroDto solicitud,
+            Servicio.AutorizacionSupervisorContexto supervisor) {
+        return cobrarFiscal(idPedido, claveIdempotencia, solicitud);
+    }
+
     /** Marca como anulado un pedido existente y registra su auditoría de forma atómica. */
     default boolean anularPedidoConAuditoria(int idPedido, String motivo, String usuario) {
         return anularPedido(idPedido);
+    }
+
+    default boolean anularPedidoConAuditoria(int idPedido, String motivo, String usuario,
+            Servicio.AutorizacionSupervisorContexto supervisor) {
+        return anularPedidoConAuditoria(idPedido, motivo, usuario);
     }
 
     /**
@@ -275,6 +311,17 @@ public interface PedidosRepositorio {
      */
     default boolean anularFacturaCobradaConDevolucion(int idPedido, String motivo, String usuario) {
         return false;
+    }
+
+    default boolean anularFacturaCobradaConDevolucion(int idPedido, String motivo, String usuario,
+            Servicio.AutorizacionSupervisorContexto supervisor) {
+        return anularFacturaCobradaConDevolucion(idPedido, motivo, usuario);
+    }
+
+    default com.restaurante.shared.dto.ResultadoAnulacionFacturaDto anularFacturaFiscal(int idPedido,
+            int versionEsperada, String claveIdempotencia, String motivo,
+            Servicio.AutorizacionSupervisorContexto supervisor) {
+        return anularFacturaFiscal(idPedido, versionEsperada, claveIdempotencia, motivo);
     }
 
     /**
