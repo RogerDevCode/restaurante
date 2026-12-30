@@ -213,7 +213,8 @@ public final class ServicioTokensSesion {
             throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO, "Token malformado");
         }
         if (payload == null || payload.jti() == null || payload.jti().isBlank()
-                || payload.sub() <= 0 || payload.rol() == null || payload.rol().isBlank()) {
+                || payload.sub() <= 0 || payload.rol() == null || payload.rol().isBlank()
+                || (payload.typ() != null && !payload.typ().isBlank())) {
             throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO, "Token incompleto");
         }
         return new DatosTokenSesion(
@@ -229,6 +230,20 @@ public final class ServicioTokensSesion {
 
     private void purgarRevocadosExpirados(Instant ahora) {
         revocadosPorId.entrySet().removeIf(entry -> !ahora.isBefore(entry.getValue()));
+    }
+
+    /** Deriva una clave independiente de 32 bytes para otro dominio criptográfico sin exponer el secreto maestro. */
+    byte[] derivarClaveDominio(String dominio) {
+        if (dominio == null || dominio.isBlank()) {
+            throw new IllegalArgumentException("El dominio de derivación es obligatorio");
+        }
+        try {
+            Mac mac = Mac.getInstance(ALGORITMO_HMAC);
+            mac.init(new SecretKeySpec(claveSecreta, ALGORITMO_HMAC));
+            return mac.doFinal(dominio.trim().getBytes(StandardCharsets.UTF_8));
+        } catch (GeneralSecurityException ex) {
+            throw new IllegalStateException("No se pudo derivar clave HMAC de dominio", ex);
+        }
     }
 
     private String firmar(String payloadB64) {
@@ -269,6 +284,11 @@ public final class ServicioTokensSesion {
             String caja,
             long iat,
             long exp,
-            long seq
-    ) { }
+            long seq,
+            String typ
+    ) {
+        PayloadToken(String jti, int sub, String rol, String caja, long iat, long exp, long seq) {
+            this(jti, sub, rol, caja, iat, exp, seq, null);
+        }
+    }
 }

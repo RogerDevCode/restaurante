@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.restaurante.backend.auth.ServicioAutenticacion;
+import com.restaurante.backend.auth.ServicioAutorizacionSupervisor;
 import com.restaurante.backend.auth.ServicioSesionMesoneroBackend;
 import com.restaurante.backend.catalogo.ServicioCatalogoBackend;
 import com.restaurante.backend.informes.ServicioInformesBackend;
@@ -33,6 +34,7 @@ public final class AplicacionBackend {
     private final ServicioSesionMesoneroBackend servicioSesionMesonero;
     private final ServicioOperacionBackend servicioOperacion;
     private ServicioInformesBackend servicioInformes;
+    private ServicioAutorizacionSupervisor servicioAutorizacionSupervisor;
     private Path carpetaLogos = Path.of("config");
     private final BusEventos busEventos = new BusEventos();
     private final Clock clock;
@@ -174,12 +176,23 @@ public final class AplicacionBackend {
         return this;
     }
 
+    /** Sobrescribe el servicio de autorización puntual de supervisor (útil para tests). */
+    public AplicacionBackend conAutorizacionSupervisor(ServicioAutorizacionSupervisor servicio) {
+        this.servicioAutorizacionSupervisor = servicio;
+        return this;
+    }
+
     public Javalin crearApp() {
         boolean usarVirtualThreads = true;
+        ServicioAutorizacionSupervisor sup = this.servicioAutorizacionSupervisor;
+        if (sup == null && servicioAutenticacion != null) {
+            sup = new ServicioAutorizacionSupervisor(servicioAutenticacion, clock);
+        }
         ManejadorErroresHttp manejadorErrores = new ManejadorErroresHttp(clock);
-        ManejadorAccesoHttp manejadorAcceso = new ManejadorAccesoHttp(servicioAutenticacion, servicioSesionMesonero);
+        ManejadorAccesoHttp manejadorAcceso = new ManejadorAccesoHttp(
+                servicioAutenticacion, servicioSesionMesonero, sup);
         ControladorAuthHttp controladorAuth = new ControladorAuthHttp(
-                servicioAutenticacion, servicioSesionMesonero, maxIntentosLoginPorMinuto, clock);
+                servicioAutenticacion, servicioSesionMesonero, sup, maxIntentosLoginPorMinuto, clock);
         ControladorConfiguracionHttp controladorConfiguracion = new ControladorConfiguracionHttp(
                 servicioConfiguracion, carpetaLogos);
         ControladorCatalogoHttp controladorCatalogo = new ControladorCatalogoHttp(servicioCatalogo);

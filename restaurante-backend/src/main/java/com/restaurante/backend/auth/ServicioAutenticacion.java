@@ -184,6 +184,106 @@ public final class ServicioAutenticacion {
         repositorio.guardarCorteRevocacionRol(rol, corte);
     }
 
+    /** Deriva una clave HMAC separada por dominio usando el mismo secreto maestro configurado. */
+    byte[] derivarClaveDominio(String dominio) {
+        return tokens.derivarClaveDominio(dominio);
+    }
+
+    /**
+     * Valida credenciales de un supervisor sin crear ni reemplazar ninguna sesión Bearer,
+     * compartiendo PBKDF2 acotado, anti-timing y el bloqueo por intentos fallidos.
+     */
+    public UsuarioSupervisorVerificado verificarCredencialesSupervisor(String identificador, char[] clave) {
+        if (identificador == null || identificador.isBlank() || clave == null || clave.length == 0) {
+            throw noAutorizado();
+        }
+        Optional<RepositorioAutenticacion.UsuarioAuthRegistro> optUsuario =
+                repositorio.buscarPorIdentificador(identificador.trim());
+        if (optUsuario.isEmpty()) {
+            ejecutarPbkdf2Acotado(() -> {
+                codificador.verificarDummyAntiTiming(clave);
+                return false;
+            });
+            throw noAutorizado();
+        }
+        RepositorioAutenticacion.UsuarioAuthRegistro usuario = optUsuario.get();
+        String rolNormalizado = normalizarRol(usuario.rol());
+        if (!usuario.activo() || !CatalogoRolesPermisos.esRolReconocido(rolNormalizado)
+                || usuario.nombre() == null || usuario.nombre().isBlank()) {
+            ejecutarPbkdf2Acotado(() -> {
+                codificador.verificarDummyAntiTiming(clave);
+                return false;
+            });
+            throw noAutorizado();
+        }
+        long ahoraMs = clock.instant().toEpochMilli();
+        if (repositorio.estaBloqueado(usuario.id(), ahoraMs)) {
+            ejecutarPbkdf2Acotado(() -> {
+                codificador.verificarDummyAntiTiming(clave);
+                return false;
+            });
+            throw noAutorizado();
+        }
+        long cortePrevio = Math.max(
+                repositorio.obtenerCorteRevocacionUsuario(usuario.id()),
+                repositorio.obtenerCorteRevocacionRol(rolNormalizado));
+        boolean claveValida = ejecutarPbkdf2Acotado(() -> verificarClaveTiempoUniforme(clave, usuario.passwordGuardada()));
+        if (!claveValida) {
+            repositorio.registrarIntentoFallidoAtomico(
+                    usuario.id(), MAX_INTENTOS_FALLIDOS, DURACION_BLOQUEO.toMillis(), ahoraMs);
+            throw noAutorizado();
+        }
+        long corteTrasVerif = Math.max(
+                repositorio.obtenerCorteRevocacionUsuario(usuario.id()),
+                repositorio.obtenerCorteRevocacionRol(rolNormalizado));
+        if (corteTrasVerif > cortePrevio || corteTrasVerif == Long.MAX_VALUE) {
+            throw noAutorizado();
+        }
+        repositorio.limpiarIntentos(usuario.id());
+        if (!codificador.esHashSoportado(usuario.passwordGuardada())) {
+            String hashNuevo = ejecutarPbkdf2Acotado(() -> codificador.hash(clave));
+            repositorio.actualizarHashPasswordSiCoincide(usuario.id(), usuario.passwordGuardada(), hashNuevo);
+        }
+        Set<String> permisos = repositorio.cargarPermisosRol(rolNormalizado);
+        long iatMinimo = corteTrasVerif > 0 ? corteTrasVerif + 1 : 0L;
+        return new UsuarioSupervisorVerificado(usuario.id(), usuario.nombre(), rolNormalizado, permisos, iatMinimo);
+    }
+
+    /** Revalida en caliente que el supervisor sigue activo, no revocado y conserva el permiso requerido. */
+    public boolean verificarVigenciaSupervisor(int supervisorId, String rolEsperado, long emitidoEnMs, String accionRequerida) {
+        if (supervisorId <= 0 || rolEsperado == null || rolEsperado.isBlank() || accionRequerida == null || accionRequerida.isBlank()) {
+            return false;
+        }
+        Optional<RepositorioAutenticacion.UsuarioAuthRegistro> opt = repositorio.buscarPorId(supervisorId);
+        if (opt.isEmpty()) {
+            return false;
+        }
+        RepositorioAutenticacion.UsuarioAuthRegistro usuario = opt.get();
+        String rolNormalizado = normalizarRol(usuario.rol());
+        if (!usuario.activo() || !rolEsperado.equals(rolNormalizado)
+                || !CatalogoRolesPermisos.esRolReconocido(rolNormalizado)) {
+            return false;
+        }
+        long corteDurable = Math.max(
+                repositorio.obtenerCorteRevocacionUsuario(usuario.id()),
+                repositorio.obtenerCorteRevocacionRol(rolNormalizado));
+        if (corteDurable > 0 && emitidoEnMs <= corteDurable) {
+            return false;
+        }
+        if (CatalogoRolesPermisos.ROL_ADMINISTRADOR.equals(rolNormalizado)) {
+            return true;
+        }
+        return repositorio.cargarPermisosRol(rolNormalizado).contains(accionRequerida);
+    }
+
+    public record UsuarioSupervisorVerificado(
+            int id,
+            String nombre,
+            String rol,
+            Set<String> permisos,
+            long iatMinimoMs
+    ) { }
+
     private <T> T ejecutarPbkdf2Acotado(java.util.function.Supplier<T> tarea) {
         boolean adquirido = false;
         try {

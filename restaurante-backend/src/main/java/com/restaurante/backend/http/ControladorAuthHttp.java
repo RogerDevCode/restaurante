@@ -1,8 +1,11 @@
 package com.restaurante.backend.http;
 
 import com.restaurante.backend.auth.ServicioAutenticacion;
+import com.restaurante.backend.auth.ServicioAutorizacionSupervisor;
 import com.restaurante.backend.auth.ServicioSesionMesoneroBackend;
+import com.restaurante.shared.dto.RespuestaAutorizacionSupervisorDto;
 import com.restaurante.shared.dto.RespuestaLoginDto;
+import com.restaurante.shared.dto.SolicitudAutorizacionSupervisorDto;
 import com.restaurante.shared.dto.SolicitudLoginDto;
 import com.restaurante.shared.dto.UsuarioSesionDto;
 import com.restaurante.shared.error.CodigoErrorApi;
@@ -26,23 +29,32 @@ public final class ControladorAuthHttp {
 
     private final ServicioAutenticacion servicioAutenticacion;
     private final ServicioSesionMesoneroBackend servicioSesionMesonero;
+    private final ServicioAutorizacionSupervisor servicioAutorizacionSupervisor;
     private final int maxIntentosPorMinuto;
     private final Clock clock;
     private final ConcurrentHashMap<String, VentanaIp> intentosPorIp = new ConcurrentHashMap<>();
 
     public ControladorAuthHttp(ServicioAutenticacion servicioAutenticacion, Clock clock) {
-        this(servicioAutenticacion, null, MAX_INTENTOS_POR_MINUTO_DEFAULT, clock);
+        this(servicioAutenticacion, null, null, MAX_INTENTOS_POR_MINUTO_DEFAULT, clock);
     }
 
     ControladorAuthHttp(ServicioAutenticacion servicioAutenticacion, int maxIntentosPorMinuto, Clock clock) {
-        this(servicioAutenticacion, null, maxIntentosPorMinuto, clock);
+        this(servicioAutenticacion, null, null, maxIntentosPorMinuto, clock);
     }
 
     ControladorAuthHttp(ServicioAutenticacion servicioAutenticacion,
             ServicioSesionMesoneroBackend servicioSesionMesonero,
             int maxIntentosPorMinuto, Clock clock) {
+        this(servicioAutenticacion, servicioSesionMesonero, null, maxIntentosPorMinuto, clock);
+    }
+
+    ControladorAuthHttp(ServicioAutenticacion servicioAutenticacion,
+            ServicioSesionMesoneroBackend servicioSesionMesonero,
+            ServicioAutorizacionSupervisor servicioAutorizacionSupervisor,
+            int maxIntentosPorMinuto, Clock clock) {
         this.servicioAutenticacion = servicioAutenticacion;
         this.servicioSesionMesonero = servicioSesionMesonero;
+        this.servicioAutorizacionSupervisor = servicioAutorizacionSupervisor;
         if (maxIntentosPorMinuto <= 0) {
             throw new IllegalArgumentException("maxIntentosPorMinuto debe ser positivo");
         }
@@ -56,6 +68,7 @@ public final class ControladorAuthHttp {
         routes.post("/api/v1/auth/mesonero-logout", this::logoutMesonero, RolRuta.PEDIDOS_HIBRIDO);
         routes.get("/api/v1/auth/me", this::me, RolRuta.AUTENTICADO);
         routes.post("/api/v1/auth/logout", this::logout, RolRuta.SOLO_BEARER);
+        routes.post("/api/v1/auth/autorizar-supervisor", this::autorizarSupervisor, RolRuta.AUTENTICADO);
     }
 
     private record SolicitudPinMesonero(String codigo) { }
@@ -98,6 +111,27 @@ public final class ControladorAuthHttp {
         requerirServicio();
         UsuarioSesionDto sesion = ManejadorAccesoHttp.sesionActual(ctx);
         ctx.status(200).json(sesion);
+    }
+
+    private void autorizarSupervisor(Context ctx) {
+        requerirServicio();
+        if (servicioAutorizacionSupervisor == null) {
+            throw new ExcepcionApi(CodigoErrorApi.SERVICIO_NO_DISPONIBLE,
+                    "Servicio de autorización de supervisor no disponible");
+        }
+        verificarRateLimitIp(ctx.ip());
+        UsuarioSesionDto operador = ManejadorAccesoHttp.sesionActual(ctx);
+        if (operador == null) {
+            throw new ExcepcionApi(CodigoErrorApi.PROHIBIDO,
+                    "La autorización de supervisor solo aplica a sesiones de usuario de caja.");
+        }
+        String body = ctx.body();
+        if (body.isBlank() || "null".equals(body.trim())) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "El cuerpo JSON de autorización es obligatorio.");
+        }
+        SolicitudAutorizacionSupervisorDto solicitud = ctx.bodyAsClass(SolicitudAutorizacionSupervisorDto.class);
+        RespuestaAutorizacionSupervisorDto respuesta = servicioAutorizacionSupervisor.autorizar(operador, solicitud);
+        ctx.status(200).json(respuesta);
     }
 
     private void logout(Context ctx) {

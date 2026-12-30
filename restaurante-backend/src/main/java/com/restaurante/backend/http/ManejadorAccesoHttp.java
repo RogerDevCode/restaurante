@@ -1,10 +1,12 @@
 package com.restaurante.backend.http;
 
 import com.restaurante.backend.auth.ServicioAutenticacion;
+import com.restaurante.backend.auth.ServicioAutorizacionSupervisor;
 import com.restaurante.backend.auth.ServicioSesionMesoneroBackend;
 import com.restaurante.shared.dto.UsuarioSesionDto;
 import com.restaurante.shared.error.CodigoErrorApi;
 import com.restaurante.shared.error.ExcepcionApi;
+import com.restaurante.shared.seguridad.AccionesSupervisables;
 import com.restaurante.shared.seguridad.CatalogoRolesPermisos;
 import io.javalin.http.Context;
 import io.javalin.router.JavalinDefaultRoutingApi;
@@ -18,18 +20,27 @@ public final class ManejadorAccesoHttp {
     static final String ATTR_SESION_USUARIO = "restaurante.sesionUsuario";
     static final String ATTR_TOKEN_SESION = "restaurante.tokenSesion";
     static final String ATTR_SESION_MESONERO = "restaurante.sesionMesonero";
+    static final String ATTR_TOKEN_SUPERVISOR = "restaurante.tokenSupervisor";
 
     private final ServicioAutenticacion servicioAutenticacion;
     private final ServicioSesionMesoneroBackend servicioSesionMesonero;
+    private final ServicioAutorizacionSupervisor servicioSupervisor;
 
     public ManejadorAccesoHttp(ServicioAutenticacion servicioAutenticacion) {
-        this(servicioAutenticacion, null);
+        this(servicioAutenticacion, null, null);
     }
 
     public ManejadorAccesoHttp(ServicioAutenticacion servicioAutenticacion,
             ServicioSesionMesoneroBackend servicioSesionMesonero) {
+        this(servicioAutenticacion, servicioSesionMesonero, null);
+    }
+
+    public ManejadorAccesoHttp(ServicioAutenticacion servicioAutenticacion,
+            ServicioSesionMesoneroBackend servicioSesionMesonero,
+            ServicioAutorizacionSupervisor servicioSupervisor) {
         this.servicioAutenticacion = servicioAutenticacion;
         this.servicioSesionMesonero = servicioSesionMesonero;
+        this.servicioSupervisor = servicioSupervisor;
     }
 
     public void registrar(JavalinDefaultRoutingApi routes) {
@@ -46,6 +57,10 @@ public final class ManejadorAccesoHttp {
 
     static ServicioSesionMesoneroBackend.SesionMesonero mesoneroActual(Context ctx) {
         return ctx.attribute(ATTR_SESION_MESONERO);
+    }
+
+    static String tokenSupervisorActual(Context ctx) {
+        return ctx.attribute(ATTR_TOKEN_SUPERVISOR);
     }
 
     private void verificarAcceso(Context ctx) {
@@ -79,6 +94,11 @@ public final class ManejadorAccesoHttp {
             if (admiteMesonero && ex.getCodigo() == CodigoErrorApi.NO_AUTORIZADO && servicioSesionMesonero != null) {
                 var mesonero = servicioSesionMesonero.validar(token);
                 if (mesonero.isPresent()) {
+                    String hdrSup = ctx.header(AccionesSupervisables.HEADER_SUPERVISOR_TOKEN);
+                    if (hdrSup != null && !hdrSup.isBlank()) {
+                        throw new ExcepcionApi(CodigoErrorApi.PROHIBIDO,
+                                "La autorización de supervisor no está permitida desde sesiones PIN de mesonero.");
+                    }
                     ctx.attribute(ATTR_SESION_MESONERO, mesonero.get());
                     return;
                 }
@@ -86,6 +106,13 @@ public final class ManejadorAccesoHttp {
             throw ex;
         }
         ctx.attribute(ATTR_SESION_USUARIO, sesion);
+
+        // Extraer siempre X-Supervisor-Token si viene presente (incluso en rutas cuyo permiso base
+        // ya está satisfecho, como /cobrar para CORTESIA o PUT /comanda para RETIRAR_ITEMS_ENVIADOS).
+        String tokenSupervisor = ctx.header(AccionesSupervisables.HEADER_SUPERVISOR_TOKEN);
+        if (tokenSupervisor != null && !tokenSupervisor.isBlank()) {
+            ctx.attribute(ATTR_TOKEN_SUPERVISOR, tokenSupervisor.trim());
+        }
 
         boolean requierePermiso = false;
         boolean tieneAlguno = false;
@@ -100,8 +127,34 @@ public final class ManejadorAccesoHttp {
             }
         }
         if (requierePermiso && !tieneAlguno) {
+            if (servicioSupervisor != null && tokenSupervisor != null && !tokenSupervisor.isBlank()) {
+                int recursoId = extraerRecursoIdOpcional(ctx);
+                if (recursoId > 0) {
+                    for (RouteRole role : roles) {
+                        if (role instanceof RolRuta rolRuta
+                                && AccionesSupervisables.esSupervisable(rolRuta.permisoRequerido())) {
+                            servicioSupervisor.verificarSinConsumir(
+                                    tokenSupervisor.trim(), sesion.id(), rolRuta.permisoRequerido(), recursoId);
+                            return;
+                        }
+                    }
+                }
+            }
             throw new ExcepcionApi(CodigoErrorApi.PROHIBIDO,
                     "No tienes permiso para realizar esta acción");
+        }
+    }
+
+    private static int extraerRecursoIdOpcional(Context ctx) {
+        String raw = ctx.pathParamMap().get("id");
+        if (raw == null || raw.isBlank()) {
+            return -1;
+        }
+        try {
+            int val = Integer.parseInt(raw.trim());
+            return val > 0 ? val : -1;
+        } catch (NumberFormatException ex) {
+            return -1;
         }
     }
 
