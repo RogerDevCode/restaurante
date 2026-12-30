@@ -59,7 +59,8 @@ public final class ControladorPedidosHttp {
         routes.post("/api/v1/pedidos/{id}/anular-factura", this::anularFactura, RolRuta.ANULAR_FACTURA_COBRADA);
         routes.get("/api/v1/caja/arqueo", this::consultarArqueo, RolRuta.GESTIONAR_CIERRE_CAJA);
         routes.post("/api/v1/caja/cierres", this::cerrarCaja, RolRuta.GESTIONAR_CIERRE_CAJA);
-        routes.put("/api/v1/pedidos/{id}/comanda", this::ajustarComanda, RolRuta.PEDIDOS_HIBRIDO, RolRuta.REGISTRAR_PEDIDOS);
+        routes.put("/api/v1/pedidos/{id}/comanda", this::ajustarComanda,
+                RolRuta.PEDIDOS_HIBRIDO, RolRuta.REGISTRAR_PEDIDOS, RolRuta.COBRAR_PEDIDOS, RolRuta.OPERAR_MESAS);
     }
 
     private void listarPendientes(Context ctx) {
@@ -166,8 +167,13 @@ public final class ControladorPedidosHttp {
         SolicitudAnularFugaDto solicitud = ctx.bodyAsClass(SolicitudAnularFugaDto.class);
         UsuarioSesionDto sesion = ManejadorAccesoHttp.sesionActual(ctx);
         if (sesion == null) throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO, "Se requiere sesión de usuario.");
-        servicio.anularFuga(id, solicitud.versionEsperada(), solicitud.motivo(), sesion.nombre());
-        ctx.status(204);
+        ResultadoComandaDto resultado = servicio.anularFugaConSupervision(
+                id, solicitud, sesion, ManejadorAccesoHttp.tokenSupervisorActual(ctx));
+        if (resultado != null) {
+            ctx.status(200).json(resultado);
+        } else {
+            ctx.status(204);
+        }
     }
 
     private void cambiarMesa(Context ctx) {
@@ -286,8 +292,11 @@ public final class ControladorPedidosHttp {
         if (sesion == null && mesonero == null) {
             throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO, "Sesión de usuario o mesonero requerida.");
         }
-        ResultadoComandaDto resultado = servicio.ajustarComanda(id, solicitud, ctx.header("Idempotency-Key"),
-                sesion != null ? sesion.nombre() : mesonero.nombre(), mesonero != null ? mesonero.idMesonero() : null);
+        ResultadoComandaDto resultado = servicio.ajustarComandaConSupervision(
+                id, solicitud, ctx.header("Idempotency-Key"), sesion,
+                sesion != null ? sesion.nombre() : mesonero.nombre(),
+                mesonero != null ? mesonero.idMesonero() : null,
+                ManejadorAccesoHttp.tokenSupervisorActual(ctx));
         ctx.status(resultado.repetida() ? 200 : 201).json(resultado);
     }
 
@@ -297,18 +306,22 @@ public final class ControladorPedidosHttp {
         UsuarioSesionDto sesion = ManejadorAccesoHttp.sesionActual(ctx);
         if (sesion == null) throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO, "Se requiere sesión de caja.");
         SolicitudCobroDto solicitud = ctx.bodyAsClass(SolicitudCobroDto.class);
-        var resultado = servicio.cobrar(id, solicitud, ctx.header("Idempotency-Key"), sesion.nombre());
+        var resultado = servicio.cobrarConSupervision(
+                id, solicitud, ctx.header("Idempotency-Key"), sesion, sesion.nombre(),
+                ManejadorAccesoHttp.tokenSupervisorActual(ctx));
         ctx.status(resultado.repetida() ? 200 : 201).json(resultado);
     }
 
     private void anularFactura(Context ctx) {
         requerirServicio();
-        int id=enteroRequerido(ctx.pathParam("id"),"id");
-        UsuarioSesionDto sesion=ManejadorAccesoHttp.sesionActual(ctx);
-        if (sesion==null) throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO,"Se requiere sesión de usuario.");
-        SolicitudAnularFacturaDto solicitud=ctx.bodyAsClass(SolicitudAnularFacturaDto.class);
-        var resultado=servicio.anularFactura(id,solicitud,ctx.header("Idempotency-Key"),sesion.nombre());
-        ctx.status(resultado.repetida()?200:201).json(resultado);
+        int id = enteroRequerido(ctx.pathParam("id"), "id");
+        UsuarioSesionDto sesion = ManejadorAccesoHttp.sesionActual(ctx);
+        if (sesion == null) throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO, "Se requiere sesión de usuario.");
+        SolicitudAnularFacturaDto solicitud = ctx.bodyAsClass(SolicitudAnularFacturaDto.class);
+        var resultado = servicio.anularFacturaConSupervision(
+                id, solicitud, ctx.header("Idempotency-Key"), sesion, sesion.nombre(),
+                ManejadorAccesoHttp.tokenSupervisorActual(ctx));
+        ctx.status(resultado.repetida() ? 200 : 201).json(resultado);
     }
 
     private void consultarArqueo(Context ctx) {

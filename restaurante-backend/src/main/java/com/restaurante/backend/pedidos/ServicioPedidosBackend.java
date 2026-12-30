@@ -1,7 +1,12 @@
 package com.restaurante.backend.pedidos;
 
+import com.restaurante.backend.auth.ServicioAutorizacionSupervisor;
 import com.restaurante.backend.eventos.BusEventos;
 import com.restaurante.backend.eventos.TopicosEventos;
+import com.restaurante.shared.dto.UsuarioSesionDto;
+import com.restaurante.shared.seguridad.AccionesSupervisables;
+import com.restaurante.shared.seguridad.CatalogoRolesPermisos;
+import com.restaurante.shared.seguridad.FormateadorAuditoriaSupervisor;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -36,10 +41,16 @@ public final class ServicioPedidosBackend {
     private final RepositorioPedidosBackend repositorio;
     private final DespachadorImpresionComanda impresor;
     private BusEventos busEventos;
+    private volatile ServicioAutorizacionSupervisor servicioSupervisor;
 
     /** Adjunta el bus de eventos para invalidar las vistas tras cada escritura confirmada. */
     public ServicioPedidosBackend conBusEventos(BusEventos busEventos) {
         this.busEventos = busEventos;
+        return this;
+    }
+
+    public ServicioPedidosBackend conAutorizacionSupervisor(ServicioAutorizacionSupervisor servicioSupervisor) {
+        this.servicioSupervisor = servicioSupervisor;
         return this;
     }
 
@@ -168,6 +179,52 @@ public final class ServicioPedidosBackend {
             publicarEvento(TopicosEventos.HISTORIAL, Map.of("idPedido", idPedido));
         }
         return anulado;
+    }
+
+    /**
+     * Anulación de cuenta pendiente (fuga clásica o retiro del último ítem con aviso a cocina)
+     * con soporte de autorización puntual de supervisor.
+     */
+    public ResultadoComandaDto anularFugaConSupervision(
+            int idPedido,
+            com.restaurante.shared.dto.SolicitudAnularFugaDto solicitud,
+            UsuarioSesionDto sesion,
+            String tokenSupervisor
+    ) {
+        Objects.requireNonNull(solicitud, "solicitud es obligatoria");
+        if (idPedido <= 0 || solicitud.versionEsperada() <= 0) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "Pedido y versión esperada deben ser positivos.");
+        }
+        if (sesion == null || sesion.nombre() == null || sesion.nombre().isBlank()) {
+            throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO, "Se requiere sesión de usuario.");
+        }
+        String motivoAuditoria = solicitud.motivo();
+        if (!tienePermiso(sesion, AccionesSupervisables.CANCELAR_CUENTA_PENDIENTE)) {
+            var sup = consumirSupervisor(tokenSupervisor, sesion.id(),
+                    AccionesSupervisables.CANCELAR_CUENTA_PENDIENTE, idPedido);
+            motivoAuditoria = FormateadorAuditoriaSupervisor.formatear(
+                    null, sup.supervisorNombre(), sup.supervisorId(),
+                    solicitud.motivo(), null, FormateadorAuditoriaSupervisor.MAX_AUDITORIA_PEDIDOS);
+        }
+        if (!solicitud.enviarRetiroCocina()) {
+            anularFuga(idPedido, solicitud.versionEsperada(), motivoAuditoria, sesion.nombre());
+            return null;
+        }
+        String actorLimpio = sesion.nombre().trim();
+        ResultadoComandaDto resultado = repositorio.anularFugaConRetiro(
+                idPedido, solicitud.versionEsperada(), motivoAuditoria, actorLimpio, solicitud.imprimirEnCliente());
+        if (!solicitud.imprimirEnCliente() && tieneMovimientosImprimibles(resultado)) {
+            SolicitudComandaDto solicitudImpresion = new SolicitudComandaDto(
+                    resultado.idSala(), resultado.numeroMesa(), List.of(), solicitud.versionEsperada(), true);
+            try {
+                impresor.despachar(solicitudImpresion, resultado, actorLimpio);
+            } catch (RuntimeException ex) {
+                LOGGER.log(Level.SEVERE, "La cancelación con retiro se guardó, pero falló su impresión a cocina", ex);
+            }
+        }
+        publicarComanda(resultado);
+        publicarEvento(TopicosEventos.HISTORIAL, Map.of("idPedido", idPedido));
+        return resultado;
     }
 
     public com.restaurante.shared.dto.ResultadoCambiarMesaDto cambiarMesa(
@@ -341,6 +398,11 @@ public final class ServicioPedidosBackend {
 
     public ResultadoComandaDto ajustarComanda(int idPedido, SolicitudAjustarComandaDto solicitud,
             String claveIdempotencia, String actor, Integer idMesonero) {
+        return ajustarComandaConSupervision(idPedido, solicitud, claveIdempotencia, null, actor, idMesonero, null);
+    }
+
+    public ResultadoComandaDto ajustarComandaConSupervision(int idPedido, SolicitudAjustarComandaDto solicitud,
+            String claveIdempotencia, UsuarioSesionDto sesion, String actor, Integer idMesonero, String tokenSupervisor) {
         Objects.requireNonNull(solicitud, "solicitud es obligatoria");
         if (idPedido <= 0) throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "El pedido debe ser válido.");
         if (actor == null || actor.isBlank()) throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO, "La sesión no identifica al usuario.");
@@ -351,7 +413,36 @@ public final class ServicioPedidosBackend {
             throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "La cabecera Idempotency-Key debe contener un UUID válido.");
         }
         String actorLimpio = actor.trim();
-        ResultadoComandaDto resultado = repositorio.ajustarComanda(idPedido, solicitud, clave.toString(), actorLimpio, idMesonero);
+        RepositorioPedidosBackend.ValidadorSupervisionRetiro validador = null;
+        if (sesion != null || idMesonero != null) {
+            validador = resumenRetiros -> {
+                if (resumenRetiros != null) {
+                    if (sesion == null) {
+                        throw new ExcepcionApi(CodigoErrorApi.PROHIBIDO,
+                                "El retiro de ítems ya enviados no está permitido desde sesión PIN de mesonero.");
+                    }
+                    if (tienePermiso(sesion, AccionesSupervisables.RETIRAR_ITEMS_ENVIADOS)) {
+                        return FormateadorAuditoriaSupervisor.formatear(
+                                null, null, 0, solicitud.motivo(), resumenRetiros,
+                                FormateadorAuditoriaSupervisor.MAX_AUDITORIA_PEDIDOS);
+                    }
+                    var sup = consumirSupervisor(tokenSupervisor, sesion.id(),
+                            AccionesSupervisables.RETIRAR_ITEMS_ENVIADOS, idPedido);
+                    return FormateadorAuditoriaSupervisor.formatear(
+                            null, sup.supervisorNombre(), sup.supervisorId(), sup.motivo(), resumenRetiros,
+                            FormateadorAuditoriaSupervisor.MAX_AUDITORIA_PEDIDOS);
+                }
+                if (sesion != null && !tienePermiso(sesion, "REGISTRAR_PEDIDOS")
+                        && !tienePermiso(sesion, "EDITAR_PEDIDOS_ABIERTOS")) {
+                    throw new ExcepcionApi(CodigoErrorApi.PROHIBIDO,
+                            "Tu rol no permite agregar o modificar ítems de una comanda abierta.");
+                }
+                return solicitud.motivo();
+            };
+        }
+        ResultadoComandaDto resultado = validador != null
+                ? repositorio.ajustarComanda(idPedido, solicitud, clave.toString(), actorLimpio, idMesonero, validador)
+                : repositorio.ajustarComanda(idPedido, solicitud, clave.toString(), actorLimpio, idMesonero);
         if (!resultado.repetida() && Boolean.TRUE.equals(solicitud.imprimirComanda())
                 && !Boolean.TRUE.equals(solicitud.imprimirEnCliente())
                 && tieneMovimientosImprimibles(resultado)) {
@@ -368,6 +459,11 @@ public final class ServicioPedidosBackend {
     }
 
     public ResultadoCobroDto cobrar(int idPedido, SolicitudCobroDto solicitud, String claveIdempotencia, String actor) {
+        return cobrarConSupervision(idPedido, solicitud, claveIdempotencia, null, actor, null);
+    }
+
+    public ResultadoCobroDto cobrarConSupervision(int idPedido, SolicitudCobroDto solicitud, String claveIdempotencia,
+            UsuarioSesionDto sesion, String actor, String tokenSupervisor) {
         Objects.requireNonNull(solicitud, "solicitud de cobro es obligatoria");
         if (idPedido <= 0) throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "El identificador del pedido debe ser positivo.");
         if (actor == null || actor.isBlank()) throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO, "La sesión no identifica al usuario.");
@@ -377,7 +473,19 @@ public final class ServicioPedidosBackend {
         } catch (IllegalArgumentException ex) {
             throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "La cabecera Idempotency-Key debe contener un UUID válido.");
         }
-        ResultadoCobroDto resultadoCobro = repositorio.cobrar(idPedido, solicitud, clave.toString(), actor.trim());
+        RepositorioPedidosBackend.AutorizadorOperacion autorizador = null;
+        if (sesion != null && solicitud.esCortesia() && !tienePermiso(sesion, AccionesSupervisables.APLICAR_CORTESIA)) {
+            autorizador = () -> {
+                var sup = consumirSupervisor(tokenSupervisor, sesion.id(),
+                        AccionesSupervisables.APLICAR_CORTESIA, idPedido);
+                return FormateadorAuditoriaSupervisor.formatear(
+                        "CORTESIA: ", sup.supervisorNombre(), sup.supervisorId(),
+                        solicitud.motivoCortesia(), null, FormateadorAuditoriaSupervisor.MAX_AUDITORIA_PEDIDOS);
+            };
+        }
+        ResultadoCobroDto resultadoCobro = autorizador != null
+                ? repositorio.cobrar(idPedido, solicitud, clave.toString(), actor.trim(), autorizador)
+                : repositorio.cobrar(idPedido, solicitud, clave.toString(), actor.trim());
         publicarEvento(TopicosEventos.PEDIDOS, Map.of("idPedido", idPedido));
         publicarEvento(TopicosEventos.MESAS, Map.of("idPedido", idPedido));
         publicarEvento(TopicosEventos.HISTORIAL, Map.of("idPedido", idPedido));
@@ -386,17 +494,52 @@ public final class ServicioPedidosBackend {
 
     public ResultadoAnulacionFacturaDto anularFactura(int idPedido, SolicitudAnularFacturaDto solicitud,
             String claveIdempotencia, String actor) {
+        return anularFacturaConSupervision(idPedido, solicitud, claveIdempotencia, null, actor, null);
+    }
+
+    public ResultadoAnulacionFacturaDto anularFacturaConSupervision(int idPedido, SolicitudAnularFacturaDto solicitud,
+            String claveIdempotencia, UsuarioSesionDto sesion, String actor, String tokenSupervisor) {
         Objects.requireNonNull(solicitud,"solicitud de anulación es obligatoria");
         if (idPedido<=0) throw new ExcepcionApi(CodigoErrorApi.VALIDACION,"El identificador del pedido debe ser positivo.");
         if (actor==null || actor.isBlank()) throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO,"La sesión no identifica al usuario.");
         UUID clave;
         try { clave=UUID.fromString(claveIdempotencia==null?"":claveIdempotencia.trim()); }
         catch (IllegalArgumentException ex) { throw new ExcepcionApi(CodigoErrorApi.VALIDACION,"La cabecera Idempotency-Key debe contener un UUID válido."); }
-        ResultadoAnulacionFacturaDto resultadoAnulacion = repositorio.anularFactura(idPedido,solicitud,clave.toString(),actor.trim());
+        RepositorioPedidosBackend.AutorizadorOperacion autorizador = null;
+        if (sesion != null && !tienePermiso(sesion, AccionesSupervisables.ANULAR_FACTURA_COBRADA)) {
+            autorizador = () -> {
+                var sup = consumirSupervisor(tokenSupervisor, sesion.id(),
+                        AccionesSupervisables.ANULAR_FACTURA_COBRADA, idPedido);
+                return FormateadorAuditoriaSupervisor.formatear(
+                        null, sup.supervisorNombre(), sup.supervisorId(),
+                        solicitud.motivo(), null, FormateadorAuditoriaSupervisor.MAX_SALDOS_MOVIMIENTOS);
+            };
+        }
+        ResultadoAnulacionFacturaDto resultadoAnulacion = autorizador != null
+                ? repositorio.anularFactura(idPedido, solicitud, clave.toString(), actor.trim(), autorizador)
+                : repositorio.anularFactura(idPedido, solicitud, clave.toString(), actor.trim());
         publicarEvento(TopicosEventos.PEDIDOS, Map.of("idPedido", idPedido));
         publicarEvento(TopicosEventos.MESAS, Map.of("idPedido", idPedido));
         publicarEvento(TopicosEventos.HISTORIAL, Map.of("idPedido", idPedido));
         return resultadoAnulacion;
+    }
+
+    private static boolean tienePermiso(UsuarioSesionDto sesion, String accion) {
+        if (sesion == null) {
+            return false;
+        }
+        return CatalogoRolesPermisos.ROL_ADMINISTRADOR.equals(sesion.rol())
+                || (sesion.permisos() != null && sesion.permisos().contains(accion));
+    }
+
+    private ServicioAutorizacionSupervisor.AutorizacionSupervisorVerificada consumirSupervisor(
+            String tokenSupervisor, int operadorId, String accion, int recursoId) {
+        ServicioAutorizacionSupervisor sup = this.servicioSupervisor;
+        if (sup == null) {
+            throw new ExcepcionApi(CodigoErrorApi.PROHIBIDO,
+                    "No tienes permiso para realizar esta acción y la autorización de supervisor no está disponible.");
+        }
+        return sup.consumirUnUso(tokenSupervisor, operadorId, accion, recursoId);
     }
 
     public ArqueoCajaDto consultarArqueo(LocalDate fecha) {

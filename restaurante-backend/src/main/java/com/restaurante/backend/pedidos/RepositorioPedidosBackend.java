@@ -34,6 +34,33 @@ public interface RepositorioPedidosBackend {
     ResultadoComandaDto registrarComanda(SolicitudComandaDto solicitud, String claveIdempotencia, String actor,
             Integer idMesonero);
     boolean anularFuga(int idPedido, int versionEsperada, String motivo, String actor);
+
+    /**
+     * Anula una cuenta pendiente retirando el último ítem enviado a cocina:
+     * emite marcha AJUSTE con RETIRAR, revierte inventario, libera mesas satélites y audita.
+     */
+    default ResultadoComandaDto anularFugaConRetiro(int idPedido, int versionEsperada, String motivo,
+            String actor, boolean imprimirEnCliente) {
+        throw new ExcepcionApi(CodigoErrorApi.SERVICIO_NO_DISPONIBLE,
+                "La anulación con retiro a cocina no está implementada en este repositorio.");
+    }
+
+    @FunctionalInterface
+    interface ValidadorSupervisionRetiro {
+        /**
+         * Llamado dentro de {@code ajustarComanda} tras validar idempotencia, estado y versión.
+         * Si {@code resumenRetirados != null} hubo reducción real en detalle_pedidos (incl. enviarCocina=false)
+         * y debe devolver el motivo de auditoría formateado (&lt;= 255) o lanzar ExcepcionApi(PROHIBIDO).
+         * Si {@code resumenRetirados == null} no hubo retiro y puede validar permiso de edición normal.
+         */
+        String validarYAutorizar(String resumenRetirados);
+    }
+
+    @FunctionalInterface
+    interface AutorizadorOperacion {
+        /** Valida/consume autorización puntual y devuelve el motivo de auditoría ya formateado. */
+        String autorizarYFormatearMotivo();
+    }
     default ResultadoCambiarMesaDto cambiarMesa(int idPedido, SolicitudCambiarMesaDto solicitud, String actor) {
         throw new ExcepcionApi(CodigoErrorApi.SERVICIO_NO_DISPONIBLE,
                 "El cambio de mesa no está implementado en este repositorio.");
@@ -82,6 +109,15 @@ public interface RepositorioPedidosBackend {
     }
     ResultadoComandaDto ajustarComanda(int idPedido, SolicitudAjustarComandaDto solicitud,
             String claveIdempotencia, String actor, Integer idMesonero);
+
+    default ResultadoComandaDto ajustarComanda(int idPedido, SolicitudAjustarComandaDto solicitud,
+            String claveIdempotencia, String actor, Integer idMesonero,
+            ValidadorSupervisionRetiro validadorRetiro) {
+        if (validadorRetiro != null) {
+            validadorRetiro.validarYAutorizar(null);
+        }
+        return ajustarComanda(idPedido, solicitud, claveIdempotencia, actor, idMesonero);
+    }
     default String obtenerBloqueoCobro(int idPedido) {
         throw new ExcepcionApi(CodigoErrorApi.SERVICIO_NO_DISPONIBLE, "El lease remoto de cobro no está implementado.");
     }
@@ -115,9 +151,25 @@ public interface RepositorioPedidosBackend {
         throw new ExcepcionApi(CodigoErrorApi.SERVICIO_NO_DISPONIBLE, "El cobro remoto no está implementado en este repositorio.");
     }
 
+    default ResultadoCobroDto cobrar(int idPedido, SolicitudCobroDto solicitud, String claveIdempotencia,
+            String actor, AutorizadorOperacion autorizador) {
+        if (autorizador != null) {
+            autorizador.autorizarYFormatearMotivo();
+        }
+        return cobrar(idPedido, solicitud, claveIdempotencia, actor);
+    }
+
     default ResultadoAnulacionFacturaDto anularFactura(int idPedido, SolicitudAnularFacturaDto solicitud,
             String claveIdempotencia, String actor) {
         throw new ExcepcionApi(CodigoErrorApi.SERVICIO_NO_DISPONIBLE, "La anulación fiscal remota no está implementada en este repositorio.");
+    }
+
+    default ResultadoAnulacionFacturaDto anularFactura(int idPedido, SolicitudAnularFacturaDto solicitud,
+            String claveIdempotencia, String actor, AutorizadorOperacion autorizador) {
+        if (autorizador != null) {
+            autorizador.autorizarYFormatearMotivo();
+        }
+        return anularFactura(idPedido, solicitud, claveIdempotencia, actor);
     }
     default ArqueoCajaDto consultarArqueo(LocalDate fecha) {
         throw new ExcepcionApi(CodigoErrorApi.SERVICIO_NO_DISPONIBLE,"El arqueo remoto no está implementado.");

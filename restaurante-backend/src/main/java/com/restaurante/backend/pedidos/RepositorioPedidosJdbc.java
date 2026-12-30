@@ -28,6 +28,7 @@ import com.restaurante.shared.error.CodigoErrorApi;
 import com.restaurante.shared.error.ExcepcionApi;
 import com.restaurante.shared.finanzas.CalculadoraMonetariaPedido;
 import com.restaurante.shared.finanzas.LineaPedidoCalculo;
+import com.restaurante.shared.seguridad.FormateadorAuditoriaSupervisor;
 import com.restaurante.shared.variantes.CompositorVariantesPlato;
 
 import javax.sql.DataSource;
@@ -153,6 +154,12 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
 
     @Override
     public ResultadoCobroDto cobrar(int idPedido, SolicitudCobroDto solicitud, String claveIdempotencia, String actor) {
+        return cobrar(idPedido, solicitud, claveIdempotencia, actor, null);
+    }
+
+    @Override
+    public ResultadoCobroDto cobrar(int idPedido, SolicitudCobroDto solicitud, String claveIdempotencia,
+            String actor, AutorizadorOperacion autorizador) {
         String hashSolicitud = hashCobro(idPedido, solicitud);
         try (Connection con = dataSource.getConnection()) {
             con.setAutoCommit(false);
@@ -196,6 +203,7 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
                 if (repetida != null) { con.commit(); return repetida; }
                 if (version != solicitud.versionEsperada()) throw new ExcepcionApi(CodigoErrorApi.CONFLICTO,
                         "La cuenta cambió desde la consulta; actualiza antes de cobrar.");
+                String motivoAuditoriaOverride = autorizador != null ? autorizador.autorizarYFormatearMotivo() : null;
                 if (tasa == null || totalBs == null || subtotalBs == null || ivaBs == null) {
                     throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "El pedido no tiene una tasa o snapshot monetario completo.");
                 }
@@ -289,7 +297,17 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
                 FacturaFiscalDto factura=new FacturaFiscalDto("FAC-"+idPedido,null,fecha,solicitud.clienteNombre(),solicitud.clienteDocumento(),
                         subtotalBs,ivaBs,subtotalBs.add(ivaBs).setScale(2,java.math.RoundingMode.HALF_UP),tasa,igtfBs,solicitud.pagos(),detalleFiscal);
                 ResultadoCobroDto resultado=new ResultadoCobroDto(idPedido,version,false,factura);
-                String motivoAuditoria=solicitud.motivoCortesia().isBlank()?"Cobro registrado":"CORTESIA: "+solicitud.motivoCortesia();
+                String motivoAuditoria;
+                if (motivoAuditoriaOverride != null && !motivoAuditoriaOverride.isBlank()) {
+                    motivoAuditoria = FormateadorAuditoriaSupervisor.truncar(
+                            motivoAuditoriaOverride, FormateadorAuditoriaSupervisor.MAX_AUDITORIA_PEDIDOS);
+                } else {
+                    motivoAuditoria = solicitud.motivoCortesia().isBlank()
+                            ? "Cobro registrado"
+                            : FormateadorAuditoriaSupervisor.truncar(
+                                    "CORTESIA: " + solicitud.motivoCortesia(),
+                                    FormateadorAuditoriaSupervisor.MAX_AUDITORIA_PEDIDOS);
+                }
                 try (PreparedStatement ps=con.prepareStatement("INSERT INTO auditoria_pedidos(id_pedido,accion,motivo,usuario,fecha_hora) VALUES(?,'COBRO',?,?,CURRENT_TIMESTAMP)")) {
                     ps.setInt(1,idPedido); ps.setString(2,motivoAuditoria); ps.setString(3,actor); ps.executeUpdate();
                 }
@@ -319,7 +337,13 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
     }
 
     @Override
-    public ResultadoAnulacionFacturaDto anularFactura(int idPedido,SolicitudAnularFacturaDto solicitud,String clave,String actor) {
+    public ResultadoAnulacionFacturaDto anularFactura(int idPedido, SolicitudAnularFacturaDto solicitud, String clave, String actor) {
+        return anularFactura(idPedido, solicitud, clave, actor, null);
+    }
+
+    @Override
+    public ResultadoAnulacionFacturaDto anularFactura(int idPedido, SolicitudAnularFacturaDto solicitud,
+            String clave, String actor, AutorizadorOperacion autorizador) {
         String hash=hashAnulacion(idPedido,solicitud);
         try(Connection con=dataSource.getConnection()) {
             con.setAutoCommit(false);
@@ -337,6 +361,9 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
                         "Solo se puede anular una factura FINALIZADO que aún no tenga contra-asiento.");
                 if(version!=solicitud.versionEsperada()) throw new ExcepcionApi(CodigoErrorApi.CONFLICTO,
                         "La factura cambió desde la consulta; actualiza antes de anular.");
+                String motivoAuditoriaOverride = autorizador != null ? autorizador.autorizarYFormatearMotivo() : null;
+                String motivoEfectivo = (motivoAuditoriaOverride != null && !motivoAuditoriaOverride.isBlank())
+                        ? motivoAuditoriaOverride : solicitud.motivo();
                 long idLiquidacion; String numeroFactura="FAC-"+idPedido;
                 try(PreparedStatement ps=con.prepareStatement("SELECT id FROM pedido_liquidaciones WHERE id_pedido=? AND version_precio=? FOR UPDATE")) {
                     ps.setInt(1,idPedido);ps.setInt(2,version);try(ResultSet rs=ps.executeQuery()) {
@@ -364,7 +391,9 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
                     for(PagoReversion pago:pagos) {
                         ps.setInt(1,idPedido);ps.setLong(2,pago.liquidacion());ps.setString(3,pago.moneda());ps.setBigDecimal(4,pago.origen());
                         ps.setBigDecimal(5,pago.equivalenteBs());ps.setBigDecimal(6,pago.tasa());ps.setString(7,actor);
-                        ps.setString(8,"Anulación factura #"+idPedido+" ("+pago.moneda()+"): "+solicitud.motivo());
+                        ps.setString(8, FormateadorAuditoriaSupervisor.truncar(
+                                "Anulación factura #" + idPedido + " (" + pago.moneda() + "): " + motivoEfectivo,
+                                FormateadorAuditoriaSupervisor.MAX_SALDOS_MOVIMIENTOS));
                         ps.setString(9,"ANUL-"+idPedido+"-PAGO-"+pago.id());ps.addBatch();revertido=revertido.add(pago.equivalenteBs());
                     }
                     ps.executeBatch();
@@ -373,9 +402,14 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
                     ps.setInt(1,idPedido);ps.setInt(2,version);if(ps.executeUpdate()!=1) throw new ExcepcionApi(CodigoErrorApi.CONFLICTO,"La factura cambió durante la anulación.");
                 }
                 try(PreparedStatement ps=con.prepareStatement("INSERT INTO auditoria_pedidos(id_pedido,accion,motivo,usuario,fecha_hora) VALUES(?,'ANULACION',?,?,CURRENT_TIMESTAMP)")) {
-                    ps.setInt(1,idPedido);ps.setString(2,solicitud.motivo());ps.setString(3,actor);ps.executeUpdate();
+                    ps.setInt(1,idPedido);
+                    ps.setString(2, FormateadorAuditoriaSupervisor.truncar(motivoEfectivo, FormateadorAuditoriaSupervisor.MAX_AUDITORIA_PEDIDOS));
+                    ps.setString(3,actor);
+                    ps.executeUpdate();
                 }
-                restaurarStockPedido(con,idPedido,"Anulación factura #"+idPedido+": "+solicitud.motivo(),actor);
+                restaurarStockPedido(con, idPedido, FormateadorAuditoriaSupervisor.truncar(
+                        "Anulación factura #" + idPedido + ": " + motivoEfectivo,
+                        FormateadorAuditoriaSupervisor.MAX_INVENTARIO_MOVIMIENTOS), actor);
                 String fecha=LocalDateTime.now().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME);
                 ResultadoAnulacionFacturaDto resultado=new ResultadoAnulacionFacturaDto(idPedido,version,false,"NC-"+idPedido,
                         numeroFactura,fecha,solicitud.motivo(),revertido.setScale(2,java.math.RoundingMode.HALF_UP));
@@ -624,9 +658,14 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
                 }
                 try (PreparedStatement ps = con.prepareStatement(
                         "INSERT INTO auditoria_pedidos(id_pedido,accion,motivo,usuario,fecha_hora) VALUES(?,'ANULACION',?,?,CURRENT_TIMESTAMP)")) {
-                    ps.setInt(1, idPedido); ps.setString(2, motivo); ps.setString(3, actor); ps.executeUpdate();
+                    ps.setInt(1, idPedido);
+                    ps.setString(2, FormateadorAuditoriaSupervisor.truncar(motivo, FormateadorAuditoriaSupervisor.MAX_AUDITORIA_PEDIDOS));
+                    ps.setString(3, actor);
+                    ps.executeUpdate();
                 }
-                restaurarStockPedido(con, idPedido, "Anulación fuga #" + idPedido + ": " + motivo, actor);
+                restaurarStockPedido(con, idPedido, FormateadorAuditoriaSupervisor.truncar(
+                        "Anulación fuga #" + idPedido + ": " + motivo,
+                        FormateadorAuditoriaSupervisor.MAX_INVENTARIO_MOVIMIENTOS), actor);
                 MesasUnidasBackendJdbc.liberarMesasUnidasDePedido(con, idPedido);
                 MetadatosMesaBackendJdbc.limpiarMetadatosPedido(con, idPedido);
                 con.commit();
@@ -641,6 +680,84 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
             }
         } catch (SQLException ex) {
             throw ErroresJdbcBackend.traducirErrorSql("Error iniciando anulación por fuga", ex);
+        }
+    }
+
+    @Override
+    public ResultadoComandaDto anularFugaConRetiro(int idPedido, int versionEsperada, String motivo,
+            String actor, boolean imprimirEnCliente) {
+        try (Connection con = dataSource.getConnection()) {
+            con.setAutoCommit(false);
+            try {
+                int idSala;
+                int numMesa;
+                String estado;
+                int version;
+                boolean cerrada;
+                try (PreparedStatement ps = con.prepareStatement(
+                        "SELECT id_sala, num_mesa, estado, version_precio, cerrada_en FROM pedidos WHERE id=? FOR UPDATE")) {
+                    ps.setInt(1, idPedido);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (!rs.next()) throw new ExcepcionApi(CodigoErrorApi.NO_ENCONTRADO, "Pedido no encontrado: #" + idPedido);
+                        idSala = rs.getInt("id_sala");
+                        numMesa = rs.getInt("num_mesa");
+                        estado = rs.getString("estado");
+                        version = rs.getInt("version_precio");
+                        cerrada = rs.getTimestamp("cerrada_en") != null;
+                    }
+                }
+                if (!"PENDIENTE".equalsIgnoreCase(estado) || cerrada) {
+                    throw new ExcepcionApi(CodigoErrorApi.CONFLICTO, "Solo se puede retirar el último ítem de una cuenta pendiente abierta.");
+                }
+                if (version != versionEsperada) {
+                    throw new ExcepcionApi(CodigoErrorApi.CONFLICTO, "La cuenta cambió desde la consulta; actualiza antes de cancelar.");
+                }
+                try (PreparedStatement ps = con.prepareStatement("SELECT COUNT(*) FROM pedido_pagos WHERE id_pedido=?")) {
+                    ps.setInt(1, idPedido);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        rs.next();
+                        if (rs.getInt(1) > 0) throw new ExcepcionApi(CodigoErrorApi.CONFLICTO,
+                                "La cuenta tiene pagos registrados y requiere el flujo formal de devolución.");
+                    }
+                }
+                List<com.restaurante.shared.dto.MovimientoComandaDto> retiros =
+                        calcularAjuste(leerEstadoPreparado(con, idPedido), List.of());
+                long idMarcha = insertarMarchaConMovimientos(con, idPedido, actor, retiros, "", null, "AJUSTE");
+                int secuencia = consultarSecuencia(con, idMarcha);
+
+                restaurarStockPedido(con, idPedido, FormateadorAuditoriaSupervisor.truncar(
+                        "Retiro último ítem #" + idPedido + ": " + motivo,
+                        FormateadorAuditoriaSupervisor.MAX_INVENTARIO_MOVIMIENTOS), actor);
+
+                try (PreparedStatement ps = con.prepareStatement(
+                        "UPDATE pedidos SET estado='ANULADO',version_precio=version_precio+1 WHERE id=? AND estado='PENDIENTE' AND version_precio=?")) {
+                    ps.setInt(1, idPedido); ps.setInt(2, versionEsperada);
+                    if (ps.executeUpdate() != 1) throw new ExcepcionApi(CodigoErrorApi.CONFLICTO, "El pedido cambió durante la anulación.");
+                }
+                try (PreparedStatement ps = con.prepareStatement(
+                        "INSERT INTO auditoria_pedidos(id_pedido,accion,motivo,usuario,fecha_hora) VALUES(?,'ANULACION',?,?,CURRENT_TIMESTAMP)")) {
+                    ps.setInt(1, idPedido);
+                    ps.setString(2, FormateadorAuditoriaSupervisor.truncar(motivo, FormateadorAuditoriaSupervisor.MAX_AUDITORIA_PEDIDOS));
+                    ps.setString(3, actor);
+                    ps.executeUpdate();
+                }
+                MesasUnidasBackendJdbc.liberarMesasUnidasDePedido(con, idPedido);
+                MetadatosMesaBackendJdbc.limpiarMetadatosPedido(con, idPedido);
+                ResultadoComandaDto resultado = new ResultadoComandaDto(
+                        idPedido, idSala, numMesa, Math.max(1, retiros.size()), idMarcha, secuencia, version + 1, false,
+                        new com.restaurante.shared.dto.ComandaDto(idMarcha, idPedido, secuencia, "AJUSTE", retiros));
+                con.commit();
+                return resultado;
+            } catch (SQLException | RuntimeException ex) {
+                try { con.rollback(); } catch (SQLException rollback) { ex.addSuppressed(rollback); }
+                if (ex instanceof ExcepcionApi api) throw api;
+                if (ex instanceof SQLException sql) throw ErroresJdbcBackend.traducirErrorSql("Error anulando cuenta con retiro a cocina", sql);
+                throw ex;
+            } finally {
+                try { con.setAutoCommit(true); } catch (SQLException ignored) { }
+            }
+        } catch (SQLException ex) {
+            throw ErroresJdbcBackend.traducirErrorSql("Error iniciando anulación con retiro a cocina", ex);
         }
     }
 
@@ -1899,6 +2016,13 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
     @Override
     public ResultadoComandaDto ajustarComanda(int idPedido, SolicitudAjustarComandaDto solicitud,
             String claveIdempotencia, String actor, Integer idMesonero) {
+        return ajustarComanda(idPedido, solicitud, claveIdempotencia, actor, idMesonero, null);
+    }
+
+    @Override
+    public ResultadoComandaDto ajustarComanda(int idPedido, SolicitudAjustarComandaDto solicitud,
+            String claveIdempotencia, String actor, Integer idMesonero,
+            ValidadorSupervisionRetiro validadorRetiro) {
         String hash = hashSolicitud(idPedido, solicitud);
         try (Connection con = dataSource.getConnection()) {
             con.setAutoCommit(false);
@@ -1955,20 +2079,32 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
                     con.commit();
                     return marcarRepetida(repetida);
                 }
+                String resumenRetiros = detectarRetirosReales(actuales, destino);
+                String accionAuditoria = resumenRetiros != null ? "RETIRO_ITEM" : "AJUSTE_COMANDA";
+                String motivoAuditoria = solicitud.motivo();
+                if (validadorRetiro != null) {
+                    String autorizado = validadorRetiro.validarYAutorizar(resumenRetiros);
+                    if (autorizado != null && !autorizado.isBlank()) {
+                        motivoAuditoria = autorizado;
+                    }
+                }
                 try (PreparedStatement ps = con.prepareStatement("DELETE FROM detalle_pedidos WHERE id_pedido=?")) {
                     ps.setInt(1, idPedido);
                     ps.executeUpdate();
                 }
                 insertarDetalles(con, idPedido, destino);
-                aplicarAjusteInventario(con, idPedido, actuales, destino, solicitud.motivo(), actor);
+                aplicarAjusteInventario(con, idPedido, actuales, destino,
+                        FormateadorAuditoriaSupervisor.truncar(motivoAuditoria, FormateadorAuditoriaSupervisor.MAX_INVENTARIO_MOVIMIENTOS),
+                        actor);
                 actualizarTotales(con, idPedido, actor, idMesonero, tasa, iva, destino);
                 long idMarcha = insertarMarchaConMovimientos(con, idPedido, actor,
                         solicitud.imprimirComanda() ? cambios : List.of(), hash, claveIdempotencia, "AJUSTE");
                 try (PreparedStatement ps = con.prepareStatement(
-                        "INSERT INTO auditoria_pedidos(id_pedido,accion,motivo,usuario,fecha_hora) VALUES(?,'AJUSTE_COMANDA',?,?,CURRENT_TIMESTAMP)")) {
+                        "INSERT INTO auditoria_pedidos(id_pedido,accion,motivo,usuario,fecha_hora) VALUES(?,?,?,?,CURRENT_TIMESTAMP)")) {
                     ps.setInt(1, idPedido);
-                    ps.setString(2, solicitud.motivo());
-                    ps.setString(3, actor);
+                    ps.setString(2, accionAuditoria);
+                    ps.setString(3, FormateadorAuditoriaSupervisor.truncar(motivoAuditoria, FormateadorAuditoriaSupervisor.MAX_AUDITORIA_PEDIDOS));
+                    ps.setString(4, actor);
                     ps.executeUpdate();
                 }
                 int secuencia = consultarSecuencia(con, idMarcha);
@@ -1990,6 +2126,42 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
         } catch (SQLException ex) {
             throw ErroresJdbcBackend.traducirErrorSql("Error iniciando ajuste de comanda", ex);
         }
+    }
+
+    /**
+     * Compara cantidades persistidas vs destino agregadas por (idPlato, variantes),
+     * cubriendo también ítems con {@code enviarCocina = false} y sin disparar falsos
+     * positivos por cambios exclusivos de comentario.
+     */
+    private static String detectarRetirosReales(List<Linea> actuales, List<Linea> destino) {
+        Map<String, Integer> cantActual = new LinkedHashMap<>();
+        Map<String, String> nombres = new LinkedHashMap<>();
+        for (Linea l : actuales) {
+            String k = claveProductoVariantes(l);
+            cantActual.merge(k, l.cantidad(), Integer::sum);
+            nombres.putIfAbsent(k, l.nombre());
+        }
+        Map<String, Integer> cantDestino = new LinkedHashMap<>();
+        for (Linea l : destino) {
+            String k = claveProductoVariantes(l);
+            cantDestino.merge(k, l.cantidad(), Integer::sum);
+        }
+        List<String> retirados = new ArrayList<>();
+        for (Map.Entry<String, Integer> e : cantActual.entrySet()) {
+            int antes = e.getValue();
+            int despues = cantDestino.getOrDefault(e.getKey(), 0);
+            if (despues < antes) {
+                retirados.add((antes - despues) + "x " + nombres.getOrDefault(e.getKey(), "Ítem"));
+            }
+        }
+        return retirados.isEmpty() ? null : "RETIRAR: " + String.join(", ", retirados);
+    }
+
+    private static String claveProductoVariantes(Linea l) {
+        String var = l.variantes() == null ? "" : l.variantes().trim().toLowerCase(java.util.Locale.ROOT);
+        String base = l.idPlato() > 0 ? "ID:" + l.idPlato()
+                : "NOM:" + (l.nombre() == null ? "" : l.nombre().trim().toLowerCase(java.util.Locale.ROOT));
+        return base + "|" + var;
     }
 
     private List<Linea> leerEstadoPreparado(Connection con, int idPedido) throws SQLException {
