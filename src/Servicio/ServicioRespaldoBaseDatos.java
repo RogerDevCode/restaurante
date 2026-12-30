@@ -88,6 +88,11 @@ public class ServicioRespaldoBaseDatos {
             "categorias",
             "plato_categoria",
             "plato_favorito",
+            "inventario_movimientos",
+            "plato_grupo_variantes",
+            "plato_variante_opcion",
+            "ledger_fiscal",
+            "ledger_fiscal_ancla",
             "test_respaldo_tmp"
     );
 

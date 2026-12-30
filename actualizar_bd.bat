@@ -12,21 +12,16 @@ echo   ACTUALIZADOR SEGURO DE BASE DE DATOS - RESTAURANTE 2026
 echo ========================================================
 echo.
 
-set "JAVA_CMD="
-if exist "%~dp0runtime\jre21\bin\java.exe" set "JAVA_CMD=%~dp0runtime\jre21\bin\java.exe"
-if not defined JAVA_CMD if exist "%~dp0Restaurante_Ejecutable\runtime\jre21\bin\java.exe" set "JAVA_CMD=%~dp0Restaurante_Ejecutable\runtime\jre21\bin\java.exe"
-if not defined JAVA_CMD if defined JAVA_HOME if exist "%JAVA_HOME%\bin\java.exe" set "JAVA_CMD=%JAVA_HOME%\bin\java.exe"
-if not defined JAVA_CMD for /f "delims=" %%J in ('where java.exe 2^>nul') do if not defined JAVA_CMD set "JAVA_CMD=%%J"
-if not defined JAVA_CMD (
-    echo [ERROR] No se encontro Java. Instale Java 21 y vuelva a ejecutar.
-    set "EXIT_CODE=1"
-    goto :finish
-)
-
 set "APP_DIR=%~dp0"
 set "APP_JAR=%APP_DIR%Restaurante.jar"
 set "APP_LIB=%APP_DIR%lib"
 if exist "%APP_JAR%" goto :app_encontrado
+if exist "%~dp0..\Restaurante.jar" (
+    set "APP_DIR=%~dp0..\"
+    set "APP_JAR=%~dp0..\Restaurante.jar"
+    set "APP_LIB=%~dp0..\lib"
+    goto :app_encontrado
+)
 if not exist "%APP_DIR%dist\Restaurante.jar" goto :buscar_subcarpeta
 set "APP_JAR=%APP_DIR%dist\Restaurante.jar"
 if exist "%APP_DIR%dist\lib" set "APP_LIB=%APP_DIR%dist\lib"
@@ -39,6 +34,17 @@ set "APP_JAR=%APP_DIR%Restaurante.jar"
 set "APP_LIB=%APP_DIR%lib"
 
 :app_encontrado
+set "JAVA_CMD="
+if exist "%APP_DIR%runtime\jre21\bin\java.exe" set "JAVA_CMD=%APP_DIR%runtime\jre21\bin\java.exe"
+if not defined JAVA_CMD if exist "%~dp0runtime\jre21\bin\java.exe" set "JAVA_CMD=%~dp0runtime\jre21\bin\java.exe"
+if not defined JAVA_CMD if exist "%~dp0Restaurante_Ejecutable\runtime\jre21\bin\java.exe" set "JAVA_CMD=%~dp0Restaurante_Ejecutable\runtime\jre21\bin\java.exe"
+if not defined JAVA_CMD if defined JAVA_HOME if exist "%JAVA_HOME%\bin\java.exe" set "JAVA_CMD=%JAVA_HOME%\bin\java.exe"
+if not defined JAVA_CMD for /f "delims=" %%J in ('where java.exe 2^>nul') do if not defined JAVA_CMD set "JAVA_CMD=%%J"
+if not defined JAVA_CMD (
+    echo [ERROR] No se encontro Java. Instale Java 21 y vuelva a ejecutar.
+    set "EXIT_CODE=1"
+    goto :finish
+)
 if not exist "%APP_JAR%" (
     echo [ERROR] No se encontro Restaurante.jar. Compile o genere el paquete antes de migrar.
     set "EXIT_CODE=1"

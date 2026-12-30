@@ -11,6 +11,7 @@ param(
     [switch]$NoAutoLaunch,
     [switch]$NoElevate,
     [switch]$Produccion,
+    [switch]$Actualizar,
     [Alias("Uninstall", "Desinstalar")][switch]$BorrarTodo,
     [Alias("Force")][switch]$Forzar,
     [Alias("SinInternet")][switch]$OfflineOnly,
@@ -60,6 +61,7 @@ if (-not $isAdmin -and -not $NoElevate) {
     if ($Headless) { $argList += "-Headless" }
     if ($NoAutoLaunch) { $argList += "-NoAutoLaunch" }
     if ($Produccion) { $argList += "-Produccion" }
+    if ($Actualizar) { $argList += "-Actualizar" }
     if ($BorrarTodo) { $argList += "-BorrarTodo" }
     if ($Forzar) { $argList += "-Forzar" }
     if ($OfflineOnly) { $argList += "-OfflineOnly" }
@@ -1481,16 +1483,78 @@ function Invoke-SmartHybridInstall {
     $envMap = Read-EnvMap $envFile
 
     if (-not $ClientOnly) {
+    $script:CurrentPhase = "PASO0_GUARDAS_PRE_VUELO"
+    # PASO 0 (P0): Validar integridad del paquete y evitar destruir una instalacion viva en otra ruta
+    $manifiestoPaquete = Join-Path $AppDir "ARTEFACTOS.sha256"
+    if (Test-Path -LiteralPath $manifiestoPaquete -PathType Leaf) {
+        foreach ($lineaHash in [System.IO.File]::ReadAllLines($manifiestoPaquete, [System.Text.Encoding]::UTF8)) {
+            $t = $lineaHash.Trim()
+            if (-not $t -or $t.StartsWith("#")) { continue }
+            if ($t -match '^([0-9a-fA-F]{64})\s+(.+)$') {
+                $hashEsp = $Matches[1].ToLowerInvariant()
+                $rel = $Matches[2].Trim()
+                if ($rel -eq ".env" -or $rel -eq "licencia.lic" -or $rel -like "runtime/cache/*") { continue }
+                $rutaArt = Join-Path $AppDir ($rel -replace '/', '\')
+                if (-not (Test-Path -LiteralPath $rutaArt -PathType Leaf)) {
+                    throw "Paquete incompleto: falta '$rel' declarado en ARTEFACTOS.sha256. Vuelva a descomprimir el ZIP."
+                }
+                $hashReal = (Get-FileHash -LiteralPath $rutaArt -Algorithm SHA256).Hash.ToLowerInvariant()
+                if ($hashReal -ne $hashEsp) {
+                    throw "Integridad fallida en '$rel' (SHA-256 no coincide con ARTEFACTOS.sha256). Descargue/descomprima el ZIP nuevamente."
+                }
+            }
+        }
+        Write-DiagLog -Message "[OK] Integridad de ARTEFACTOS.sha256 verificada antes de instalar." -Level "OK"
+    }
+
+    $appDirCanon = [System.IO.Path]::GetFullPath($AppDir).TrimEnd('\')
+    try {
+        $existingPrivSvc = Get-CimInstance Win32_Service -Filter "Name='RestauranteMySQL'" -ErrorAction SilentlyContinue
+        if ($existingPrivSvc -and $existingPrivSvc.PathName) {
+            $svcPathClean = $existingPrivSvc.PathName
+            if ($svcPathClean -match '"([^"]+mysqld\.exe)"' -or $svcPathClean -match '([^\s]+mysqld\.exe)') {
+                $mysqldExistente = $Matches[1]
+                $svcRootDir = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $mysqldExistente)))
+                if ($svcRootDir) {
+                    $svcRootCanon = [System.IO.Path]::GetFullPath($svcRootDir).TrimEnd('\')
+                    $svcDataDir = Join-Path $svcRootCanon "runtime\mysql-data"
+                    if ($svcRootCanon -ine $appDirCanon -and (Test-Path -LiteralPath $svcDataDir -PathType Container)) {
+                        throw "INSTALACION EXISTENTE DETECTADA EN OTRA RUTA: el servicio RestauranteMySQL y sus datos viven en '$svcRootCanon', pero se ejecuto desde '$appDirCanon'. Para actualizar sin perder datos ejecute 'actualizar_sistema.bat' (no se eliminara RestauranteMySQL)."
+                    }
+                }
+            }
+        }
+    } catch {
+        if ($_.Exception.Message -like "INSTALACION EXISTENTE DETECTADA*") { throw }
+        Write-DiagLog -Message "Aviso inspeccionando servicio RestauranteMySQL en Paso 0: $($_.Exception.Message)" -Level "WARN" -NoUi
+    }
+
+    # Detectar instalaciones duplicadas en rutas estandar (excluyendo la carpeta actual y backups_app)
+    $instalacionesHalladas = New-Object System.Collections.Generic.List[string]
+    foreach ($baseBusq in @("C:\", $env:ProgramFiles, $env:LOCALAPPDATA)) {
+        if (-not $baseBusq -or -not (Test-Path -LiteralPath $baseBusq -PathType Container)) { continue }
+        Get-ChildItem -LiteralPath $baseBusq -Directory -Filter "Restaurante*" -ErrorAction SilentlyContinue | ForEach-Object {
+            $cand = [System.IO.Path]::GetFullPath($_.FullName).TrimEnd('\')
+            if ($cand -ieq $appDirCanon -or $cand -like "*\backups_app*") { return }
+            if ((Test-Path -LiteralPath (Join-Path $cand ".env") -PathType Leaf) -and (Test-Path -LiteralPath (Join-Path $cand "Restaurante.jar") -PathType Leaf)) {
+                if (-not $instalacionesHalladas.Contains($cand)) { $instalacionesHalladas.Add($cand) }
+            }
+        }
+    }
+    if ($instalacionesHalladas.Count -ge 2) {
+        throw ("Se detectaron multiples instalaciones previas de Restaurante (" + ($instalacionesHalladas -join ", ") + "). Resuelva la carpeta duplicada o ejecute 'actualizar_sistema.bat' indicando la ruta exacta.")
+    }
+
     $script:CurrentPhase = "PASO3_MYSQL_MOTOR"
     Set-InstallProgress 36 "[3/6] Analizando motor de base de datos MySQL..." "Detectando instalación existente o preparando instancia dedicada"
 
-    # Verificar si RestauranteMySQL apunta a otra ruta obsoleta (p.ej. carpeta movida de lugar o re-extraída)
+    # Solo re-vincular RestauranteMySQL si apuntaba a una ruta huerfana SIN runtime\mysql-data
     try {
         $existingPrivSvc = Get-CimInstance Win32_Service -Filter "Name='RestauranteMySQL'" -ErrorAction SilentlyContinue
         $expectedPrivMysqld = Join-Path $RuntimeDir "mysql\bin\mysqld.exe"
         if ($existingPrivSvc) {
             if ($existingPrivSvc.PathName -notlike "*$expectedPrivMysqld*") {
-                Write-DiagLog -Message "El servicio RestauranteMySQL apuntaba a una ruta anterior ('$($existingPrivSvc.PathName)'). Se limpiará para vincularlo a '$expectedPrivMysqld'." -Level "WARN"
+                Write-DiagLog -Message "El servicio RestauranteMySQL apuntaba a una ruta huerfana sin datos ('$($existingPrivSvc.PathName)'). Se re-vinculara a '$expectedPrivMysqld'." -Level "WARN"
                 if ($isAdmin) {
                     Stop-Service -Name "RestauranteMySQL" -Force -ErrorAction SilentlyContinue
                     & sc.exe delete "RestauranteMySQL" | Out-Null
@@ -1848,8 +1912,14 @@ FLUSH PRIVILEGES;
             $coreTablas = 0
             if ($coreRes.Code -eq 0) { [void][int]::TryParse($coreRes.Output.Trim(), [ref]$coreTablas) }
 
+            $esActualizacionExistente = [bool]$Actualizar -or ($numTablas -gt 0 -and $coreTablas -ge 4)
+            if ($esActualizacionExistente) {
+                $Produccion = $true
+                Write-DiagLog -Message "[MODO ACTUALIZACION DETECTADO] BD existente con $numTablas tablas ($coreTablas nucleo). Se desactivan BD.sql, BD-con-platos.sql y --seed-demo; se conservan .env, licencia.lic y datos." -Level "INFO"
+            }
+
             $debeImportarDemo = $false
-            if (-not $Produccion -and $numTablas -gt 0 -and $coreTablas -ge 4) {
+            if (-not $Produccion -and -not $esActualizacionExistente -and $numTablas -gt 0 -and $coreTablas -ge 4) {
                 $demoCntRes = Invoke-MySqlCli $mysqlExe $rootCnf @("-N", "-B", "-e", "SELECT (SELECT COUNT(*) FROM restaurante.platos), (SELECT COUNT(*) FROM restaurante.salas), (SELECT COUNT(*) FROM restaurante.pedidos)")
                 if ($demoCntRes.Code -eq 0) {
                     $partes = $demoCntRes.Output.Trim() -split '\s+'
@@ -1931,6 +2001,9 @@ FLUSH PRIVILEGES;
                     if ($pName -notmatch '(?i)java') { $ocupadoPorOtro = $true }
                 }
                 if ($ocupadoPorOtro) {
+                    if ($esActualizacionExistente) {
+                        throw "El puerto API configurado ($apiPort) esta ocupado por otro proceso. En modo actualizacion NO se cambia API_PORT silenciosamente porque desconectaria cajas, tablets y KDS. Libere el puerto $apiPort y reintente."
+                    }
                     $oldPort = $apiPort
                     for ($candApi = 8081; $candApi -le 8095; $candApi++) {
                         if (-not (Test-TcpPortListening $candApi "127.0.0.1")) {
@@ -1978,20 +2051,49 @@ FLUSH PRIVILEGES;
     if (-not (Test-Path -LiteralPath $jarMain)) {
         throw "No se encontró '$jarMain' para validar migraciones JDBC."
     }
-    try {
-        $runningJavas = Get-CimInstance Win32_Process -Filter "Name='java.exe' OR Name='javaw.exe'" -ErrorAction SilentlyContinue |
-            Where-Object { $_.CommandLine -match 'Restaurante(Backend|Cliente)?\.jar' }
-        foreach ($rj in $runningJavas) {
-            Write-DiagLog -Message "Proceso Restaurante activo detectado (PID=$($rj.ProcessId)): $($rj.CommandLine)" -Level "WARN"
+    # Asegurar cierre limpio de procesos Restaurante*.jar y puertos 49200 / API_PORT antes de migrar (P0)
+    $esperaCierre = 0
+    while ($esperaCierre -lt 15) {
+        $runningJavas = @()
+        try {
+            $runningJavas = @(Get-CimInstance Win32_Process -Filter "Name='java.exe' OR Name='javaw.exe'" -ErrorAction SilentlyContinue |
+                Where-Object { $_.CommandLine -match 'Restaurante(Backend|Cliente)?\.jar' })
+        } catch {}
+        $puerto49200Activo = Test-TcpPortListening 49200 "127.0.0.1"
+        if ($runningJavas.Count -eq 0 -and -not $puerto49200Activo) {
+            break
         }
+        if ($esperaCierre -eq 0) {
+            foreach ($rj in $runningJavas) {
+                Write-DiagLog -Message "Proceso Restaurante activo detectado (PID=$($rj.ProcessId)): $($rj.CommandLine). Esperando cierre limpio..." -Level "WARN"
+            }
+        }
+        Start-Sleep -Seconds 1
+        $esperaCierre++
+    }
+    $runningJavasFinal = @()
+    try {
+        $runningJavasFinal = @(Get-CimInstance Win32_Process -Filter "Name='java.exe' OR Name='javaw.exe'" -ErrorAction SilentlyContinue |
+            Where-Object { $_.CommandLine -match 'Restaurante(Backend|Cliente)?\.jar' })
     } catch {}
+    if ($runningJavasFinal.Count -gt 0 -or (Test-TcpPortListening 49200 "127.0.0.1")) {
+        throw "No se puede migrar la BD mientras Restaurante 2026 siga abierto (procesos Java activos o puerto 49200 en uso). Cierre todas las cajas y el servidor e intente nuevamente."
+    }
+
+    # Crear licencia.lic desde plantilla demo SOLO en instalacion nueva (nunca pisar licencia comercial)
+    $licDemoInst = Join-Path $AppDir "licencia_demo.lic"
+    $licRealInst = Join-Path $AppDir "licencia.lic"
+    if ((Test-Path -LiteralPath $licDemoInst -PathType Leaf) -and -not (Test-Path -LiteralPath $licRealInst -PathType Leaf)) {
+        Copy-Item -LiteralPath $licDemoInst -Destination $licRealInst -Force
+    }
+
     $migRes = Invoke-LoggedProcess -FilePath $javaExe -Arguments "-cp `"$jarMain;$libGlob`" restaurante.Restaurante --migrate-db" -WorkingDirectory $AppDir -TimeoutMs 180000 -Label "Java --migrate-db"
     if ($migRes.Code -ne 0) {
         throw "El validador de migraciones JDBC falló con ExitCode=$($migRes.Code). Detalle Java: $($migRes.Output)"
     }
     Write-DiagLog -Message "[OK] Esquema y migraciones JDBC verificadas correctamente." -Level "OK"
 
-    if (-not $Produccion) {
+    if (-not $Produccion -and -not $esActualizacionExistente) {
         # Modo 1-Clic Demo (por defecto): siembra usuarios (admin/admin, cajero/cajero, mesonero/mesonero, cocina/cocina),
         # matriz de permisos, 6 mesoneros activos y 7 días cerrados de ventas demo sin preguntas ni ventanas bloqueantes.
         $installModeLabel = "$installModeLabel · Entorno Demo 1-Clic Operativo"

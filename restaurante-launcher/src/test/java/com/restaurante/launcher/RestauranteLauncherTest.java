@@ -105,4 +105,19 @@ class RestauranteLauncherTest {
         assertThat(actualizado).contains("BACKUP_HMAC_KEY=deadbeef");
         assertThat(actualizado).doesNotContain("CAMBIAR_POR_CLAVE_LOCAL_APP");
     }
+
+    @Test
+    void resolverScriptSqlEncuentraEnMantenimientoAvanzadoYFallbackEnRaiz(@TempDir Path dir) throws Exception {
+        Path raizSql = dir.resolve("limpiar_para_comenzar_hoy.sql");
+        Files.writeString(raizSql, "DELETE FROM pedidos;", StandardCharsets.UTF_8);
+        assertThat(EjecutorMantenimientoSql.resolverScriptSql(dir, "limpiar_para_comenzar_hoy.sql"))
+                .isEqualTo(raizSql);
+
+        Path mantDir = dir.resolve("mantenimiento_avanzado");
+        Files.createDirectories(mantDir);
+        Path mantSql = mantDir.resolve("limpiar_para_comenzar_hoy.sql");
+        Files.writeString(mantSql, "DELETE FROM pedidos;", StandardCharsets.UTF_8);
+        assertThat(EjecutorMantenimientoSql.resolverScriptSql(dir, "limpiar_para_comenzar_hoy.sql"))
+                .isEqualTo(mantSql);
+    }
 }

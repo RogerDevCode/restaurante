@@ -54,14 +54,18 @@ public final class AdaptadorOperacionHttp {
         return clienteHttp.listarUsuarios(tokenActivo());
     }
 
-    /** Consulta la versión de migración de BD reportada por {@code /api/v1/salud} (null si no está disponible). */
-    public Integer consultarVersionEsquemaBd() {
+    /** Consulta la respuesta completa de salud de {@code /api/v1/health} (vacío si no está disponible). */
+    public Optional<com.restaurante.shared.dto.RespuestaSaludDto> consultarSaludSegura() {
         try {
-            var salud = clienteHttp.consultarSalud();
-            return salud != null ? salud.versionEsquemaBd() : null;
+            return Optional.ofNullable(clienteHttp.consultarSalud());
         } catch (RuntimeException ex) {
-            return null;
+            return Optional.empty();
         }
+    }
+
+    /** Consulta la versión de migración de BD reportada por {@code /api/v1/health} (null si no está disponible). */
+    public Integer consultarVersionEsquemaBd() {
+        return consultarSaludSegura().map(com.restaurante.shared.dto.RespuestaSaludDto::versionEsquemaBd).orElse(null);
     }
 
     public UsuarioResumenDto crearUsuario(String nombre, String correo, String pass, String rol) {

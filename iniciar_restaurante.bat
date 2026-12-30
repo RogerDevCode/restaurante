@@ -94,13 +94,15 @@ if "%OPC_ARR%"=="2" (
     exit /b %EXIT_INST%
 )
 if "%OPC_ARR%"=="3" (
-    if exist "%~dp0clean-db.bat" (
-        call "%~dp0clean-db.bat"
+    set "CLEAN_BAT=%~dp0mantenimiento_avanzado\clean-db.bat"
+    if not exist "%CLEAN_BAT%" set "CLEAN_BAT=%~dp0clean-db.bat"
+    if exist "%CLEAN_BAT%" (
+        call "%CLEAN_BAT%"
         set "EXIT_INST=%errorlevel%"
         popd >nul 2>&1
         exit /b %EXIT_INST%
     )
-    echo [ERROR] No se encontro clean-db.bat en "%~dp0"
+    echo [ERROR] No se encontro clean-db.bat en "%~dp0mantenimiento_avanzado\" ni en "%~dp0"
     pause
     popd >nul 2>&1
     exit /b 1

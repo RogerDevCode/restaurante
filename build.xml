@@ -233,20 +233,39 @@
             <arg value="-q"/>
             <arg value="package"/>
             <arg value="-pl"/>
-            <arg value="restaurante-backend,restaurante-swing"/>
+            <arg value="restaurante-backend,restaurante-swing,restaurante-launcher"/>
             <arg value="-am"/>
             <arg value="-DskipTests"/>
         </exec>
         <mkdir dir="${dist.dir}"/>
-        <copy file="${basedir}/restaurante-swing/target/restaurante-swing-2.0.0-SNAPSHOT.jar"
-              tofile="${dist.jar}"
-              overwrite="true"/>
-        <copy file="${basedir}/restaurante-swing/target/restaurante-swing-2.0.0-SNAPSHOT.jar"
-              tofile="${dist.dir}/RestauranteCliente.jar"
-              overwrite="true"/>
-        <copy file="${basedir}/restaurante-backend/target/restaurante-backend-2.0.0-SNAPSHOT.jar"
-              tofile="${dist.dir}/RestauranteBackend.jar"
-              overwrite="true"/>
+        <copy tofile="${dist.jar}" overwrite="true">
+            <first>
+                <fileset dir="${basedir}/restaurante-swing/target"
+                         includes="restaurante-swing-*.jar"
+                         excludes="original-*.jar,*-sources.jar,*-javadoc.jar"/>
+            </first>
+        </copy>
+        <copy tofile="${dist.dir}/RestauranteCliente.jar" overwrite="true">
+            <first>
+                <fileset dir="${basedir}/restaurante-swing/target"
+                         includes="restaurante-swing-*.jar"
+                         excludes="original-*.jar,*-sources.jar,*-javadoc.jar"/>
+            </first>
+        </copy>
+        <copy tofile="${dist.dir}/RestauranteBackend.jar" overwrite="true">
+            <first>
+                <fileset dir="${basedir}/restaurante-backend/target"
+                         includes="restaurante-backend-*.jar"
+                         excludes="original-*.jar,*-sources.jar,*-javadoc.jar"/>
+            </first>
+        </copy>
+        <copy tofile="${dist.dir}/RestauranteLauncher.jar" overwrite="true">
+            <first>
+                <fileset dir="${basedir}/restaurante-launcher/target"
+                         includes="restaurante-launcher-*.jar"
+                         excludes="original-*.jar,*-sources.jar,*-javadoc.jar"/>
+            </first>
+        </copy>
     </target>
 
     <target name="-post-jar">

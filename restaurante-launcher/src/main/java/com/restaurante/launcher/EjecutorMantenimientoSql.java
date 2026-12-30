@@ -28,10 +28,7 @@ public final class EjecutorMantenimientoSql {
 
     public static void ejecutarConRespaldoPrevio(Path appDir, String archivoSqlNombre)
             throws IOException, InterruptedException, SQLException {
-        Path archivoSql = appDir.resolve(archivoSqlNombre);
-        if (!Files.isRegularFile(archivoSql)) {
-            throw new IOException("No se encontró el script SQL: " + archivoSql);
-        }
+        Path archivoSql = resolverScriptSql(appDir, archivoSqlNombre);
 
         int rcRespaldo = LanzadorProcesos.ejecutarCliRestaurante(appDir, "--respaldar");
         if (rcRespaldo != 0) {
@@ -78,6 +75,18 @@ public final class EjecutorMantenimientoSql {
         if (rcMigrar != 0) {
             throw new IOException("Falló --migrate-db tras la limpieza (código " + rcMigrar + ")");
         }
+    }
+
+    static Path resolverScriptSql(Path appDir, String archivoSqlNombre) throws IOException {
+        Path enMantenimiento = appDir.resolve("mantenimiento_avanzado").resolve(archivoSqlNombre);
+        if (Files.isRegularFile(enMantenimiento)) {
+            return enMantenimiento;
+        }
+        Path enRaiz = appDir.resolve(archivoSqlNombre);
+        if (Files.isRegularFile(enRaiz)) {
+            return enRaiz;
+        }
+        throw new IOException("No se encontró el script SQL: " + archivoSqlNombre + " en " + appDir);
     }
 
     static List<String> parsearSentenciasSql(String contenido) {

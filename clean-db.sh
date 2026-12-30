@@ -154,19 +154,23 @@ echo ""
 echo "========================================================================"
 echo ""
 
-# Resolver APP_DIR (raiz o subcarpeta Restaurante_Ejecutable)
+# Resolver APP_DIR (raiz, carpeta padre si corre en mantenimiento_avanzado o subcarpeta Restaurante_Ejecutable)
 APP_DIR="$DIR"
-if [ ! -f "$APP_DIR/.env" ] && [ -f "$DIR/Restaurante_Ejecutable/.env" ]; then
+if [ ! -f "$APP_DIR/.env" ] && [ -f "$DIR/../.env" ]; then
+    APP_DIR="$(cd "$DIR/.." && pwd)"
+elif [ ! -f "$APP_DIR/.env" ] && [ -f "$DIR/Restaurante_Ejecutable/.env" ]; then
     APP_DIR="$DIR/Restaurante_Ejecutable"
 fi
 ENV_FILE="$APP_DIR/.env"
 
-if [ -f "$APP_DIR/$SQL_NAME" ]; then
-    SQL_FILE="$APP_DIR/$SQL_NAME"
-elif [ -f "$DIR/$SQL_NAME" ]; then
+if [ -f "$DIR/$SQL_NAME" ]; then
     SQL_FILE="$DIR/$SQL_NAME"
+elif [ -f "$APP_DIR/$SQL_NAME" ]; then
+    SQL_FILE="$APP_DIR/$SQL_NAME"
+elif [ -f "$APP_DIR/mantenimiento_avanzado/$SQL_NAME" ]; then
+    SQL_FILE="$APP_DIR/mantenimiento_avanzado/$SQL_NAME"
 else
-    echo "[ERROR] No se encontro $SQL_NAME en $APP_DIR ni en $DIR" >&2
+    echo "[ERROR] No se encontro $SQL_NAME en $DIR ni en $APP_DIR" >&2
     exit 1
 fi
 

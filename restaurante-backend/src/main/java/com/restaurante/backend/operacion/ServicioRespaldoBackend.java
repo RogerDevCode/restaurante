@@ -56,7 +56,7 @@ public class ServicioRespaldoBackend {
             "clientes", "configuracion_sistema", "auditoria_pedidos", "cierres_caja",
             "preferencias_tabla", "mesoneros", "categorias", "plato_categoria",
             "plato_favorito", "inventario_movimientos", "plato_grupo_variantes",
-            "plato_variante_opcion", "test_respaldo_tmp"
+            "plato_variante_opcion", "ledger_fiscal", "ledger_fiscal_ancla", "test_respaldo_tmp"
     );
 
     private static final Set<String> TABLAS_PROTEGIDAS = Set.of(

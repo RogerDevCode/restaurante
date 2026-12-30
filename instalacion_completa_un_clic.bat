@@ -8,6 +8,7 @@ set "IS_ELEVATED_CHILD=0"
 set "PS_NO_ELEVATE="
 set "FALLBACK_NO_ELEVATE="
 set "FLAG_PRODUCCION="
+set "FLAG_ACTUALIZAR="
 set "FLAG_DEMO="
 set "FLAG_BORRAR_TODO="
 set "FLAG_FORZAR="
@@ -22,6 +23,8 @@ if /i "%~1"=="--no-elevate" set "PS_NO_ELEVATE=-NoElevate" & set "FALLBACK_NO_EL
 if /i "%~1"=="-NoElevate" set "PS_NO_ELEVATE=-NoElevate" & set "FALLBACK_NO_ELEVATE=-NoElevate" & shift & goto :parse_args
 if /i "%~1"=="--produccion" set "FLAG_PRODUCCION=-Produccion" & set "FORWARD_BAT_ARGS=%FORWARD_BAT_ARGS% --produccion" & shift & goto :parse_args
 if /i "%~1"=="-Produccion" set "FLAG_PRODUCCION=-Produccion" & set "FORWARD_BAT_ARGS=%FORWARD_BAT_ARGS% --produccion" & shift & goto :parse_args
+if /i "%~1"=="--actualizar" set "FLAG_ACTUALIZAR=-Actualizar" & set "FLAG_PRODUCCION=-Produccion" & set "FORWARD_BAT_ARGS=%FORWARD_BAT_ARGS% --actualizar" & shift & goto :parse_args
+if /i "%~1"=="-Actualizar" set "FLAG_ACTUALIZAR=-Actualizar" & set "FLAG_PRODUCCION=-Produccion" & set "FORWARD_BAT_ARGS=%FORWARD_BAT_ARGS% --actualizar" & shift & goto :parse_args
 if /i "%~1"=="--demo" set "FLAG_DEMO=1" & set "FORWARD_BAT_ARGS=%FORWARD_BAT_ARGS% --demo" & shift & goto :parse_args
 if /i "%~1"=="-Demo" set "FLAG_DEMO=1" & set "FORWARD_BAT_ARGS=%FORWARD_BAT_ARGS% --demo" & shift & goto :parse_args
 if /i "%~1"=="--clean-db" goto :delegar_clean_db
@@ -81,6 +84,7 @@ echo [OK] Carpeta extraida verificada. >> "%BOOT_LOG%"
 :: 1b. Menu unificado (solo cuando no se indico modo explicito ni es hijo elevado ni headless/forzar)
 if "%IS_ELEVATED_CHILD%"=="1" goto :menu_listo
 if defined FLAG_PRODUCCION goto :menu_listo
+if defined FLAG_ACTUALIZAR goto :menu_listo
 if defined FLAG_DEMO goto :menu_listo
 if defined FLAG_BORRAR_TODO goto :menu_listo
 if defined FLAG_HEADLESS goto :menu_listo
@@ -122,8 +126,20 @@ popd >nul 2>&1
 exit /b 0
 
 :delegar_clean_db
+if exist "%~dp0mantenimiento_avanzado\clean-db.bat" (
+    call "%~dp0mantenimiento_avanzado\clean-db.bat"
+    set "CLEAN_EXIT=%errorlevel%"
+    popd >nul 2>&1
+    exit /b %CLEAN_EXIT%
+)
 if exist "%~dp0clean-db.bat" (
     call "%~dp0clean-db.bat"
+    set "CLEAN_EXIT=%errorlevel%"
+    popd >nul 2>&1
+    exit /b %CLEAN_EXIT%
+)
+if exist "%~dp0Restaurante_Ejecutable\mantenimiento_avanzado\clean-db.bat" (
+    call "%~dp0Restaurante_Ejecutable\mantenimiento_avanzado\clean-db.bat"
     set "CLEAN_EXIT=%errorlevel%"
     popd >nul 2>&1
     exit /b %CLEAN_EXIT%
@@ -185,7 +201,7 @@ if not exist "%~dp0instalador_inteligente_1clic.ps1" goto :fallback_consola
 set "PS1_TARGET=%~dp0instalador_inteligente_1clic.ps1"
 set "REST2026_DIAG_STARTED_FLAG=%TEMP%\rest2026_diag_%RANDOM%_%RANDOM%.flag"
 if exist "%REST2026_DIAG_STARTED_FLAG%" del /f /q "%REST2026_DIAG_STARTED_FLAG%" >nul 2>&1
-set "PS_ALL_FLAGS=%PS_NO_ELEVATE% %FLAG_PRODUCCION% %FLAG_BORRAR_TODO% %FLAG_FORZAR% %FLAG_HEADLESS% %FLAG_NO_AUTOLAUNCH%"
+set "PS_ALL_FLAGS=%PS_NO_ELEVATE% %FLAG_PRODUCCION% %FLAG_ACTUALIZAR% %FLAG_BORRAR_TODO% %FLAG_FORZAR% %FLAG_HEADLESS% %FLAG_NO_AUTOLAUNCH%"
 echo [INFO] Lanzando instalador_inteligente_1clic.ps1 %PS_ALL_FLAGS%... >> "%BOOT_LOG%"
 
 if defined FLAG_HEADLESS goto :lanzar_ps1_consola

@@ -31,11 +31,17 @@ public class InstaladoresSeguridadTest {
     }
 
     @Test
-    public void empaquetadoresLinuxIncluyenTodosLosInstaladoresYConfiguradores() throws Exception {
+    public void empaquetadoresIncluyenTodosLosInstaladoresYBibliotecasCompletas() throws Exception {
         String[] requeridos = {
             "instalacion_completa_un_clic.bat",
             "instalacion_completa_un_clic_vzla.bat",
             "instalador_inteligente_1clic.ps1",
+            "actualizar_sistema.bat",
+            "actualizar_sistema.ps1",
+            "revertir_actualizacion.bat",
+            "revertir_actualizacion.ps1",
+            "verificar_version_bd.bat",
+            "LEEME_ACTUALIZACION.txt",
             "configurar_mysql.ps1",
             "configurar_tunel_remoto.bat",
             "demo_7dias_windows.bat",
@@ -48,14 +54,29 @@ public class InstaladoresSeguridadTest {
             "iniciar_restaurante.bat",
             "iniciar_backend.bat",
             "iniciar_cliente.bat",
-            "iniciar_restaurante_silencioso.vbs"
+            "iniciar_restaurante_silencioso.vbs",
+            "RestauranteLauncher.jar",
+            "VERSION.txt",
+            "ARTEFACTOS.sha256",
+            "mantenimiento_avanzado",
+            "jackson-core-2.23.0.jar",
+            "jackson-databind-2.23.0.jar",
+            "jackson-annotations-2.23.jar"
         };
-        for (String empaquetador : new String[]{"generar_restaurante_ejecutable.sh", "empaquetar_produccion.sh"}) {
+        for (String empaquetador : new String[]{
+                "generar_restaurante_ejecutable.sh",
+                "generar_restaurante_ejecutable.ps1",
+                "empaquetar_produccion.sh"}) {
             String contenido = Files.readString(Path.of(empaquetador));
             for (String archivo : requeridos) {
                 assertTrue(empaquetador + " debe incluir " + archivo,
-                        contenido.contains("\"" + archivo + "\""));
+                        contenido.contains(archivo));
             }
+            assertFalse(empaquetador + " no debe hardcodear 2.0.0-SNAPSHOT",
+                    contenido.contains("2.0.0-SNAPSHOT"));
+            assertFalse(empaquetador + " no debe copiar licencia_demo.lic como licencia.lic dentro del ZIP",
+                    contenido.contains("Restaurante_Ejecutable/licencia.lic")
+                            || contenido.contains("Destination (Join-Path $zipStage \"licencia.lic\")"));
         }
     }
 
@@ -114,10 +135,12 @@ public class InstaladoresSeguridadTest {
     @Test
     public void todosLosScriptsCumplenCodificacionYSaltosDeLinea() throws Exception {
         String[] batVbs = {
-            "actualizar_bd.bat", "demo_7dias_windows.bat",
+            "actualizar_bd.bat", "actualizar_sistema.bat", "revertir_actualizacion.bat",
+            "verificar_version_bd.bat", "demo_7dias_windows.bat",
             "eliminar_ventas_y_tickets.bat", "iniciar_backend.bat", "iniciar_cliente.bat",
             "iniciar_restaurante.bat", "iniciar_restaurante_silencioso.vbs",
-            "instalacion_completa_un_clic.bat", "clean-db.bat", "listar_impresoras.bat"
+            "instalacion_completa_un_clic.bat", "instalacion_completa_un_clic_vzla.bat",
+            "clean-db.bat", "listar_impresoras.bat", "configurar_tunel_remoto.bat"
         };
         for (String script : batVbs) {
             byte[] bytes = Files.readAllBytes(Path.of(script));
@@ -136,7 +159,7 @@ public class InstaladoresSeguridadTest {
 
         String[] ps1 = {
             "configurar_mysql.ps1", "demo_7dias_windows.ps1", "generar_restaurante_ejecutable.ps1",
-            "instalador_inteligente_1clic.ps1"
+            "instalador_inteligente_1clic.ps1", "actualizar_sistema.ps1", "revertir_actualizacion.ps1"
         };
         for (String script : ps1) {
             byte[] bytes = Files.readAllBytes(Path.of(script));
@@ -290,5 +313,42 @@ public class InstaladoresSeguridadTest {
                 Files.isRegularFile(Path.of("capip_publica.der")));
         assertTrue("licencia_demo.lic debe existir en raíz",
                 Files.isRegularFile(Path.of("licencia_demo.lic")));
+        assertTrue("LEEME_ACTUALIZACION.txt debe existir en raíz",
+                Files.isRegularFile(Path.of("LEEME_ACTUALIZACION.txt")));
+    }
+
+    @Test
+    public void actualizadorReversionYVerificadorCumplenContratosP0() throws Exception {
+        String instPs1 = Files.readString(Path.of("instalador_inteligente_1clic.ps1"));
+        assertTrue(instPs1.contains("[switch]$Actualizar"));
+        assertTrue(instPs1.contains("Win32_Service"));
+        assertTrue(instPs1.contains("esActualizacionExistente"));
+        assertTrue(instPs1.contains("49200"));
+
+        String vzlaBat = Files.readString(Path.of("instalacion_completa_un_clic_vzla.bat"));
+        assertTrue(vzlaBat.contains("--actualizar"));
+        assertFalse(vzlaBat.contains("instalar_acceso_directo.ps1"));
+
+        String updPs1 = Files.readString(Path.of("actualizar_sistema.ps1"));
+        assertTrue(updPs1.contains("Verify-Sha256Manifest"));
+        assertTrue(updPs1.contains("$SourceCanon -ieq $destCanon"));
+        assertTrue(updPs1.contains("/api/v1/health"));
+        assertTrue(updPs1.contains("Protect-ReportText"));
+        assertTrue(updPs1.contains("REST2026_CALLER_DESKTOP_B64"));
+        assertTrue(updPs1.contains("ACTUALIZAR"));
+        assertFalse(updPs1.contains("/api/v1/salud"));
+
+        String revPs1 = Files.readString(Path.of("revertir_actualizacion.ps1"));
+        assertTrue(revPs1.contains("REVERTIR BD"));
+        assertTrue(revPs1.contains(".root_secret"));
+        assertTrue(revPs1.contains("-AsSecureString"));
+        assertTrue(revPs1.contains("--defaults-extra-file="));
+        assertFalse("revertir_actualizacion no debe usar --restaurar-respaldo con restaurante_app sin DROP",
+                revPs1.contains("--restaurar-respaldo"));
+
+        String verBat = Files.readString(Path.of("verificar_version_bd.bat"));
+        assertTrue(verBat.contains("runtime\\mysql\\bin\\mysql.exe"));
+        assertTrue(verBat.contains("--defaults-extra-file="));
+        assertFalse(verBat.toLowerCase(java.util.Locale.ROOT).contains("chcp 65001"));
     }
 }

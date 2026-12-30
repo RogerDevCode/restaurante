@@ -9,7 +9,8 @@ dist/
 target/
 **/target/
 Restaurante_Ejecutable/
-Restaurante_Ejecutable.zip
+Restaurante_Ejecutable*.zip
+Restaurante_Ejecutable*.zip.sha256
 respaldos/
 nbproject/private/
 .nb-cache/
@@ -77,8 +78,11 @@ a1*.sql
 img.jpeg
 cocina_preview.png
 
-# Artefactos runtime de logo en pruebas/desarrollo
-config/
+# Artefactos runtime de logo en pruebas/desarrollo (no ignorar paquetes Java src/**/config/)
+/config/
+/restaurante-swing/config/
+/restaurante-backend/config/
+/Restaurante_Ejecutable/config/
 
 # Carpeta local de capturas y videos (nunca versionar ni empaquetar)
 media/

@@ -9,16 +9,54 @@ echo "  REGENERADOR Y EMPAQUETADOR DE RESTAURANTE_EJECUTABLE (LINUX / UNIX)     
 echo "================================================================================"
 
 OUTPUT_DIR="$DIR/Restaurante_Ejecutable"
-ZIP_FILE="$DIR/Restaurante_Ejecutable.zip"
 DIST_JAR="$DIR/dist/Restaurante.jar"
 DIST_BACKEND_JAR="$DIR/dist/RestauranteBackend.jar"
 DIST_CLIENTE_JAR="$DIR/dist/RestauranteCliente.jar"
-DIST_LAUNCHER_JAR="$DIR/restaurante-launcher/target/restaurante-launcher-2.0.0-SNAPSHOT.jar"
 LIB_DIR="$DIR/librerias"
 MANIFIESTO="ARTEFACTOS.sha256"
+BUILD_MODE="${BUILD_MODE:-PRODUCCION}"
 ZIP_STAGING=""
 TEMP_ZIP=""
 TEMP_ZIP_VERIF=""
+
+for arg in "$@"; do
+    case "$arg" in
+        --demo) BUILD_MODE="DEMO" ;;
+        --produccion) BUILD_MODE="PRODUCCION" ;;
+    esac
+done
+
+resolver_version_app() {
+    local v=""
+    if [ -f "$DIR/pom.xml" ]; then
+        v="$(awk '/<artifactId>restaurante-parent<\/artifactId>/{f=1;next} f && /<version>/{gsub(/.*<version>|<\/version>.*/,""); gsub(/[[:space:]]/,""); print; exit}' "$DIR/pom.xml")"
+    fi
+    echo "${v:-2.1.0}"
+}
+
+resolver_esquema_bd() {
+    local s=""
+    if [ -f "$DIR/restaurante-shared/src/main/java/com/restaurante/shared/config/VersionSistema.java" ]; then
+        s="$(grep -Eo 'VERSION_ESQUEMA_BD[[:space:]]*=[[:space:]]*[0-9]+' "$DIR/restaurante-shared/src/main/java/com/restaurante/shared/config/VersionSistema.java" | grep -Eo '[0-9]+' | head -n1)"
+    fi
+    echo "${s:-27}"
+}
+
+APP_VERSION="$(resolver_version_app)"
+DB_SCHEMA="$(resolver_esquema_bd)"
+BUILD_DATE="${BUILD_DATE:-$(date -u +%Y-%m-%d)}"
+BUILD_DATE_COMPACT="${BUILD_DATE//-/}"
+ZIP_FILE="${ZIP_FILE:-$DIR/Restaurante_Ejecutable_v${APP_VERSION}_BD-V${DB_SCHEMA}_${BUILD_DATE_COMPACT}.zip}"
+
+resolver_launcher_jar() {
+    if [ -f "$DIR/dist/RestauranteLauncher.jar" ]; then
+        echo "$DIR/dist/RestauranteLauncher.jar"
+        return 0
+    fi
+    local cand
+    cand="$(find "$DIR/restaurante-launcher/target" -maxdepth 1 -type f -name 'restaurante-launcher-*.jar' ! -name 'original-*' 2>/dev/null | sort | tail -n1)"
+    echo "$cand"
+}
 
 BIBLIOTECAS=(
     "AbsoluteLayout.jar"
@@ -31,21 +69,28 @@ BIBLIOTECAS=(
     "jackson-databind-2.23.0.jar"
     "jackson-annotations-2.23.jar"
 )
-FILES=(
+FILES_RAIZ=(
     "BD.sql" "BD-con-platos.sql" "actualizar_bd.sql"
+    "iniciar_restaurante.bat" "iniciar_restaurante.sh"
+    "iniciar_backend.bat" "iniciar_backend.sh"
+    "iniciar_cliente.bat" "iniciar_cliente.sh"
+    "configurar_mysql.ps1"
+    "instalacion_completa_un_clic.bat" "instalacion_completa_un_clic_vzla.bat" "instalador_inteligente_1clic.ps1"
+    "actualizar_sistema.bat" "actualizar_sistema.ps1"
+    "revertir_actualizacion.bat" "revertir_actualizacion.ps1"
+    "verificar_version_bd.bat"
+    "iniciar_restaurante_silencioso.vbs" "icono_restaurante.ico" "icono_restaurante.png"
+    "capip_publica.der" "licencia_demo.lic"
+    "listar_impresoras.bat"
+    "LEEME_INSTRUCCIONES.txt" "LEEME_ACTUALIZACION.txt" "RESUMEN_CAMBIOS_Y_USO.txt"
+)
+FILES_MANTENIMIENTO=(
     "limpiar_para_comenzar_hoy.sql" "limpiar_total_desde_cero.sql" "clean-db.bat" "clean-db.sh"
     "demo_7dias_windows.bat" "demo_7dias_windows.ps1"
     "eliminar_ventas_y_tickets.sql" "eliminar_ventas_y_tickets.bat" "eliminar_ventas_y_tickets.sh"
     "limpiar_sql_ventas.py"
-    "iniciar_restaurante.bat" "iniciar_restaurante.sh" "actualizar_bd.bat"
-    "iniciar_backend.bat" "iniciar_backend.sh"
-    "iniciar_cliente.bat" "iniciar_cliente.sh"
-    "configurar_mysql.ps1" "configurar_tunel_remoto.bat"
-    "instalacion_completa_un_clic.bat" "instalacion_completa_un_clic_vzla.bat" "instalador_inteligente_1clic.ps1"
-    "iniciar_restaurante_silencioso.vbs" "icono_restaurante.ico" "icono_restaurante.png"
-    "capip_publica.der" "licencia_demo.lic"
-    "listar_impresoras.bat" "verificar_version_bd.bat" "LEEME_INSTRUCCIONES.txt"
-    "RESUMEN_CAMBIOS_Y_USO.txt"
+    "actualizar_bd.bat"
+    "configurar_tunel_remoto.bat"
 )
 
 cleanup_temporaries() {
@@ -74,55 +119,81 @@ if [ "${SKIP_COMPILE:-NO}" = "SI" ]; then
     done
     echo "[1/6] Usando JARs compilados previamente en dist/..."
 else
-    echo "[1/6] Compilando proyecto con Ant y empaquetando RestauranteLauncher..."
+    echo "[1/6] Compilando proyecto con Ant y empaquetando módulos Maven..."
     ant jar
-    ./mvnw -q -pl restaurante-launcher -am -DskipTests package
+    if [ ! -f "$DIR/dist/RestauranteLauncher.jar" ]; then
+        ./mvnw -q -pl restaurante-launcher -am -DskipTests package
+    fi
+fi
+
+DIST_LAUNCHER_JAR="$(resolver_launcher_jar)"
+if [ -z "$DIST_LAUNCHER_JAR" ] || [ ! -f "$DIST_LAUNCHER_JAR" ]; then
+    echo "[ERROR] No se encontro RestauranteLauncher.jar ni restaurante-launcher/target/restaurante-launcher-*.jar." >&2
+    exit 1
+fi
+
+if unzip -l "$DIST_CLIENTE_JAR" | grep -q 'com/mysql/'; then
+    echo "[ERROR] RestauranteCliente.jar contiene clases com/mysql/. Empaquetado abortado." >&2
+    exit 1
 fi
 
 echo "[2/6] Eliminando artefactos gestionados anteriores (evita archivos obsoletos)..."
-mkdir -p "$OUTPUT_DIR/lib"
+mkdir -p "$OUTPUT_DIR/lib" "$OUTPUT_DIR/mantenimiento_avanzado"
 rm -f "$OUTPUT_DIR/Restaurante.jar" "$OUTPUT_DIR/RestauranteBackend.jar" "$OUTPUT_DIR/RestauranteCliente.jar" "$OUTPUT_DIR/RestauranteLauncher.jar"
-for library in "${BIBLIOTECAS[@]}"; do
-    rm -f "$OUTPUT_DIR/lib/$library"
-done
-for file in "${FILES[@]}"; do
+rm -f "$OUTPUT_DIR/lib/"*.jar
+for file in "${FILES_RAIZ[@]}"; do
     rm -f "$OUTPUT_DIR/$file"
 done
-rm -f "$OUTPUT_DIR/.env.example" "$OUTPUT_DIR/$MANIFIESTO"
+for file in "${FILES_MANTENIMIENTO[@]}"; do
+    rm -f "$OUTPUT_DIR/$file" "$OUTPUT_DIR/mantenimiento_avanzado/$file"
+done
+rm -f "$OUTPUT_DIR/.env.example" "$OUTPUT_DIR/$MANIFIESTO" "$OUTPUT_DIR/VERSION.txt"
 
 echo "[3/6] Creando directorios limpios..."
 mkdir -p "$OUTPUT_DIR/lib"
+mkdir -p "$OUTPUT_DIR/mantenimiento_avanzado"
 mkdir -p "$OUTPUT_DIR/logs"
 mkdir -p "$OUTPUT_DIR/pdf"
 mkdir -p "$OUTPUT_DIR/facturas"
 
-echo "[4/6] Copiando archivos y dependencias..."
+echo "[4/6] Copiando archivos, dependencias y generando VERSION.txt..."
 cp -f "$DIST_JAR" "$OUTPUT_DIR/Restaurante.jar"
 cp -f "$DIST_BACKEND_JAR" "$OUTPUT_DIR/RestauranteBackend.jar"
 cp -f "$DIST_CLIENTE_JAR" "$OUTPUT_DIR/RestauranteCliente.jar"
-[ ! -f "$DIST_LAUNCHER_JAR" ] || cp -f "$DIST_LAUNCHER_JAR" "$OUTPUT_DIR/RestauranteLauncher.jar"
+cp -f "$DIST_LAUNCHER_JAR" "$OUTPUT_DIR/RestauranteLauncher.jar"
 for library in "${BIBLIOTECAS[@]}"; do
-    [ ! -f "$LIB_DIR/$library" ] || cp -f "$LIB_DIR/$library" "$OUTPUT_DIR/lib/"
+    if [ ! -f "$LIB_DIR/$library" ]; then
+        echo "[ERROR] Falta libreria requerida en librerias/: $library" >&2
+        exit 1
+    fi
+    cp -f "$LIB_DIR/$library" "$OUTPUT_DIR/lib/$library"
 done
-for file in "${FILES[@]}"; do
+for file in "${FILES_RAIZ[@]}"; do
     [ ! -f "$DIR/$file" ] || cp -f "$DIR/$file" "$OUTPUT_DIR/$file"
 done
+for file in "${FILES_MANTENIMIENTO[@]}"; do
+    [ ! -f "$DIR/$file" ] || cp -f "$DIR/$file" "$OUTPUT_DIR/mantenimiento_avanzado/$file"
+done
 [ ! -f "$DIR/.env.example" ] || cp -f "$DIR/.env.example" "$OUTPUT_DIR/.env.example"
-if [ ! -f "$OUTPUT_DIR/licencia.lic" ] && [ -f "$OUTPUT_DIR/licencia_demo.lic" ]; then
-    cp -f "$OUTPUT_DIR/licencia_demo.lic" "$OUTPUT_DIR/licencia.lic"
-fi
-chmod +x "$OUTPUT_DIR/clean-db.sh" 2>/dev/null || true
-chmod +x "$OUTPUT_DIR/eliminar_ventas_y_tickets.sh" 2>/dev/null || true
-chmod +x "$OUTPUT_DIR/iniciar_restaurante.sh" 2>/dev/null || true
-chmod +x "$OUTPUT_DIR/iniciar_backend.sh" 2>/dev/null || true
-chmod +x "$OUTPUT_DIR/iniciar_cliente.sh" 2>/dev/null || true
+
+GIT_COMMIT="$(git -C "$DIR" rev-parse --short HEAD 2>/dev/null || echo local)"
+cat > "$OUTPUT_DIR/VERSION.txt" <<EOF
+APP_VERSION=${APP_VERSION}
+BUILD_DATE=${BUILD_DATE}
+GIT_COMMIT=${GIT_COMMIT}
+DB_SCHEMA=${DB_SCHEMA}
+BUILD_MODE=${BUILD_MODE}
+EOF
+
+chmod +x "$OUTPUT_DIR/"*.sh 2>/dev/null || true
+chmod +x "$OUTPUT_DIR/mantenimiento_avanzado/"*.sh 2>/dev/null || true
 
 echo "Normalizando terminaciones de linea Windows (CRLF) para scripts .bat, .cmd, .ps1, .vbs..."
 for ext in bat cmd ps1 vbs; do
-    find "$OUTPUT_DIR" -maxdepth 1 -name "*.$ext" -type f -exec sed -i 's/\r$//; s/$/\r/' {} +
+    find "$OUTPUT_DIR" -maxdepth 2 -not -path '*/runtime/*' -name "*.$ext" -type f -exec sed -i 's/\r$//; s/$/\r/' {} +
 done
 
-echo "[5/6] Calculando inventario SHA-256 del artefacto..."
+echo "[5/6] Calculando inventario SHA-256 del artefacto (sin licencia.lic ni runtime/cache)..."
 : > "$OUTPUT_DIR/$MANIFIESTO"
 {
     echo "# Inventario SHA-256 de Restaurante_Ejecutable (compatible con sha256sum -c)"
@@ -130,15 +201,18 @@ echo "[5/6] Calculando inventario SHA-256 del artefacto..."
     echo "$(sha256sum "$OUTPUT_DIR/Restaurante.jar" | cut -d' ' -f1)  Restaurante.jar"
     echo "$(sha256sum "$OUTPUT_DIR/RestauranteBackend.jar" | cut -d' ' -f1)  RestauranteBackend.jar"
     echo "$(sha256sum "$OUTPUT_DIR/RestauranteCliente.jar" | cut -d' ' -f1)  RestauranteCliente.jar"
-    [ ! -f "$OUTPUT_DIR/RestauranteLauncher.jar" ] || echo "$(sha256sum "$OUTPUT_DIR/RestauranteLauncher.jar" | cut -d' ' -f1)  RestauranteLauncher.jar"
+    echo "$(sha256sum "$OUTPUT_DIR/RestauranteLauncher.jar" | cut -d' ' -f1)  RestauranteLauncher.jar"
     for library in "${BIBLIOTECAS[@]}"; do
-        [ ! -f "$OUTPUT_DIR/lib/$library" ] || echo "$(sha256sum "$OUTPUT_DIR/lib/$library" | cut -d' ' -f1)  lib/$library"
+        echo "$(sha256sum "$OUTPUT_DIR/lib/$library" | cut -d' ' -f1)  lib/$library"
     done
-    for file in "${FILES[@]}"; do
+    for file in "${FILES_RAIZ[@]}"; do
         [ ! -f "$OUTPUT_DIR/$file" ] || echo "$(sha256sum "$OUTPUT_DIR/$file" | cut -d' ' -f1)  $file"
     done
+    for file in "${FILES_MANTENIMIENTO[@]}"; do
+        [ ! -f "$OUTPUT_DIR/mantenimiento_avanzado/$file" ] || echo "$(sha256sum "$OUTPUT_DIR/mantenimiento_avanzado/$file" | cut -d' ' -f1)  mantenimiento_avanzado/$file"
+    done
     [ ! -f "$OUTPUT_DIR/.env.example" ] || echo "$(sha256sum "$OUTPUT_DIR/.env.example" | cut -d' ' -f1)  .env.example"
-    [ ! -f "$OUTPUT_DIR/licencia_demo.lic" ] || echo "$(sha256sum "$OUTPUT_DIR/licencia_demo.lic" | cut -d' ' -f1)  licencia.lic"
+    echo "$(sha256sum "$OUTPUT_DIR/VERSION.txt" | cut -d' ' -f1)  VERSION.txt"
 } >> "$OUTPUT_DIR/$MANIFIESTO"
 echo "  -> $(grep -c '  ' "$OUTPUT_DIR/$MANIFIESTO") archivos inventariados"
 
@@ -146,21 +220,22 @@ echo "[6/6] Comprimiendo y verificando el ZIP..."
 construir_zip() {
     local destino="$1"
     ZIP_STAGING="$(mktemp -d)"
-    mkdir -p "$ZIP_STAGING/Restaurante_Ejecutable/lib"
+    mkdir -p "$ZIP_STAGING/Restaurante_Ejecutable/lib" "$ZIP_STAGING/Restaurante_Ejecutable/mantenimiento_avanzado"
     cp -f "$OUTPUT_DIR/Restaurante.jar" "$ZIP_STAGING/Restaurante_Ejecutable/"
     cp -f "$OUTPUT_DIR/RestauranteBackend.jar" "$ZIP_STAGING/Restaurante_Ejecutable/"
     cp -f "$OUTPUT_DIR/RestauranteCliente.jar" "$ZIP_STAGING/Restaurante_Ejecutable/"
-    [ ! -f "$OUTPUT_DIR/RestauranteLauncher.jar" ] || cp -f "$OUTPUT_DIR/RestauranteLauncher.jar" "$ZIP_STAGING/Restaurante_Ejecutable/"
+    cp -f "$OUTPUT_DIR/RestauranteLauncher.jar" "$ZIP_STAGING/Restaurante_Ejecutable/"
     for library in "${BIBLIOTECAS[@]}"; do
-        [ ! -f "$OUTPUT_DIR/lib/$library" ] || cp -f "$OUTPUT_DIR/lib/$library" "$ZIP_STAGING/Restaurante_Ejecutable/lib/"
+        cp -f "$OUTPUT_DIR/lib/$library" "$ZIP_STAGING/Restaurante_Ejecutable/lib/"
     done
-    for file in "${FILES[@]}"; do
+    for file in "${FILES_RAIZ[@]}"; do
         [ ! -f "$OUTPUT_DIR/$file" ] || cp -f "$OUTPUT_DIR/$file" "$ZIP_STAGING/Restaurante_Ejecutable/$file"
     done
-    if [ -f "$OUTPUT_DIR/licencia_demo.lic" ]; then
-        cp -f "$OUTPUT_DIR/licencia_demo.lic" "$ZIP_STAGING/Restaurante_Ejecutable/licencia.lic"
-    fi
+    for file in "${FILES_MANTENIMIENTO[@]}"; do
+        [ ! -f "$OUTPUT_DIR/mantenimiento_avanzado/$file" ] || cp -f "$OUTPUT_DIR/mantenimiento_avanzado/$file" "$ZIP_STAGING/Restaurante_Ejecutable/mantenimiento_avanzado/$file"
+    done
     cp -f "$OUTPUT_DIR/.env.example" "$ZIP_STAGING/Restaurante_Ejecutable/.env.example"
+    cp -f "$OUTPUT_DIR/VERSION.txt" "$ZIP_STAGING/Restaurante_Ejecutable/VERSION.txt"
     if [ -d "$OUTPUT_DIR/runtime/cache" ] && [ -n "$(ls -A "$OUTPUT_DIR/runtime/cache" 2>/dev/null)" ]; then
         mkdir -p "$ZIP_STAGING/Restaurante_Ejecutable/runtime/cache"
         cp -rf "$OUTPUT_DIR/runtime/cache/." "$ZIP_STAGING/Restaurante_Ejecutable/runtime/cache/"
@@ -174,14 +249,14 @@ construir_zip() {
     ZIP_STAGING=""
 }
 
-TEMP_ZIP="$(mktemp "$DIR/Restaurante_Ejecutable.zip.tmp.XXXXXX")"
+TEMP_ZIP="$(mktemp "${ZIP_FILE}.tmp.XXXXXX")"
 rm -f "$TEMP_ZIP"
 construir_zip "$TEMP_ZIP"
-if unzip -Z1 "$TEMP_ZIP" | rg -n '(^|/)\.env($|\.)|runtime/mysql-data/|privada|\.(key|pem|p12|jks)$|\.sql\.gz$|\.log$' | rg -v '/\.env\.example$'; then
-    echo "[ERROR] El ZIP contiene un archivo sensible; no se reemplazó el archivo anterior." >&2
+if unzip -Z1 "$TEMP_ZIP" | rg -n '(^|/)\.env($|\.)|(^|/)licencia\.lic$|runtime/mysql-data/|privada|\.(key|pem|p12|jks)$|\.sql\.gz$|\.log$' | rg -v '/\.env\.example$'; then
+    echo "[ERROR] El ZIP contiene un archivo sensible o licencia.lic; no se reemplazó el archivo anterior." >&2
     exit 1
 fi
-for requerido_zip in Restaurante.jar RestauranteBackend.jar RestauranteCliente.jar iniciar_backend.sh iniciar_cliente.sh BD.sql actualizar_bd.sql .env.example capip_publica.der licencia_demo.lic licencia.lic ARTEFACTOS.sha256; do
+for requerido_zip in Restaurante.jar RestauranteBackend.jar RestauranteCliente.jar RestauranteLauncher.jar iniciar_backend.sh iniciar_cliente.sh actualizar_sistema.bat actualizar_sistema.ps1 revertir_actualizacion.bat revertir_actualizacion.ps1 verificar_version_bd.bat LEEME_ACTUALIZACION.txt VERSION.txt BD.sql actualizar_bd.sql .env.example capip_publica.der licencia_demo.lic ARTEFACTOS.sha256 mantenimiento_avanzado/clean-db.bat; do
     if ! unzip -Z1 "$TEMP_ZIP" | grep -qx "Restaurante_Ejecutable/$requerido_zip"; then
         echo "[ERROR] Falta Restaurante_Ejecutable/$requerido_zip dentro del ZIP." >&2
         exit 1
@@ -190,7 +265,7 @@ done
 mv -f "$TEMP_ZIP" "$ZIP_FILE"
 
 if [ "${VERIFICAR_ZIP_REPRODUCIBLE:-SI}" = "SI" ]; then
-    TEMP_ZIP_VERIF="$(mktemp "$DIR/Restaurante_Ejecutable.zip.verif.XXXXXX")"
+    TEMP_ZIP_VERIF="$(mktemp "${ZIP_FILE}.verif.XXXXXX")"
     rm -f "$TEMP_ZIP_VERIF"
     construir_zip "$TEMP_ZIP_VERIF"
     if [ "$(sha256sum "$ZIP_FILE" | cut -d' ' -f1)" != "$(sha256sum "$TEMP_ZIP_VERIF" | cut -d' ' -f1)" ]; then
@@ -204,14 +279,17 @@ fi
 
 sha256sum "$ZIP_FILE" > "$ZIP_FILE.sha256"
 
-ZIP_PROYECTO="$(cd "$DIR/.." && pwd)/Restaurante.zip"
+ZIP_PROYECTO="${ZIP_PROYECTO:-$(cd "$DIR/.." && pwd)/Restaurante_v${APP_VERSION}_BD-V${DB_SCHEMA}_${BUILD_DATE_COMPACT}.zip}"
 echo "Empaquetando archivo del proyecto: $ZIP_PROYECTO (sin carpeta test/)..."
 rm -f "$ZIP_PROYECTO"
 (cd "$DIR/.." && zip -qr "$ZIP_PROYECTO" "Restaurante" -x "Restaurante/test/*" "Restaurante/Restaurante_Ejecutable/runtime/*" "Restaurante/media/*" "Restaurante/media" "Restaurante/efimero/*" "Restaurante/efimero" "*.jpeg" "*.ogg" "*.zip")
+sha256sum "$ZIP_PROYECTO" > "$ZIP_PROYECTO.sha256"
 echo "  -> ZIP del proyecto generado con éxito."
 
 echo "================================================================================"
-echo "  [OK] Restaurante_Ejecutable, Restaurante_Ejecutable.zip y Restaurante.zip generados con éxito."
+echo "  [OK] Restaurante_Ejecutable v${APP_VERSION} (BD V${DB_SCHEMA}) y ZIPs versionados generados."
+echo "  ZIP EJECUTABLE: $ZIP_FILE"
+echo "  ZIP PROYECTO  : $ZIP_PROYECTO"
 echo "  SHA-256 JAR: $(sha256sum "$OUTPUT_DIR/Restaurante.jar" | cut -d' ' -f1)"
 echo "  SHA-256 ZIP EJECUTABLE: $(sha256sum "$ZIP_FILE" | cut -d' ' -f1)"
 echo "  SHA-256 ZIP PROYECTO:   $(sha256sum "$ZIP_PROYECTO" | cut -d' ' -f1)"

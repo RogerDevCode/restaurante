@@ -109,7 +109,13 @@ if /i not "%CONFIRMA%"=="S" (
     goto :salir
 )
 
+set "APP_DIR=%~dp0"
+if not exist "%APP_DIR%.env" if exist "%~dp0..\.env" set "APP_DIR=%~dp0..\"
+if not exist "%APP_DIR%.env" if exist "%~dp0Restaurante_Ejecutable\.env" set "APP_DIR=%~dp0Restaurante_Ejecutable\"
+
 set "SQL_FILE=%~dp0eliminar_ventas_y_tickets.sql"
+if not exist "%SQL_FILE%" if exist "%APP_DIR%eliminar_ventas_y_tickets.sql" set "SQL_FILE=%APP_DIR%eliminar_ventas_y_tickets.sql"
+if not exist "%SQL_FILE%" if exist "%APP_DIR%mantenimiento_avanzado\eliminar_ventas_y_tickets.sql" set "SQL_FILE=%APP_DIR%mantenimiento_avanzado\eliminar_ventas_y_tickets.sql"
 if not exist "%SQL_FILE%" (
     echo [ERROR] No se encontro el archivo "%SQL_FILE%"
     goto :error
@@ -122,7 +128,11 @@ if %errorlevel% equ 0 net start RestauranteMySQL >nul 2>&1
 set "MYSQL_CMD="
 set "MYSQLDUMP_CMD="
 
-if exist "%~dp0runtime\mysql\bin\mysql.exe" (
+if exist "%APP_DIR%runtime\mysql\bin\mysql.exe" (
+    set "MYSQL_CMD=%APP_DIR%runtime\mysql\bin\mysql.exe"
+    set "MYSQLDUMP_CMD=%APP_DIR%runtime\mysql\bin\mysqldump.exe"
+)
+if not defined MYSQL_CMD if exist "%~dp0runtime\mysql\bin\mysql.exe" (
     set "MYSQL_CMD=%~dp0runtime\mysql\bin\mysql.exe"
     set "MYSQLDUMP_CMD=%~dp0runtime\mysql\bin\mysqldump.exe"
 )
@@ -150,8 +160,7 @@ if not defined MYSQL_CMD (
     goto :error
 )
 
-set "APP_DIR=%~dp0"
-set "ENV_FILE=%~dp0.env"
+set "ENV_FILE=%APP_DIR%.env"
 echo [2/3] Generando respaldo preventivo y [3/3] ejecutando vaciado...
 powershell -NoProfile -ExecutionPolicy Bypass -Command ^
     "$ErrorActionPreference = 'Stop'; $q = [char]34; $sq = [char]39; " ^
@@ -197,7 +206,8 @@ if errorlevel 1 (
 )
 
 set "JAVA_CMD="
-if exist "%~dp0runtime\jre21\bin\java.exe" set "JAVA_CMD=%~dp0runtime\jre21\bin\java.exe"
+if exist "%APP_DIR%runtime\jre21\bin\java.exe" set "JAVA_CMD=%APP_DIR%runtime\jre21\bin\java.exe"
+if not defined JAVA_CMD if exist "%~dp0runtime\jre21\bin\java.exe" set "JAVA_CMD=%~dp0runtime\jre21\bin\java.exe"
 if not defined JAVA_CMD if defined JAVA_HOME if exist "%JAVA_HOME%\bin\java.exe" set "JAVA_CMD=%JAVA_HOME%\bin\java.exe"
 if not defined JAVA_CMD for /f "delims=" %%J in ('where java.exe 2^>nul') do if not defined JAVA_CMD set "JAVA_CMD=%%J"
 
@@ -205,9 +215,12 @@ if not defined JAVA_CMD (
     echo [ERROR] No se encontro Java 21 para validar migraciones posteriores.
     goto :error
 )
-if exist "%~dp0Restaurante.jar" (
-    "%JAVA_CMD%" -cp "%~dp0Restaurante.jar;%~dp0lib\*" restaurante.Restaurante --migrate-db
-    if errorlevel 1 (
+if exist "%APP_DIR%Restaurante.jar" (
+    pushd "%APP_DIR%"
+    "%JAVA_CMD%" -cp "%APP_DIR%Restaurante.jar;%APP_DIR%lib\*" restaurante.Restaurante --migrate-db
+    set "MIG_ERR=%ERRORLEVEL%"
+    popd
+    if not "%MIG_ERR%"=="0" (
         echo [ERROR] Fallo la validacion de migraciones posteriores.
         goto :error
     )

@@ -42,6 +42,11 @@ public final class RestauranteBackendMain {
     }
 
     public static void main(String[] args) {
+        if (args != null && args.length == 1
+                && ("--version".equalsIgnoreCase(args[0]) || "-v".equalsIgnoreCase(args[0]))) {
+            System.out.println(com.restaurante.shared.config.VersionSistema.bloqueCliVersion());
+            return;
+        }
         ConfiguracionBackend cfg = ConfiguracionBackend.desdeEntornoYPropiedades();
         ProveedorDataSourceHikari dataSource = cfg.tieneConfiguracionBaseDatos()
                 ? new ProveedorDataSourceHikari(cfg)

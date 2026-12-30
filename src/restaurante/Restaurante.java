@@ -123,6 +123,11 @@ public class Restaurante {
     }
 
     public static void main(String[] args) {
+        if (args != null && args.length == 1
+                && ("--version".equalsIgnoreCase(args[0]) || "-v".equalsIgnoreCase(args[0]))) {
+            System.out.println(com.restaurante.shared.config.VersionSistema.bloqueCliVersion());
+            return;
+        }
         if (ejecutarComandoMantenimiento(args)) {
             return;
         }
@@ -382,8 +387,13 @@ public class Restaurante {
                     nuevo.adaptadorOperacion().orElse(null),
                     nuevo.adaptadorVariantes().orElse(null));
         };
+        java.util.function.Supplier<java.util.Optional<com.restaurante.shared.dto.RespuestaSaludDto>> proveedorSalud =
+                nuevo.esModoRemoto()
+                        ? () -> nuevo.adaptadorOperacion()
+                                .flatMap(com.restaurante.swing.cliente.AdaptadorOperacionHttp::consultarSaludSegura)
+                        : null;
         SwingUtilities.invokeLater(() -> {
-            FrmLogin iniciar = new FrmLogin(controlador, crearSistema);
+            FrmLogin iniciar = new FrmLogin(controlador, crearSistema, proveedorSalud);
             iniciar.setVisible(true);
         });
     }

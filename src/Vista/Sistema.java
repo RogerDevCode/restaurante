@@ -8708,17 +8708,18 @@ public final class Sistema extends javax.swing.JFrame {
     }
 
     static String formatearFooterVersionMigracion(Integer versionBd, int versionEsperada) {
+        String prefijo = "App " + com.restaurante.shared.config.VersionSistema.etiquetaCorta() + " · Base de datos · ";
         if (versionBd == null || versionBd <= 0) {
-            return "Base de datos · Migración esperada: V" + versionEsperada;
+            return prefijo + "Migración esperada: V" + versionEsperada;
         }
         if (versionBd == versionEsperada) {
-            return "Base de datos · Migración aplicada: V" + versionBd + " (al día)";
+            return prefijo + "Migración aplicada: V" + versionBd + " (al día)";
         }
         if (versionBd < versionEsperada) {
-            return "Base de datos · Migración aplicada: V" + versionBd
+            return prefijo + "Migración aplicada: V" + versionBd
                     + " (requiere actualizar a V" + versionEsperada + ")";
         }
-        return "Base de datos · Migración aplicada: V" + versionBd
+        return prefijo + "Migración aplicada: V" + versionBd
                 + " (esquema superior a app V" + versionEsperada + ")";
     }
 
@@ -10571,9 +10572,12 @@ public final class Sistema extends javax.swing.JFrame {
                 new java.awt.Color(85, 96, 112));
         lblAppSubtitulo.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
 
-        javax.swing.JLabel lblVersion = new javax.swing.JLabel("Versión 2.0 LTS — Edición Empresarial (2026 - 2027)");
-        lblVersion.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
-        lblVersion.setForeground(new java.awt.Color(0, 102, 102));
+        javax.swing.JTextArea lblVersion = AjusteTextoUi.crearTextoEnvolvente(
+                "Edición Empresarial — " + com.restaurante.shared.config.VersionSistema.etiquetaCompleta(),
+                new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12),
+                new java.awt.Color(0, 102, 102));
+        lblVersion.setName("lblVersionAcercaDe");
+        lblVersion.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
 
         pnlHeroInfo.add(lblAppTitulo);
         pnlHeroInfo.add(javax.swing.Box.createRigidArea(new java.awt.Dimension(0, 4)));

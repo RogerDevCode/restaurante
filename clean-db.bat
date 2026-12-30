@@ -121,23 +121,26 @@ echo.
 echo ========================================================================
 echo.
 
-rem Resolver APP_DIR (raiz o subcarpeta Restaurante_Ejecutable)
+rem Resolver APP_DIR (raiz, carpeta padre si corre en mantenimiento_avanzado o subcarpeta Restaurante_Ejecutable)
 set "APP_DIR=%~dp0"
+if not exist "%APP_DIR%.env" if exist "%~dp0..\.env" set "APP_DIR=%~dp0..\"
 if not exist "%APP_DIR%.env" if exist "%~dp0Restaurante_Ejecutable\.env" set "APP_DIR=%~dp0Restaurante_Ejecutable\"
 set "ENV_FILE=%APP_DIR%.env"
 if not exist "%ENV_FILE%" (
     echo [ERROR] No se encontro el archivo .env en:
     echo   "%~dp0"
+    echo   ni en "%~dp0..\"
     echo   ni en "%~dp0Restaurante_Ejecutable\"
     echo Ejecute primero el instalador o configure .env antes de limpiar.
     set "EXIT_CODE=1"
     goto :finish
 )
 
-set "SQL_FILE=%APP_DIR%%SQL_NAME%"
-if not exist "%SQL_FILE%" if exist "%~dp0%SQL_NAME%" set "SQL_FILE=%~dp0%SQL_NAME%"
+set "SQL_FILE=%~dp0%SQL_NAME%"
+if not exist "%SQL_FILE%" if exist "%APP_DIR%%SQL_NAME%" set "SQL_FILE=%APP_DIR%%SQL_NAME%"
+if not exist "%SQL_FILE%" if exist "%APP_DIR%mantenimiento_avanzado\%SQL_NAME%" set "SQL_FILE=%APP_DIR%mantenimiento_avanzado\%SQL_NAME%"
 if not exist "%SQL_FILE%" (
-    echo [ERROR] No se encontro "%SQL_NAME%" en "%APP_DIR%" ni en "%~dp0"
+    echo [ERROR] No se encontro "%SQL_NAME%" en "%~dp0" ni en "%APP_DIR%"
     set "EXIT_CODE=1"
     goto :finish
 )

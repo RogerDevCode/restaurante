@@ -138,7 +138,7 @@ echo "== Backend en 127.0.0.1:$PUERTO_API =="
         IMPRESION_COMANDA_MODO='LOCAL' \
         TZ='UTC' \
         PATH="$WORKDIR/bin:$PATH" \
-        java -jar "$ROOT/restaurante-backend/target/restaurante-backend-2.0.0-SNAPSHOT.jar"
+        java -jar "$(ls "$ROOT"/restaurante-backend/target/restaurante-backend-*.jar | grep -v '/original-' | head -n 1)"
 ) > "$WORKDIR/backend.log" 2>&1 &
 BACKEND_PID=$!
 

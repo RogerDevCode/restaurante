@@ -156,7 +156,7 @@ echo "== Backend separado en 127.0.0.1:$PUERTO_API =="
         IMPRESION_COMANDA_MODO='LOCAL' \
         TZ='UTC' \
         PATH="$WORKDIR/bin:$PATH" \
-        java -jar "$ROOT/restaurante-backend/target/restaurante-backend-2.0.0-SNAPSHOT.jar"
+        java -jar "$(ls "$ROOT"/restaurante-backend/target/restaurante-backend-*.jar | grep -v '/original-' | head -n 1)"
 ) > "$WORKDIR/backend.log" 2>&1 &
 BACKEND_PID=$!
 
@@ -177,7 +177,7 @@ echo "BACKEND_REMOTO_OK: $(cat "$WORKDIR/health.json")"
 export RESTAURANTE_API_URL="http://127.0.0.1:$PUERTO_API"
 export E2E_SIN_DRIVER_MYSQL='SI'
 # Jackson y demás dependencias del cliente HTTP viven en el jar sombreado.
-export E2E_CLASSPATH_EXTRA="$ROOT/restaurante-swing/target/restaurante-swing-2.0.0-SNAPSHOT.jar"
+export E2E_CLASSPATH_EXTRA="$(ls "$ROOT"/restaurante-swing/target/restaurante-swing-*.jar | grep -v '/original-' | head -n 1)"
 
 CLASE="${1:-Vista.Fase6RemotaE2EVirtual}"
 EVIDENCIA_E2E="$ROOT/evidencias/produccion/$(date +%Y-%m-%d)"

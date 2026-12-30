@@ -7,7 +7,7 @@
     <parent>
         <groupId>com.restaurante</groupId>
         <artifactId>restaurante-parent</artifactId>
-        <version>2.0.0-SNAPSHOT</version>
+        <version>2.1.0</version>
     </parent>
 
     <artifactId>restaurante-shared</artifactId>
@@ -38,6 +38,37 @@
 
     <build>
         <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-antrun-plugin</artifactId>
+                <version>${maven.antrun.plugin.version}</version>
+                <executions>
+                    <execution>
+                        <id>generar-version-sistema</id>
+                        <phase>process-resources</phase>
+                        <goals>
+                            <goal>run</goal>
+                        </goals>
+                        <configuration>
+                            <target>
+                                <exec executable="git" dir="${project.basedir}/.." outputproperty="git.commit.short"
+                                      failonerror="false" failifexecutionfails="false">
+                                    <arg value="rev-parse"/>
+                                    <arg value="--short"/>
+                                    <arg value="HEAD"/>
+                                </exec>
+                                <property name="git.commit.short" value="local"/>
+                                <mkdir dir="${project.build.outputDirectory}"/>
+                                <echo file="${project.build.outputDirectory}/version-sistema.properties" encoding="UTF-8">app.version=${project.version}
+build.date=${maven.build.timestamp}
+git.commit=${git.commit.short}
+db.schema=27
+</echo>
+                            </target>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
             <plugin>
                 <groupId>org.jacoco</groupId>
                 <artifactId>jacoco-maven-plugin</artifactId>

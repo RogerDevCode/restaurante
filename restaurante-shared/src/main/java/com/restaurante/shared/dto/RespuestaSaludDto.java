@@ -10,7 +10,9 @@ public record RespuestaSaludDto(
         String version,
         boolean baseDatosDisponible,
         Instant timestamp,
-        Integer versionEsquemaBd
+        Integer versionEsquemaBd,
+        Integer versionEsquemaEsperada,
+        String commitCompilacion
 ) {
     public RespuestaSaludDto(
             String estado,
@@ -19,7 +21,18 @@ public record RespuestaSaludDto(
             boolean baseDatosDisponible,
             Instant timestamp
     ) {
-        this(estado, servicio, version, baseDatosDisponible, timestamp, null);
+        this(estado, servicio, version, baseDatosDisponible, timestamp, null, null, null);
+    }
+
+    public RespuestaSaludDto(
+            String estado,
+            String servicio,
+            String version,
+            boolean baseDatosDisponible,
+            Instant timestamp,
+            Integer versionEsquemaBd
+    ) {
+        this(estado, servicio, version, baseDatosDisponible, timestamp, versionEsquemaBd, null, null);
     }
 
     public RespuestaSaludDto {

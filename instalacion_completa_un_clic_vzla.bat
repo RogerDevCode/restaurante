@@ -8,6 +8,7 @@ set "IS_ELEVATED_CHILD=0"
 set "PS_NO_ELEVATE="
 set "FALLBACK_NO_ELEVATE="
 set "FLAG_PRODUCCION="
+set "FLAG_ACTUALIZAR="
 set "FLAG_BORRAR_TODO="
 set "FLAG_FORZAR="
 set "FLAG_HEADLESS="
@@ -21,6 +22,8 @@ if /i "%~1"=="--no-elevate" set "PS_NO_ELEVATE=-NoElevate" & set "FALLBACK_NO_EL
 if /i "%~1"=="-NoElevate" set "PS_NO_ELEVATE=-NoElevate" & set "FALLBACK_NO_ELEVATE=-NoElevate" & shift & goto :parse_args
 if /i "%~1"=="--produccion" set "FLAG_PRODUCCION=-Produccion" & set "FORWARD_BAT_ARGS=%FORWARD_BAT_ARGS% --produccion" & shift & goto :parse_args
 if /i "%~1"=="-Produccion" set "FLAG_PRODUCCION=-Produccion" & set "FORWARD_BAT_ARGS=%FORWARD_BAT_ARGS% --produccion" & shift & goto :parse_args
+if /i "%~1"=="--actualizar" set "FLAG_ACTUALIZAR=-Actualizar" & set "FLAG_PRODUCCION=-Produccion" & set "FORWARD_BAT_ARGS=%FORWARD_BAT_ARGS% --actualizar" & shift & goto :parse_args
+if /i "%~1"=="-Actualizar" set "FLAG_ACTUALIZAR=-Actualizar" & set "FLAG_PRODUCCION=-Produccion" & set "FORWARD_BAT_ARGS=%FORWARD_BAT_ARGS% --actualizar" & shift & goto :parse_args
 if /i "%~1"=="--borrar-todo" set "FLAG_BORRAR_TODO=-BorrarTodo" & set "FORWARD_BAT_ARGS=%FORWARD_BAT_ARGS% --borrar-todo" & shift & goto :parse_args
 if /i "%~1"=="--desinstalar" set "FLAG_BORRAR_TODO=-BorrarTodo" & set "FORWARD_BAT_ARGS=%FORWARD_BAT_ARGS% --borrar-todo" & shift & goto :parse_args
 if /i "%~1"=="-BorrarTodo" set "FLAG_BORRAR_TODO=-BorrarTodo" & set "FORWARD_BAT_ARGS=%FORWARD_BAT_ARGS% --borrar-todo" & shift & goto :parse_args
@@ -115,7 +118,7 @@ if not exist "%~dp0instalador_inteligente_1clic.ps1" goto :fallback_consola
 set "PS1_TARGET=%~dp0instalador_inteligente_1clic.ps1"
 set "REST2026_DIAG_STARTED_FLAG=%TEMP%\rest2026_diag_%RANDOM%_%RANDOM%.flag"
 if exist "%REST2026_DIAG_STARTED_FLAG%" del /f /q "%REST2026_DIAG_STARTED_FLAG%" >nul 2>&1
-set "PS_ALL_FLAGS=-OfflineOnly %PS_NO_ELEVATE% %FLAG_PRODUCCION% %FLAG_BORRAR_TODO% %FLAG_FORZAR% %FLAG_HEADLESS% %FLAG_NO_AUTOLAUNCH%"
+set "PS_ALL_FLAGS=-OfflineOnly %PS_NO_ELEVATE% %FLAG_PRODUCCION% %FLAG_ACTUALIZAR% %FLAG_BORRAR_TODO% %FLAG_FORZAR% %FLAG_HEADLESS% %FLAG_NO_AUTOLAUNCH%"
 echo [INFO] Lanzando instalador_inteligente_1clic.ps1 %PS_ALL_FLAGS%... >> "%BOOT_LOG%"
 
 if defined FLAG_HEADLESS goto :lanzar_ps1_consola
@@ -138,12 +141,11 @@ popd >nul 2>&1
 exit /b 0
 
 :fallback_consola
-echo [WARN] No se encontro instalador_inteligente_1clic.ps1; usando instalar_acceso_directo.ps1 >> "%BOOT_LOG%"
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0instalar_acceso_directo.ps1" %FALLBACK_NO_ELEVATE%
-set "PS_EXIT=%errorlevel%"
-if not "%PS_EXIT%"=="0" goto :fallo_ps1
+echo [ERROR] No se encontro instalador_inteligente_1clic.ps1 junto al instalador offline. >> "%BOOT_LOG%"
+echo [ERROR] Falta instalador_inteligente_1clic.ps1. Descomprima el ZIP completo y vuelva a intentar.
+pause
 popd >nul 2>&1
-exit /b 0
+exit /b 1
 
 :fallo_ps1
 echo [ERROR] El instalador devolvio codigo de error %PS_EXIT%. Revise logs\instalador_diagnostico_completo.log y logs\instalador_errores_y_warnings.log >> "%BOOT_LOG%"

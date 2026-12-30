@@ -46,6 +46,10 @@ public class FrmLogin extends javax.swing.JFrame {
     private Usuario usuarioAutenticado;
     private final LoginControlador controlador;
     private final Function<Usuario, Sistema> crearSistema;
+    private final java.util.function.Supplier<java.util.Optional<com.restaurante.shared.dto.RespuestaSaludDto>> proveedorSaludRemota;
+    private JLabel lblVersionLogin;
+    private JPanel panelAvisoVersion;
+    private JLabel lblAvisoVersion;
     private Timer tiempo;
     private volatile java.util.concurrent.CompletableFuture<Void> cierreAbortadoEnCurso;
     private JPanel panelBienvenida;
@@ -57,6 +61,13 @@ public class FrmLogin extends javax.swing.JFrame {
     int contador;
     int segundos = 5;
     public FrmLogin(LoginControlador controlador, Function<Usuario, Sistema> crearSistema) {
+        this(controlador, crearSistema, null);
+    }
+
+    public FrmLogin(
+            LoginControlador controlador,
+            Function<Usuario, Sistema> crearSistema,
+            java.util.function.Supplier<java.util.Optional<com.restaurante.shared.dto.RespuestaSaludDto>> proveedorSaludRemota) {
         if (controlador == null) {
             throw ErrorAplicacionException.validacion("El controlador de inicio de sesión es obligatorio.");
         }
@@ -65,6 +76,7 @@ public class FrmLogin extends javax.swing.JFrame {
         }
         this.controlador = controlador;
         this.crearSistema = crearSistema;
+        this.proveedorSaludRemota = proveedorSaludRemota;
         initComponents();
         construirInterfazLogin();
         getContentPane().addComponentListener(new java.awt.event.ComponentAdapter() {
@@ -89,6 +101,9 @@ public class FrmLogin extends javax.swing.JFrame {
         ImageIcon img = new ImageIcon(getClass().getResource("/Img/logo.png"));
         this.setIconImage(img.getImage());
         Sistema.aplicarFondoTiffanyInputs(getContentPane());
+        if (proveedorSaludRemota != null) {
+            verificarCompatibilidadServidorAsync();
+        }
     }
 
     private void construirInterfazLogin() {
@@ -254,11 +269,31 @@ public class FrmLogin extends javax.swing.JFrame {
         panel.setBackground(FONDO);
         panel.setBorder(BorderFactory.createEmptyBorder(16, 58, 38, 58));
 
-        JPanel barraEscala = new JPanel(new BorderLayout());
+        JPanel barraEscala = new JPanel(new BorderLayout(8, 0));
         barraEscala.setOpaque(false);
-        barraEscala.setBorder(BorderFactory.createEmptyBorder(0, 0, 12, 0));
+        barraEscala.setBorder(BorderFactory.createEmptyBorder(0, 0, 8, 0));
+        lblVersionLogin = new JLabel(com.restaurante.shared.config.VersionSistema.etiquetaCompleta());
+        lblVersionLogin.setName("lblVersionLogin");
+        lblVersionLogin.setFont(new Font("SansSerif", Font.PLAIN, 11));
+        lblVersionLogin.setForeground(SECUNDARIO);
+        AjusteTextoUi.marcarTruncadoIntencional(lblVersionLogin);
+        barraEscala.add(lblVersionLogin, BorderLayout.CENTER);
         barraEscala.add(new ControlEscalaTexto(new Color(0, 70, 70), Color.WHITE), BorderLayout.EAST);
-        panel.add(barraEscala, BorderLayout.NORTH);
+
+        panelAvisoVersion = new JPanel(new BorderLayout());
+        panelAvisoVersion.setName("panelAvisoVersion");
+        panelAvisoVersion.setVisible(false);
+        lblAvisoVersion = new JLabel();
+        lblAvisoVersion.setName("lblAvisoVersion");
+        lblAvisoVersion.setFont(new Font("SansSerif", Font.BOLD, 11));
+        AjusteTextoUi.marcarTruncadoIntencional(lblAvisoVersion);
+        panelAvisoVersion.add(lblAvisoVersion, BorderLayout.CENTER);
+
+        JPanel pnlNorteForm = new JPanel(new BorderLayout(0, 6));
+        pnlNorteForm.setOpaque(false);
+        pnlNorteForm.add(barraEscala, BorderLayout.NORTH);
+        pnlNorteForm.add(panelAvisoVersion, BorderLayout.SOUTH);
+        panel.add(pnlNorteForm, BorderLayout.NORTH);
 
         JPanel formulario = new JPanel();
         formulario.setOpaque(false);
@@ -346,8 +381,102 @@ public class FrmLogin extends javax.swing.JFrame {
         JPanel centrado = new JPanel(new java.awt.GridBagLayout());
         centrado.setOpaque(false);
         centrado.add(formulario);
-        panel.add(centrado, BorderLayout.CENTER);
+        JScrollPane scrollForm = new JScrollPane(centrado,
+                JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+                JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        scrollForm.setBorder(null);
+        scrollForm.setOpaque(false);
+        scrollForm.getViewport().setOpaque(false);
+        scrollForm.getVerticalScrollBar().setUnitIncrement(14);
+        panel.add(scrollForm, BorderLayout.CENTER);
         return panel;
+    }
+
+    private void verificarCompatibilidadServidorAsync() {
+        final var proveedor = this.proveedorSaludRemota;
+        if (proveedor == null) {
+            return;
+        }
+        new javax.swing.SwingWorker<com.restaurante.shared.dto.RespuestaSaludDto, Void>() {
+            @Override
+            protected com.restaurante.shared.dto.RespuestaSaludDto doInBackground() {
+                try {
+                    return proveedor.get().orElse(null);
+                } catch (RuntimeException ex) {
+                    return null;
+                }
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    aplicarResultadoCompatibilidad(get());
+                } catch (Exception ignored) {
+                    // Sin conexión al servidor al abrir login; el intento de ingreso informará si persiste.
+                }
+            }
+        }.execute();
+    }
+
+    void aplicarResultadoCompatibilidad(com.restaurante.shared.dto.RespuestaSaludDto salud) {
+        if (panelAvisoVersion == null || lblAvisoVersion == null) {
+            return;
+        }
+        if (salud == null) {
+            panelAvisoVersion.setVisible(false);
+            return;
+        }
+        int esquemaLocal = com.restaurante.shared.config.VersionSistema.VERSION_ESQUEMA_BD;
+        Integer esquemaRemoto = salud.versionEsquemaEsperada() != null
+                ? salud.versionEsquemaEsperada()
+                : salud.versionEsquemaBd();
+        var estado = com.restaurante.shared.config.VersionSistema.compatibilidadEsquema(esquemaLocal, esquemaRemoto);
+        String verLocal = com.restaurante.shared.config.VersionSistema.versionAplicacion();
+        String verRemota = salud.version() != null ? salud.version().trim() : "";
+
+        if (estado == com.restaurante.shared.config.VersionSistema.EstadoCompatibilidad.CLIENTE_DESACTUALIZADO
+                || estado == com.restaurante.shared.config.VersionSistema.EstadoCompatibilidad.SERVIDOR_DESACTUALIZADO) {
+            String msg = "Versión incompatible: esta caja es v" + verLocal + " (BD V" + esquemaLocal
+                    + ") y el servidor es v" + verRemota + " (BD V" + esquemaRemoto
+                    + "). Ejecute actualizar_sistema.bat.";
+            panelAvisoVersion.setBackground(new Color(254, 226, 226));
+            panelAvisoVersion.setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createLineBorder(new Color(220, 38, 38), 1),
+                    BorderFactory.createEmptyBorder(6, 10, 6, 10)));
+            lblAvisoVersion.setForeground(new Color(153, 27, 27));
+            lblAvisoVersion.setText(msg);
+            lblAvisoVersion.setToolTipText(msg);
+            panelAvisoVersion.setVisible(true);
+            panelAvisoVersion.revalidate();
+            return;
+        }
+        if (!verRemota.isEmpty() && !verRemota.equalsIgnoreCase(verLocal) && !"dev".equalsIgnoreCase(verRemota)) {
+            String msg = "Aviso: esta caja tiene v" + verLocal + " y el servidor v" + verRemota
+                    + " (BD V" + esquemaLocal + "). Se recomienda actualizar esta caja.";
+            panelAvisoVersion.setBackground(new Color(254, 243, 199));
+            panelAvisoVersion.setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createLineBorder(new Color(217, 119, 6), 1),
+                    BorderFactory.createEmptyBorder(6, 10, 6, 10)));
+            lblAvisoVersion.setForeground(new Color(146, 64, 14));
+            lblAvisoVersion.setText(msg);
+            lblAvisoVersion.setToolTipText(msg);
+            panelAvisoVersion.setVisible(true);
+            panelAvisoVersion.revalidate();
+            return;
+        }
+        panelAvisoVersion.setVisible(false);
+    }
+
+    JLabel getLblVersionLogin() {
+        return lblVersionLogin;
+    }
+
+    JPanel getPanelAvisoVersion() {
+        return panelAvisoVersion;
+    }
+
+    JLabel getLblAvisoVersion() {
+        return lblAvisoVersion;
     }
 
     private void configurarEtiqueta(JLabel etiqueta, String texto) {

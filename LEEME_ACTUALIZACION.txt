@@ -1,0 +1,29 @@
+========================================================================
+       RESTAURANTE 2026 - GUIA RAPIDA DE INSTALACION Y ACTUALIZACION
+========================================================================
+
+1. INSTALACION EN LOCAL NUEVO (SIN DATOS PREVIOS)
+   - Descomprima el paquete en una ruta fija (ej: C:\Restaurante).
+   - Ejecute: instalacion_completa_un_clic.bat
+   - Elija Produccion (BD limpia, admin/admin) o Demo (catalogo y 7 dias).
+
+2. ACTUALIZACION EN SERVIDOR O EQUIPO MONOLITICO (CON DATOS REALES)
+   - NUNCA descomprima encima de C:\Restaurante ni ejecute clean-db.
+   - Descomprima el ZIP nuevo en una carpeta aparte (ej: C:\Temp\Update).
+   - Cierre todas las ventanas de Restaurante 2026 en todas las cajas.
+   - Ejecute desde la carpeta nueva: actualizar_sistema.bat
+   - Confirme escribiendo ACTUALIZAR. El proceso respalda BD y binarios,
+     verifica SHA-256, migra la BD a V27 y guarda el informe en Escritorio.
+
+3. ACTUALIZACION EN CAJA CLIENTE (MODO CLIENTE / SERVIDOR)
+   - Actualice primero el Servidor.
+   - En cada caja cliente, descomprima el ZIP nuevo en carpeta aparte y
+     ejecute: actualizar_sistema.bat (verifica /api/v1/health automatico).
+
+4. VERIFICACION Y REVERSION SEGURA
+   - Ver version actual de BD : verificar_version_bd.bat (lee .env solo).
+   - Volver a version previa  : revertir_actualizacion.bat
+       Modo [1]: Solo ejecutables (0 perdida de ventas).
+       Modo [2]: Ejecutables + BD pre-actualizacion (descarta ventas nuevas).
+   - Herramientas destructivas: carpeta mantenimiento_avanzado\ (solo soporte).
+========================================================================

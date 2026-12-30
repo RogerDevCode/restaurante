@@ -66,6 +66,14 @@ public final class ServicioSaludBackend {
             }
         }
         String estado = bdDisponible ? "OK" : "DEGRADADO";
-        return new RespuestaSaludDto(estado, nombreServicio, version, bdDisponible, clock.instant(), versionEsquema);
+        return new RespuestaSaludDto(
+                estado,
+                nombreServicio,
+                version,
+                bdDisponible,
+                clock.instant(),
+                versionEsquema,
+                com.restaurante.shared.config.VersionSistema.VERSION_ESQUEMA_BD,
+                com.restaurante.shared.config.VersionSistema.commitCorto());
     }
 }

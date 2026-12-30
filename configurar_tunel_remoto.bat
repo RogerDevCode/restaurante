@@ -7,7 +7,10 @@ rem ============================================================================
 setlocal EnableDelayedExpansion
 
 set "SCRIPT_DIR=%~dp0"
-set "DIR_CLAVES=%SCRIPT_DIR%capip_claves_maestras"
+set "APP_DIR=%SCRIPT_DIR%"
+if not exist "%APP_DIR%.env" if exist "%SCRIPT_DIR%..\.env" set "APP_DIR=%SCRIPT_DIR%..\"
+if not exist "%APP_DIR%Restaurante.jar" if exist "%SCRIPT_DIR%..\Restaurante.jar" set "APP_DIR=%SCRIPT_DIR%..\"
+set "DIR_CLAVES=%APP_DIR%capip_claves_maestras"
 set "CLAVE_PRIVADA=%DIR_CLAVES%\tunel_ed25519"
 set "CLAVE_PUBLICA=%DIR_CLAVES%\tunel_ed25519.pub"
 

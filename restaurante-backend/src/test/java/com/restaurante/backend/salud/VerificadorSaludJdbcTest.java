@@ -79,17 +79,33 @@ class VerificadorSaludJdbcTest {
     }
 
     @Test
-    void rechazaEsquemaDesactualizadoCuandoVersionEsMenorAV22() throws Exception {
+    void rechazaEsquemaDesactualizadoCuandoVersionEsMenorAV27() throws Exception {
+        assertThat(VerificadorSaludJdbc.VERSION_ESQUEMA_MINIMA)
+                .isEqualTo(com.restaurante.shared.config.VersionSistema.VERSION_ESQUEMA_BD);
+
         when(dataSource.getConnection()).thenReturn(connection);
         when(connection.prepareStatement("SELECT COALESCE(MAX(version), 0) FROM schema_migrations WHERE estado = 'APLICADA'"))
                 .thenReturn(statement);
         when(statement.executeQuery()).thenReturn(resultSet);
         when(resultSet.next()).thenReturn(true);
-        when(resultSet.getInt(1)).thenReturn(18);
+        when(resultSet.getInt(1)).thenReturn(26);
 
         assertThatThrownBy(() -> VerificadorSaludJdbc.verificarEsquemaCompatible(dataSource))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("versión 18");
+                .hasMessageContaining("versión 26")
+                .hasMessageContaining("actualizar_sistema.bat");
+    }
+
+    @Test
+    void aceptaEsquemaCuandoVersionEsV27() throws Exception {
+        when(dataSource.getConnection()).thenReturn(connection);
+        when(connection.prepareStatement("SELECT COALESCE(MAX(version), 0) FROM schema_migrations WHERE estado = 'APLICADA'"))
+                .thenReturn(statement);
+        when(statement.executeQuery()).thenReturn(resultSet);
+        when(resultSet.next()).thenReturn(true);
+        when(resultSet.getInt(1)).thenReturn(27);
+
+        VerificadorSaludJdbc.verificarEsquemaCompatible(dataSource);
     }
 
     @Test

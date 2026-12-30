@@ -215,7 +215,9 @@ public record ConfiguracionBackend(
 
     public static String versionAplicacion() {
         String version = ConfiguracionBackend.class.getPackage().getImplementationVersion();
-        return (version != null && !version.isBlank()) ? version : "dev";
+        return (version != null && !version.isBlank())
+                ? version
+                : com.restaurante.shared.config.VersionSistema.versionAplicacion();
     }
 
     private static String obtenerTrim(List<Map<String, String>> capas, String... claves) {

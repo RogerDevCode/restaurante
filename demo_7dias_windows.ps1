@@ -27,7 +27,10 @@ if (-not $ScriptDir) { $ScriptDir = (Get-Location).Path }
 
 $AppDir = $ScriptDir
 if (-not (Test-Path -LiteralPath (Join-Path $AppDir "Restaurante.jar"))) {
-    if (Test-Path -LiteralPath (Join-Path $ScriptDir "Restaurante_Ejecutable\Restaurante.jar")) {
+    $parentDir = Split-Path -Parent $ScriptDir
+    if ($parentDir -and (Test-Path -LiteralPath (Join-Path $parentDir "Restaurante.jar"))) {
+        $AppDir = $parentDir
+    } elseif (Test-Path -LiteralPath (Join-Path $ScriptDir "Restaurante_Ejecutable\Restaurante.jar")) {
         $AppDir = Join-Path $ScriptDir "Restaurante_Ejecutable"
     } elseif (Test-Path -LiteralPath (Join-Path $ScriptDir "dist\Restaurante.jar")) {
         $AppDir = $ScriptDir

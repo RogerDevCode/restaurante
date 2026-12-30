@@ -64,8 +64,12 @@ vaciar_base_de_datos() {
     DB_PASS="admin"
     DB_NAME="restaurante"
 
-    if [ -f "$DIR/.env" ]; then
-        export $(grep -v '^#' "$DIR/.env" | xargs -d '\n' 2>/dev/null || grep -v '^#' "$DIR/.env" | xargs)
+    local ENV_FILE="$DIR/.env"
+    if [ ! -f "$ENV_FILE" ] && [ -f "$DIR/../.env" ]; then
+        ENV_FILE="$DIR/../.env"
+    fi
+    if [ -f "$ENV_FILE" ]; then
+        export $(grep -v '^#' "$ENV_FILE" | xargs -d '\n' 2>/dev/null || grep -v '^#' "$ENV_FILE" | xargs)
         [ -n "$MYSQL_HOST" ] && DB_HOST="$MYSQL_HOST"
         [ -n "$MYSQL_PORT" ] && DB_PORT="$MYSQL_PORT"
         [ -n "$MYSQL_USER" ] && DB_USER="$MYSQL_USER"

@@ -15,14 +15,15 @@ class FooterVersionMigracionUiTest extends UiTestBase {
 
     @Test
     void formatearFooterCubreAlDiaDesactualizadaSuperiorYOffline() {
+        String prefijo = "App " + com.restaurante.shared.config.VersionSistema.etiquetaCorta() + " · Base de datos · ";
         assertThat(Sistema.formatearFooterVersionMigracion(27, 27))
-                .isEqualTo("Base de datos · Migración aplicada: V27 (al día)");
+                .isEqualTo(prefijo + "Migración aplicada: V27 (al día)");
         assertThat(Sistema.formatearFooterVersionMigracion(25, 27))
-                .isEqualTo("Base de datos · Migración aplicada: V25 (requiere actualizar a V27)");
+                .isEqualTo(prefijo + "Migración aplicada: V25 (requiere actualizar a V27)");
         assertThat(Sistema.formatearFooterVersionMigracion(28, 27))
-                .isEqualTo("Base de datos · Migración aplicada: V28 (esquema superior a app V27)");
+                .isEqualTo(prefijo + "Migración aplicada: V28 (esquema superior a app V27)");
         assertThat(Sistema.formatearFooterVersionMigracion(null, 27))
-                .isEqualTo("Base de datos · Migración esperada: V27");
+                .isEqualTo(prefijo + "Migración esperada: V27");
     }
 
     @Test
