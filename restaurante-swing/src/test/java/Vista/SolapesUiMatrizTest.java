@@ -39,6 +39,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
 import javax.swing.JDialog;
+import javax.swing.JPanel;
 import javax.swing.JLabel;
 import javax.swing.JScrollPane;
 import javax.swing.JTabbedPane;
@@ -186,6 +187,55 @@ class SolapesUiMatrizTest extends UiTestBase {
             }
         }
         assertThat(String.join("\n", fallos)).isEmpty();
+    }
+
+    @Test
+    void pantallasConContenidoDinamicoNoInflanPanelScrollable() throws Exception {
+        EscalaTexto.fijarNivelParaPruebas(100);
+        Sistema sistema = SistemaUiFixture.crearSistema(this);
+        enEdt(() -> {
+            sistema.setBounds(0, 0, 1366, 768);
+            sistema.setVisible(true);
+
+            // 1. PanelSalas con 16 salas
+            JPanel panelSalas = campo(sistema, "PanelSalas", JPanel.class);
+            panelSalas.removeAll();
+            for (int i = 1; i <= 16; i++) {
+                javax.swing.JButton b = new javax.swing.JButton("Sala " + i);
+                b.setPreferredSize(new Dimension(180, 140));
+                panelSalas.add(b);
+            }
+            // 2. PanelMesas con 30 mesas y 10 pestañas de sala
+            JPanel panelMesas = campo(sistema, "PanelMesas", JPanel.class);
+            panelMesas.removeAll();
+            for (int i = 1; i <= 30; i++) {
+                javax.swing.JButton b = new javax.swing.JButton("M-" + i);
+                b.setPreferredSize(new Dimension(140, 120));
+                panelMesas.add(b);
+            }
+            JPanel tabsSalas = campo(sistema, "panelTabsSalasDirecto", JPanel.class);
+            tabsSalas.removeAll();
+            for (int i = 1; i <= 10; i++) {
+                tabsSalas.add(new javax.swing.JButton("SALA LARGA PRINCIPAL " + i));
+            }
+            // 3. Roles y permisos con 25 permisos
+            JPanel pnlPerm = campo(sistema, "pnlListaPermisosRol", JPanel.class);
+            for (int i = 1; i <= 25; i++) {
+                pnlPerm.add(new javax.swing.JCheckBox("Permiso operativo #" + i));
+            }
+            sistema.validate();
+        });
+
+        int hSalas = enEdt(() -> campo(sistema, "jPanel9", JPanel.class).getPreferredSize().height);
+        Dimension dMesas = enEdt(() -> campo(sistema, "jPanel22", JPanel.class).getPreferredSize());
+        int hDash = enEdt(() -> campo(sistema, "panelDashboard", JPanel.class).getPreferredSize().height);
+        int hConfig = enEdt(() -> campo(sistema, "jPanel7", JPanel.class).getPreferredSize().height);
+
+        assertThat(hSalas).as("PanelSalas (16 salas) no debe inflar jPanel9").isLessThanOrEqualTo(680);
+        assertThat(dMesas.height).as("PanelMesas (30 mesas) no debe inflar alto de jPanel22").isLessThanOrEqualTo(680);
+        assertThat(dMesas.width).as("10 salas no deben inflar ancho de jPanel22").isLessThanOrEqualTo(1150);
+        assertThat(hDash).as("Dashboard (3 subtabs + split clientes) no debe inflar panelDashboard").isLessThanOrEqualTo(720);
+        assertThat(hConfig).as("Configuración (25 permisos) no debe inflar jPanel7").isLessThanOrEqualTo(720);
     }
 
     @Test

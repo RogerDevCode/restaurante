@@ -45,6 +45,8 @@ public final class ControlVisibilidadPassword {
         btnOjo.setContentAreaFilled(false);
         btnOjo.setOpaque(false);
         btnOjo.setPreferredSize(new Dimension(36, 28));
+        // Icono contextual dentro del campo de contrasena (ver DetectorAccionableVisibleUi).
+        btnOjo.putClientProperty("ui.accionable.iconoContextual", Boolean.TRUE);
 
         boolean[] visible = new boolean[]{false};
 

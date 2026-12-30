@@ -157,6 +157,86 @@ class SolapesUiSplitTest extends UiTestBase {
                 AjusteTextoUi.PROP_TRUNCADO_INTENCIONAL))).isNull();
     }
 
+    @Test
+    void conVeinteMesasYCatalogoLargoComandaYBotonesQuedanVisiblesEnPantalla() throws Exception {
+        EscalaTexto.fijarNivelParaPruebas(100);
+        Sistema sistema = SistemaUiFixture.crearSistema(this);
+        PanelAtencionMesasSplit split = enEdt(sistema::getPanelSplitScreen);
+        enEdt(() -> {
+            sistema.setBounds(0, 0, 1366, 768);
+            sistema.setVisible(true);
+            JTabbedPane tabs = sistema.getJTabbedPane1();
+            tabs.setSelectedIndex(tabs.indexOfTab("Atención Directa (Split)"));
+
+            // Simular sala real con 20 mesas y catálogo con 60 platos (escenario del video de reporte)
+            fijarCampo(split, "idSalaSeleccionada", 1);
+            fijarCampo(split, "nombreSalaSeleccionada", "SALA PRINCIPAL");
+            fijarCampo(split, "cantMesasSalaSeleccionada", 20);
+            try {
+                java.lang.reflect.Method mostrarMesas = PanelAtencionMesasSplit.class.getDeclaredMethod(
+                        "mostrarMesasEnGrilla", java.util.Map.class, java.util.Map.class, java.util.Map.class);
+                mostrarMesas.setAccessible(true);
+                mostrarMesas.invoke(split, java.util.Collections.emptyMap(),
+                        java.util.Collections.emptyMap(), java.util.Collections.emptyMap());
+            } catch (ReflectiveOperationException ex) {
+                throw new AssertionError(ex);
+            }
+
+            DefaultTableModel cat = campo(split, "modeloCatalogoPlatos", DefaultTableModel.class);
+            cat.setRowCount(0);
+            for (int i = 1; i <= 60; i++) {
+                cat.addRow(new Object[]{i, "Plato Demo #" + i, "$ 12.00 (Bs. 11400.00)"});
+            }
+            split.seleccionarMesaParaComanda(1, "P-1", -1);
+            sistema.validate();
+            sistema.repaint();
+        });
+        Thread.sleep(300);
+
+        JScrollPane scrollExterno = buscarScrollAncestro(split);
+        JTable tblCarrito = campo(split, "tblCarrito", JTable.class);
+        JButton btnEnviar = campo(split, "btnEnviarCocina", JButton.class);
+        JButton btnCobrar = enEdt(split::getBtnCobrar);
+
+        int prefH = enEdt(() -> split.getPreferredSize().height);
+        assertThat(prefH)
+                .as("Con 20 mesas, PanelAtencionMesasSplit no debe inflar su alto preferido (antes ~2400px)")
+                .isLessThanOrEqualTo(680);
+
+        java.awt.Rectangle visRect = enEdt(() -> scrollExterno.getViewport().getViewRect());
+        java.awt.Component vpCarrito = enEdt(tblCarrito::getParent);
+        java.awt.Rectangle rectCarrito = enEdt(() -> javax.swing.SwingUtilities.convertRectangle(
+                vpCarrito.getParent(), vpCarrito.getBounds(), scrollExterno.getViewport().getView()));
+        java.awt.Rectangle rectEnviar = enEdt(() -> javax.swing.SwingUtilities.convertRectangle(
+                btnEnviar.getParent(), btnEnviar.getBounds(), scrollExterno.getViewport().getView()));
+        java.awt.Rectangle rectCobrar = enEdt(() -> javax.swing.SwingUtilities.convertRectangle(
+                btnCobrar.getParent(), btnCobrar.getBounds(), scrollExterno.getViewport().getView()));
+
+        java.awt.Rectangle interCarrito = visRect.intersection(rectCarrito);
+        assertThat(interCarrito.height)
+                .as("Viewport de ITEMS DEL PEDIDO debe verse en pantalla (visRect=%s, rectCarrito=%s)", visRect, rectCarrito)
+                .isGreaterThanOrEqualTo(55);
+        assertThat(rectCarrito.x + rectCarrito.width)
+                .as("El panel derecho no debe desbordar el ancho del monitor (visRect=%s, rectCarrito=%s)", visRect, rectCarrito)
+                .isLessThanOrEqualTo(visRect.x + visRect.width);
+        assertThat(visRect.contains(rectEnviar))
+                .as("Botón Enviar a Cocina debe verse sin desplazarse por debajo del monitor (visRect=%s, rectEnviar=%s)", visRect, rectEnviar)
+                .isTrue();
+        assertThat(visRect.contains(rectCobrar))
+                .as("Botón Cobrar debe verse sin desplazarse por debajo del monitor (visRect=%s, rectCobrar=%s)", visRect, rectCobrar)
+                .isTrue();
+    }
+
+    private static void fijarCampo(Object contenedor, String nombreCampo, Object valor) {
+        try {
+            Field f = contenedor.getClass().getDeclaredField(nombreCampo);
+            f.setAccessible(true);
+            f.set(contenedor, valor);
+        } catch (ReflectiveOperationException ex) {
+            throw new AssertionError("Sin campo " + nombreCampo, ex);
+        }
+    }
+
     private boolean ejecutarEnEdtSeguroB(java.util.concurrent.Callable<Boolean> tarea) {
         try { return Boolean.TRUE.equals(enEdt(tarea)); } catch (Exception ex) { return false; }
     }

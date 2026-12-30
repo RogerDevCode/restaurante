@@ -84,4 +84,24 @@ class WrapLayoutTest extends UiTestBase {
         });
         assertThat(enEdt(() -> panel.getPreferredSize().height)).isEqualTo(48);
     }
+
+    @Test
+    void sinAnchoDisponibleNoInflaElAnchoPreferido() throws Exception {
+        JPanel panel = enEdt(() -> {
+            JPanel p = new JPanel(new WrapLayout(FlowLayout.LEFT, 4, 4));
+            for (int i = 0; i < 8; i++) {
+                JButton b = new JButton("B" + i);
+                b.setPreferredSize(new Dimension(100, 40));
+                p.add(b);
+            }
+            return p;
+        });
+        Dimension pref = enEdt(panel::getPreferredSize);
+        assertThat(pref.width)
+                .as("sin ancho real no debe devolver una fila única gigante")
+                .isLessThanOrEqualTo(500);
+        assertThat(pref.height)
+                .as("debe envolver en más de una fila con el ancho de respaldo")
+                .isGreaterThan(48);
+    }
 }

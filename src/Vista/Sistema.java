@@ -1433,7 +1433,12 @@ public final class Sistema extends javax.swing.JFrame {
             int idx = jTabbedPane1.getSelectedIndex();
             if (idx == -1) return;
             String title = jTabbedPane1.getTitleAt(idx);
-            javax.swing.SwingUtilities.invokeLater(() -> refrescarVistaVisible(idx, title));
+            javax.swing.SwingUtilities.invokeLater(() -> {
+                refrescarVistaVisible(idx, title);
+                if ("Atención Directa (Split)".equals(title) && panelSplitScreen != null) {
+                    panelSplitScreen.asegurarVistaInicial();
+                }
+            });
         });
         configurarObservadoresVistas();
         aplicarMedidaEstandarBotones(getContentPane(), new java.util.HashSet<>());
@@ -3897,7 +3902,9 @@ public final class Sistema extends javax.swing.JFrame {
                 pnlListaPermisosRol.add(check);
             }
         }
-        panel.add(new javax.swing.JScrollPane(pnlListaPermisosRol), java.awt.BorderLayout.CENTER);
+        javax.swing.JScrollPane scrollPermisos = new javax.swing.JScrollPane(pnlListaPermisosRol);
+        scrollPermisos.setPreferredSize(new java.awt.Dimension(480, 260));
+        panel.add(scrollPermisos, java.awt.BorderLayout.CENTER);
 
         javax.swing.JPanel sur = new javax.swing.JPanel(new java.awt.BorderLayout(8, 4));
         lblEstadoPermisosRol = new javax.swing.JLabel(" ");
@@ -4445,6 +4452,7 @@ public final class Sistema extends javax.swing.JFrame {
         PanelSalas.setLayout(new java.awt.GridLayout(0, 5, 12, 12));
         PanelSalas.setBorder(javax.swing.BorderFactory.createEmptyBorder(12, 12, 12, 12));
         jScrollPane8.setViewportView(PanelSalas);
+        jScrollPane8.setPreferredSize(new java.awt.Dimension(640, 360));
         // Rejilla proporcional: recalcula columnas al cambiar el ancho (ver ajustarColumnasSalas).
         jScrollPane8.getViewport().addComponentListener(new java.awt.event.ComponentAdapter() {
             @Override
@@ -4540,6 +4548,7 @@ public final class Sistema extends javax.swing.JFrame {
         jPanel10.add(btnNuevoSala, new org.netbeans.lib.awtextra.AbsoluteConstraints(166, 300, 146, 40));
 
         btnEliminarSala.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Img/eliminar.png"))); // NOI18N
+        btnEliminarSala.setText("Eliminar");
         btnEliminarSala.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 btnEliminarSalaActionPerformed(evt);
@@ -4691,9 +4700,9 @@ public final class Sistema extends javax.swing.JFrame {
 
 
         btnAddPlato.setBackground(new java.awt.Color(0, 0, 0));
-        btnAddPlato.setFont(new java.awt.Font("Arial Black", 1, 24)); // NOI18N
+        btnAddPlato.setFont(new java.awt.Font("Segoe UI", 1, 13)); // NOI18N
         btnAddPlato.setForeground(new java.awt.Color(255, 255, 255));
-        btnAddPlato.setText("+");
+        btnAddPlato.setText("Agregar");
         btnAddPlato.setToolTipText("Agregar plato seleccionado al pedido");
         btnAddPlato.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnAddPlato.setFocusable(false);
@@ -5124,6 +5133,7 @@ public final class Sistema extends javax.swing.JFrame {
         jPanel25.add(txtMesoneroFinalizar, new org.netbeans.lib.awtextra.AbsoluteConstraints(540, 350, 220, 30));
 
         btnPdfPedido.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Img/pdf.png"))); // NOI18N
+        btnPdfPedido.setText("Factura");
         btnPdfPedido.setToolTipText("Generar y ver el PDF del pedido");
         btnPdfPedido.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -8669,11 +8679,14 @@ public final class Sistema extends javax.swing.JFrame {
         wrap.add(header, java.awt.BorderLayout.NORTH);
         jTabbedPane1.setComponentAt(idx, wrap);
 
-        javax.swing.JPanel contenido = new PanelScrollable(new java.awt.BorderLayout());
+        boolean ajustarAnchoViewport = target == panelSplitScreen;
+        javax.swing.JPanel contenido = new PanelScrollable(new java.awt.BorderLayout(), ajustarAnchoViewport);
         contenido.add(target, java.awt.BorderLayout.CENTER);
         javax.swing.JScrollPane scroll = new javax.swing.JScrollPane(contenido,
                 javax.swing.JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
-                javax.swing.JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+                ajustarAnchoViewport
+                        ? javax.swing.JScrollPane.HORIZONTAL_SCROLLBAR_NEVER
+                        : javax.swing.JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
         scroll.setBorder(null);
         scroll.getHorizontalScrollBar().setUnitIncrement(16);
         scroll.getVerticalScrollBar().setUnitIncrement(16);
@@ -8772,8 +8785,15 @@ public final class Sistema extends javax.swing.JFrame {
      * barras de desplazamiento (horizontal y vertical) cuando es mas pequeno.
      */
     private static final class PanelScrollable extends javax.swing.JPanel implements javax.swing.Scrollable {
+        private final boolean forzarAnchoViewport;
+
         PanelScrollable(java.awt.LayoutManager layout) {
+            this(layout, false);
+        }
+
+        PanelScrollable(java.awt.LayoutManager layout, boolean forzarAnchoViewport) {
             super(layout);
+            this.forzarAnchoViewport = forzarAnchoViewport;
         }
 
         @Override
@@ -8793,7 +8813,8 @@ public final class Sistema extends javax.swing.JFrame {
 
         @Override
         public boolean getScrollableTracksViewportWidth() {
-            return getParent() != null && getParent().getWidth() >= getPreferredSize().width;
+            return forzarAnchoViewport
+                    || (getParent() != null && getParent().getWidth() >= getPreferredSize().width);
         }
 
         @Override
@@ -9894,16 +9915,14 @@ public final class Sistema extends javax.swing.JFrame {
         panelDashboard.setBackground(new java.awt.Color(245, 247, 250));
         panelDashboard.setBorder(javax.swing.BorderFactory.createEmptyBorder(8, 12, 8, 12));
 
-        // 1. Barra Superior con Título Compacto y Botones de Acción
-        javax.swing.JPanel pnlHeader = new javax.swing.JPanel(new java.awt.BorderLayout(10, 0));
+        // 1. Barra Superior con Título Compacto y Botones de Acción pegados a la izquierda
+        javax.swing.JPanel pnlHeader = new javax.swing.JPanel(new WrapLayout(java.awt.FlowLayout.LEFT, 6, 4));
         pnlHeader.setOpaque(false);
         javax.swing.JLabel lblTituloDash = new javax.swing.JLabel("Control & Métricas");
         lblTituloDash.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 16));
         lblTituloDash.setForeground(new java.awt.Color(20, 40, 80));
-        pnlHeader.add(lblTituloDash, java.awt.BorderLayout.WEST);
-
-        javax.swing.JPanel pnlAccionesDash = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 6, 0));
-        pnlAccionesDash.setOpaque(false);
+        lblTituloDash.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 0, 0, 8));
+        pnlHeader.add(lblTituloDash);
 
         javax.swing.JButton btnCierreXDash = new javax.swing.JButton("Corte X");
         btnCierreXDash.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
@@ -9912,7 +9931,7 @@ public final class Sistema extends javax.swing.JFrame {
         if (urlPrintDash != null) btnCierreXDash.setIcon(new javax.swing.ImageIcon(urlPrintDash));
         btnCierreXDash.setToolTipText("Generar e imprimir Cierre Parcial de Caja (Corte X)");
         btnCierreXDash.addActionListener(e -> solicitarCierreCaja(Modelo.CierreCaja.TipoCierre.PARCIAL));
-        pnlAccionesDash.add(btnCierreXDash);
+        pnlHeader.add(btnCierreXDash);
 
         javax.swing.JButton btnCierreZDash = new javax.swing.JButton("Corte Z");
         btnCierreZDash.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
@@ -9920,7 +9939,7 @@ public final class Sistema extends javax.swing.JFrame {
         if (urlPrintDash != null) btnCierreZDash.setIcon(new javax.swing.ImageIcon(urlPrintDash));
         btnCierreZDash.setToolTipText("Generar e imprimir Cierre Total definitivo de la jornada (Corte Z)");
         btnCierreZDash.addActionListener(e -> solicitarCierreCaja(Modelo.CierreCaja.TipoCierre.TOTAL));
-        pnlAccionesDash.add(btnCierreZDash);
+        pnlHeader.add(btnCierreZDash);
 
         javax.swing.JButton btnLogsDash = new javax.swing.JButton("Logs");
         btnLogsDash.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
@@ -9929,7 +9948,7 @@ public final class Sistema extends javax.swing.JFrame {
         if (urlLogsDash != null) btnLogsDash.setIcon(new javax.swing.ImageIcon(urlLogsDash));
         btnLogsDash.setToolTipText("Consultar los logs del día, errores SQL y eventos de carga");
         btnLogsDash.addActionListener(e -> mostrarDialogoLogsDelDia());
-        pnlAccionesDash.add(btnLogsDash);
+        pnlHeader.add(btnLogsDash);
 
         javax.swing.JButton btnRefrescar = new javax.swing.JButton("Actualizar");
         btnRefrescar.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
@@ -9940,16 +9959,15 @@ public final class Sistema extends javax.swing.JFrame {
         }
         btnRefrescar.setToolTipText("Actualizar métricas y datos del Dashboard");
         btnRefrescar.addActionListener(e -> cargarDashboardYClientes());
-        pnlAccionesDash.add(btnRefrescar);
+        pnlHeader.add(btnRefrescar);
 
         javax.swing.JButton btnPdfDashboard = new javax.swing.JButton("Informe PDF");
         btnPdfDashboard.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
         btnPdfDashboard.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnPdfDashboard.setToolTipText("Generar y abrir informe gerencial en PDF");
         btnPdfDashboard.addActionListener(e -> exportarInformeDashboardPdfAsync(btnPdfDashboard));
-        pnlAccionesDash.add(btnPdfDashboard);
+        pnlHeader.add(btnPdfDashboard);
 
-        pnlHeader.add(pnlAccionesDash, java.awt.BorderLayout.EAST);
         panelDashboard.add(pnlHeader, java.awt.BorderLayout.NORTH);
 
         // 2. Tarjetas KPI en Grid 2x2 (+10% de altura para mayor holgura)
@@ -10063,6 +10081,7 @@ public final class Sistema extends javax.swing.JFrame {
                 new int[]{180, 90, 120, 140, 80},
                 new int[]{-1, 110, 150, 180, 100});
         javax.swing.JScrollPane scrollMetodosResumen = new javax.swing.JScrollPane(tableMetodosResumen);
+        scrollMetodosResumen.setPreferredSize(new java.awt.Dimension(420, 180));
         scrollMetodosResumen.setHorizontalScrollBarPolicy(javax.swing.JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
         scrollMetodosResumen.setVerticalScrollBarPolicy(javax.swing.JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
         scrollMetodosResumen.getVerticalScrollBar().setUnitIncrement(16);
@@ -10128,12 +10147,14 @@ public final class Sistema extends javax.swing.JFrame {
             public boolean isCellEditable(int r, int c) { return false; }
         });
         tableClientes.setRowHeight(25);
+        tableClientes.setPreferredScrollableViewportSize(new java.awt.Dimension(420, 170));
         tableClientes.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
                 cargarFacturasClienteSeleccionado();
             }
         });
         javax.swing.JScrollPane scrollClientes = new javax.swing.JScrollPane(tableClientes);
+        scrollClientes.setPreferredSize(new java.awt.Dimension(420, 180));
         scrollClientes.setHorizontalScrollBarPolicy(javax.swing.JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
         scrollClientes.setVerticalScrollBarPolicy(javax.swing.JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
         scrollClientes.getVerticalScrollBar().setUnitIncrement(16);
@@ -10194,7 +10215,9 @@ public final class Sistema extends javax.swing.JFrame {
             public boolean isCellEditable(int r, int c) { return false; }
         });
         tableFacturasCliente.setRowHeight(25);
+        tableFacturasCliente.setPreferredScrollableViewportSize(new java.awt.Dimension(420, 170));
         javax.swing.JScrollPane scrollFacturas = new javax.swing.JScrollPane(tableFacturasCliente);
+        scrollFacturas.setPreferredSize(new java.awt.Dimension(420, 180));
         scrollFacturas.setHorizontalScrollBarPolicy(javax.swing.JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
         scrollFacturas.setVerticalScrollBarPolicy(javax.swing.JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
         scrollFacturas.getVerticalScrollBar().setUnitIncrement(16);
@@ -10238,7 +10261,9 @@ public final class Sistema extends javax.swing.JFrame {
             public boolean isCellEditable(int r, int c) { return false; }
         });
         tableTopPlatos.setRowHeight(25);
+        tableTopPlatos.setPreferredScrollableViewportSize(new java.awt.Dimension(420, 200));
         javax.swing.JScrollPane scrollTopPlatos = new javax.swing.JScrollPane(tableTopPlatos);
+        scrollTopPlatos.setPreferredSize(new java.awt.Dimension(420, 220));
         scrollTopPlatos.setHorizontalScrollBarPolicy(javax.swing.JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
         scrollTopPlatos.setVerticalScrollBarPolicy(javax.swing.JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
         scrollTopPlatos.getVerticalScrollBar().setUnitIncrement(16);
@@ -10403,8 +10428,10 @@ public final class Sistema extends javax.swing.JFrame {
         };
         tableMesonerosDashboard = new javax.swing.JTable(modeloMesoneros);
         tableMesonerosDashboard.setRowHeight(25);
+        tableMesonerosDashboard.setPreferredScrollableViewportSize(new java.awt.Dimension(420, 200));
         tableMesonerosDashboard.setRowSorter(new javax.swing.table.TableRowSorter<>(modeloMesoneros));
         javax.swing.JScrollPane scrollMesoneros = new javax.swing.JScrollPane(tableMesonerosDashboard);
+        scrollMesoneros.setPreferredSize(new java.awt.Dimension(420, 220));
         scrollMesoneros.setHorizontalScrollBarPolicy(javax.swing.JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
         scrollMesoneros.setVerticalScrollBarPolicy(javax.swing.JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
         scrollMesoneros.getVerticalScrollBar().setUnitIncrement(16);
@@ -13202,6 +13229,7 @@ public final class Sistema extends javax.swing.JFrame {
             }
         });
         javax.swing.JScrollPane scrollTabla = new javax.swing.JScrollPane(tableMesonerosConfig);
+        scrollTabla.setPreferredSize(new java.awt.Dimension(480, 240));
         configurarTablaIndividual(tableMesonerosConfig);
         panel.add(norte, java.awt.BorderLayout.NORTH);
         panel.add(scrollTabla, java.awt.BorderLayout.CENTER);
@@ -15486,6 +15514,7 @@ public final class Sistema extends javax.swing.JFrame {
         panelTabsSalasDirecto.setOpaque(false);
         javax.swing.JScrollPane scrollTabsSalas = new javax.swing.JScrollPane(panelTabsSalasDirecto,
                 javax.swing.JScrollPane.VERTICAL_SCROLLBAR_NEVER, javax.swing.JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+        scrollTabsSalas.setPreferredSize(new java.awt.Dimension(400, 42));
         scrollTabsSalas.setBorder(null);
         scrollTabsSalas.setOpaque(false);
         scrollTabsSalas.getViewport().setOpaque(false);
@@ -15561,7 +15590,9 @@ public final class Sistema extends javax.swing.JFrame {
 
         jPanel22.add(panelNorteContenedor, java.awt.BorderLayout.NORTH);
 
-        // Centro (Scroll de mesas)
+        // Centro (Scroll de mesas acotado para que 20+ mesas no inflen PanelScrollable)
+        jScrollPane9.setPreferredSize(new java.awt.Dimension(640, 320));
+        jScrollPane9.setMinimumSize(new java.awt.Dimension(320, 180));
         jPanel22.add(jScrollPane9, java.awt.BorderLayout.CENTER);
 
         // Footer Panel (Sur - Leyenda)

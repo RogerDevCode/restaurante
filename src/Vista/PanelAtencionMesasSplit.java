@@ -22,6 +22,7 @@ import com.restaurante.shared.dto.OpcionVarianteDto;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Container;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
@@ -160,6 +161,7 @@ public class PanelAtencionMesasSplit extends JPanel {
     private boolean carritoDesdePersistido;
     /** Ancho objetivo por tarjeta (botón 120 + gaps): la grilla ajusta columnas al viewport. */
     private static final int ANCHO_TARJETA_MESA_OBJETIVO = 135;
+    private JSplitPane splitPrincipal;
     private JSplitPane splitDerecho;
     private JPanel contenedorSplitDerecho;
     private JScrollPane scrollSplitDerecho;
@@ -212,12 +214,11 @@ public class PanelAtencionMesasSplit extends JPanel {
         setLayout(new BorderLayout());
         setBackground(Color.WHITE);
 
-        JSplitPane splitPane = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT);
-        // El mapa necesita espacio suficiente para mostrar cómodamente sus salas y mesas.
-        splitPane.setDividerLocation(0.42);
-        splitPane.setResizeWeight(0.42);
-        splitPane.setContinuousLayout(true);
-        splitPane.setBorder(null);
+        splitPrincipal = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT);
+        // El divisor se ubica cuando el Split ya tiene ancho real (ver asegurarVistaInicial/ajustarDivisorPrincipal).
+        splitPrincipal.setResizeWeight(0.42);
+        splitPrincipal.setContinuousLayout(true);
+        splitPrincipal.setBorder(null);
 
         // --- Panel Izquierdo: Salas y Mesas ---
         JPanel pnlIzquierdo = new JPanel(new BorderLayout(0, 6));
@@ -242,7 +243,7 @@ public class PanelAtencionMesasSplit extends JPanel {
         scrollTabs.setBorder(null);
         scrollTabs.setOpaque(false);
         scrollTabs.getViewport().setOpaque(false);
-        scrollTabs.setPreferredSize(new Dimension(440, 68));
+        scrollTabs.setPreferredSize(new Dimension(320, 68));
         pnlNorteSalas.add(scrollTabs, BorderLayout.CENTER);
 
         pnlIzquierdo.add(pnlNorteSalas, BorderLayout.NORTH);
@@ -260,6 +261,8 @@ public class PanelAtencionMesasSplit extends JPanel {
                 JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
                 JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         scrollMesas.setBorder(BorderFactory.createLineBorder(new Color(220, 224, 230), 1));
+        scrollMesas.setPreferredSize(new Dimension(260, 220));
+        scrollMesas.setMinimumSize(new Dimension(180, 120));
         scrollMesas.getVerticalScrollBar().setUnitIncrement(16);
         scrollMesas.getViewport().addComponentListener(new java.awt.event.ComponentAdapter() {
             @Override
@@ -273,10 +276,7 @@ public class PanelAtencionMesasSplit extends JPanel {
         JPanel pnlSurSalas = new JPanel();
         pnlSurSalas.setLayout(new BoxLayout(pnlSurSalas, BoxLayout.Y_AXIS));
         pnlSurSalas.setOpaque(false);
-        JPanel pnlLeyendaWrap = new JPanel(new BorderLayout());
-        pnlLeyendaWrap.setOpaque(false);
-        pnlLeyendaWrap.add(crearLeyendaMini(), BorderLayout.CENTER);
-        pnlSurSalas.add(pnlLeyendaWrap);
+        pnlSurSalas.add(crearLeyendaMini());
 
         lblEstadoSalas = new JLabel("Seleccione una mesa para atender");
         lblEstadoSalas.setFont(new Font("Segoe UI", Font.PLAIN, 11));
@@ -312,6 +312,7 @@ public class PanelAtencionMesasSplit extends JPanel {
         JPanel pnlDerecho = new JPanel(new BorderLayout(0, 6));
         pnlDerecho.setBackground(Color.WHITE);
         pnlDerecho.setBorder(BorderFactory.createEmptyBorder(6, 4, 6, 6));
+        pnlDerecho.setMinimumSize(new Dimension(260, 200));
 
         // Cabecera de la mesa seleccionada
         JPanel pnlCabecera = new JPanel(new WrapLayout(FlowLayout.LEFT, 8, 2));
@@ -375,11 +376,12 @@ public class PanelAtencionMesasSplit extends JPanel {
                 new Font("Segoe UI", Font.BOLD, 11), new Color(80, 80, 80)
         ));
 
-        JPanel pnlBuscar = new JPanel(new BorderLayout(4, 0));
+        JPanel pnlBuscar = new JPanel(new WrapLayout(FlowLayout.LEFT, 4, 2));
         pnlBuscar.setOpaque(false);
         pnlBuscar.setBorder(BorderFactory.createEmptyBorder(0, 4, 4, 4));
         txtBuscarPlato = new JTextField();
         txtBuscarPlato.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        txtBuscarPlato.setPreferredSize(new Dimension(EscalaTexto.tamano(190), EscalaTexto.tamano(28)));
         txtBuscarPlato.putClientProperty("JTextField.placeholderText", "Buscar plato (F1) / Enter para agregar...");
         txtBuscarPlato.setToolTipText("Buscar platos por código o nombre (Atajos: F1 Buscar, F4 Favoritos, Enter Agregar, Flechas Navegar)");
         timerDebounceBuscarSplit = new javax.swing.Timer(150, ev -> {
@@ -446,11 +448,8 @@ public class PanelAtencionMesasSplit extends JPanel {
                 timerDebounceBuscarSplit.restart();
             }
         });
-        pnlBuscar.add(new JLabel(" Buscar: "), BorderLayout.WEST);
-        pnlBuscar.add(txtBuscarPlato, BorderLayout.CENTER);
-
-        JPanel pnlAccionesBuscar = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
-        pnlAccionesBuscar.setOpaque(false);
+        pnlBuscar.add(new JLabel(" Buscar: "));
+        pnlBuscar.add(txtBuscarPlato);
 
         btnLimpiarBuscar = new JButton("✖");
         btnLimpiarBuscar.setFont(new Font("Segoe UI", Font.BOLD, 11));
@@ -475,7 +474,7 @@ public class PanelAtencionMesasSplit extends JPanel {
             @Override public void changedUpdate(javax.swing.event.DocumentEvent e) { actualizar(); }
         });
 
-        JButton btnAddPlato = new JButton("+");
+        JButton btnAddPlato = new JButton("Agregar");
         btnAddPlato.setFont(new Font("Arial Black", Font.BOLD, 14));
         btnAddPlato.setBackground(new Color(0, 102, 102));
         btnAddPlato.setForeground(Color.WHITE);
@@ -485,8 +484,8 @@ public class PanelAtencionMesasSplit extends JPanel {
         btnAddPlato.addActionListener(e -> agregarPlatoSeleccionadoAlCarrito());
         AjusteTextoUi.ajustarBotonAlTexto(btnAddPlato, 34, 34);
 
-        pnlAccionesBuscar.add(btnLimpiarBuscar);
-        pnlAccionesBuscar.add(btnAddPlato);
+        pnlBuscar.add(btnLimpiarBuscar);
+        pnlBuscar.add(btnAddPlato);
         chkFiltroRapidoSplit = new JCheckBox("Auto-limpiar", true);
         chkFiltroRapidoSplit.setFont(new Font("Segoe UI", Font.PLAIN, 11));
         chkFiltroRapidoSplit.setToolTipText("Al elegir un plato se limpia el filtro y se muestra en la lista completa");
@@ -494,8 +493,7 @@ public class PanelAtencionMesasSplit extends JPanel {
             boolean sel = chkFiltroRapidoSplit.isSelected();
             sistema.guardarPreferenciaFiltroRapido(sel);
         });
-        pnlAccionesBuscar.add(chkFiltroRapidoSplit, 0);
-        pnlBuscar.add(pnlAccionesBuscar, BorderLayout.EAST);
+        pnlBuscar.add(chkFiltroRapidoSplit);
 
         pnlCatalogo.add(pnlBuscar, BorderLayout.NORTH);
 
@@ -506,6 +504,7 @@ public class PanelAtencionMesasSplit extends JPanel {
             }
         };
         tblCatalogoPlatos = new JTable(modeloCatalogoPlatos);
+        tblCatalogoPlatos.setPreferredScrollableViewportSize(new Dimension(320, 140));
         tblCatalogoPlatos.putClientProperty("ui.mantenerAutoResizeOff", Boolean.TRUE);
         tblCatalogoPlatos.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
         tblCatalogoPlatos.setRowHeight(Tables.ALTURA_FILA_DEFECTO);
@@ -581,6 +580,7 @@ public class PanelAtencionMesasSplit extends JPanel {
             }
         };
         tblCarrito = new JTable(modeloCarrito);
+        tblCarrito.setPreferredScrollableViewportSize(new Dimension(320, 150));
         tblCarrito.putClientProperty("ui.mantenerAutoResizeOff", Boolean.TRUE);
         tblCarrito.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
         tblCarrito.setRowHeight(Tables.ALTURA_FILA_DEFECTO);
@@ -686,6 +686,8 @@ public class PanelAtencionMesasSplit extends JPanel {
         btnMenosCant.setText("");
         btnMenosCant.setPreferredSize(new Dimension(38, 32));
         btnMenosCant.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        // Icono contextual junto al campo numerico de cantidad (ver DetectorAccionableVisibleUi).
+        btnMenosCant.putClientProperty("ui.accionable.iconoContextual", Boolean.TRUE);
         btnMenosCant.setToolTipText("Disminuir cantidad de la línea seleccionada");
         btnMenosCant.addActionListener(e -> ajustarCantidadFilaSeleccionada(-1));
         pnlAjusteCant.add(btnMenosCant);
@@ -710,6 +712,7 @@ public class PanelAtencionMesasSplit extends JPanel {
         btnMasCant.setText("");
         btnMasCant.setPreferredSize(new Dimension(38, 32));
         btnMasCant.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnMasCant.putClientProperty("ui.accionable.iconoContextual", Boolean.TRUE);
         btnMasCant.setToolTipText("Aumentar cantidad de la línea seleccionada");
         btnMasCant.addActionListener(e -> ajustarCantidadFilaSeleccionada(1));
         pnlAjusteCant.add(btnMasCant);
@@ -742,24 +745,22 @@ public class PanelAtencionMesasSplit extends JPanel {
         pnlDerecho.add(scrollSplitDerecho, BorderLayout.CENTER);
 
         // Sur derecho: Totales, Mesonero y Acciones de Comanda
-        JPanel pnlAcciones = new JPanel();
+        JPanel pnlAcciones = new AccionesSplitPanel();
         pnlAccionesSplit = pnlAcciones;
-        pnlAcciones.setLayout(new BoxLayout(pnlAcciones, BoxLayout.Y_AXIS));
+        pnlAcciones.setLayout(new AccionesVerticalLayout());
         pnlAcciones.setOpaque(false);
         pnlAcciones.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createMatteBorder(1, 0, 0, 0, new Color(210, 215, 220)),
                 BorderFactory.createEmptyBorder(4, 4, 4, 4)
         ));
 
-        // Fila 1: Mesonero (WEST) y Totales (EAST)
+        // Fila 1: Mesonero y Totales en un único WrapLayout (evita paneles anidados que desborden al estrecharse)
         JPanel pnlFilaTotales = new JPanel(new WrapLayout(FlowLayout.LEFT, 8, 2));
         pnlFilaTotales.setOpaque(false);
 
-        JPanel pnlMesonero = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 2));
-        pnlMesonero.setOpaque(false);
         JLabel lblMesoneroPrompt = new JLabel("Mesonero:");
         lblMesoneroPrompt.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        pnlMesonero.add(lblMesoneroPrompt);
+        pnlFilaTotales.add(lblMesoneroPrompt);
         cbMesonero = new JComboBox<>();
         cbMesonero.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         cbMesonero.setPreferredSize(new Dimension(EscalaTexto.tamano(168), EscalaTexto.tamano(28)));
@@ -774,33 +775,29 @@ public class PanelAtencionMesasSplit extends JPanel {
                 return this;
             }
         });
-        pnlMesonero.add(cbMesonero);
+        pnlFilaTotales.add(cbMesonero);
         JButton btnQuitarMesonero = new JButton("Quitar");
         btnQuitarMesonero.setFont(new Font("Segoe UI", Font.PLAIN, 11));
         btnQuitarMesonero.setToolTipText("Quitar la asignación del mesonero (se guarda sin mesonero)");
         btnQuitarMesonero.addActionListener(e -> quitarMesoneroAsignado());
         AjusteTextoUi.ajustarBotonAlTexto(btnQuitarMesonero, 80, 30);
-        pnlMesonero.add(btnQuitarMesonero);
+        pnlFilaTotales.add(btnQuitarMesonero);
 
         cbMesonero.addItemListener(e -> {
             if (e.getStateChange() == java.awt.event.ItemEvent.SELECTED && e.getItem() instanceof Mesonero) {
                 mesoneroQuitadoExplicito = false;
             }
         });
-        pnlFilaTotales.add(pnlMesonero);
 
-        JPanel pnlTotales = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 2));
-        pnlTotales.setOpaque(false);
         lblTotalUsd = new JLabel("USD $ 0.00");
         lblTotalUsd.setFont(new Font("Segoe UI", Font.BOLD, 15));
         lblTotalUsd.setForeground(IconosSistema.TEAL_MARCA);
-        pnlTotales.add(lblTotalUsd);
+        pnlFilaTotales.add(lblTotalUsd);
 
         lblTotalBs = new JLabel(" | Bs. 0.00");
         lblTotalBs.setFont(new Font("Segoe UI", Font.BOLD, 15));
         lblTotalBs.setForeground(IconosSistema.TEAL_MARCA);
-        pnlTotales.add(lblTotalBs);
-        pnlFilaTotales.add(pnlTotales);
+        pnlFilaTotales.add(lblTotalBs);
 
         pnlAcciones.add(pnlFilaTotales);
 
@@ -960,17 +957,29 @@ public class PanelAtencionMesasSplit extends JPanel {
         pnlAcciones.add(pnlBotones);
         pnlDerecho.add(pnlAcciones, BorderLayout.SOUTH);
 
-        splitPane.setLeftComponent(pnlIzquierdo);
-        splitPane.setRightComponent(pnlDerecho);
-        splitPane.addComponentListener(new java.awt.event.ComponentAdapter() {
+        splitPrincipal.setLeftComponent(pnlIzquierdo);
+        splitPrincipal.setRightComponent(pnlDerecho);
+        splitPrincipal.addComponentListener(new java.awt.event.ComponentAdapter() {
             @Override
             public void componentResized(java.awt.event.ComponentEvent e) {
-                if (splitPane.getWidth() >= 590 && splitPane.getDividerLocation() < 290) {
-                    splitPane.setDividerLocation(290);
+                ajustarDivisorPrincipal();
+                if (splitDerecho != null) {
+                    ajustarDivisorComanda(splitDerecho);
                 }
             }
         });
-        add(splitPane, BorderLayout.CENTER);
+        add(splitPrincipal, BorderLayout.CENTER);
+        addComponentListener(new java.awt.event.ComponentAdapter() {
+            @Override
+            public void componentShown(java.awt.event.ComponentEvent e) {
+                SwingUtilities.invokeLater(PanelAtencionMesasSplit.this::asegurarVistaInicial);
+            }
+
+            @Override
+            public void componentResized(java.awt.event.ComponentEvent e) {
+                SwingUtilities.invokeLater(PanelAtencionMesasSplit.this::ajustarDivisorPrincipal);
+            }
+        });
 
         cargarMesoneros();
         cargarCatalogoPlatosInicial();
@@ -1621,6 +1630,91 @@ public class PanelAtencionMesasSplit extends JPanel {
         return Math.max(90, Math.min(180, (int) Math.round(altoDisponible * 0.45)));
     }
 
+    private static int minimoIzquierdoSplit(int ancho) {
+        int proporcion = (int) Math.round(ancho * 0.35);
+        return Math.min(290, Math.max(250, proporcion));
+    }
+
+    private int minimoDerechoSplit(int ancho) {
+        int proporcion = (int) Math.round(ancho * 0.35);
+        int base = Math.min(EscalaTexto.tamano(420), Math.max(260, proporcion));
+        int filaBotones = anchoBotonesAccionUnaFila();
+        return Math.max(base, filaBotones);
+    }
+
+    private int anchoBotonesAccionUnaFila() {
+        int suma = 40;
+        for (JPanel w : wrappersBotonesEscala) {
+            if (w != null && w.isVisible()) {
+                suma += w.getPreferredSize().width + 6;
+            }
+        }
+        return suma;
+    }
+
+    static int calcularDivisorHorizontal(int ancho, int minimoIzquierdo, int minimoDerecho) {
+        if (ancho <= 0) {
+            return 0;
+        }
+        int minIzq = Math.max(1, minimoIzquierdo);
+        int minDer = Math.max(1, minimoDerecho);
+        int objetivo = (int) Math.round(ancho * 0.42);
+        int maxIzq = Math.max(minIzq, ancho - minDer);
+        return Math.max(minIzq, Math.min(objetivo, maxIzq));
+    }
+
+    private void ajustarDivisorPrincipal() {
+        if (splitPrincipal == null) {
+            return;
+        }
+        int ancho = splitPrincipal.getWidth();
+        if (ancho <= 0) {
+            return;
+        }
+        int minIzq = minimoIzquierdoSplit(ancho);
+        int minDer = minimoDerechoSplit(ancho);
+        int actual = splitPrincipal.getDividerLocation();
+        if (actual >= minIzq && actual <= ancho - minDer) {
+            return;
+        }
+        int divisor = calcularDivisorHorizontal(ancho, minIzq, minDer);
+        if (divisor != actual) {
+            splitPrincipal.setDividerLocation(divisor);
+        }
+    }
+
+    /**
+     * Al mostrar la pestaña Split se restablece el scroll horizontal del contenedor
+     * exterior y se recalcula el divisor con el ancho real ya disponible.
+     */
+    public void asegurarVistaInicial() {
+        if (!SwingUtilities.isEventDispatchThread()) {
+            SwingUtilities.invokeLater(this::asegurarVistaInicial);
+            return;
+        }
+        for (Container p = getParent(); p != null; p = p.getParent()) {
+            if (p instanceof JScrollPane sp && sp.getViewport() != null) {
+                Point pos = sp.getViewport().getViewPosition();
+                if (pos.x != 0) {
+                    sp.getViewport().setViewPosition(new Point(0, pos.y));
+                }
+            }
+        }
+        ajustarDivisorPrincipal();
+        if (splitDerecho != null) {
+            ajustarDivisorComanda(splitDerecho);
+        }
+        revalidate();
+        repaint();
+        SwingUtilities.invokeLater(() -> {
+            ajustarDivisorPrincipal();
+            if (splitDerecho != null) {
+                ajustarDivisorComanda(splitDerecho);
+            }
+            repaint();
+        });
+    }
+
     private void ajustarDivisorComanda(JSplitPane splitDerecho) {
         if (splitDerecho == null || tblCarrito == null) {
             return;
@@ -1801,6 +1895,7 @@ public class PanelAtencionMesasSplit extends JPanel {
     }
 
     private int anchoDisponibleCabeceraMesa() {
+        int techo = EscalaTexto.tamano(520);
         if (pnlCabeceraSplit == null || pnlCabeceraSplit.getWidth() <= 0) {
             return EscalaTexto.tamano(280);
         }
@@ -1808,7 +1903,7 @@ public class PanelAtencionMesasSplit extends JPanel {
         int util = pnlCabeceraSplit.getWidth() - (in != null ? in.left + in.right : 20);
         int boton = btnAtajosSplit != null ? btnAtajosSplit.getPreferredSize().width + 8 : 0;
         int ancho = util - boton - 8;
-        return ancho > 60 ? ancho : EscalaTexto.tamano(280);
+        return ancho > 60 ? Math.min(ancho, techo) : EscalaTexto.tamano(280);
     }
 
     int alturaMinimaOperable() {
@@ -1832,6 +1927,9 @@ public class PanelAtencionMesasSplit extends JPanel {
         if (cbMesonero != null) {
             cbMesonero.setPreferredSize(new Dimension(EscalaTexto.tamano(168), EscalaTexto.tamano(28)));
         }
+        if (txtBuscarPlato != null) {
+            txtBuscarPlato.setPreferredSize(new Dimension(EscalaTexto.tamano(190), EscalaTexto.tamano(28)));
+        }
         // Escalar columnas de catálogo y carrito para evitar truncados en Precio y Cocina a 150%
         ajustarAnchosColumnasSplitPorEscala();
         // Ajustar botones de acción al tamaño natural del texto escalado (sin wrap forzado en 1366px)
@@ -1843,7 +1941,7 @@ public class PanelAtencionMesasSplit extends JPanel {
                 if (wrapper.getComponentCount() > 0 && wrapper.getComponent(0) instanceof JButton boton) {
                     boton.setPreferredSize(null);
                     Dimension nat = boton.getPreferredSize();
-                    ancho = Math.max(base.width, (nat != null ? nat.width : base.width) + 16);
+                    ancho = Math.max(base.width, (nat != null ? nat.width : base.width) + 12);
                     alto = Math.max(alto, nat != null ? nat.height : alto);
                     Dimension escalada = new Dimension(ancho, alto);
                     boton.setPreferredSize(escalada);
@@ -1861,6 +1959,7 @@ public class PanelAtencionMesasSplit extends JPanel {
         if (ultimosEstadosMesas != null && cantMesasSalaSeleccionada > 0) {
             mostrarMesasEnGrilla(ultimosEstadosMesas, ultimosMesonerosMesas, ultimosDetallesMesas);
         }
+        ajustarDivisorPrincipal();
         if (splitDerecho != null) {
             ajustarDivisorComanda(splitDerecho);
         }
@@ -4212,6 +4311,91 @@ public class PanelAtencionMesasSplit extends JPanel {
                 eliminarFilaSeleccionada();
             }
         });
+    }
+
+    /**
+     * Apila filas de acciones asignando primero el ancho real del panel y luego
+     * consultando su alto preferido; así los WrapLayout internos hacen el salto
+     * de fila antes de que se calcule la altura total.
+     */
+    private static final class AccionesSplitPanel extends JPanel {
+        @Override
+        public Dimension getPreferredSize() {
+            int ancho = getWidth();
+            if (ancho <= 0 && getParent() != null) {
+                ancho = getParent().getWidth();
+            }
+            if (ancho <= 0) {
+                ancho = 480;
+            }
+            if (getLayout() instanceof AccionesVerticalLayout layout) {
+                return layout.dimensionParaAncho(this, ancho);
+            }
+            return super.getPreferredSize();
+        }
+    }
+
+    private static final class AccionesVerticalLayout implements java.awt.LayoutManager {
+        @Override
+        public void addLayoutComponent(String name, Component comp) {
+        }
+
+        @Override
+        public void removeLayoutComponent(Component comp) {
+        }
+
+        @Override
+        public Dimension preferredLayoutSize(Container parent) {
+            int ancho = parent.getWidth();
+            if (ancho <= 0 && parent.getParent() != null) {
+                ancho = parent.getParent().getWidth();
+            }
+            if (ancho <= 0) {
+                ancho = 480;
+            }
+            return dimensionParaAncho(parent, ancho);
+        }
+
+        @Override
+        public Dimension minimumLayoutSize(Container parent) {
+            return preferredLayoutSize(parent);
+        }
+
+        Dimension dimensionParaAncho(Container parent, int ancho) {
+            java.awt.Insets in = parent.getInsets();
+            int anchoUtil = Math.max(1, ancho - in.left - in.right);
+            int alto = in.top + in.bottom;
+            for (Component c : parent.getComponents()) {
+                if (!c.isVisible()) {
+                    continue;
+                }
+                Dimension pref = tamanoHijo(c, anchoUtil);
+                alto += pref.height;
+            }
+            return new Dimension(anchoUtil + in.left + in.right, alto);
+        }
+
+        private Dimension tamanoHijo(Component c, int ancho) {
+            if (c instanceof Container cont && cont.getLayout() instanceof WrapLayout wrap) {
+                return wrap.preferredLayoutSizeParaAncho(cont, ancho);
+            }
+            return c.getPreferredSize();
+        }
+
+        @Override
+        public void layoutContainer(Container parent) {
+            java.awt.Insets in = parent.getInsets();
+            int ancho = Math.max(1, parent.getWidth() - in.left - in.right);
+            int y = in.top;
+            for (Component c : parent.getComponents()) {
+                if (!c.isVisible()) {
+                    continue;
+                }
+                int alto = Math.max(1, tamanoHijo(c, ancho).height);
+                c.setBounds(in.left, y, ancho, alto);
+                y += alto;
+            }
+        }
     }
 
     private static final class PanelScrollableVertical extends JPanel implements javax.swing.Scrollable {

@@ -35,7 +35,7 @@ public class WrapLayout extends java.awt.FlowLayout {
         for (Container p = padre; p != null; p = p.getParent()) {
             if (p.getWidth() > 0) return p.getWidth();
         }
-        return Integer.MAX_VALUE;
+        return Math.max(240, EscalaTexto.tamano(480));
     }
 
     private List<List<Component>> filas(Container target, int anchoMax) {
@@ -64,20 +64,24 @@ public class WrapLayout extends java.awt.FlowLayout {
 
     @Override
     public Dimension preferredLayoutSize(Container target) {
-        return calcular(target, true);
+        return calcular(target, true, anchoEfectivo(target));
     }
 
     @Override
     public Dimension minimumLayoutSize(Container target) {
-        return calcular(target, false);
+        return calcular(target, false, anchoEfectivo(target));
     }
 
-    private Dimension calcular(Container target, boolean preferido) {
+    /** Tamaño preferido calculado para un ancho concreto (sin depender del ancho actual del target). */
+    public Dimension preferredLayoutSizeParaAncho(Container target, int ancho) {
+        return calcular(target, true, Math.max(1, ancho));
+    }
+
+    private Dimension calcular(Container target, boolean preferido, int ancho) {
         Insets in = target.getInsets();
         if (target.getComponentCount() == 0) {
             return new Dimension(in.left + in.right + 2 * getHgap(), in.top + in.bottom + 2 * getVgap());
         }
-        int ancho = anchoEfectivo(target);
         List<List<Component>> filas = filas(target, ancho);
         int anchoTotal = 0;
         int altoTotal = in.top + in.bottom + getVgap();
