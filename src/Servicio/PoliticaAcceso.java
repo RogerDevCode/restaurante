@@ -19,6 +19,7 @@ public final class PoliticaAcceso {
         REGISTRAR_PEDIDOS("Registrar pedidos", "Pedidos"),
         CONSULTAR_PEDIDOS_PENDIENTES("Consultar cuentas pendientes", "Pedidos"),
         EDITAR_PEDIDOS_ABIERTOS("Editar pedidos abiertos", "Pedidos"),
+        RETIRAR_ITEMS_ENVIADOS("Retirar ítems enviados a cocina", "Pedidos"),
         OPERAR_MESAS("Operaciones de mesa", "Pedidos"),
         CANCELAR_CUENTA_PENDIENTE("Cancelar cuentas pendientes", "Pedidos"),
         APLICAR_CORTESIA("Aplicar cortesías", "Caja", true),

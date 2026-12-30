@@ -28,6 +28,10 @@ public record SolicitudCobroDto(
         if (!cortesia && !motivoCortesia.isBlank()) throw validar("El motivo solo corresponde a pagos de cortesía.");
     }
 
+    public boolean esCortesia() {
+        return pagos != null && pagos.stream().anyMatch(p -> "CORTESIA".equals(p.metodo()));
+    }
+
     private static String normalizar(String valor, String defecto, int maximo, String mensaje) {
         String salida = valor == null || valor.isBlank() ? defecto : valor.trim();
         if (salida.length() > maximo) throw validar(mensaje);
