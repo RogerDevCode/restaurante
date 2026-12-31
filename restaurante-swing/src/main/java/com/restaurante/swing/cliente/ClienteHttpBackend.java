@@ -852,6 +852,15 @@ public final class ClienteHttpBackend implements AutoCloseable {
         return ejecutarListaConBearer("GET", ruta.toString(), null, bearerToken, AuditoriaPedidoDto.class);
     }
 
+    public boolean registrarAuditoriaPedido(
+            String bearerToken,
+            com.restaurante.shared.dto.SolicitudRegistrarAuditoriaPedidoDto solicitud) {
+        Objects.requireNonNull(solicitud, "solicitud es obligatoria");
+        java.util.Map<?, ?> resp = ejecutarJsonConBearer(
+                "POST", "api/v1/auditoria/pedidos", solicitud, bearerToken, java.util.Map.class);
+        return resp != null && Boolean.TRUE.equals(resp.get("registrado"));
+    }
+
     public List<MesoneroResumenDto> listarMesonerosActivos(String bearerToken) {
         return ejecutarListaConBearer("GET", "api/v1/mesoneros", null, bearerToken, MesoneroResumenDto.class);
     }

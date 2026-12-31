@@ -912,6 +912,41 @@ public final class RepositorioOperacionJdbc implements RepositorioOperacionBacke
     }
 
     @Override
+    public boolean registrarAuditoriaPedido(int idPedido, String accion, String motivo, String usuario) {
+        if (idPedido <= 0) {
+            return false;
+        }
+        String acc = sanitizarUtf8YTruncar(accion != null && !accion.isBlank() ? accion.trim().toUpperCase() : "ACCION", 50);
+        String mot = sanitizarUtf8YTruncar(motivo != null ? motivo.trim() : "", 255);
+        String usr = sanitizarUtf8YTruncar(usuario != null && !usuario.isBlank() ? usuario.trim() : "Sistema", 100);
+        String sql = "INSERT INTO auditoria_pedidos (id_pedido, accion, motivo, usuario, fecha_hora) VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)";
+        try (Connection con = dataSource.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, idPedido);
+            ps.setString(2, acc);
+            ps.setString(3, mot);
+            ps.setString(4, usr);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Error registrando auditoría de pedido #" + idPedido + ".", ex);
+        }
+    }
+
+    private static String sanitizarUtf8YTruncar(String valor, int maxLen) {
+        if (valor == null) return "";
+        StringBuilder sb = new StringBuilder(valor.length());
+        for (int i = 0; i < valor.length(); ) {
+            int cp = valor.codePointAt(i);
+            i += Character.charCount(cp);
+            if (cp <= 0xFFFF) {
+                sb.append((char) cp);
+            }
+        }
+        String limpio = sb.toString().trim();
+        return limpio.length() <= maxLen ? limpio : limpio.substring(0, maxLen);
+    }
+
+    @Override
     public List<MesoneroResumenDto> listarMesonerosActivos() {
         String sql = "SELECT id, cedula, nombre_completo, activo FROM mesoneros WHERE activo = 1 AND eliminado = 0 ORDER BY nombre_completo ASC";
         List<MesoneroResumenDto> lista = new ArrayList<>();

@@ -128,6 +128,12 @@ public final class AdaptadorOperacionHttp {
         return clienteHttp.listarAuditoriaPedidos(tokenActivo(), idPedido, limite);
     }
 
+    public boolean registrarAuditoriaPedido(int idPedido, String accion, String motivo, String usuario) {
+        return clienteHttp.registrarAuditoriaPedido(
+                tokenActivo(),
+                new com.restaurante.shared.dto.SolicitudRegistrarAuditoriaPedidoDto(idPedido, accion, motivo, usuario));
+    }
+
     public List<MesoneroResumenDto> listarMesonerosActivos() {
         return clienteHttp.listarMesonerosActivos(tokenActivo());
     }

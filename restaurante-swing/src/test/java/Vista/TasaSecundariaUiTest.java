@@ -232,15 +232,17 @@ class TasaSecundariaUiTest extends UiTestBase {
         }));
         Thread.sleep(150);
 
-        // Ctrl+F12 fue retirado: el switch global lo reemplaza
+        // Ctrl+F12 fue retirado: el switch global lo reemplaza; además tasa y testigo permanecen ocultos (Opción C)
         Object bindingCtrlF12 = enEdt(() -> dlg.getRootPane()
                 .getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW)
                 .get(KeyStroke.getKeyStroke(KeyEvent.VK_F12, InputEvent.CTRL_DOWN_MASK)));
         assertThat(bindingCtrlF12).isNull();
+        assertThat(enEdt(() -> exigirPorNombre(dlg, JLabel.class, "lblCobroTasa").isVisible())).isFalse();
+        assertThat(enEdt(() -> exigirPorNombre(dlg, JLabel.class, "lblTestigoTasaSecundaria").isVisible())).isFalse();
         assertThat(enEdt(dlg::getTasaCambioActiva)).isEqualByComparingTo("52.5000");
         enEdt(dlg::dispose);
 
-        // El ticket PDF generado con la tasa vigente (T2) NO imprime "T2" ni "secundaria"
+        // El ticket PDF generado con la tasa vigente (T2) NO imprime tasa de cambio ni "T2" ni "secundaria"
         Pedidos pedFact = new Pedidos(7, 1, 2, "2026-12-31 12:00:00", new BigDecimal("10.00"),
                 "Salón", "Pedro Cajero", "FINALIZADO", new BigDecimal("52.5000"), new BigDecimal("525.00"));
         pedFact.setSubtotal(new BigDecimal("10.00"));
@@ -252,8 +254,12 @@ class TasaSecundariaUiTest extends UiTestBase {
         PdfReader reader = new PdfReader(pdf.toAbsolutePath().toString());
         try {
             String txtPdf = PdfTextExtractor.getTextFromPage(reader, 1);
-            assertThat(txtPdf).contains("52.5000", "525.00");
-            assertThat(txtPdf.toLowerCase()).doesNotContain("secundaria").doesNotContain("t2");
+            assertThat(txtPdf).contains("525.00");
+            assertThat(txtPdf.toLowerCase())
+                    .doesNotContain("tasa")
+                    .doesNotContain("52.5000")
+                    .doesNotContain("secundaria")
+                    .doesNotContain("t2");
         } finally {
             reader.close();
         }

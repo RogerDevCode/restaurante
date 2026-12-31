@@ -98,6 +98,7 @@ public final class Sistema extends javax.swing.JFrame {
     private javax.swing.JPanel pnlBarraEstado;
     private javax.swing.JLabel lblEstadoUsuario;
     private javax.swing.JLabel lblEstadoTasa;
+    private javax.swing.JLabel lblIndicadorDiscretoModo;
     private javax.swing.JLabel lblEstadoBd;
     private javax.swing.JLabel lblEstadoReloj;
     private javax.swing.JButton btnCheatSheetAtajos;
@@ -3216,20 +3217,22 @@ public final class Sistema extends javax.swing.JFrame {
         pnlDerechaUnificada.setLayout(new javax.swing.BoxLayout(pnlDerechaUnificada, javax.swing.BoxLayout.X_AXIS));
         pnlDerechaUnificada.setOpaque(false);
 
-        java.math.BigDecimal tasaActual = getTasaActual();
-        String strTasa = (tasaActual != null && tasaActual.signum() > 0)
-                ? String.format(java.util.Locale.US, "%.2f", tasaActual)
-                : "No conf.";
-        lblEstadoTasa = new javax.swing.JLabel("💵 Tasa: " + strTasa + " Bs/$");
+        lblEstadoTasa = new javax.swing.JLabel("");
         lblEstadoTasa.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 11));
-        lblEstadoTasa.setForeground(new java.awt.Color(15, 118, 110));
+        lblEstadoTasa.setVisible(false);
+
+        lblIndicadorDiscretoModo = new javax.swing.JLabel("🌿");
+        lblIndicadorDiscretoModo.setName("lblIndicadorDiscretoModo");
+        lblIndicadorDiscretoModo.setFont(new java.awt.Font("Segoe UI Emoji", java.awt.Font.PLAIN, 12));
+        lblIndicadorDiscretoModo.setVisible(false);
 
         lblEstadoBd = new javax.swing.JLabel("🟢 BD: Operativa");
         lblEstadoBd.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 11));
         lblEstadoBd.setForeground(new java.awt.Color(22, 101, 52));
 
+        pnlDerechaUnificada.add(lblIndicadorDiscretoModo);
+        pnlDerechaUnificada.add(javax.swing.Box.createHorizontalStrut(6));
         pnlDerechaUnificada.add(lblEstadoTasa);
-        pnlDerechaUnificada.add(javax.swing.Box.createHorizontalStrut(12));
         pnlDerechaUnificada.add(lblEstadoBd);
 
         java.time.format.DateTimeFormatter dtf = java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss");
@@ -3299,10 +3302,9 @@ public final class Sistema extends javax.swing.JFrame {
                 && !lblEstadoUsuario.getText().equals(lblEstadoUsuario.getToolTipText())) {
             lblEstadoUsuario.setToolTipText(lblEstadoUsuario.getText());
         }
-        int reservaUsuario = anchoUsuario + 20; // borde izquierdo/derecho de pnlIzq
-        boolean mostrar = anchoBarraEstado >= prefConTasa + 8 + reservaUsuario;
-        if (lblEstadoTasa.isVisible() != mostrar) {
-            lblEstadoTasa.setVisible(mostrar);
+        // Opción C (discreción total): la tasa no se exhibe en la barra de estado operativa.
+        if (lblEstadoTasa.isVisible()) {
+            lblEstadoTasa.setVisible(false);
             pnlBarraEstado.revalidate();
         }
     }
@@ -3463,22 +3465,16 @@ public final class Sistema extends javax.swing.JFrame {
         int disponibleCab = Math.max(0, ancho - anchoBarra - 20);
         int minTitulo = Math.max(90, Math.min(180, disponibleCab / 5));
         int maxSuma = Math.max(0, disponibleCab - 13 - minTitulo);
-        boolean mostrarBannerTasa = true;
-        int wTasa = Math.min(wTasaDeseado, Math.max(210, maxSuma - wModoDeseado));
-        if (wTasa + wModoDeseado > maxSuma) {
-            mostrarBannerTasa = false;
-            wTasa = 0;
-        }
-        wTasa = Math.max(0, Math.min(wTasa, maxSuma));
-        int wModo = Math.max(0, Math.min(wModoDeseado, maxSuma - wTasa));
+        // Opción C (discreción total): el banner superior de tasa permanece oculto en la pantalla operativa.
+        boolean mostrarBannerTasa = false;
+        int wTasa = 0;
+        int wModo = Math.max(0, Math.min(wModoDeseado, maxSuma));
         int hBannerItem = Math.max(65, altoCab - 16);
         if (lblBannerTasa != null) {
-            if (lblBannerTasa.isVisible() != mostrarBannerTasa) {
-                lblBannerTasa.setVisible(mostrarBannerTasa);
-            }
-            lblBannerTasa.setBounds(anchoBarra + 5, 8, wTasa, hBannerItem);
+            lblBannerTasa.setVisible(false);
+            lblBannerTasa.setBounds(anchoBarra + 5, 8, 0, hBannerItem);
         }
-        int xModo = anchoBarra + 5 + wTasa + 10;
+        int xModo = anchoBarra + 8;
         if (panelConmutadorModoGlobal != null) {
             panelConmutadorModoGlobal.setBounds(xModo, 8, wModo, hBannerItem);
             try {
@@ -4351,12 +4347,12 @@ public final class Sistema extends javax.swing.JFrame {
         btnPedidoRapido.setBackground(java.awt.Color.BLACK);
         btnPedidoRapido.setForeground(java.awt.Color.WHITE);
         btnPedidoRapido.setIcon(iconoBarra("/Img/pedidos.png"));
-        btnPedidoRapido.setText("Pedido rápido");
+        btnPedidoRapido.setText("Venta directa");
         btnPedidoRapido.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         btnPedidoRapido.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnPedidoRapido.setFocusable(false);
-        btnPedidoRapido.setToolTipText("Registrar un pedido para llevar sin asignarlo a una mesa");
-        btnPedidoRapido.addActionListener(e -> abrirPedidoRapido());
+        btnPedidoRapido.setToolTipText("Venta directa sin sala ni mesa, con control de envío a cocina y ticket corto [F6]");
+        btnPedidoRapido.addActionListener(e -> abrirVentaDirecta());
 
         btnAtencionDirecta.setBackground(java.awt.Color.BLACK);
         btnAtencionDirecta.setForeground(java.awt.Color.WHITE);
@@ -9294,6 +9290,14 @@ public final class Sistema extends javax.swing.JFrame {
             }
         });
 
+        im.put(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_F6, 0), "ux.ventaDirecta");
+        am.put("ux.ventaDirecta", new javax.swing.AbstractAction() {
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                abrirVentaDirecta();
+            }
+        });
+
         im.put(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_F8, 0), "ux.anular");
         am.put("ux.anular", new javax.swing.AbstractAction() {
             @Override
@@ -9622,13 +9626,6 @@ public final class Sistema extends javax.swing.JFrame {
         RefrescoVistas.notificar(RefrescoVistas.PEDIDOS);
         RefrescoVistas.notificar(RefrescoVistas.HISTORIAL);
         RefrescoVistas.notificar(RefrescoVistas.DASHBOARD);
-        String msg = estado.tasaSecundariaActiva()
-                ? ("● T2 activa globalmente: Bs. " + estado.tasaVigente().toPlainString() + " / $ ("
-                        + estado.pedidosRecalculados() + " mesas recalculadas)")
-                : ("Tasa 1 restaurada globalmente: Bs. "
-                        + (estado.tasaVigente() != null ? estado.tasaVigente().toPlainString() : "")
-                        + " / $ (" + estado.pedidosRecalculados() + " mesas recalculadas)");
-        mostrarAvisoEnBanda(msg);
     }
 
     private Config obtenerEmpresaOffEdt() {
@@ -12386,7 +12383,7 @@ public final class Sistema extends javax.swing.JFrame {
         });
     }
 
-    private boolean debeEmitirComandaCocina() {
+    boolean debeEmitirComandaCocina() {
         if (chkImprimirComandaCocina == null || !chkImprimirComandaCocina.isSelected()) return false;
         if (!java.awt.GraphicsEnvironment.isHeadless() && isDisplayable()
                 && !Boolean.getBoolean("test.headless") && !Boolean.getBoolean("modo.automatizado")) {
@@ -13147,60 +13144,25 @@ public final class Sistema extends javax.swing.JFrame {
         if (conf != null && tasa != null && tasa.compareTo(BigDecimal.ZERO) > 0) {
             conf.setTasaDolar(tasa);
         }
+        if (lblIndicadorDiscretoModo != null) {
+            lblIndicadorDiscretoModo.setVisible(t2Activa);
+        }
+        if (lblBannerTasa != null) {
+            lblBannerTasa.setVisible(false);
+        }
+        if (lblEstadoTasa != null) {
+            lblEstadoTasa.setVisible(false);
+        }
         if (tasa == null || tasa.compareTo(BigDecimal.ZERO) <= 0) {
-            if (lblBannerTasa != null) {
-                lblBannerTasa.setBackground(new java.awt.Color(248, 215, 218));
-                lblBannerTasa.setBorder(javax.swing.BorderFactory.createCompoundBorder(
-                        javax.swing.BorderFactory.createLineBorder(new java.awt.Color(220, 53, 69), 1),
-                        javax.swing.BorderFactory.createEmptyBorder(6, 10, 6, 10)
-                ));
-                lblBannerTasa.setText("<html><b style='color:#721c24;font-size:11px;'>⚠️ TASA NO CONFIGURADA</b><br>"
-                        + "<span style='font-size:12px;font-weight:bold;color:#721c24;'>Configure la tasa en Ajustes</span></html>");
-            }
-            if (lblEstadoTasa != null) {
-                lblEstadoTasa.setText("💵 Tasa: No conf.");
-                lblEstadoTasa.setForeground(new java.awt.Color(185, 28, 28));
+            if (lblFechaTasaConfig != null) {
+                lblFechaTasaConfig.setText("⚠️ Sin tasa configurada");
+                lblFechaTasaConfig.setForeground(new java.awt.Color(180, 40, 40));
             }
             return;
         }
-        String tasaStr = String.format(java.util.Locale.US, "%.2f", tasa);
         String fechaStr = ts != null
                 ? ts.toLocalDateTime().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
                 : "No registrada";
-        String badgeT2Html = t2Activa
-                ? " <span style='background:#b45309;color:#fffbeb;padding:1px 5px;font-size:10px;font-weight:bold;'>● T2</span>"
-                : "";
-
-        if (lblEstadoTasa != null) {
-            lblEstadoTasa.setText(t2Activa
-                    ? ("💵 Tasa: " + tasaStr + " Bs/$  ● T2")
-                    : ("💵 Tasa: " + tasaStr + " Bs/$"));
-            lblEstadoTasa.setForeground(t2Activa
-                    ? new java.awt.Color(180, 83, 9)
-                    : new java.awt.Color(15, 118, 110));
-        }
-
-        if (lblBannerTasa != null) {
-            if (desactualizada && !t2Activa) {
-                lblBannerTasa.setBackground(new java.awt.Color(255, 243, 205));
-                lblBannerTasa.setBorder(javax.swing.BorderFactory.createCompoundBorder(
-                        javax.swing.BorderFactory.createLineBorder(new java.awt.Color(255, 193, 7), 1),
-                        javax.swing.BorderFactory.createEmptyBorder(6, 10, 6, 10)
-                ));
-                lblBannerTasa.setText("<html><b style='color:#856404;font-size:11px;'>⚠️ TASA NO ACTUALIZADA HOY</b><br>"
-                        + "<span style='font-size:12px;font-weight:bold;color:#111111;'>Bs. " + tasaStr + " / $</span> "
-                        + "<small style='color:#6c757d;'>(Últ: " + fechaStr + ")</small></html>");
-            } else {
-                lblBannerTasa.setBackground(new java.awt.Color(235, 247, 238));
-                lblBannerTasa.setBorder(javax.swing.BorderFactory.createCompoundBorder(
-                        javax.swing.BorderFactory.createLineBorder(new java.awt.Color(40, 167, 69), 1),
-                        javax.swing.BorderFactory.createEmptyBorder(6, 10, 6, 10)
-                ));
-                lblBannerTasa.setText("<html><b style='color:#155724;font-size:11px;'>💵 TASA ACTIVA (INGRESADA HOY)</b>" + badgeT2Html + "<br>"
-                        + "<span style='font-size:12px;font-weight:bold;color:#111111;'>Bs. " + tasaStr + " / $</span> "
-                        + "<small style='color:#6c757d;'>(Act: " + fechaStr + ")</small></html>");
-            }
-        }
 
         if (lblFechaTasaConfig != null) {
             if (desactualizada) {
@@ -14856,6 +14818,14 @@ public final class Sistema extends javax.swing.JFrame {
                 error -> { if (miVersion == versionCargaSalasPanel) mostrarErrorCargaSalas(error); }).execute();
     }
 
+    /** Abre el diálogo ágil de «Venta directa» sin sala ni mesa, con check de cocina y ticket corto. */
+    void abrirVentaDirecta() {
+        if (!autorizar(PoliticaAcceso.Accion.REGISTRAR_PEDIDOS)) return;
+        DialogoVentaDirecta dlg = new DialogoVentaDirecta(
+                this, platosControlador, pedidosControlador, politicaAcceso);
+        dlg.setVisible(true);
+    }
+
     private void abrirPedidoRapido() {
         if (!autorizar(PoliticaAcceso.Accion.REGISTRAR_PEDIDOS)) return;
         LimpiarTableMenu();
@@ -16231,24 +16201,9 @@ public final class Sistema extends javax.swing.JFrame {
                     String motivoAud = "LIMPIEZA_MESA: " + confLimpieza.motivo();
                     String mesonero = pedObj != null ? pedObj.getMesoneroNombre() : null;
                     Servicio.ConcurrenciaServicio.ejecutarAsync(
-                            () -> {
-                                boolean ok = sup.tieneSupervisor()
-                                        ? pedidosControlador.anularPedido(idPedido, motivoAud, usr, sup)
-                                        : pedidosControlador.anularPedido(idPedido, motivoAud, usr);
-                                if (ok && confLimpieza.avisarCocina() && !dets.isEmpty()) {
-                                    List<Modelo.MovimientoComanda> retiros = dets.stream()
-                                            .filter(d -> d != null && d.getCantidad() > 0)
-                                            .map(d -> Modelo.MovimientoComanda.desde(
-                                                    Modelo.MovimientoComanda.Accion.RETIRAR, d, d.getCantidad()))
-                                            .toList();
-                                    if (!retiros.isEmpty()) {
-                                        Modelo.ComandaMarcha marcha = new Modelo.ComandaMarcha(
-                                                0, idPedido, 99, Modelo.ComandaMarcha.Tipo.AJUSTE, retiros);
-                                        Servicio.ServicioComandaCocina.imprimirAsync(marcha, nombreSala, numMesa, mesonero);
-                                    }
-                                }
-                                return ok;
-                            },
+                            () -> sup.tieneSupervisor()
+                                    ? pedidosControlador.anularPedido(idPedido, motivoAud, usr, sup)
+                                    : pedidosControlador.anularPedido(idPedido, motivoAud, usr),
                             ok -> {
                                 if (Boolean.TRUE.equals(ok)) {
                                     Servicio.ServicioMesa.limpiarPreFactura(idPedido);

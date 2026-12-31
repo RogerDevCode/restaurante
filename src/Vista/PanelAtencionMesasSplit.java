@@ -3748,18 +3748,6 @@ public class PanelAtencionMesasSplit extends JPanel {
                 ok = supervisorFinal != null && supervisorFinal.tieneSupervisor()
                         ? pedidosControlador.anularPedido(idPedido, motivoAud, usr, supervisorFinal)
                         : pedidosControlador.anularPedido(idPedido, motivoAud, usr);
-                if (ok && confLimpieza.avisarCocina() && detalles != null && !detalles.isEmpty()) {
-                    List<Modelo.MovimientoComanda> retiros = detalles.stream()
-                            .filter(d -> d != null && d.getCantidad() > 0)
-                            .map(d -> Modelo.MovimientoComanda.desde(
-                                    Modelo.MovimientoComanda.Accion.RETIRAR, d, d.getCantidad()))
-                            .toList();
-                    if (!retiros.isEmpty()) {
-                        Modelo.ComandaMarcha marchaRetiro = new Modelo.ComandaMarcha(
-                                0, idPedido, 99, Modelo.ComandaMarcha.Tipo.AJUSTE, retiros);
-                        Servicio.ServicioComandaCocina.imprimirAsync(marchaRetiro, nombreSalaOrig, numMesaOrig, nombreMesonero);
-                    }
-                }
             } catch (Exception ex) {
                 err = ex;
             }

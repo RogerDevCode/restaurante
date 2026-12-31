@@ -66,7 +66,6 @@ public final class GeneradorPdfDocumentoFiscal {
             sepTot.setSpacingBefore(3f);
             documento.add(sepTot);
             agregarCampo(documento, "Total", "Bs " + dinero(factura.totalBs()), NEGRITA);
-            agregarCampo(documento, "Tasa", "Bs " + factura.tasaCambio().toPlainString() + " / USD");
             if (tieneIgtf) {
                 agregarCampo(documento, "IGTF percibido", "Bs " + dinero(factura.igtfBs()));
             }

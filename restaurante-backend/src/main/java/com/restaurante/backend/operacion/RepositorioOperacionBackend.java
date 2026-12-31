@@ -65,6 +65,10 @@ public interface RepositorioOperacionBackend {
 
     List<AuditoriaPedidoDto> listarAuditoriaPedidos(Integer idPedido, int limite);
 
+    default boolean registrarAuditoriaPedido(int idPedido, String accion, String motivo, String usuario) {
+        return true;
+    }
+
     List<MesoneroResumenDto> listarMesonerosActivos();
 
     List<MesoneroDetalleDto> listarMesonerosTodos();

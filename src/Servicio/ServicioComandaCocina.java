@@ -94,8 +94,8 @@ public final class ServicioComandaCocina {
             }
         }
 
-        float alto = 120f + (totalLineas * 18f) + (totalComentarios * 14f) + (totalVariantes * 14f);
-        alto = Math.max(alto, 160f);
+        float alto = 155f + (totalLineas * 18f) + (totalComentarios * 14f) + (totalVariantes * 14f);
+        alto = Math.max(alto, 190f);
 
         Rectangle tamanoTicket = new Rectangle(ANCHO_80MM, alto);
         Document doc = new Document(tamanoTicket, 8f, 8f, 10f, 12f);

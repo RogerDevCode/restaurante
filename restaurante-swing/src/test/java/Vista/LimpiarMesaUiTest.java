@@ -65,13 +65,10 @@ class LimpiarMesaUiTest extends UiTestBase {
 
         JTextArea resumen = exigirPorNombre(dlg, JTextArea.class, "txtResumenLimpiarMesa");
         JTextField motivo = exigirPorNombre(dlg, JTextField.class, "txtMotivoLimpiarMesa");
-        JCheckBox chkCocina = exigirPorNombre(dlg, JCheckBox.class, "chkAvisarCocinaLimpiarMesa");
         JButton btnConfirmar = exigirPorNombre(dlg, JButton.class, "btnConfirmarLimpiarMesa");
 
         assertThat(enEdt(() -> resumen.getText())).contains("2 × Parrilla Mixta").contains("1 × Limonada");
         assertThat(enEdt(() -> motivo.getText())).contains("antes de servir");
-        assertThat(enEdt(chkCocina::isSelected)).isTrue();
-        assertThat(enEdt(chkCocina::isEnabled)).isTrue();
 
         enEdt(() -> {
             motivo.setText("Se retiraron por espera");
@@ -82,7 +79,7 @@ class LimpiarMesaUiTest extends UiTestBase {
         DialogoLimpiarMesa.Resultado res = dlg.getResultado();
         assertThat(res).isNotNull();
         assertThat(res.motivo()).isEqualTo("Se retiraron por espera");
-        assertThat(res.avisarCocina()).isTrue();
+        assertThat(res.avisarCocina()).isFalse();
     }
 
     @Test

@@ -76,6 +76,7 @@ class GeneradorPdfTicketCompactoTest {
                     .doesNotContain("Modalidad:")
                     .doesNotContain("Atendido:")
                     .doesNotContain("Firma")
+                    .doesNotContain("Tasa")
                     .doesNotContain("Dirección:")
                     .doesNotContain("Teléfono:")
                     .doesNotContain("Consumidor Final");
@@ -129,7 +130,7 @@ class GeneradorPdfTicketCompactoTest {
             assertThat(texto).contains("Restaurante Demo", "N° Pedido: 88", "Sala: Salón", "Mesa: 4",
                     "Base Imponible:", "IVA (16.00%):", "Total USD: $11.60", "TOTAL A PAGAR (Bs.): Bs. 464.00",
                     "PAGO_MOVIL");
-            assertThat(texto).doesNotContain("Firma");
+            assertThat(texto).doesNotContain("Firma").doesNotContain("Tasa");
         } finally {
             reader.close();
         }
@@ -157,9 +158,32 @@ class GeneradorPdfTicketCompactoTest {
                     .isLessThanOrEqualTo(380f);
             String texto = PdfTextExtractor.getTextFromPage(reader, 1);
             assertThat(texto).contains("FACTURA", "FAC-88", "Pabellón", "464.00", "PM-99");
-            assertThat(texto).doesNotContain("IGTF percibido");
+            assertThat(texto).doesNotContain("IGTF percibido").doesNotContain("Tasa");
         } finally {
             reader.close();
+        }
+    }
+
+    @Test
+    void comandaDeUnItemCabeEnUnaSolaPaginaSinDesbordarPie() throws Exception {
+        DetallePedido det = new DetallePedido();
+        det.setNombre("1/2 POLLO");
+        det.setCantidad(1);
+        Modelo.ComandaMarcha marcha = new Modelo.ComandaMarcha(
+                0, 2, 1, Modelo.ComandaMarcha.Tipo.AJUSTE,
+                List.of(Modelo.MovimientoComanda.desde(Modelo.MovimientoComanda.Accion.RETIRAR, det, 1)));
+        Path pdf = ServicioComandaCocina.generarDocumentoComanda(marcha, "SALA PRINCIPAL", 1, null);
+        try {
+            PdfReader reader = new PdfReader(pdf.toAbsolutePath().toString());
+            try {
+                assertThat(reader.getNumberOfPages())
+                        .as("La comanda de 1 ítem debe caber completa en 1 sola página sin desbordar *** ENVIADO A COCINA ***")
+                        .isEqualTo(1);
+            } finally {
+                reader.close();
+            }
+        } finally {
+            java.nio.file.Files.deleteIfExists(pdf);
         }
     }
 }

@@ -9,25 +9,41 @@ import java.util.Map;
 
 /** Consultas y finalización de pedidos con permisos explícitos por caso de uso. */
 public final class ConsultaPedidosServicio {
+
+    @FunctionalInterface
+    public interface RegistradorAuditoria {
+        boolean registrar(int idPedido, String accion, String motivo, String usuario);
+    }
+
     private final PedidosRepositorio repositorio;
     private final PoliticaAcceso politica;
     private final Modelo.AuditoriaPedidosDao auditoriaDao;
+    private final RegistradorAuditoria registradorAuditoria;
 
     public ConsultaPedidosServicio(PedidosRepositorio repositorio) {
         this(repositorio, new PoliticaAcceso(new Modelo.Usuario(0, "Sistema", "admin", "admin", RolesSistema.ADMINISTRADOR)));
     }
 
     public ConsultaPedidosServicio(PedidosRepositorio repositorio, PoliticaAcceso politica) {
-        this(repositorio, politica, new Modelo.AuditoriaPedidosDao());
+        this(repositorio, politica, new Modelo.AuditoriaPedidosDao(), null);
     }
 
     public ConsultaPedidosServicio(PedidosRepositorio repositorio, PoliticaAcceso politica, Modelo.AuditoriaPedidosDao auditoriaDao) {
+        this(repositorio, politica, auditoriaDao, null);
+    }
+
+    public ConsultaPedidosServicio(
+            PedidosRepositorio repositorio,
+            PoliticaAcceso politica,
+            Modelo.AuditoriaPedidosDao auditoriaDao,
+            RegistradorAuditoria registradorAuditoria) {
         if (repositorio == null || politica == null) {
             throw ErrorAplicacionException.validacion("El repositorio y la política de pedidos son obligatorios.");
         }
         this.repositorio = repositorio;
         this.politica = politica;
         this.auditoriaDao = auditoriaDao;
+        this.registradorAuditoria = registradorAuditoria;
     }
 
     public int buscarPedidoPendiente(int mesa, int idSala) {
@@ -269,7 +285,12 @@ public final class ConsultaPedidosServicio {
         if (motivo == null || motivo.trim().isEmpty()) {
             throw ErrorAplicacionException.validacion("Debe indicar el motivo de la acción a registrar.");
         }
-        if (auditoriaDao != null) {
+        if (registradorAuditoria != null) {
+            boolean exito = registradorAuditoria.registrar(idPedido, accion, motivo.trim(), usuario);
+            if (!exito) {
+                throw ErrorAplicacionException.validacion("No se pudo registrar el evento de auditoría. Acción cancelada por seguridad.");
+            }
+        } else if (auditoriaDao != null) {
             boolean exito = auditoriaDao.registrar(new Modelo.AuditoriaPedido(idPedido, accion, motivo.trim(), usuario));
             if (!exito) {
                 throw ErrorAplicacionException.validacion("No se pudo registrar el evento de auditoría. Acción cancelada por seguridad.");

@@ -79,6 +79,7 @@ public final class ControladorOperacionHttp {
         routes.get("/api/v1/reportes/anulados", this::consultarTicketsAnulados, RolRuta.CONSULTAR_HISTORIAL);
         routes.get("/api/v1/reportes/anulados/usuarios", this::listarUsuariosAnulados, RolRuta.CONSULTAR_HISTORIAL);
         routes.get("/api/v1/auditoria/pedidos", this::listarAuditoriaPedidos, RolRuta.CONSULTAR_HISTORIAL);
+        routes.post("/api/v1/auditoria/pedidos", this::registrarAuditoriaPedido, RolRuta.CONSULTAR_HISTORIAL);
 
         // Mesoneros, Telemetría y Cocina KDS (unificación de ServidorRestTablets)
         routes.get("/api/v1/mesoneros", this::listarMesoneros, RolRuta.PEDIDOS_HIBRIDO);
@@ -221,6 +222,14 @@ public final class ControladorOperacionHttp {
         Integer idPedido = parsearEnteroNulable(ctx.queryParam("idPedido"));
         int limite = parsearEnteroOpcional(ctx.queryParam("limite"), 100);
         ctx.json(servicio.listarAuditoriaPedidos(idPedido, limite));
+    }
+
+    private void registrarAuditoriaPedido(Context ctx) {
+        var sol = ctx.bodyAsClass(com.restaurante.shared.dto.SolicitudRegistrarAuditoriaPedidoDto.class);
+        UsuarioSesionDto sesion = ManejadorAccesoHttp.sesionActual(ctx);
+        String actor = sesion != null ? sesion.nombre() : "Sistema";
+        boolean ok = servicio.registrarAuditoriaPedido(sol, actor);
+        ctx.status(200).json(java.util.Map.of("registrado", ok));
     }
 
     private void listarMesoneros(Context ctx) {

@@ -45,7 +45,6 @@ public final class DialogoLimpiarMesa extends JDialog {
     private static final Color COLOR_STOCK_BORDE = new Color(16, 185, 129);
 
     private final JTextField txtMotivo;
-    private final JCheckBox chkAvisarCocina;
     private final JLabel lblError;
     private final JButton btnConfirmar;
     private final JButton btnCancelar;
@@ -181,23 +180,11 @@ public final class DialogoLimpiarMesa extends JDialog {
         gc.gridy = 4;
         centro.add(txtMotivo, gc);
 
-        boolean hayItems = totalUnidades > 0;
-        chkAvisarCocina = new JCheckBox(hayItems
-                ? "Enviar aviso CANCELAR / RETIRAR a cocina/barra"
-                : "Sin productos enviados a cocina");
-        chkAvisarCocina.setName("chkAvisarCocinaLimpiarMesa");
-        chkAvisarCocina.setOpaque(false);
-        chkAvisarCocina.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        chkAvisarCocina.setSelected(hayItems);
-        chkAvisarCocina.setEnabled(hayItems);
-        gc.gridy = 5;
-        centro.add(chkAvisarCocina, gc);
-
         lblError = new JLabel(" ");
         lblError.setName("lblErrorLimpiarMesa");
         lblError.setFont(new Font("Segoe UI", Font.BOLD, 12));
         lblError.setForeground(new Color(185, 28, 28));
-        gc.gridy = 6;
+        gc.gridy = 5;
         centro.add(lblError, gc);
 
         raiz.add(centro, BorderLayout.CENTER);
@@ -248,7 +235,7 @@ public final class DialogoLimpiarMesa extends JDialog {
             txtMotivo.requestFocusInWindow();
             return;
         }
-        resultado = new Resultado(mot, chkAvisarCocina.isEnabled() && chkAvisarCocina.isSelected());
+        resultado = new Resultado(mot, false);
         dispose();
     }
 

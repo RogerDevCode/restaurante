@@ -131,21 +131,37 @@ public final class GeneradorPdfPedido {
             } catch (IOException ignored) {
             }
         }
-        generarArchivo(dirDestino, salida, pedido, configuracion, detalles);
+        try {
+            generarArchivo(dirDestino, salida, pedido, configuracion, detalles);
+            return salida;
+        } catch (ErrorAplicacionException ex) {
+            // En Windows, si pedido-<id>.pdf está abierto en el visor, el SO bloquea la sobrescritura:
+            // reintentar con nombre único con timestamp evita fallos falsos de PDF.
+            if (ex.getCause() instanceof IOException) {
+                Path alternativa = resolverRutaUnicaConTimestamp(dirDestino, pedido.getId());
+                generarArchivo(dirDestino, alternativa, pedido, configuracion, detalles);
+                return alternativa;
+            }
+            throw ex;
+        }
+    }
+
+    private static Path resolverRutaUnicaConTimestamp(Path dirDestino, int idPedido) {
+        String baseTimestamp = java.time.LocalDateTime.now()
+                .format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
+        Path salida = dirDestino.resolve("pedido-" + idPedido + "_" + baseTimestamp + ".pdf");
+        int contador = 1;
+        while (Files.exists(salida)) {
+            salida = dirDestino.resolve("pedido-" + idPedido + "_" + baseTimestamp + "_" + contador + ".pdf");
+            contador++;
+        }
         return salida;
     }
 
     public Path generarConTimestamp(Pedidos pedido, Config configuracion, List<DetallePedido> detalles) {
         validar(pedido, configuracion, detalles);
         Path dirDestino = resolverDirectorioDestino();
-        String baseTimestamp = java.time.LocalDateTime.now()
-                .format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
-        Path salida = dirDestino.resolve("pedido-" + pedido.getId() + "_" + baseTimestamp + ".pdf");
-        int contador = 1;
-        while (Files.exists(salida)) {
-            salida = dirDestino.resolve("pedido-" + pedido.getId() + "_" + baseTimestamp + "_" + contador + ".pdf");
-            contador++;
-        }
+        Path salida = resolverRutaUnicaConTimestamp(dirDestino, pedido.getId());
         generarArchivo(dirDestino, salida, pedido, configuracion, detalles);
         return salida;
     }
@@ -601,7 +617,7 @@ public final class GeneradorPdfPedido {
         documento.add(pTot);
 
         Paragraph pPago = new Paragraph(8f,
-                "Pago: " + textoFormaPago(pedido) + "  ·  Tasa: " + tasa.setScale(2, RoundingMode.HALF_UP).toPlainString(),
+                "Pago: " + textoFormaPago(pedido),
                 fontChico);
         pPago.setAlignment(Element.ALIGN_CENTER);
         documento.add(pPago);
@@ -1042,9 +1058,7 @@ public final class GeneradorPdfPedido {
             }
         }
 
-        String etiTasa = (pedido != null && pedido.isTasaEsEstimada()) ? "Tasa (Estimada):" : "Tasa de Cambio:";
-        sb.append(etiTasa).append(" Bs. ").append(tasa.setScale(4, RoundingMode.HALF_UP).toPlainString()).append(" / $\n")
-          .append("Total USD: $").append(String.format(java.util.Locale.US, "%.2f", totalUsd)).append("\n")
+        sb.append("Total USD: $").append(String.format(java.util.Locale.US, "%.2f", totalUsd)).append("\n")
           .append("TOTAL A PAGAR (Bs.): Bs. ").append(String.format(java.util.Locale.US, "%.2f", totalBs));
 
         Font fuenteResumen = new Font(Font.FontFamily.HELVETICA, 7.5f, Font.BOLD, BaseColor.BLACK);
@@ -1270,20 +1284,11 @@ public final class GeneradorPdfPedido {
             }
         }
 
-        String etiTasa = (pedido != null && pedido.isTasaEsEstimada()) ? "Tasa (Estimada):" : "Tasa de Cambio:";
-        agregarFilaTotales(tablaTotales, etiTasa, "Bs. " + tasa.setScale(4, RoundingMode.HALF_UP).toPlainString() + " / $", fontEtiq, fontVal, 8f);
         agregarFilaTotales(tablaTotales, "Total USD:", "$" + String.format(java.util.Locale.US, "%.2f", totalUsd), fontEtiq, fontVal, 8f);
         agregarFilaTotales(tablaTotales, "TOTAL A PAGAR (Bs.):", "Bs. " + String.format(java.util.Locale.US, "%.2f", totalBs), fontTotEtiq, fontTotVal, 8f, true);
 
         documento.add(Chunk.NEWLINE);
         documento.add(tablaTotales);
-
-        if (pedido != null && pedido.isTasaEsEstimada()) {
-            Font fuenteNota = new Font(Font.FontFamily.TIMES_ROMAN, 9, Font.ITALIC);
-            Paragraph notaEstimada = new Paragraph("* NOTA: Tasa de cambio estimada por migración histórica del sistema.", fuenteNota);
-            notaEstimada.setAlignment(Element.ALIGN_CENTER);
-            documento.add(notaEstimada);
-        }
 
         Paragraph firma = new Paragraph("Método de Pago: " + textoFormaPago(pedido) + "\n\n------------------------------------\nFirma\n");
         firma.setAlignment(Element.ALIGN_CENTER);

@@ -369,9 +369,17 @@ public class Restaurante {
             Servicio.CierreCajaServicio cierreServicio = nuevo.esModoRemoto() ? null
                     : new Servicio.CierreCajaServicio(new Modelo.CierreCajaDao(), proveedorEmpresa,
                             new Servicio.GeneradorPdfCierre());
+            var adaptadorOperacion = nuevo.adaptadorOperacion().orElse(null);
+            ConsultaPedidosServicio consultaPedidosServicio = nuevo.esModoRemoto()
+                    ? new ConsultaPedidosServicio(
+                            repositorioPedidos,
+                            politica,
+                            null,
+                            adaptadorOperacion != null ? adaptadorOperacion::registrarAuditoriaPedido : null)
+                    : new ConsultaPedidosServicio(repositorioPedidos, politica);
             PedidosControlador pedidosControlador = new PedidosControlador(
                     new PedidoServicio(repositorioPedidos, politica), pdfServicio, politica,
-                    new ConsultaPedidosServicio(repositorioPedidos, politica),
+                    consultaPedidosServicio,
                     cierreServicio);
             ControladoresCatalogo catalogos = crearControladoresCatalogo(nuevo, politica);
             Sistema ventana = new Sistema(usuario,

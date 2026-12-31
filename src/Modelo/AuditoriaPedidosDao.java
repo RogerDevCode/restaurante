@@ -43,13 +43,25 @@ public class AuditoriaPedidosDao {
             INSERT INTO auditoria_pedidos (id_pedido, accion, motivo, usuario, fecha_hora)
             VALUES (?, ?, ?, ?, ?)
             """;
+        String accionSegura = sanitizarYTruncar(
+                auditoria.getAccion() != null && !auditoria.getAccion().isBlank()
+                        ? auditoria.getAccion().trim().toUpperCase() : "ACCION", 50);
+        String motivoSeguro = sanitizarYTruncar(
+                auditoria.getMotivo() != null ? auditoria.getMotivo().trim() : "", 255);
+        String usuarioSeguro = sanitizarYTruncar(
+                auditoria.getUsuario() != null && !auditoria.getUsuario().isBlank()
+                        ? auditoria.getUsuario().trim() : "Sistema", 100);
         try (Connection con = conexiones.getConnection()) {
-            MigradorEsquemaJdbc.migrarSiEsNecesario(conexiones);
+            try {
+                MigradorEsquemaJdbc.migrarSiEsNecesario(conexiones);
+            } catch (RuntimeException exMig) {
+                LOGGER.log(Level.FINE, "Migrador omitido en auditoria_pedidos (continuando INSERT): " + exMig.getMessage());
+            }
             try (PreparedStatement ps = con.prepareStatement(sql)) {
                 ps.setInt(1, auditoria.getIdPedido());
-                ps.setString(2, auditoria.getAccion() != null ? auditoria.getAccion().trim().toUpperCase() : "ACCION");
-                ps.setString(3, auditoria.getMotivo() != null ? auditoria.getMotivo().trim() : "");
-                ps.setString(4, auditoria.getUsuario() != null ? auditoria.getUsuario().trim() : "Sistema");
+                ps.setString(2, accionSegura);
+                ps.setString(3, motivoSeguro);
+                ps.setString(4, usuarioSeguro);
                 ps.setTimestamp(5, auditoria.getFechaHora() != null ? auditoria.getFechaHora() : new Timestamp(System.currentTimeMillis()));
                 return ps.executeUpdate() > 0;
             }
@@ -57,6 +69,21 @@ public class AuditoriaPedidosDao {
             LOGGER.log(Level.WARNING, "Error al registrar evento de auditoría para pedido #" + auditoria.getIdPedido() + ": " + ex.getMessage());
             return false;
         }
+    }
+
+    /** Elimina caracteres UTF-8 de 4 bytes (emojis) incompatibles con utf8_spanish_ci y recorta al límite de columna. */
+    public static String sanitizarYTruncar(String texto, int maxLen) {
+        if (texto == null) return "";
+        StringBuilder sb = new StringBuilder(texto.length());
+        for (int i = 0; i < texto.length(); ) {
+            int cp = texto.codePointAt(i);
+            i += Character.charCount(cp);
+            if (cp <= 0xFFFF) {
+                sb.append((char) cp);
+            }
+        }
+        String limpio = sb.toString().trim();
+        return limpio.length() <= maxLen ? limpio : limpio.substring(0, maxLen);
     }
 
     public List<AuditoriaPedido> listarPorPedido(int idPedido) {

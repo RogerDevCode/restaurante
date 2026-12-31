@@ -327,6 +327,21 @@ public final class ServicioOperacionBackend {
         return repositorio.listarAuditoriaPedidos(idPedido, limite);
     }
 
+    public boolean registrarAuditoriaPedido(
+            com.restaurante.shared.dto.SolicitudRegistrarAuditoriaPedidoDto sol, String actorFallback) {
+        if (sol == null || sol.idPedido() <= 0) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "El identificador del pedido es obligatorio.");
+        }
+        if (sol.motivo() == null || sol.motivo().isBlank()) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "Debe indicar el motivo del evento de auditoría.");
+        }
+        String usr = (sol.usuario() != null && !sol.usuario().isBlank())
+                ? sol.usuario().trim()
+                : (actorFallback != null && !actorFallback.isBlank() ? actorFallback.trim() : "Sistema");
+        String acc = (sol.accion() != null && !sol.accion().isBlank()) ? sol.accion().trim() : "REIMPRESION";
+        return repositorio.registrarAuditoriaPedido(sol.idPedido(), acc, sol.motivo().trim(), usr);
+    }
+
     public List<MesoneroResumenDto> listarMesonerosActivos() {
         return repositorio.listarMesonerosActivos();
     }

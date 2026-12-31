@@ -418,19 +418,13 @@ public class DialogoCobroPedido extends JDialog {
         pnlModos.add(btnModoCobroC);
         cab.add(pnlModos, BorderLayout.CENTER);
 
-        String infoTasa = tasaValida
-                ? "Tasa: Bs " + tasaCambio.toPlainString() + " / $"
-                : "⚠ Sin tasa de cambio";
-        lblTasaCabecera = etiqueta(infoTasa, 12, Font.PLAIN, tasaValida ? new Color(208, 236, 231) : new Color(245, 183, 177));
+        String infoTasa = tasaValida ? "" : "⚠ Sin tasa de cambio";
+        lblTasaCabecera = etiqueta(infoTasa, 12, Font.PLAIN, new Color(245, 183, 177));
         lblTasaCabecera.setName("lblCobroTasa");
-        lblTestigoTasaSecundaria = etiqueta("● T2", 11, Font.BOLD, new Color(255, 248, 225));
+        lblTasaCabecera.setVisible(!tasaValida);
+        lblTestigoTasaSecundaria = etiqueta("", 11, Font.BOLD, new Color(255, 248, 225));
         lblTestigoTasaSecundaria.setName("lblTestigoTasaSecundaria");
-        lblTestigoTasaSecundaria.setOpaque(true);
-        lblTestigoTasaSecundaria.setBackground(new Color(180, 83, 9));
-        lblTestigoTasaSecundaria.setBorder(new EmptyBorder(2, 7, 2, 7));
-        lblTestigoTasaSecundaria.setToolTipText("Switch global Tasa 2 activo (no se imprime en el ticket)");
-        boolean t2GlobalActiva = (getOwner() instanceof Sistema s) && s.isTasaSecundariaActivaGlobal();
-        lblTestigoTasaSecundaria.setVisible(t2GlobalActiva);
+        lblTestigoTasaSecundaria.setVisible(false);
         controlEscala = new ControlEscalaTexto(Color.WHITE, new Color(52, 73, 94));
         JPanel pnlEste = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         pnlEste.setOpaque(false);
