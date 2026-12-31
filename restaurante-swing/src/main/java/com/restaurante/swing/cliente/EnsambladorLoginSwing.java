@@ -121,6 +121,15 @@ public final class EnsambladorLoginSwing implements AutoCloseable {
         return new AdaptadorPedidosHttp(clienteHttp, adaptadorHttp::tokenActual, repositorioLegado);
     }
 
+    public Servicio.AutorizadorSupervisor crearAutorizadorSupervisor() {
+        if (adaptadorHttp != null) {
+            return new AdaptadorAutorizacionSupervisorHttp(clienteHttp, adaptadorHttp::tokenActual);
+        }
+        return new Servicio.AutorizadorSupervisorLocal(
+                new Servicio.AutenticacionServicio(loginDaoLocal),
+                new ConfiguracionAccesosServicio());
+    }
+
     public LoginControlador controlador() {
         return controlador;
     }

@@ -96,20 +96,22 @@ public final class AdaptadorPedidosHttp implements PedidosRepositorio {
     public ResultadoPedidoComanda actualizarPedidoCompletoConMarcha(
             int idPedido, Pedidos pedido, List<DetallePedido> detalles, boolean imprimirComanda,
             boolean imprimirEnCliente) {
+        return actualizarPedidoCompletoConMarcha(idPedido, pedido, detalles, imprimirComanda, imprimirEnCliente, null);
+    }
+
+    @Override
+    public ResultadoPedidoComanda actualizarPedidoCompletoConMarcha(
+            int idPedido, Pedidos pedido, List<DetallePedido> detalles, boolean imprimirComanda,
+            boolean imprimirEnCliente, Servicio.AutorizacionSupervisorContexto supervisor) {
         PedidoDto actual = cliente.consultarPedidoPendiente(tokenActual(), idPedido);
         Map<Integer, DetallePedidoDto> existentes = new HashMap<>();
         for (DetallePedidoDto detalle : actual.detalles()) existentes.put(detalle.id(), detalle);
-        // Las líneas cargadas desde la vista llegan sin id (split/clásico):
-        // la comparación es por multiset agregado de clave natural contra
-        // lo persistido, con la misma normalización del backend (R1/R2).
-        // Así, un ajuste sin cambios no emite el PUT que el backend rechaza.
         boolean cambio = false;
         for (DetallePedido detalle : detalles) {
             if (detalle.getId() > 0 && !existentes.containsKey(detalle.getId())) {
                 throw conflictoEdicion();
             }
             if (detalle.getIdsOpcionesVariantes() != null && !detalle.getIdsOpcionesVariantes().isEmpty()) {
-                // No comparable contra el texto persistido: lo absorbe el backend.
                 cambio = true;
             }
         }
@@ -123,15 +125,33 @@ public final class AdaptadorPedidosHttp implements PedidosRepositorio {
             destino.add(aItem(detalle));
         }
 
+        String motivoAdj = (supervisor != null && supervisor.motivo() != null && !supervisor.motivo().isBlank())
+                ? supervisor.motivo()
+                : "Ajuste o anulación de líneas solicitado desde Swing";
         SolicitudAjustarComandaDto solicitud = new SolicitudAjustarComandaDto(actual.version(),
-                "Ajuste o anulación de líneas solicitado desde Swing", destino, imprimirComanda,
-                imprimirEnCliente);
+                motivoAdj, destino, imprimirComanda, imprimirEnCliente);
         String mesa = "RAPIDO".equalsIgnoreCase(actual.tipoPedido())
                 ? clavePedidoRapido(actual.id()) : claveMesa(actual.idSala(), actual.numeroMesa());
         String huella = huella(solicitud);
         String clave = clavesIdempotencia.clavePara(mesa, huella);
-        var respuesta = cliente.ajustarComanda(tokenActual(), idPedido, clave, solicitud);
+        String tokSup = supervisor != null ? supervisor.tokenRemotoOpcional() : null;
+        var respuesta = tokSup != null && !tokSup.isBlank()
+                ? cliente.ajustarComanda(tokenActual(), idPedido, clave, solicitud, tokSup)
+                : cliente.ajustarComanda(tokenActual(), idPedido, clave, solicitud);
         clavesIdempotencia.olvidar(mesa, huella);
+        return new ResultadoPedidoComanda(respuesta.idPedido(), true,
+                marchaParaImpresionLocal(respuesta, imprimirComanda, imprimirEnCliente));
+    }
+
+    @Override
+    public ResultadoPedidoComanda retirarUltimoItemYCancelarCuenta(
+            int idPedido, String motivo, String usuario, boolean imprimirComanda,
+            boolean imprimirEnCliente, Servicio.AutorizacionSupervisorContexto supervisor) {
+        PedidoDto actual = cliente.consultarPedidoPendiente(tokenActual(), idPedido);
+        String tokSup = supervisor != null ? supervisor.tokenRemotoOpcional() : null;
+        SolicitudAnularFugaDto solicitud = new SolicitudAnularFugaDto(
+                actual.version(), motivo, true, imprimirEnCliente);
+        ResultadoComandaDto respuesta = cliente.anularFugaConRetiro(tokenActual(), idPedido, solicitud, tokSup);
         return new ResultadoPedidoComanda(respuesta.idPedido(), true,
                 marchaParaImpresionLocal(respuesta, imprimirComanda, imprimirEnCliente));
     }
@@ -267,6 +287,7 @@ public final class AdaptadorPedidosHttp implements PedidosRepositorio {
         detalle.setPrecioIncluyeIva(dto.precioIncluyeIva());
         detalle.setIvaPorcentaje(dto.ivaPorcentaje());
         detalle.setPrecioCongelado(dto.precioCongelado());
+        detalle.setVariantes(dto.variantes());
         detalle.setEnviarCocina(dto.enviarCocina());
         return detalle;
     }
@@ -535,15 +556,46 @@ public final class AdaptadorPedidosHttp implements PedidosRepositorio {
         return cliente.reasignarMesonero(tokenActual(), idPedido, solicitud);
     }
 
+    @Override
+    public boolean anularPedidoConAuditoria(int idPedido, String motivo, String usuario,
+            Servicio.AutorizacionSupervisorContexto supervisor) {
+        PedidoDto actual = cliente.consultarPedidoPendiente(tokenActual(), idPedido);
+        String tokSup = supervisor != null ? supervisor.tokenRemotoOpcional() : null;
+        if (tokSup != null && !tokSup.isBlank()) {
+            cliente.anularFuga(tokenActual(), idPedido, new SolicitudAnularFugaDto(actual.version(), motivo), tokSup);
+        } else {
+            cliente.anularFuga(tokenActual(), idPedido, new SolicitudAnularFugaDto(actual.version(), motivo));
+        }
+        return true;
+    }
+
     @Override public com.restaurante.shared.dto.ResultadoCobroDto cobrarFiscal(int idPedido, String clave,
             SolicitudCobroDto solicitud) {
         return cliente.cobrarPedido(tokenActual(), idPedido, clave, solicitud);
+    }
+
+    @Override public com.restaurante.shared.dto.ResultadoCobroDto cobrarFiscal(int idPedido, String clave,
+            SolicitudCobroDto solicitud, Servicio.AutorizacionSupervisorContexto supervisor) {
+        String tokSup = supervisor != null ? supervisor.tokenRemotoOpcional() : null;
+        return tokSup != null && !tokSup.isBlank()
+                ? cliente.cobrarPedido(tokenActual(), idPedido, clave, solicitud, tokSup)
+                : cliente.cobrarPedido(tokenActual(), idPedido, clave, solicitud);
     }
 
     @Override public com.restaurante.shared.dto.ResultadoAnulacionFacturaDto anularFacturaFiscal(int idPedido,
             int versionEsperada, String clave, String motivo) {
         return cliente.anularFactura(tokenActual(), idPedido, clave,
                 new SolicitudAnularFacturaDto(versionEsperada, motivo));
+    }
+
+    @Override public com.restaurante.shared.dto.ResultadoAnulacionFacturaDto anularFacturaFiscal(int idPedido,
+            int versionEsperada, String clave, String motivo,
+            Servicio.AutorizacionSupervisorContexto supervisor) {
+        String tokSup = supervisor != null ? supervisor.tokenRemotoOpcional() : null;
+        SolicitudAnularFacturaDto sol = new SolicitudAnularFacturaDto(versionEsperada, motivo);
+        return tokSup != null && !tokSup.isBlank()
+                ? cliente.anularFactura(tokenActual(), idPedido, clave, sol, tokSup)
+                : cliente.anularFactura(tokenActual(), idPedido, clave, sol);
     }
 
     @Override public com.restaurante.shared.dto.ArqueoCajaDto consultarArqueoRemoto(java.time.LocalDate fecha) {

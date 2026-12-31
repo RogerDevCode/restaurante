@@ -16,7 +16,9 @@ import com.restaurante.shared.dto.ErrorApiDto;
 import com.restaurante.shared.dto.EstadoTasaCambioDto;
 import com.restaurante.shared.dto.MesaDto;
 import com.restaurante.shared.dto.PlatoDto;
+import com.restaurante.shared.dto.RespuestaAutorizacionSupervisorDto;
 import com.restaurante.shared.dto.RespuestaLoginDto;
+import com.restaurante.shared.dto.SolicitudAutorizacionSupervisorDto;
 import com.restaurante.shared.dto.RespuestaLogoDto;
 import com.restaurante.shared.dto.RespuestaSaludDto;
 import com.restaurante.shared.dto.ResultadoActualizacionPreciosPlatoDto;
@@ -148,6 +150,13 @@ public final class ClienteHttpBackend implements AutoCloseable {
         return ejecutarJsonSinToken("POST", "api/v1/auth/login", solicitud, RespuestaLoginDto.class);
     }
 
+    public RespuestaAutorizacionSupervisorDto autorizarSupervisor(
+            String bearerToken, SolicitudAutorizacionSupervisorDto solicitud) {
+        Objects.requireNonNull(solicitud, "solicitud es obligatoria");
+        return ejecutarJsonConBearer("POST", "api/v1/auth/autorizar-supervisor",
+                solicitud, bearerToken, RespuestaAutorizacionSupervisorDto.class);
+    }
+
     public UsuarioSesionDto consultarSesionActual(String bearerToken) {
         return ejecutarJsonConBearer("GET", "api/v1/auth/me", null, bearerToken, UsuarioSesionDto.class);
     }
@@ -272,8 +281,29 @@ public final class ClienteHttpBackend implements AutoCloseable {
     }
 
     public void anularFuga(String bearerToken, int idPedido, SolicitudAnularFugaDto solicitud) {
+        anularFuga(bearerToken, idPedido, solicitud, null);
+    }
+
+    public void anularFuga(String bearerToken, int idPedido, SolicitudAnularFugaDto solicitud,
+            String supervisorTokenOpcional) {
         Objects.requireNonNull(solicitud, "solicitud es obligatoria");
-        ejecutarSinCuerpoConBearer("POST", "api/v1/pedidos/" + idPedido + "/anular-fuga", solicitud, bearerToken);
+        HttpResponse<String> response = ejecutar("POST", "api/v1/pedidos/" + idPedido + "/anular-fuga",
+                solicitud, validarBearer(bearerToken), null, supervisorTokenOpcional);
+        int status = response.statusCode();
+        if (status != 200 && status != 204) {
+            throw traducirErrorHttp(status, response.body());
+        }
+    }
+
+    public ResultadoComandaDto anularFugaConRetiro(String bearerToken, int idPedido, SolicitudAnularFugaDto solicitud,
+            String supervisorTokenOpcional) {
+        Objects.requireNonNull(solicitud, "solicitud es obligatoria");
+        HttpResponse<String> response = ejecutar("POST", "api/v1/pedidos/" + validarId(idPedido) + "/anular-fuga",
+                solicitud, validarBearer(bearerToken), null, supervisorTokenOpcional);
+        if (response.statusCode() == 200 || response.statusCode() == 201) {
+            return deserializar(response.body(), ResultadoComandaDto.class);
+        }
+        throw traducirErrorHttp(response.statusCode(), response.body());
     }
 
     public com.restaurante.shared.dto.ResultadoCambiarMesaDto cambiarMesa(
@@ -355,13 +385,18 @@ public final class ClienteHttpBackend implements AutoCloseable {
 
     public ResultadoComandaDto ajustarComanda(String bearerToken, int idPedido, String idempotencyKey,
             SolicitudAjustarComandaDto solicitud) {
+        return ajustarComanda(bearerToken, idPedido, idempotencyKey, solicitud, null);
+    }
+
+    public ResultadoComandaDto ajustarComanda(String bearerToken, int idPedido, String idempotencyKey,
+            SolicitudAjustarComandaDto solicitud, String supervisorTokenOpcional) {
         if (idPedido <= 0) throw new IllegalArgumentException("El pedido debe ser positivo.");
         Objects.requireNonNull(solicitud, "solicitud es obligatoria");
         if (idempotencyKey == null || idempotencyKey.isBlank()) {
             throw new IllegalArgumentException("Idempotency-Key es obligatorio.");
         }
         HttpResponse<String> response = ejecutar("PUT", "api/v1/pedidos/" + idPedido + "/comanda", solicitud,
-                validarBearer(bearerToken), idempotencyKey.trim());
+                validarBearer(bearerToken), idempotencyKey.trim(), supervisorTokenOpcional);
         if (response.statusCode() == 200 || response.statusCode() == 201) {
             return deserializar(response.body(), ResultadoComandaDto.class);
         }
@@ -370,14 +405,24 @@ public final class ClienteHttpBackend implements AutoCloseable {
 
     public ResultadoCobroDto cobrarPedido(String bearerToken, int idPedido, String idempotencyKey,
             SolicitudCobroDto solicitud) {
+        return cobrarPedido(bearerToken, idPedido, idempotencyKey, solicitud, null);
+    }
+
+    public ResultadoCobroDto cobrarPedido(String bearerToken, int idPedido, String idempotencyKey,
+            SolicitudCobroDto solicitud, String supervisorTokenOpcional) {
         return ejecutarIdempotente("POST", "api/v1/pedidos/" + validarId(idPedido) + "/cobrar",
-                idempotencyKey, solicitud, bearerToken, ResultadoCobroDto.class);
+                idempotencyKey, solicitud, bearerToken, supervisorTokenOpcional, ResultadoCobroDto.class);
     }
 
     public ResultadoAnulacionFacturaDto anularFactura(String bearerToken, int idPedido, String idempotencyKey,
             SolicitudAnularFacturaDto solicitud) {
+        return anularFactura(bearerToken, idPedido, idempotencyKey, solicitud, null);
+    }
+
+    public ResultadoAnulacionFacturaDto anularFactura(String bearerToken, int idPedido, String idempotencyKey,
+            SolicitudAnularFacturaDto solicitud, String supervisorTokenOpcional) {
         return ejecutarIdempotente("POST", "api/v1/pedidos/" + validarId(idPedido) + "/anular-factura",
-                idempotencyKey, solicitud, bearerToken, ResultadoAnulacionFacturaDto.class);
+                idempotencyKey, solicitud, bearerToken, supervisorTokenOpcional, ResultadoAnulacionFacturaDto.class);
     }
 
     public ArqueoCajaDto consultarArqueo(String bearerToken, java.time.LocalDate fecha) {
@@ -394,9 +439,15 @@ public final class ClienteHttpBackend implements AutoCloseable {
 
     private <T> T ejecutarIdempotente(String metodo, String ruta, String clave, Object solicitud,
             String bearerToken, Class<T> tipo) {
+        return ejecutarIdempotente(metodo, ruta, clave, solicitud, bearerToken, null, tipo);
+    }
+
+    private <T> T ejecutarIdempotente(String metodo, String ruta, String clave, Object solicitud,
+            String bearerToken, String supervisorTokenOpcional, Class<T> tipo) {
         Objects.requireNonNull(solicitud, "solicitud es obligatoria");
         if (clave == null || clave.isBlank()) throw new IllegalArgumentException("Idempotency-Key es obligatorio.");
-        HttpResponse<String> response = ejecutar(metodo, ruta, solicitud, validarBearer(bearerToken), clave.trim());
+        HttpResponse<String> response = ejecutar(metodo, ruta, solicitud, validarBearer(bearerToken),
+                clave.trim(), supervisorTokenOpcional);
         if (response.statusCode() == 200 || response.statusCode() == 201) return deserializar(response.body(), tipo);
         throw traducirErrorHttp(response.statusCode(), response.body());
     }
@@ -1023,6 +1074,11 @@ public final class ClienteHttpBackend implements AutoCloseable {
 
     private HttpResponse<String> ejecutar(String metodo, String rutaRelativa, Object cuerpoJson,
             String bearerToken, String idempotencyKey) {
+        return ejecutar(metodo, rutaRelativa, cuerpoJson, bearerToken, idempotencyKey, null);
+    }
+
+    private HttpResponse<String> ejecutar(String metodo, String rutaRelativa, Object cuerpoJson,
+            String bearerToken, String idempotencyKey, String supervisorTokenOpcional) {
         URI destino = baseUriNormalizada.resolve(rutaRelativa);
         HttpRequest.Builder builder = HttpRequest.newBuilder(destino)
                 .timeout(timeout)
@@ -1031,6 +1087,10 @@ public final class ClienteHttpBackend implements AutoCloseable {
             builder.header("Authorization", "Bearer " + bearerToken);
         }
         if (idempotencyKey != null) builder.header("Idempotency-Key", idempotencyKey);
+        if (supervisorTokenOpcional != null && !supervisorTokenOpcional.isBlank()) {
+            builder.header(com.restaurante.shared.seguridad.AccionesSupervisables.HEADER_SUPERVISOR_TOKEN,
+                    supervisorTokenOpcional.trim());
+        }
         if (cuerpoJson != null) {
             String json = serializarJson(cuerpoJson);
             builder.header("Content-Type", "application/json; charset=UTF-8");
