@@ -318,6 +318,7 @@ public final class MesasUnidasJdbcHelper {
         }
         MesaUnidaDto vinculo = MesasUnidasCodec.parsearEntradaMesa(clave, valor);
         borrarClaveSeguro(con, clave);
+        borrarClaveSeguro(con, com.restaurante.shared.catalogo.MetadatosMesaCodec.clavePorLimpiar(idSala, numMesa));
         if (vinculo == null) {
             return new ResultadoDesvincularMesaDto(idSala, numMesa, 0, false);
         }

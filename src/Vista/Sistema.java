@@ -15937,6 +15937,20 @@ public final class Sistema extends javax.swing.JFrame {
                             miAnexar.addActionListener(a -> abrirAnexoMesaLibreDesdeMapa(
                                     pedCtx, salaCtx, nombreSalaCtx, mesaCtx, cantCtx, esBarraCtx));
                             menu.add(miAnexar);
+                            if (mesasUnidas != null) {
+                                for (com.restaurante.shared.dto.MesaUnidaDto v : mesasUnidas.values()) {
+                                    if (v != null && v.idPedidoPrincipal() == pedCtx) {
+                                        String prefSec = salaIdAPrefijo.getOrDefault(v.idSalaSecundaria(),
+                                                "S" + v.idSalaSecundaria());
+                                        String codSec = ServicioMesa.formatearCodigo(prefSec, v.numMesaSecundaria());
+                                        javax.swing.JMenuItem miSep = new javax.swing.JMenuItem(
+                                                "Separar mesa " + codSec + " (liberar; productos quedan en " + codigoMesa + ")");
+                                        miSep.addActionListener(a -> desvincularMesaDesdeMapa(
+                                                v, codSec, salaCtx, nombreSalaCtx, cantCtx, esBarraCtx));
+                                        menu.add(miSep);
+                                    }
+                                }
+                            }
                             javax.swing.JMenuItem miTransf = new javax.swing.JMenuItem("Transferir ítems...");
                             miTransf.addActionListener(a -> abrirTransferenciaItemsDesdeMapa(
                                     pedCtx, salaCtx, nombreSalaCtx, mesaCtx, cantCtx, esBarraCtx));
@@ -15976,7 +15990,8 @@ public final class Sistema extends javax.swing.JFrame {
                                 cargarPedidoEnPantalla(vincCtx.idPedidoPrincipal(), true);
                             });
                             menu.add(miIr);
-                            javax.swing.JMenuItem miDesv = new javax.swing.JMenuItem("Desvincular mesa " + codigoCtx + " (liberar)");
+                            javax.swing.JMenuItem miDesv = new javax.swing.JMenuItem(
+                                    "Separar mesa " + codigoCtx + " (liberar; productos quedan en " + codigoPrinc + ")");
                             miDesv.addActionListener(a -> desvincularMesaDesdeMapa(
                                     vincCtx, codigoCtx, salaOrigCtx, nombreSalaOrigCtx, cantOrigCtx, esBarraOrigCtx));
                             menu.add(miDesv);
@@ -16308,7 +16323,12 @@ public final class Sistema extends javax.swing.JFrame {
             protected void done() {
                 try {
                     get();
-                    mostrarAvisoEnBanda("Mesa " + codigoMesa + " desvinculada y liberada.");
+                    String prefPrinc = salaIdAPrefijo.getOrDefault(vinculo.idSalaPrincipal(),
+                            "S" + vinculo.idSalaPrincipal());
+                    String codPrinc = ServicioMesa.formatearCodigo(prefPrinc, vinculo.numMesaPrincipal());
+                    mostrarAvisoEnBanda("Mesa " + codigoMesa
+                            + " separada y liberada. Los productos se conservan en "
+                            + codPrinc + " (Pedido #" + vinculo.idPedidoPrincipal() + ").");
                     panelMesas(idSalaOrig, nombreSalaOrig, cantMesasOrig, esBarraOrig);
                 } catch (Exception ex) {
                     Throwable causa = ex.getCause() != null ? ex.getCause() : ex;
