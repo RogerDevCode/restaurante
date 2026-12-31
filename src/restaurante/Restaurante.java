@@ -374,7 +374,7 @@ public class Restaurante {
                     new ConsultaPedidosServicio(repositorioPedidos, politica),
                     cierreServicio);
             ControladoresCatalogo catalogos = crearControladoresCatalogo(nuevo, politica);
-            return new Sistema(usuario,
+            Sistema ventana = new Sistema(usuario,
                     catalogos.salas(),
                     catalogos.platos(),
                     pedidosControlador,
@@ -386,6 +386,8 @@ public class Restaurante {
                     adaptadorConfig,
                     nuevo.adaptadorOperacion().orElse(null),
                     nuevo.adaptadorVariantes().orElse(null));
+            ventana.setAutorizadorSupervisor(nuevo.crearAutorizadorSupervisor());
+            return ventana;
         };
         java.util.function.Supplier<java.util.Optional<com.restaurante.shared.dto.RespuestaSaludDto>> proveedorSalud =
                 nuevo.esModoRemoto()

@@ -3833,6 +3833,52 @@ public final class Sistema extends javax.swing.JFrame {
         return favoritoControlador;
     }
 
+    private Servicio.AutorizadorSupervisor autorizadorSupervisor;
+
+    public void setAutorizadorSupervisor(Servicio.AutorizadorSupervisor autorizadorSupervisor) {
+        this.autorizadorSupervisor = autorizadorSupervisor;
+    }
+
+    public Servicio.AutorizadorSupervisor getAutorizadorSupervisor() {
+        if (this.autorizadorSupervisor == null) {
+            this.autorizadorSupervisor = new Servicio.AutorizadorSupervisorLocal(
+                    new Servicio.AutenticacionServicio(lgDao),
+                    new Servicio.ConfiguracionAccesosServicio());
+        }
+        return this.autorizadorSupervisor;
+    }
+
+    /**
+     * Resuelve autorización directa si el operador actual posee el permiso;
+     * en caso contrario abre {@link DialogoAutorizacionSupervisor} para una única operación
+     * sin cerrar ni modificar la sesión del operador.
+     */
+    java.util.Optional<Servicio.AutorizacionSupervisorContexto> resolverAutorizacionConSupervisor(
+            PoliticaAcceso.Accion accion, int idRecurso, String resumenOperacion, String motivoInicialOpcional) {
+        if (revocacionEnCurso) {
+            return java.util.Optional.empty();
+        }
+        if (verificadorVigenciaRemota != null) {
+            if (usuarioActual != null && !usuarioActual.isActivo()) {
+                cerrarPorRevocacion();
+                return java.util.Optional.empty();
+            }
+            verificarVigenciaSesion();
+        }
+        if (politicaAcceso.permite(accion)) {
+            return java.util.Optional.of(Servicio.AutorizacionSupervisorContexto.directa(motivoInicialOpcional));
+        }
+        if (!com.restaurante.shared.seguridad.AccionesSupervisables.esSupervisable(accion.name())) {
+            JOptionPane.showMessageDialog(this,
+                    "Tu rol no permite realizar esta acción.",
+                    "Acceso restringido", JOptionPane.WARNING_MESSAGE);
+            return java.util.Optional.empty();
+        }
+        return DialogoAutorizacionSupervisor.solicitar(
+                this, accion, Math.max(1, idRecurso), resumenOperacion,
+                getNombreUsuarioActual(), motivoInicialOpcional, getAutorizadorSupervisor());
+    }
+
     boolean autorizar(PoliticaAcceso.Accion accion) {
         if (revocacionEnCurso) {
             return false;
@@ -18394,7 +18440,6 @@ public final class Sistema extends javax.swing.JFrame {
     }
 
     private Modelo.ResultadoPedidoComanda actualizarPedidoEnEdicion(boolean imprimirComanda) {
-        if (!autorizar(PoliticaAcceso.Accion.EDITAR_PEDIDOS_ABIERTOS)) return null;
         int id_sala = Integer.parseInt(txtTempIdSala.getText());
         int num_mesa = Integer.parseInt(txtTempNumMesa.getText());
         BigDecimal tasa = getTasaActual();
@@ -18409,6 +18454,23 @@ public final class Sistema extends javax.swing.JFrame {
         ivaPorcentaje = ivaPorcentaje.setScale(2, RoundingMode.HALF_UP);
 
         List<DetallePedido> detalles = construirDetallesDesdeCarrito();
+        Servicio.AutorizacionSupervisorContexto ctxSupervisor = null;
+        if (idPedidoEdicion > 0) {
+            List<DetallePedido> persistidos = pedidosControlador.verPedidoDetalle(idPedidoEdicion);
+            String resumenRetiros = PanelAtencionMesasSplit.detectarRetirosContraPersistido(
+                    PanelAtencionMesasSplit.construirMapaCantidadesPersistidas(persistidos), detalles);
+            if (resumenRetiros != null) {
+                var optSup = resolverAutorizacionConSupervisor(
+                        PoliticaAcceso.Accion.RETIRAR_ITEMS_ENVIADOS, idPedidoEdicion,
+                        "Retiro de ítems en pedido #" + idPedidoEdicion + " (" + resumenRetiros + ")", null);
+                if (optSup.isEmpty()) return null;
+                ctxSupervisor = optSup.get();
+            } else if (!autorizar(PoliticaAcceso.Accion.EDITAR_PEDIDOS_ABIERTOS)) {
+                return null;
+            }
+        } else if (!autorizar(PoliticaAcceso.Accion.EDITAR_PEDIDOS_ABIERTOS)) {
+            return null;
+        }
         Servicio.CalculoMonetarioPedido.CalculoPedido calc = Servicio.CalculoMonetarioPedido.calcularPedido(detalles, tasa);
 
         Pedidos pedido = new Pedidos();
@@ -18431,8 +18493,11 @@ public final class Sistema extends javax.swing.JFrame {
             pedido.setMesoneroNombre(nombreMesoneroEdicionOriginal);
         }
 
-        return pedidosControlador.actualizarPedidoCompletoConMarcha(
-                idPedidoEdicion, pedido, detalles, imprimirComanda, imprimirComandaLocalActual);
+        return ctxSupervisor != null && ctxSupervisor.tieneSupervisor()
+                ? pedidosControlador.actualizarPedidoCompletoConMarcha(
+                        idPedidoEdicion, pedido, detalles, imprimirComanda, imprimirComandaLocalActual, ctxSupervisor)
+                : pedidosControlador.actualizarPedidoCompletoConMarcha(
+                        idPedidoEdicion, pedido, detalles, imprimirComanda, imprimirComandaLocalActual);
     }
 
     private List<DetallePedido> construirDetallesDesdeCarrito() {

@@ -159,6 +159,8 @@ public class PanelAtencionMesasSplit extends JPanel {
     private final Map<Integer, DetallePedido> detallesExistentesCarrito = new HashMap<>();
     /** True mientras el carrito muestra una cuenta persistida cargada (R8: distinguir «vaciado por el usuario» de «nunca cargado»). */
     private boolean carritoDesdePersistido;
+    /** Snapshot inmutable de cantidades persistidas al cargar el pedido, por clave (idPlato|variantes). */
+    private final Map<String, Integer> cantidadesPersistidasPorClave = new java.util.LinkedHashMap<>();
     /** Ancho objetivo por tarjeta (botón 120 + gaps): la grilla ajusta columnas al viewport. */
     private static final int ANCHO_TARJETA_MESA_OBJETIVO = 135;
     private JSplitPane splitPrincipal;
@@ -2163,6 +2165,8 @@ public class PanelAtencionMesasSplit extends JPanel {
                     List<DetallePedido> detalles = get();
                     carritoDesdePersistido = !detalles.isEmpty();
                     detallesExistentesCarrito.clear();
+                    cantidadesPersistidasPorClave.clear();
+                    cantidadesPersistidasPorClave.putAll(construirMapaCantidadesPersistidas(detalles));
                     for (int fila = 0; fila < detalles.size(); fila++) {
                         DetallePedido d = detalles.get(fila);
                         detallesExistentesCarrito.put(fila, d);
@@ -2683,6 +2687,11 @@ public class PanelAtencionMesasSplit extends JPanel {
     private void eliminarFilaSeleccionada() {
         int fila = tblCarrito.getSelectedRow();
         if (fila >= 0) {
+            Object[] respaldoFila = new Object[modeloCarrito.getColumnCount()];
+            for (int c = 0; c < respaldoFila.length; c++) {
+                respaldoFila[c] = modeloCarrito.getValueAt(fila, c);
+            }
+            DetallePedido respaldoDet = detallesExistentesCarrito.get(fila);
             modeloCarrito.removeRow(fila);
             detallesExistentesCarrito.remove(fila);
             Map<Integer, DetallePedido> temp = new HashMap<>();
@@ -2696,7 +2705,133 @@ public class PanelAtencionMesasSplit extends JPanel {
             detallesExistentesCarrito.clear();
             detallesExistentesCarrito.putAll(temp);
             recalcularTotales();
+
+            if (modeloCarrito.getRowCount() == 0 && idPedidoActivo > 0 && !cantidadesPersistidasPorClave.isEmpty()) {
+                boolean iniciado = iniciarRetiroUltimoItemYCancelar();
+                if (!iniciado) {
+                    modeloCarrito.insertRow(fila, respaldoFila);
+                    if (respaldoDet != null) {
+                        detallesExistentesCarrito.put(fila, respaldoDet);
+                    }
+                    recalcularTotales();
+                }
+            }
         }
+    }
+
+    static Map<String, Integer> construirMapaCantidadesPersistidas(List<DetallePedido> detalles) {
+        Map<String, Integer> mapa = new java.util.LinkedHashMap<>();
+        if (detalles == null) return mapa;
+        for (DetallePedido d : detalles) {
+            if (d == null || d.getCantidad() <= 0) continue;
+            mapa.merge(claveProductoVariantesSplit(d), d.getCantidad(), Integer::sum);
+        }
+        return mapa;
+    }
+
+    static String detectarRetirosContraPersistido(Map<String, Integer> persistidas, List<DetallePedido> actuales) {
+        if (persistidas == null || persistidas.isEmpty()) return null;
+        Map<String, Integer> ahora = construirMapaCantidadesPersistidas(actuales);
+        List<String> retiros = new ArrayList<>();
+        for (Map.Entry<String, Integer> e : persistidas.entrySet()) {
+            int antes = e.getValue();
+            int despues = ahora.getOrDefault(e.getKey(), 0);
+            if (despues < antes) {
+                retiros.add((antes - despues) + "x " + e.getKey());
+            }
+        }
+        return retiros.isEmpty() ? null : String.join(", ", retiros);
+    }
+
+    private static String claveProductoVariantesSplit(DetallePedido d) {
+        String var = d.getVariantes() == null ? "" : d.getVariantes().trim().toLowerCase(java.util.Locale.ROOT);
+        String base = (d.getIdPlato() != null && d.getIdPlato() > 0)
+                ? "ID:" + d.getIdPlato()
+                : "NOM:" + (d.getNombre() == null ? "" : d.getNombre().trim().toLowerCase(java.util.Locale.ROOT));
+        return base + "|" + var;
+    }
+
+    private boolean iniciarRetiroUltimoItemYCancelar() {
+        if (idPedidoActivo <= 0) return false;
+        int resp = JOptionPane.showConfirmDialog(this,
+                "Al retirar el último plato se cancelará la cuenta #" + idPedidoActivo
+                        + " (" + codigoMesaSeleccionada + "), se enviará aviso RETIRAR a cocina "
+                        + "y se liberará la mesa.\n\n¿Desea continuar?",
+                "Retirar último plato y liberar mesa",
+                JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+        if (resp != JOptionPane.YES_OPTION) {
+            return false;
+        }
+        Servicio.AutorizacionSupervisorContexto ctxSup;
+        String motivo;
+        if (sistema != null) {
+            var optSup = sistema.resolverAutorizacionConSupervisor(
+                    PoliticaAcceso.Accion.CANCELAR_CUENTA_PENDIENTE,
+                    idPedidoActivo,
+                    "Retirar último plato y cancelar " + codigoMesaSeleccionada + " (#" + idPedidoActivo + ")",
+                    null);
+            if (optSup.isEmpty()) return false;
+            ctxSup = optSup.get();
+            motivo = ctxSup.motivo() != null && !ctxSup.motivo().isBlank() ? ctxSup.motivo() : "";
+            if (motivo.isBlank()) {
+                String ingresado = JOptionPane.showInputDialog(this,
+                        "Indique el motivo del retiro del último plato:",
+                        "Motivo obligatorio", JOptionPane.QUESTION_MESSAGE);
+                if (ingresado == null || ingresado.trim().isBlank()) return false;
+                motivo = ingresado.trim();
+            }
+        } else {
+            return false;
+        }
+
+        final int idCancelar = idPedidoActivo;
+        final String codMesa = codigoMesaSeleccionada;
+        final String salaTexto = (nombreSalaSeleccionada != null && !nombreSalaSeleccionada.isBlank())
+                ? nombreSalaSeleccionada : "Sala " + idSalaSeleccionada;
+        final String actor = sistema.getNombreUsuarioActual();
+        final boolean imprimirComanda = chkImprimirComanda != null && chkImprimirComanda.isSelected();
+        final boolean imprimirEnCliente = sistema.isImprimirComandaLocal();
+        final String motivoFinal = motivo;
+        final Servicio.AutorizacionSupervisorContexto supFinal = ctxSup;
+
+        btnEnviarCocina.setEnabled(false);
+        btnCobrar.setEnabled(false);
+        setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+
+        new javax.swing.SwingWorker<Modelo.ResultadoPedidoComanda, Void>() {
+            @Override
+            protected Modelo.ResultadoPedidoComanda doInBackground() {
+                return pedidosControlador.retirarUltimoItemYCancelarCuenta(
+                        idCancelar, motivoFinal, actor, imprimirComanda, imprimirEnCliente, supFinal);
+            }
+
+            @Override
+            protected void done() {
+                setCursor(Cursor.getDefaultCursor());
+                btnEnviarCocina.setEnabled(true);
+                btnCobrar.setEnabled(true);
+                try {
+                    Modelo.ResultadoPedidoComanda res = get();
+                    if (res != null && res.marcha() != null && imprimirComanda) {
+                        Servicio.ServicioComandaCocina.imprimirAsync(res.marcha(), salaTexto,
+                                numMesaSeleccionada, actor);
+                    }
+                    idPedidoActivo = 0;
+                    cantidadesPersistidasPorClave.clear();
+                    detallesExistentesCarrito.clear();
+                    modeloCarrito.setRowCount(0);
+                    recalcularTotales();
+                    refrescarMesasSalaActual();
+                    sistema.mostrarAvisoEnBanda("Último ítem retirado; cuenta #" + idCancelar + " cancelada y mesa " + codMesa + " liberada.");
+                } catch (Exception ex) {
+                    Throwable causa = ex.getCause() != null ? ex.getCause() : ex;
+                    JOptionPane.showMessageDialog(PanelAtencionMesasSplit.this,
+                            "No se pudo retirar el último ítem:\n" + causa.getMessage(),
+                            "Error al retirar último ítem", JOptionPane.ERROR_MESSAGE);
+                }
+            }
+        }.execute();
+        return true;
     }
 
     private void limpiarComanda() {
@@ -2839,6 +2974,10 @@ public class PanelAtencionMesasSplit extends JPanel {
             return;
         }
         if (modeloCarrito.getRowCount() == 0) {
+            if (idPedidoActivo > 0 && !cantidadesPersistidasPorClave.isEmpty()) {
+                iniciarRetiroUltimoItemYCancelar();
+                return;
+            }
             sistema.mostrarAvisoEnBanda("Agregue al menos un plato a la comanda");
             return;
         }
@@ -2921,8 +3060,28 @@ public class PanelAtencionMesasSplit extends JPanel {
         }
 
         final boolean eraEdicion = idPedidoActivo > 0;
+        final String resumenRetiros = eraEdicion
+                ? detectarRetirosContraPersistido(cantidadesPersistidasPorClave, detalles)
+                : null;
+        Servicio.AutorizacionSupervisorContexto supervisorAutorizado = null;
         if (eraEdicion) {
-            if (sistema != null) {
+            if (resumenRetiros != null) {
+                if (sistema != null) {
+                    var optSup = sistema.resolverAutorizacionConSupervisor(
+                            PoliticaAcceso.Accion.RETIRAR_ITEMS_ENVIADOS,
+                            idPedidoActivo,
+                            "Retiro en " + codigoMesaSeleccionada + " (" + resumenRetiros + ")",
+                            null);
+                    if (optSup.isEmpty()) return;
+                    supervisorAutorizado = optSup.get();
+                } else if (politicaAcceso != null
+                        && !politicaAcceso.permite(PoliticaAcceso.Accion.RETIRAR_ITEMS_ENVIADOS)) {
+                    JOptionPane.showMessageDialog(this,
+                            "Tu rol no permite retirar ítems ya enviados a cocina.",
+                            "Acceso Denegado", JOptionPane.WARNING_MESSAGE);
+                    return;
+                }
+            } else if (sistema != null) {
                 if (!sistema.autorizar(PoliticaAcceso.Accion.EDITAR_PEDIDOS_ABIERTOS)) return;
             } else if (politicaAcceso != null
                     && !politicaAcceso.permite(PoliticaAcceso.Accion.EDITAR_PEDIDOS_ABIERTOS)) {
@@ -2932,6 +3091,7 @@ public class PanelAtencionMesasSplit extends JPanel {
                 return;
             }
         }
+        final Servicio.AutorizacionSupervisorContexto ctxSupervisorFinal = supervisorAutorizado;
 
         final boolean imprimirComanda = chkImprimirComanda != null && chkImprimirComanda.isSelected();
         final boolean imprimirEnCliente = sistema != null && sistema.isImprimirComandaLocal();
@@ -2951,8 +3111,11 @@ public class PanelAtencionMesasSplit extends JPanel {
             @Override
             protected Modelo.ResultadoPedidoComanda doInBackground() {
                 if (eraEdicion) {
-                    return pedidosControlador.actualizarPedidoCompletoConMarcha(
-                            idEdicion, p, detalles, imprimirComanda, imprimirEnCliente);
+                    return ctxSupervisorFinal != null && ctxSupervisorFinal.tieneSupervisor()
+                            ? pedidosControlador.actualizarPedidoCompletoConMarcha(
+                                    idEdicion, p, detalles, imprimirComanda, imprimirEnCliente, ctxSupervisorFinal)
+                            : pedidosControlador.actualizarPedidoCompletoConMarcha(
+                                    idEdicion, p, detalles, imprimirComanda, imprimirEnCliente);
                 } else {
                     return pedidosControlador.registrarPedidoCompletoConMarcha(
                             p, detalles, imprimirComanda, imprimirEnCliente);
@@ -2967,6 +3130,8 @@ public class PanelAtencionMesasSplit extends JPanel {
                 if (btnPreFactura != null) btnPreFactura.setEnabled(true);
                 try {
                     Modelo.ResultadoPedidoComanda resultado = get();
+                    cantidadesPersistidasPorClave.clear();
+                    cantidadesPersistidasPorClave.putAll(construirMapaCantidadesPersistidas(detalles));
                     if (eraEdicion) {
                         sistema.mostrarAvisoEnBanda(resultado.marcha() == null
                                 ? "Pedido actualizado; sin salida de cocina nueva para " + codMesa
