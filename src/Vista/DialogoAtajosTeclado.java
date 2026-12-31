@@ -83,8 +83,13 @@ public class DialogoAtajosTeclado extends JDialog {
         });
 
         JPanel secGlobal = crearTarjetaSeccion("Atajos Globales de Navegación", new String[][]{
+                {"Ctrl + H", "Ir a Inicio (Selección de salas)"},
                 {"F6", "Abrir Venta directa (sin mesa · ticket corto)"},
+                {"F7", "Ir a Atención directa (Split de mesas)"},
                 {"F8", "Abrir anulación asistida de facturas y tickets"},
+                {"F9", "Ir a Pedidos / Historial y reimpresión"},
+                {"Ctrl + I", "Abrir Inventario y control de stock"},
+                {"Ctrl + L", "Cerrar sesión y cambiar de usuario"},
                 {"F11 / Shift+F1", "Abrir esta hoja de atajos (Cheat Sheet)"},
                 {"Tab", "Saltar ordenadamente entre campos de texto y botones"},
                 {"Barra Espacio", "Accionar botón o casilla de verificación enfocada"}

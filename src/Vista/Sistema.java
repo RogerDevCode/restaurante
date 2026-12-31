@@ -4258,7 +4258,7 @@ public final class Sistema extends javax.swing.JFrame {
         btnVentas.setForeground(new java.awt.Color(255, 255, 255));
         btnVentas.setIcon(iconoBarra("/Img/pedidos.png"));
         btnVentas.setText("Pedidos");
-        btnVentas.setToolTipText("Historial de pedidos, auditoría de ventas y cobros");
+        btnVentas.setToolTipText("Historial de pedidos, auditoría de ventas y cobros (F9)");
         btnVentas.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
         btnVentas.setFocusable(false);
         btnVentas.addActionListener(new java.awt.event.ActionListener() {
@@ -4331,16 +4331,13 @@ public final class Sistema extends javax.swing.JFrame {
         btnInicio.setForeground(new java.awt.Color(255, 255, 255));
         btnInicio.setIcon(iconoBarra("/Img/mesa.png"));
         btnInicio.setText("Inicio");
-        btnInicio.setToolTipText("Mapa general de mesas y atención en salas");
+        btnInicio.setToolTipText("Mapa general de mesas y atención en salas (Ctrl+H)");
         btnInicio.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         btnInicio.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnInicio.setFocusable(false);
         btnInicio.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
-                LimpiarTableMenu();
-                modoPedidoRapido = false;
-                jTabbedPane1.setSelectedIndex(0);
-                panelSalas();
+                irAInicio();
             }
         });
 
@@ -4361,7 +4358,7 @@ public final class Sistema extends javax.swing.JFrame {
         btnAtencionDirecta.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         btnAtencionDirecta.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnAtencionDirecta.setFocusable(false);
-        btnAtencionDirecta.setToolTipText("Atención directa: Acceso rápido a atención de mesas");
+        btnAtencionDirecta.setToolTipText("Atención directa: Acceso rápido a atención de mesas (F7: Split)");
         btnAtencionDirecta.addActionListener(e -> abrirAtencionDirectaSegunModo());
 
         btnDashboard = new javax.swing.JButton("Dashboard");
@@ -4389,7 +4386,7 @@ public final class Sistema extends javax.swing.JFrame {
         btnInventario.setForeground(new java.awt.Color(255, 255, 255));
         btnInventario.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
         btnInventario.setIcon(iconoBarra("/Img/producto.png"));
-        btnInventario.setToolTipText("Existencias, alertas, entradas y ajustes de productos inventariables");
+        btnInventario.setToolTipText("Existencias, alertas, entradas y ajustes de productos inventariables (Ctrl+I)");
         btnInventario.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         btnInventario.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnInventario.setFocusable(false);
@@ -9298,11 +9295,52 @@ public final class Sistema extends javax.swing.JFrame {
             }
         });
 
+        im.put(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_F7, 0), "ux.atencionDirectaSplit");
+        am.put("ux.atencionDirectaSplit", new javax.swing.AbstractAction() {
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                irAAtencionDirectaSplit();
+            }
+        });
+
         im.put(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_F8, 0), "ux.anular");
         am.put("ux.anular", new javax.swing.AbstractAction() {
             @Override
             public void actionPerformed(java.awt.event.ActionEvent e) {
                 anularPedidoSeleccionado();
+            }
+        });
+
+        im.put(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_F9, 0), "ux.pedidos");
+        am.put("ux.pedidos", new javax.swing.AbstractAction() {
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                btnVentasActionPerformed(null);
+            }
+        });
+
+        im.put(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_H, java.awt.event.InputEvent.CTRL_DOWN_MASK), "ux.inicio");
+        am.put("ux.inicio", new javax.swing.AbstractAction() {
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                irAInicio();
+            }
+        });
+
+        im.put(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_I, java.awt.event.InputEvent.CTRL_DOWN_MASK), "ux.inventario");
+        am.put("ux.inventario", new javax.swing.AbstractAction() {
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                if (!autorizar(PoliticaAcceso.Accion.CONSULTAR_PLATOS)) return;
+                abrirDialogoInventario();
+            }
+        });
+
+        im.put(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_L, java.awt.event.InputEvent.CTRL_DOWN_MASK), "ux.cambiarUsuario");
+        am.put("ux.cambiarUsuario", new javax.swing.AbstractAction() {
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                solicitarCambioUsuario();
             }
         });
 
@@ -11026,6 +11064,82 @@ public final class Sistema extends javax.swing.JFrame {
         cardMovil.add(pnlMovilAcciones, java.awt.BorderLayout.SOUTH);
 
         pnlContenedor.add(cardMovil);
+        pnlContenedor.add(javax.swing.Box.createRigidArea(new java.awt.Dimension(0, 16)));
+
+        // 5. Tarjeta Atajos de Teclado (Top 5 de uso cotidiano)
+        javax.swing.JPanel cardAtajos = panelConAnchoMaximo(new java.awt.BorderLayout(10, 10), 950);
+        cardAtajos.setName("cardAtajosAcercaDe");
+        cardAtajos.setBackground(java.awt.Color.WHITE);
+        cardAtajos.setBorder(javax.swing.BorderFactory.createCompoundBorder(
+                javax.swing.BorderFactory.createLineBorder(new java.awt.Color(218, 224, 233), 1, true),
+                javax.swing.BorderFactory.createEmptyBorder(16, 20, 16, 20)));
+        cardAtajos.setAlignmentX(java.awt.Component.CENTER_ALIGNMENT);
+
+        javax.swing.JLabel lblAtajosTitulo = new javax.swing.JLabel("Atajos de Teclado (Acceso Rápido Cotidiano)");
+        lblAtajosTitulo.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 14));
+        lblAtajosTitulo.setForeground(new java.awt.Color(20, 40, 80));
+        cardAtajos.add(lblAtajosTitulo, java.awt.BorderLayout.NORTH);
+
+        javax.swing.JPanel pnlListaAtajos = new javax.swing.JPanel();
+        pnlListaAtajos.setLayout(new javax.swing.BoxLayout(pnlListaAtajos, javax.swing.BoxLayout.Y_AXIS));
+        pnlListaAtajos.setOpaque(false);
+
+        String[][] atajosTop5 = new String[][]{
+                {"F7", "Ir directamente a Atención Directa (Split de mesas)"},
+                {"F9", "Abrir Pedidos / Historial para consultar y reimprimir facturas"},
+                {"Ctrl + H", "Volver a Inicio (Selección de salas)"},
+                {"Ctrl + I", "Abrir Inventario y control de existencias"},
+                {"Ctrl + L", "Cerrar sesión y cambiar de usuario (conserva mesas abiertas)"}
+        };
+        for (int i = 0; i < atajosTop5.length; i++) {
+            String[] par = atajosTop5[i];
+            javax.swing.JPanel filaAtajo = new javax.swing.JPanel(new java.awt.BorderLayout(10, 0));
+            filaAtajo.setOpaque(false);
+            filaAtajo.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
+
+            javax.swing.JLabel kbd = new javax.swing.JLabel(par[0], javax.swing.SwingConstants.CENTER);
+            kbd.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 11));
+            kbd.setForeground(new java.awt.Color(33, 33, 33));
+            kbd.setBackground(new java.awt.Color(236, 240, 243));
+            kbd.setOpaque(true);
+            kbd.setBorder(javax.swing.BorderFactory.createCompoundBorder(
+                    javax.swing.BorderFactory.createLineBorder(new java.awt.Color(189, 195, 199), 1, true),
+                    javax.swing.BorderFactory.createEmptyBorder(2, 8, 2, 8)));
+            kbd.setPreferredSize(new java.awt.Dimension(EscalaTexto.tamano(96), EscalaTexto.tamano(24)));
+
+            javax.swing.JTextArea desc = AjusteTextoUi.crearTextoEnvolvente(
+                    par[1],
+                    new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 12),
+                    new java.awt.Color(40, 40, 40));
+
+            filaAtajo.add(kbd, java.awt.BorderLayout.WEST);
+            filaAtajo.add(desc, java.awt.BorderLayout.CENTER);
+            pnlListaAtajos.add(filaAtajo);
+            if (i < atajosTop5.length - 1) {
+                pnlListaAtajos.add(javax.swing.Box.createRigidArea(new java.awt.Dimension(0, 6)));
+            }
+        }
+        pnlListaAtajos.add(javax.swing.Box.createRigidArea(new java.awt.Dimension(0, 8)));
+        javax.swing.JTextArea notaAtajos = AjusteTextoUi.crearTextoEnvolvente(
+                "Otros atajos frecuentes: F6 Venta directa · F8 Anulación asistida · F11 o Shift+F1 Mapa completo de atajos · F12 Cobrar.",
+                new java.awt.Font("Segoe UI", java.awt.Font.ITALIC, 11),
+                new java.awt.Color(95, 105, 120));
+        pnlListaAtajos.add(notaAtajos);
+
+        cardAtajos.add(pnlListaAtajos, java.awt.BorderLayout.CENTER);
+
+        javax.swing.JPanel pnlAtajosAcciones = new javax.swing.JPanel(new WrapLayout(java.awt.FlowLayout.LEFT, 8, 4));
+        pnlAtajosAcciones.setOpaque(false);
+        javax.swing.JButton btnVerAtajosAcerca = new javax.swing.JButton("Ver Mapa de Atajos [F11]");
+        btnVerAtajosAcerca.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 11));
+        btnVerAtajosAcerca.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        btnVerAtajosAcerca.setToolTipText("Abrir la guía interactiva de atajos de teclado (F11 / Shift+F1)");
+        AjusteTextoUi.ajustarBotonAlTexto(btnVerAtajosAcerca, 120, 34);
+        btnVerAtajosAcerca.addActionListener(e -> mostrarCheatSheetAtajos());
+        pnlAtajosAcciones.add(btnVerAtajosAcerca);
+        cardAtajos.add(pnlAtajosAcciones, java.awt.BorderLayout.SOUTH);
+
+        pnlContenedor.add(cardAtajos);
 
         javax.swing.JScrollPane scrollAcercaDe = new javax.swing.JScrollPane(pnlContenedor);
         scrollAcercaDe.setBorder(null);
@@ -16998,6 +17112,52 @@ public final class Sistema extends javax.swing.JFrame {
                     }
                 },
                 this::mostrarErrorCargaSalas);
+    }
+
+    private void irAInicio() {
+        LimpiarTableMenu();
+        modoPedidoRapido = false;
+        jTabbedPane1.setSelectedIndex(0);
+        panelSalas();
+    }
+
+    private void irAAtencionDirectaSplit() {
+        boolean permitido = algunaPermite(
+                PoliticaAcceso.Accion.REGISTRAR_PEDIDOS,
+                PoliticaAcceso.Accion.CONSULTAR_PEDIDOS_PENDIENTES,
+                PoliticaAcceso.Accion.EDITAR_PEDIDOS_ABIERTOS,
+                PoliticaAcceso.Accion.COBRAR_PEDIDOS);
+        if (!permitido) {
+            autorizar(PoliticaAcceso.Accion.REGISTRAR_PEDIDOS);
+            return;
+        }
+        int idx = jTabbedPane1.indexOfTab("Atención Directa (Split)");
+        if (idx != -1) {
+            jTabbedPane1.setSelectedIndex(idx);
+        }
+        abrirModoC();
+    }
+
+    private void solicitarCambioUsuario() {
+        int opcion = javax.swing.JOptionPane.showConfirmDialog(
+                this,
+                "¿Desea cerrar la sesión actual y cambiar de usuario?\n\n"
+                        + "Los pedidos abiertos en las mesas se conservarán intactos.",
+                "Cambiar de usuario (Ctrl+L)",
+                javax.swing.JOptionPane.YES_NO_OPTION,
+                javax.swing.JOptionPane.QUESTION_MESSAGE);
+        if (opcion == javax.swing.JOptionPane.YES_OPTION) {
+            cerrarSesionYVolverALogin();
+        }
+    }
+
+    private void cerrarSesionYVolverALogin() {
+        detenerTemporizadores();
+        if (alCerrarSesion != null) {
+            Thread.ofVirtual().name("cierre-sesion-cambio-usuario").start(alCerrarSesion);
+        }
+        this.dispose();
+        restaurante.Restaurante.lanzarLogin();
     }
 
     private void abrirAtencionDirectaSegunModo() {
