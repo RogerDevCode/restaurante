@@ -876,7 +876,7 @@ public class PanelAtencionMesasSplit extends JPanel {
         btnOperacionesMesa.setFont(new Font("Segoe UI", Font.BOLD, 11));
         btnOperacionesMesa.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnOperacionesMesa.setToolTipText("Trasladar u operar sobre la cuenta abierta de esta mesa");
-        btnOperacionesMesa.setVisible(politicaAcceso.permite(PoliticaAcceso.Accion.OPERAR_MESAS));
+        btnOperacionesMesa.setVisible(puedeVerMenuOperacionesMesa());
         btnOperacionesMesa.setEnabled(false);
         btnOperacionesMesa.addActionListener(e -> mostrarMenuOperacionesMesa(btnOperacionesMesa,
                 idPedidoActivo, idSalaSeleccionada, nombreSalaSeleccionada, numMesaSeleccionada));
@@ -1071,6 +1071,13 @@ public class PanelAtencionMesasSplit extends JPanel {
      */
     public void refrescarMapa() {
         refrescarMesasSalaActual();
+    }
+
+    /** Recarga catálogo, totales y mapa de mesas tras un cambio global de tasa (Switch T1 <-> T2). */
+    public void refrescarCatalogoYMesasPorCambioDeTasa() {
+        refrescarPlatos(null);
+        refrescarMesasSalaActual();
+        recalcularTotales();
     }
 
     /**
@@ -1554,7 +1561,7 @@ public class PanelAtencionMesasSplit extends JPanel {
                 }
             } else {
                 btnMesa.addActionListener(e -> seleccionarMesaParaComanda(numMesa, codigoMesa, idPed));
-                if (idPed > 0 && politicaAcceso.permite(PoliticaAcceso.Accion.OPERAR_MESAS)) {
+                if (idPed > 0 && puedeVerMenuOperacionesMesa()) {
                     final int pedCtx = idPed;
                     final int salaCtx = idSalaSeleccionada;
                     final String nombreSalaCtx = nombreSalaSeleccionada;
@@ -1874,7 +1881,7 @@ public class PanelAtencionMesasSplit extends JPanel {
                     : "Liberar mesa por fuga / no pagó (Requiere clave de supervisor)");
         }
         if (btnOperacionesMesa != null) {
-            boolean puedeOperar = politicaAcceso.permite(PoliticaAcceso.Accion.OPERAR_MESAS);
+            boolean puedeOperar = puedeVerMenuOperacionesMesa();
             btnOperacionesMesa.setVisible(puedeOperar);
             btnOperacionesMesa.setEnabled(idPedidoActivo > 0 && puedeOperar);
         }
@@ -3535,9 +3542,17 @@ public class PanelAtencionMesasSplit extends JPanel {
         mostrarMenuOperacionesMesa(invoker, idPedido, idSalaOrig, nombreSalaOrig, numMesaOrig, 0, invoker.getHeight());
     }
 
+    private boolean puedeVerMenuOperacionesMesa() {
+        return politicaAcceso != null
+                && (politicaAcceso.permite(PoliticaAcceso.Accion.OPERAR_MESAS)
+                        || politicaAcceso.permite(PoliticaAcceso.Accion.REGISTRAR_PEDIDOS)
+                        || politicaAcceso.permite(PoliticaAcceso.Accion.COBRAR_PEDIDOS)
+                        || politicaAcceso.permite(PoliticaAcceso.Accion.CANCELAR_CUENTA_PENDIENTE));
+    }
+
     private void mostrarMenuOperacionesMesa(java.awt.Component invoker, int idPedido,
             int idSalaOrig, String nombreSalaOrig, int numMesaOrig, int x, int y) {
-        if (idPedido <= 0 || !politicaAcceso.permite(PoliticaAcceso.Accion.OPERAR_MESAS)) {
+        if (idPedido <= 0 || !puedeVerMenuOperacionesMesa()) {
             return;
         }
         javax.swing.JPopupMenu menu = construirMenuOperacionesMesa(idPedido, idSalaOrig, nombreSalaOrig, numMesaOrig);
@@ -3548,92 +3563,255 @@ public class PanelAtencionMesasSplit extends JPanel {
 
     javax.swing.JPopupMenu construirMenuOperacionesMesa(int idPedido,
             int idSalaOrig, String nombreSalaOrig, int numMesaOrig) {
-        if (idPedido <= 0 || !politicaAcceso.permite(PoliticaAcceso.Accion.OPERAR_MESAS)) {
+        if (idPedido <= 0 || !puedeVerMenuOperacionesMesa()) {
             return null;
         }
+        boolean puedeOperar = politicaAcceso.permite(PoliticaAcceso.Accion.OPERAR_MESAS);
         javax.swing.JPopupMenu menu = new javax.swing.JPopupMenu();
-        javax.swing.JMenuItem miCambiar = new javax.swing.JMenuItem("Cambiar de mesa...");
-        miCambiar.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        miCambiar.addActionListener(ev -> iniciarCambioDeMesa(idPedido, idSalaOrig, nombreSalaOrig, numMesaOrig));
-        menu.add(miCambiar);
+        if (puedeOperar) {
+            javax.swing.JMenuItem miCambiar = new javax.swing.JMenuItem("Cambiar de mesa...");
+            miCambiar.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+            miCambiar.addActionListener(ev -> iniciarCambioDeMesa(idPedido, idSalaOrig, nombreSalaOrig, numMesaOrig));
+            menu.add(miCambiar);
 
-        javax.swing.JMenuItem miUnir = new javax.swing.JMenuItem("Unir con otra mesa...");
-        miUnir.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        miUnir.addActionListener(ev -> iniciarUnionDeMesas(idPedido, idSalaOrig, nombreSalaOrig, numMesaOrig));
-        menu.add(miUnir);
+            javax.swing.JMenuItem miUnir = new javax.swing.JMenuItem("Unir con otra mesa...");
+            miUnir.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+            miUnir.addActionListener(ev -> iniciarUnionDeMesas(idPedido, idSalaOrig, nombreSalaOrig, numMesaOrig));
+            menu.add(miUnir);
 
-        javax.swing.JMenuItem miAnexar = new javax.swing.JMenuItem("Anexar mesa libre...");
-        miAnexar.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        miAnexar.addActionListener(ev -> iniciarAnexoMesaLibre(idPedido, idSalaOrig, nombreSalaOrig, numMesaOrig));
-        menu.add(miAnexar);
+            javax.swing.JMenuItem miAnexar = new javax.swing.JMenuItem("Anexar mesa libre...");
+            miAnexar.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+            miAnexar.addActionListener(ev -> iniciarAnexoMesaLibre(idPedido, idSalaOrig, nombreSalaOrig, numMesaOrig));
+            menu.add(miAnexar);
 
-        // Si esta cuenta principal tiene mesas secundarias unidas físicamente, ofrecer separarlas directo
-        Map<String, com.restaurante.shared.dto.MesaUnidaDto> anexasMap = new java.util.LinkedHashMap<>();
-        if (ultimasMesasUnidas != null) {
-            for (com.restaurante.shared.dto.MesaUnidaDto v : ultimasMesasUnidas.values()) {
-                if (v != null && v.idPedidoPrincipal() == idPedido) {
-                    anexasMap.put(v.idSalaSecundaria() + ":" + v.numMesaSecundaria(), v);
+            // Si esta cuenta principal tiene mesas secundarias unidas físicamente, ofrecer separarlas directo
+            Map<String, com.restaurante.shared.dto.MesaUnidaDto> anexasMap = new java.util.LinkedHashMap<>();
+            if (ultimasMesasUnidas != null) {
+                for (com.restaurante.shared.dto.MesaUnidaDto v : ultimasMesasUnidas.values()) {
+                    if (v != null && v.idPedidoPrincipal() == idPedido) {
+                        anexasMap.put(v.idSalaSecundaria() + ":" + v.numMesaSecundaria(), v);
+                    }
                 }
             }
-        }
-        if (ultimasAnexasPedidoActivo != null) {
-            for (com.restaurante.shared.dto.MesaUnidaDto v : ultimasAnexasPedidoActivo) {
-                if (v != null && v.idPedidoPrincipal() == idPedido) {
-                    anexasMap.putIfAbsent(v.idSalaSecundaria() + ":" + v.numMesaSecundaria(), v);
+            if (ultimasAnexasPedidoActivo != null) {
+                for (com.restaurante.shared.dto.MesaUnidaDto v : ultimasAnexasPedidoActivo) {
+                    if (v != null && v.idPedidoPrincipal() == idPedido) {
+                        anexasMap.putIfAbsent(v.idSalaSecundaria() + ":" + v.numMesaSecundaria(), v);
+                    }
                 }
             }
-        }
-        List<com.restaurante.shared.dto.MesaUnidaDto> anexas = new ArrayList<>(anexasMap.values());
-        anexas.sort(java.util.Comparator.comparingInt(com.restaurante.shared.dto.MesaUnidaDto::idSalaSecundaria)
-                .thenComparingInt(com.restaurante.shared.dto.MesaUnidaDto::numMesaSecundaria));
-        if (!anexas.isEmpty()) {
-            String prefPrinc = prefijosPorSala.getOrDefault(idSalaOrig, "S" + idSalaOrig);
-            String codPrinc = ServicioMesa.formatearCodigo(prefPrinc, numMesaOrig);
-            for (com.restaurante.shared.dto.MesaUnidaDto v : anexas) {
-                String prefSec = prefijosPorSala.getOrDefault(v.idSalaSecundaria(), "S" + v.idSalaSecundaria());
-                String codSec = ServicioMesa.formatearCodigo(prefSec, v.numMesaSecundaria());
-                javax.swing.JMenuItem miSep = new javax.swing.JMenuItem(
-                        "Separar mesa " + codSec + " (liberar; productos quedan en " + codPrinc + ")");
-                miSep.setFont(new Font("Segoe UI", Font.BOLD, 12));
-                miSep.addActionListener(ev -> desvincularMesaSecundariaAsync(v, codSec));
-                menu.add(miSep);
+            List<com.restaurante.shared.dto.MesaUnidaDto> anexas = new ArrayList<>(anexasMap.values());
+            anexas.sort(java.util.Comparator.comparingInt(com.restaurante.shared.dto.MesaUnidaDto::idSalaSecundaria)
+                    .thenComparingInt(com.restaurante.shared.dto.MesaUnidaDto::numMesaSecundaria));
+            if (!anexas.isEmpty()) {
+                String prefPrinc = prefijosPorSala.getOrDefault(idSalaOrig, "S" + idSalaOrig);
+                String codPrinc = ServicioMesa.formatearCodigo(prefPrinc, numMesaOrig);
+                for (com.restaurante.shared.dto.MesaUnidaDto v : anexas) {
+                    String prefSec = prefijosPorSala.getOrDefault(v.idSalaSecundaria(), "S" + v.idSalaSecundaria());
+                    String codSec = ServicioMesa.formatearCodigo(prefSec, v.numMesaSecundaria());
+                    javax.swing.JMenuItem miSep = new javax.swing.JMenuItem(
+                            "Separar mesa " + codSec + " (liberar; productos quedan en " + codPrinc + ")");
+                    miSep.setFont(new Font("Segoe UI", Font.BOLD, 12));
+                    miSep.addActionListener(ev -> desvincularMesaSecundariaAsync(v, codSec));
+                    menu.add(miSep);
+                }
+                if (anexas.size() > 1) {
+                    final List<com.restaurante.shared.dto.MesaUnidaDto> todas = List.copyOf(anexas);
+                    javax.swing.JMenuItem miSepTodas = new javax.swing.JMenuItem(
+                            "Separar todas las mesas unidas (" + todas.size() + ")");
+                    miSepTodas.setFont(new Font("Segoe UI", Font.BOLD, 12));
+                    miSepTodas.addActionListener(ev -> desvincularMesasSecundariasAsync(todas, codPrinc));
+                    menu.add(miSepTodas);
+                }
             }
-            if (anexas.size() > 1) {
-                final List<com.restaurante.shared.dto.MesaUnidaDto> todas = List.copyOf(anexas);
-                javax.swing.JMenuItem miSepTodas = new javax.swing.JMenuItem(
-                        "Separar todas las mesas unidas (" + todas.size() + ")");
-                miSepTodas.setFont(new Font("Segoe UI", Font.BOLD, 12));
-                miSepTodas.addActionListener(ev -> desvincularMesasSecundariasAsync(todas, codPrinc));
-                menu.add(miSepTodas);
-            }
+
+            javax.swing.JMenuItem miTransferir = new javax.swing.JMenuItem("Transferir ítems...");
+            miTransferir.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+            miTransferir.addActionListener(ev -> iniciarTransferenciaDeItems(idPedido, idSalaOrig, nombreSalaOrig, numMesaOrig));
+            menu.add(miTransferir);
+
+            javax.swing.JMenuItem miDividir = new javax.swing.JMenuItem("Dividir cuenta...");
+            miDividir.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+            miDividir.addActionListener(ev -> iniciarDivisionDeCuenta(idPedido, idSalaOrig, nombreSalaOrig, numMesaOrig));
+            menu.add(miDividir);
+
+            javax.swing.JMenuItem miMesonero = new javax.swing.JMenuItem("Cambiar / reasignar mesonero...");
+            miMesonero.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+            miMesonero.addActionListener(ev -> iniciarReasignacionMesonero(idPedido, idSalaOrig, nombreSalaOrig, numMesaOrig));
+            menu.add(miMesonero);
+
+            menu.addSeparator();
+            javax.swing.JMenuItem miAlias = new javax.swing.JMenuItem("Etiquetar grupo / alias...");
+            miAlias.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+            miAlias.addActionListener(ev -> iniciarEtiquetarGrupo(idPedido));
+            menu.add(miAlias);
+
+            javax.swing.JMenuItem miPreDiv = new javax.swing.JMenuItem("Pre-cuenta dividida entre N...");
+            miPreDiv.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+            miPreDiv.addActionListener(ev -> iniciarPreFacturaDividida(idPedido));
+            menu.add(miPreDiv);
+
+            menu.addSeparator();
         }
-
-        javax.swing.JMenuItem miTransferir = new javax.swing.JMenuItem("Transferir ítems...");
-        miTransferir.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        miTransferir.addActionListener(ev -> iniciarTransferenciaDeItems(idPedido, idSalaOrig, nombreSalaOrig, numMesaOrig));
-        menu.add(miTransferir);
-
-        javax.swing.JMenuItem miDividir = new javax.swing.JMenuItem("Dividir cuenta...");
-        miDividir.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        miDividir.addActionListener(ev -> iniciarDivisionDeCuenta(idPedido, idSalaOrig, nombreSalaOrig, numMesaOrig));
-        menu.add(miDividir);
-
-        javax.swing.JMenuItem miMesonero = new javax.swing.JMenuItem("Cambiar / reasignar mesonero...");
-        miMesonero.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        miMesonero.addActionListener(ev -> iniciarReasignacionMesonero(idPedido, idSalaOrig, nombreSalaOrig, numMesaOrig));
-        menu.add(miMesonero);
-
-        menu.addSeparator();
-        javax.swing.JMenuItem miAlias = new javax.swing.JMenuItem("Etiquetar grupo / alias...");
-        miAlias.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        miAlias.addActionListener(ev -> iniciarEtiquetarGrupo(idPedido));
-        menu.add(miAlias);
-
-        javax.swing.JMenuItem miPreDiv = new javax.swing.JMenuItem("Pre-cuenta dividida entre N...");
-        miPreDiv.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        miPreDiv.addActionListener(ev -> iniciarPreFacturaDividida(idPedido));
-        menu.add(miPreDiv);
+        javax.swing.JMenuItem miLimpiar = new javax.swing.JMenuItem("Limpiar mesa (retiro sin servir)...");
+        miLimpiar.setName("miLimpiarMesaOperacion");
+        miLimpiar.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        miLimpiar.setForeground(new Color(185, 28, 28));
+        miLimpiar.addActionListener(ev -> iniciarLimpiezaMesa(idPedido, idSalaOrig, nombreSalaOrig, numMesaOrig));
+        menu.add(miLimpiar);
         return menu;
+    }
+
+    /**
+     * Limpia una mesa ocupada cuando los comensales se retiran sin haberles servido los platos:
+     * exige clave de supervisor (si el usuario no está autorizado directo), anula el pedido pendiente
+     * devolviendo automáticamente el stock al inventario, envía aviso RETIRAR a cocina si aplica
+     * y deja la mesa disponible de inmediato.
+     */
+    void iniciarLimpiezaMesa(int idPedido, int idSalaOrig, String nombreSalaOrig, int numMesaOrig) {
+        if (idPedido <= 0) {
+            return;
+        }
+        String pref = prefijosPorSala.getOrDefault(idSalaOrig, "S" + idSalaOrig);
+        String codMesa = ServicioMesa.formatearCodigo(pref, numMesaOrig);
+        Cursor cursorPrevio = getCursor();
+        setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        Thread.startVirtualThread(() -> {
+            List<DetallePedido> detalles = List.of();
+            String nombreMesonero = null;
+            Throwable errorCarga = null;
+            try {
+                Pedidos ped = pedidosControlador.verPedido(idPedido);
+                if (ped != null) {
+                    nombreMesonero = ped.getMesoneroNombre();
+                }
+                List<DetallePedido> dets = pedidosControlador.verPedidoDetalle(idPedido);
+                if (dets != null) {
+                    detalles = dets;
+                }
+            } catch (Exception ex) {
+                errorCarga = ex;
+            }
+            final List<DetallePedido> detallesFinal = detalles;
+            final String mesoneroFinal = nombreMesonero;
+            final Throwable errFinal = errorCarga;
+            SwingUtilities.invokeLater(() -> {
+                setCursor(cursorPrevio);
+                if (errFinal != null) {
+                    JOptionPane.showMessageDialog(PanelAtencionMesasSplit.this,
+                            "No se pudo consultar el detalle de la mesa: " + errFinal.getMessage(),
+                            "Limpiar mesa", JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
+                DialogoLimpiarMesa.Resultado confLimpieza = DialogoLimpiarMesa.solicitar(
+                        SwingUtilities.getWindowAncestor(PanelAtencionMesasSplit.this),
+                        idPedido, codMesa, nombreSalaOrig, detallesFinal);
+                if (confLimpieza == null) {
+                    return;
+                }
+                ejecutarLimpiezaMesaConfirmada(
+                        idPedido, codMesa, nombreSalaOrig, numMesaOrig, mesoneroFinal, detallesFinal, confLimpieza);
+            });
+        });
+    }
+
+    void ejecutarLimpiezaMesaConfirmada(
+            int idPedido,
+            String codMesa,
+            String nombreSalaOrig,
+            int numMesaOrig,
+            String nombreMesonero,
+            List<DetallePedido> detalles,
+            DialogoLimpiarMesa.Resultado confLimpieza) {
+        Servicio.AutorizacionSupervisorContexto ctxSup = null;
+        if (sistema != null) {
+            var optSup = sistema.resolverAutorizacionConSupervisor(
+                    PoliticaAcceso.Accion.CANCELAR_CUENTA_PENDIENTE,
+                    idPedido,
+                    "Limpiar mesa " + codMesa + " — Pedido #" + idPedido + " (devolver productos al stock)",
+                    confLimpieza.motivo());
+            if (optSup.isEmpty()) {
+                return;
+            }
+            ctxSup = optSup.get();
+        }
+        final Servicio.AutorizacionSupervisorContexto supervisorFinal = ctxSup;
+        final String usr = (sistema != null) ? sistema.getNombreUsuarioActual() : "Sistema";
+        final String motivoAud = "LIMPIEZA_MESA: " + confLimpieza.motivo();
+
+        Cursor cursorPrevio = getCursor();
+        setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        Thread.startVirtualThread(() -> {
+            boolean ok = false;
+            Throwable err = null;
+            try {
+                ok = supervisorFinal != null && supervisorFinal.tieneSupervisor()
+                        ? pedidosControlador.anularPedido(idPedido, motivoAud, usr, supervisorFinal)
+                        : pedidosControlador.anularPedido(idPedido, motivoAud, usr);
+                if (ok && confLimpieza.avisarCocina() && detalles != null && !detalles.isEmpty()) {
+                    List<Modelo.MovimientoComanda> retiros = detalles.stream()
+                            .filter(d -> d != null && d.getCantidad() > 0)
+                            .map(d -> Modelo.MovimientoComanda.desde(
+                                    Modelo.MovimientoComanda.Accion.RETIRAR, d, d.getCantidad()))
+                            .toList();
+                    if (!retiros.isEmpty()) {
+                        Modelo.ComandaMarcha marchaRetiro = new Modelo.ComandaMarcha(
+                                0, idPedido, 99, Modelo.ComandaMarcha.Tipo.AJUSTE, retiros);
+                        Servicio.ServicioComandaCocina.imprimirAsync(marchaRetiro, nombreSalaOrig, numMesaOrig, nombreMesonero);
+                    }
+                }
+            } catch (Exception ex) {
+                err = ex;
+            }
+            final boolean exito = ok;
+            final Throwable error = err;
+            SwingUtilities.invokeLater(() -> {
+                setCursor(cursorPrevio);
+                if (error != null) {
+                    JOptionPane.showMessageDialog(PanelAtencionMesasSplit.this,
+                            "No se pudo limpiar la mesa " + codMesa + ": " + error.getMessage(),
+                            "Limpiar mesa", JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
+                if (!exito) {
+                    JOptionPane.showMessageDialog(PanelAtencionMesasSplit.this,
+                            "No se pudo limpiar la mesa " + codMesa + " (Pedido #" + idPedido + ").",
+                            "Limpiar mesa", JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
+                ServicioMesa.limpiarPreFactura(idPedido);
+                if (idPedidoActivo == idPedido) {
+                    idPedidoActivo = -1;
+                    idMesoneroOriginal = null;
+                    nombreMesoneroOriginal = null;
+                    mesoneroQuitadoExplicito = false;
+                    ultimasAnexasPedidoActivo = List.of();
+                    modeloCarrito.setRowCount(0);
+                    fijarCabeceraMesa("MESA: " + codigoMesaSeleccionada + " (" + nombreSalaSeleccionada + ") — DISPONIBLE (Nuevo Pedido)");
+                    lblCabeceraMesa.setForeground(new Color(0, 102, 102));
+                    btnEnviarCocina.setText("Enviar a Cocina");
+                    btnCobrar.setEnabled(false);
+                    if (btnPreFactura != null) btnPreFactura.setEnabled(false);
+                    if (btnCortesia != null) btnCortesia.setEnabled(false);
+                    if (btnFuga != null) btnFuga.setEnabled(false);
+                    if (btnOperacionesMesa != null) btnOperacionesMesa.setEnabled(false);
+                    recalcularTotales();
+                }
+                if (sistema != null) {
+                    sistema.mostrarAvisoEnBanda("Mesa " + codMesa + " limpiada: productos devueltos al stock y mesa disponible.");
+                }
+                ToastNotificacion.mostrarExito(PanelAtencionMesasSplit.this,
+                        "Mesa " + codMesa + " limpiada · Stock restaurado");
+                refrescarMesasSalaActual();
+                refrescarPlatos(null);
+                RefrescoVistas.notificar(RefrescoVistas.STOCK);
+                RefrescoVistas.notificar(RefrescoVistas.PLATOS);
+                RefrescoVistas.notificar(RefrescoVistas.MESAS);
+                RefrescoVistas.notificar(RefrescoVistas.PEDIDOS);
+                RefrescoVistas.notificar(RefrescoVistas.HISTORIAL);
+                RefrescoVistas.notificar(RefrescoVistas.DASHBOARD);
+            });
+        });
     }
 
     private void iniciarPreFacturaDividida(int idPedido) {

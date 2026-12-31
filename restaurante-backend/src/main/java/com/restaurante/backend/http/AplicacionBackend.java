@@ -191,6 +191,9 @@ public final class AplicacionBackend {
         if (servicioPedidos != null && sup != null) {
             servicioPedidos.conAutorizacionSupervisor(sup);
         }
+        if (servicioConfiguracion != null && sup != null) {
+            servicioConfiguracion.conAutorizacionSupervisor(sup);
+        }
         ManejadorErroresHttp manejadorErrores = new ManejadorErroresHttp(clock);
         ManejadorAccesoHttp manejadorAcceso = new ManejadorAccesoHttp(
                 servicioAutenticacion, servicioSesionMesonero, sup);

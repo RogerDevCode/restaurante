@@ -62,10 +62,10 @@ public final class ControladorConfiguracionHttp {
         routes.get("/api/v1/tasa-cambio", this::consultarTasa, RolRuta.AUTENTICADO);
         routes.put("/api/v1/tasa-cambio", this::actualizarTasa, RolRuta.EDITAR_CONFIGURACION);
 
-        routes.get("/api/v1/tasa-cambio-secundaria", this::consultarTasaSecundaria,
-                RolRuta.COBRAR_PEDIDOS, RolRuta.EDITAR_CONFIGURACION);
-        routes.put("/api/v1/tasa-cambio-secundaria", this::guardarTasaSecundaria, RolRuta.EDITAR_CONFIGURACION);
-        routes.delete("/api/v1/tasa-cambio-secundaria", this::eliminarTasaSecundaria, RolRuta.EDITAR_CONFIGURACION);
+        routes.get("/api/v1/tasa-cambio-secundaria", this::consultarTasaSecundaria, RolRuta.AUTENTICADO);
+        routes.put("/api/v1/tasa-cambio-secundaria", this::guardarTasaSecundaria, RolRuta.AUTENTICADO);
+        routes.delete("/api/v1/tasa-cambio-secundaria", this::eliminarTasaSecundaria, RolRuta.AUTENTICADO);
+        routes.post("/api/v1/tasa-cambio-secundaria/modo", this::cambiarModoTasa, RolRuta.AUTENTICADO);
     }
 
     private void consultarEmpresa(Context ctx) {
@@ -123,21 +123,44 @@ public final class ControladorConfiguracionHttp {
     }
 
     private void consultarTasaSecundaria(Context ctx) {
-        ctx.status(200).json(requerirServicio().consultarTasaSecundaria());
+        ServicioConfiguracionBackend srv = requerirServicio();
+        UsuarioSesionDto sesion = ManejadorAccesoHttp.sesionActual(ctx);
+        if (sesion != null) {
+            srv.validarAccesoTasaSecundaria(sesion, ManejadorAccesoHttp.tokenSupervisorActual(ctx));
+        }
+        ctx.status(200).json(srv.consultarTasaSecundaria());
     }
 
     private void guardarTasaSecundaria(Context ctx) {
+        ServicioConfiguracionBackend srv = requerirServicio();
+        UsuarioSesionDto sesion = ManejadorAccesoHttp.sesionActual(ctx);
+        srv.validarAccesoTasaSecundaria(sesion, ManejadorAccesoHttp.tokenSupervisorActual(ctx));
         com.restaurante.shared.dto.TasaSecundariaDto sol = leerBody(
                 ctx, com.restaurante.shared.dto.TasaSecundariaDto.class,
                 "El cuerpo JSON de tasa secundaria es obligatorio");
         if (!sol.configurada() || sol.tasa() == null) {
             throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "Indique una tasa secundaria válida mayor que cero.");
         }
-        ctx.status(200).json(requerirServicio().guardarTasaSecundaria(sol.tasa()));
+        String actor = sesion != null ? sesion.nombre() : "Sistema";
+        ctx.status(200).json(srv.guardarTasaSecundaria(sol.tasa(), actor));
     }
 
     private void eliminarTasaSecundaria(Context ctx) {
-        ctx.status(200).json(requerirServicio().eliminarTasaSecundaria());
+        ServicioConfiguracionBackend srv = requerirServicio();
+        UsuarioSesionDto sesion = ManejadorAccesoHttp.sesionActual(ctx);
+        srv.validarAccesoTasaSecundaria(sesion, ManejadorAccesoHttp.tokenSupervisorActual(ctx));
+        ctx.status(200).json(srv.eliminarTasaSecundaria());
+    }
+
+    private void cambiarModoTasa(Context ctx) {
+        ServicioConfiguracionBackend srv = requerirServicio();
+        UsuarioSesionDto sesion = ManejadorAccesoHttp.sesionActual(ctx);
+        srv.validarAccesoTasaSecundaria(sesion, ManejadorAccesoHttp.tokenSupervisorActual(ctx));
+        com.restaurante.shared.dto.SolicitudCambiarModoTasaDto sol = leerBody(
+                ctx, com.restaurante.shared.dto.SolicitudCambiarModoTasaDto.class,
+                "El cuerpo JSON del modo de tasa es obligatorio");
+        String actor = sesion != null ? sesion.nombre() : "Sistema";
+        ctx.status(200).json(srv.cambiarModoTasa(sol.activarTasaSecundaria(), actor));
     }
 
     private void subirLogo(Context ctx) {

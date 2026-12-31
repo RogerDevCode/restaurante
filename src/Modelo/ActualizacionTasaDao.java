@@ -449,11 +449,15 @@ public class ActualizacionTasaDao {
 
                 String sqlUpKv = """
                     INSERT INTO configuracion_sistema (clave, valor, actualizado_en)
-                    VALUES ('tasa_dolar', ?, NOW())
+                    VALUES ('tasa_dolar', ?, NOW()),
+                           ('tasa_dolar_principal_respaldo', ?, NOW()),
+                           ('tasa_dolar_modo_activo', 'TASA_1', NOW()),
+                           ('tasa_dolar_t2_fecha', '', NOW())
                     ON DUPLICATE KEY UPDATE valor = VALUES(valor), actualizado_en = NOW()
                     """;
                 try (PreparedStatement ps = con.prepareStatement(sqlUpKv)) {
                     ps.setString(1, tasaNueva.toPlainString());
+                    ps.setString(2, tasaNueva.toPlainString());
                     ps.executeUpdate();
                 }
 

@@ -989,6 +989,7 @@ public class CierreCajaDao {
                         LOGGER.log(Level.WARNING, "No se pudo registrar Cierre Z en ledger fiscal para fecha " + fechaJornada, exLedger);
                         throw exLedger;
                     }
+                    revertirSwitchTasa2EnCierreZ(con);
                 }
                 con.commit();
                 return exito;
@@ -1024,6 +1025,62 @@ public class CierreCajaDao {
         } catch (SQLException ex) {
             LOGGER.log(Level.WARNING, "Error al consultar existencia de cierre Z: " + ex.getMessage());
             return false;
+        }
+    }
+
+    private static void revertirSwitchTasa2EnCierreZ(Connection con) throws SQLException {
+        String modo = null;
+        BigDecimal tasaPrincipal = null;
+        try (PreparedStatement ps = con.prepareStatement(
+                "SELECT clave, valor FROM configuracion_sistema WHERE clave IN (?, ?) FOR UPDATE")) {
+            ps.setString(1, ConfigClaves.TASA_DOLAR_MODO_ACTIVO);
+            ps.setString(2, ConfigClaves.TASA_DOLAR_PRINCIPAL_RESPALDO);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    String k = rs.getString("clave");
+                    String v = rs.getString("valor");
+                    if (ConfigClaves.TASA_DOLAR_MODO_ACTIVO.equals(k)) {
+                        modo = v;
+                    } else if (ConfigClaves.TASA_DOLAR_PRINCIPAL_RESPALDO.equals(k)) {
+                        tasaPrincipal = com.restaurante.shared.config.CatalogoConfiguracionOperativa.parsearTasaDolar(v);
+                    }
+                }
+            }
+        }
+        if (!com.restaurante.shared.config.CatalogoConfiguracionOperativa.MODO_TASA_SECUNDARIA.equalsIgnoreCase(modo)) {
+            return;
+        }
+        if (tasaPrincipal != null && tasaPrincipal.signum() > 0) {
+            try (PreparedStatement ps = con.prepareStatement("UPDATE config SET tasa_dolar = ?")) {
+                ps.setBigDecimal(1, tasaPrincipal);
+                ps.executeUpdate();
+            }
+            try (PreparedStatement ps = con.prepareStatement("""
+                    INSERT INTO configuracion_sistema (clave, valor, actualizado_en)
+                    VALUES (?, ?, NOW()), (?, ?, NOW())
+                    ON DUPLICATE KEY UPDATE valor = VALUES(valor), actualizado_en = NOW()
+                    """)) {
+                ps.setString(1, ConfigClaves.TASA_DOLAR);
+                ps.setString(2, tasaPrincipal.toPlainString());
+                ps.setString(3, ConfigClaves.TASA_DOLAR_MODO_ACTIVO);
+                ps.setString(4, com.restaurante.shared.config.CatalogoConfiguracionOperativa.MODO_TASA_PRINCIPAL);
+                ps.executeUpdate();
+            }
+        } else {
+            try (PreparedStatement ps = con.prepareStatement("""
+                    INSERT INTO configuracion_sistema (clave, valor, actualizado_en)
+                    VALUES (?, ?, NOW())
+                    ON DUPLICATE KEY UPDATE valor = VALUES(valor), actualizado_en = NOW()
+                    """)) {
+                ps.setString(1, ConfigClaves.TASA_DOLAR_MODO_ACTIVO);
+                ps.setString(2, com.restaurante.shared.config.CatalogoConfiguracionOperativa.MODO_TASA_PRINCIPAL);
+                ps.executeUpdate();
+            }
+        }
+        try (PreparedStatement psDel = con.prepareStatement(
+                "DELETE FROM configuracion_sistema WHERE clave = ?")) {
+            psDel.setString(1, ConfigClaves.TASA_DOLAR_T2_FECHA);
+            psDel.executeUpdate();
         }
     }
 

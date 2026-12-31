@@ -14,7 +14,14 @@ import java.util.Optional;
 /** Contrato de persistencia para empresa, parámetros operativos y actualización atómica de tasa. */
 public interface RepositorioConfiguracionBackend {
 
-    record TasaCambioCruda(BigDecimal tasaDolar, Instant actualizadoEn, int pedidosAbiertosAfectados) {
+    record TasaCambioCruda(
+            BigDecimal tasaDolar,
+            Instant actualizadoEn,
+            int pedidosAbiertosAfectados,
+            boolean tasaSecundariaActiva) {
+        public TasaCambioCruda(BigDecimal tasaDolar, Instant actualizadoEn, int pedidosAbiertosAfectados) {
+            this(tasaDolar, actualizadoEn, pedidosAbiertosAfectados, false);
+        }
     }
 
     Optional<EmpresaConfigDto> consultarEmpresa();
@@ -29,17 +36,39 @@ public interface RepositorioConfiguracionBackend {
 
     TasaCambioCruda consultarTasaCambioCruda();
 
+    default TasaCambioCruda consultarTasaCambioCruda(java.time.LocalDate hoy) {
+        return consultarTasaCambioCruda();
+    }
+
     ResultadoTasaCambioDto actualizarTasaYRecalcularPendientes(SolicitudActualizarTasaDto solicitud, String actor);
 
     default com.restaurante.shared.dto.TasaSecundariaDto consultarTasaSecundaria() {
         return com.restaurante.shared.dto.TasaSecundariaDto.noConfigurada();
     }
 
+    default com.restaurante.shared.dto.TasaSecundariaDto consultarTasaSecundaria(java.time.LocalDate hoy) {
+        return consultarTasaSecundaria();
+    }
+
     default com.restaurante.shared.dto.TasaSecundariaDto guardarTasaSecundaria(BigDecimal tasa) {
         return com.restaurante.shared.dto.TasaSecundariaDto.activa(tasa);
     }
 
+    default com.restaurante.shared.dto.TasaSecundariaDto guardarTasaSecundaria(
+            BigDecimal tasa, String actor, java.time.LocalDate hoy) {
+        return guardarTasaSecundaria(tasa);
+    }
+
     default com.restaurante.shared.dto.TasaSecundariaDto eliminarTasaSecundaria() {
         return com.restaurante.shared.dto.TasaSecundariaDto.noConfigurada();
+    }
+
+    default com.restaurante.shared.dto.TasaSecundariaDto cambiarModoTasa(
+            boolean activarTasaSecundaria, String actor, java.time.LocalDate hoy) {
+        return consultarTasaSecundaria(hoy);
+    }
+
+    default boolean revertirATasaPrincipalSiActiva(String actor, String motivo) {
+        return false;
     }
 }

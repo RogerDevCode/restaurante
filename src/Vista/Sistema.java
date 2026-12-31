@@ -105,6 +105,7 @@ public final class Sistema extends javax.swing.JFrame {
     Salas sl = new Salas();
     volatile Config conf;
     volatile boolean tasaDesactualizadaEnCache = true;
+    volatile boolean tasaSecundariaActivaEnCache = false;
     Eventos event = new Eventos();
 
     Platos pla = new Platos();
@@ -6316,7 +6317,8 @@ public final class Sistema extends javax.swing.JFrame {
             aplicarEstadoTasaEnEdt(
                     estadoTasaRemoto.tasaDolar(),
                     estadoTasaRemoto.actualizadoEn() != null ? java.sql.Timestamp.from(estadoTasaRemoto.actualizadoEn()) : null,
-                    estadoTasaRemoto.desactualizada());
+                    estadoTasaRemoto.desactualizada(),
+                    estadoTasaRemoto.tasaSecundariaActiva());
         } else {
             actualizarEstadoTasaUI();
         }
@@ -9288,10 +9290,7 @@ public final class Sistema extends javax.swing.JFrame {
         am.put("ux.tasaSecundariaConfig", new javax.swing.AbstractAction() {
             @Override
             public void actionPerformed(java.awt.event.ActionEvent e) {
-                int idxConfig = jTabbedPane1 != null ? jTabbedPane1.indexOfTab("Datos de la Empresa") : -1;
-                if (idxConfig >= 0 && jTabbedPane1.getSelectedIndex() == idxConfig) {
-                    abrirCrudTasaSecundaria();
-                }
+                abrirCrudTasaSecundaria();
             }
         });
 
@@ -9568,21 +9567,68 @@ public final class Sistema extends javax.swing.JFrame {
         }
     }
 
-    /** Abre el diálogo oculto CRUD de la segunda tasa (Alt+F12 en Configuración), exigiendo Admin o clave de supervisor. */
+    public boolean isTasaSecundariaActivaGlobal() {
+        return tasaSecundariaActivaEnCache;
+    }
+
+    public Servicio.ServicioSwitchTasaSecundaria obtenerServicioSwitchTasaSecundaria() {
+        if (adaptadorConfigHttp != null) {
+            return adaptadorConfigHttp;
+        }
+        return new Servicio.ServicioSwitchTasaSecundariaLocal(obtenerRepositorioConfiguracion());
+    }
+
+    /** Abre el diálogo oculto CRUD de Tasa 2 + switch global T1 <-> T2 (Alt+F12 desde cualquier pantalla). */
     void abrirCrudTasaSecundaria() {
-        if (politicaAcceso == null || !politicaAcceso.esAdministrador()) {
+        String tokenSupervisor = null;
+        boolean autorizadoDirecto = politicaAcceso != null
+                && (politicaAcceso.esAdministrador()
+                        || politicaAcceso.permite(PoliticaAcceso.Accion.EDITAR_CONFIGURACION));
+        if (!autorizadoDirecto) {
             var optSup = resolverAutorizacionConSupervisor(
                     PoliticaAcceso.Accion.APLICAR_TASA_SECUNDARIA,
                     1,
-                    "Administrar tasa de cambio secundaria (Alt+F12)",
-                    "Configuración tasa secundaria");
+                    "Switch global Tasa 1 ↔ Tasa 2 y gestión de Tasa 2 (Alt+F12)",
+                    "Switch global Tasa 1/Tasa 2");
             if (optSup.isEmpty()) {
                 return;
             }
+            tokenSupervisor = optSup.get().tokenRemotoOpcional();
         }
         DialogoTasaSecundaria dlg = new DialogoTasaSecundaria(
-                this, obtenerRepositorioConfiguracion(), getTasaActual());
+                this,
+                obtenerServicioSwitchTasaSecundaria(),
+                getTasaActual(),
+                getNombreUsuarioActual(),
+                tokenSupervisor,
+                this::aplicarCambioSwitchTasaGlobal);
         dlg.setVisible(true);
+    }
+
+    void aplicarCambioSwitchTasaGlobal(com.restaurante.shared.dto.TasaSecundariaDto estado) {
+        if (estado == null) return;
+        this.tasaSecundariaActivaEnCache = estado.tasaSecundariaActiva();
+        if (conf != null && estado.tasaVigente() != null && estado.tasaVigente().signum() > 0) {
+            conf.setTasaDolar(estado.tasaVigente());
+        }
+        if (txtTasaConfig != null && estado.tasaVigente() != null && estado.tasaVigente().signum() > 0) {
+            txtTasaConfig.setText(estado.tasaVigente().toPlainString());
+        }
+        actualizarEstadoTasaUI();
+        if (panelSplitScreen != null) {
+            panelSplitScreen.refrescarCatalogoYMesasPorCambioDeTasa();
+        }
+        RefrescoVistas.notificar(RefrescoVistas.PLATOS);
+        RefrescoVistas.notificar(RefrescoVistas.PEDIDOS);
+        RefrescoVistas.notificar(RefrescoVistas.HISTORIAL);
+        RefrescoVistas.notificar(RefrescoVistas.DASHBOARD);
+        String msg = estado.tasaSecundariaActiva()
+                ? ("● T2 activa globalmente: Bs. " + estado.tasaVigente().toPlainString() + " / $ ("
+                        + estado.pedidosRecalculados() + " mesas recalculadas)")
+                : ("Tasa 1 restaurada globalmente: Bs. "
+                        + (estado.tasaVigente() != null ? estado.tasaVigente().toPlainString() : "")
+                        + " / $ (" + estado.pedidosRecalculados() + " mesas recalculadas)");
+        mostrarAvisoEnBanda(msg);
     }
 
     private Config obtenerEmpresaOffEdt() {
@@ -9853,7 +9899,8 @@ public final class Sistema extends javax.swing.JFrame {
             aplicarEstadoTasaEnEdt(
                     estado.tasaDolar(),
                     estado.actualizadoEn() != null ? java.sql.Timestamp.from(estado.actualizadoEn()) : null,
-                    estado.desactualizada());
+                    estado.desactualizada(),
+                    estado.tasaSecundariaActiva());
         } else {
             actualizarEstadoTasaUI();
         }
@@ -13039,7 +13086,7 @@ public final class Sistema extends javax.swing.JFrame {
     }
 
     public void actualizarEstadoTasaUI() {
-        record EstadoTasaVisual(BigDecimal tasa, java.sql.Timestamp ts, boolean desactualizada) { }
+        record EstadoTasaVisual(BigDecimal tasa, java.sql.Timestamp ts, boolean desactualizada, boolean t2Activa) { }
         final long miVersionTasa = ++versionEstadoTasa;
         Servicio.ConcurrenciaServicio.ejecutarAsync(
                 () -> {
@@ -13048,8 +13095,11 @@ public final class Sistema extends javax.swing.JFrame {
                         return new EstadoTasaVisual(
                                 estado.tasaDolar(),
                                 estado.actualizadoEn() != null ? java.sql.Timestamp.from(estado.actualizadoEn()) : null,
-                                estado.desactualizada());
+                                estado.desactualizada(),
+                                estado.tasaSecundariaActiva());
                     }
+                    boolean t2Activa = new Servicio.ServicioSwitchTasaSecundariaLocal(
+                            obtenerRepositorioConfiguracion()).verificarAutoRetornoYEsT2Activa();
                     configServicio.recargar();
                     BigDecimal tasa = configServicio.getDecimal(Modelo.ConfigClaves.TASA_DOLAR, null);
                     java.sql.Timestamp ts = (tasa != null && tasa.compareTo(BigDecimal.ZERO) > 0)
@@ -13057,11 +13107,11 @@ public final class Sistema extends javax.swing.JFrame {
                     boolean desactualizada = tasa == null
                             || tasa.compareTo(BigDecimal.ZERO) <= 0
                             || configServicio.esTasaDolarDesactualizada();
-                    return new EstadoTasaVisual(tasa, ts, desactualizada);
+                    return new EstadoTasaVisual(tasa, ts, desactualizada, t2Activa);
                 },
                 visual -> {
                     if (miVersionTasa == versionEstadoTasa) {
-                        aplicarEstadoTasaEnEdt(visual.tasa(), visual.ts(), visual.desactualizada());
+                        aplicarEstadoTasaEnEdt(visual.tasa(), visual.ts(), visual.desactualizada(), visual.t2Activa());
                     }
                 },
                 ex -> {
@@ -13091,8 +13141,12 @@ public final class Sistema extends javax.swing.JFrame {
         }
     }
 
-    private void aplicarEstadoTasaEnEdt(BigDecimal tasa, java.sql.Timestamp ts, boolean desactualizada) {
+    void aplicarEstadoTasaEnEdt(BigDecimal tasa, java.sql.Timestamp ts, boolean desactualizada, boolean t2Activa) {
         this.tasaDesactualizadaEnCache = desactualizada;
+        this.tasaSecundariaActivaEnCache = t2Activa;
+        if (conf != null && tasa != null && tasa.compareTo(BigDecimal.ZERO) > 0) {
+            conf.setTasaDolar(tasa);
+        }
         if (tasa == null || tasa.compareTo(BigDecimal.ZERO) <= 0) {
             if (lblBannerTasa != null) {
                 lblBannerTasa.setBackground(new java.awt.Color(248, 215, 218));
@@ -13113,14 +13167,21 @@ public final class Sistema extends javax.swing.JFrame {
         String fechaStr = ts != null
                 ? ts.toLocalDateTime().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
                 : "No registrada";
+        String badgeT2Html = t2Activa
+                ? " <span style='background:#b45309;color:#fffbeb;padding:1px 5px;font-size:10px;font-weight:bold;'>● T2</span>"
+                : "";
 
         if (lblEstadoTasa != null) {
-            lblEstadoTasa.setText("💵 Tasa: " + tasaStr + " Bs/$");
-            lblEstadoTasa.setForeground(new java.awt.Color(15, 118, 110));
+            lblEstadoTasa.setText(t2Activa
+                    ? ("💵 Tasa: " + tasaStr + " Bs/$  ● T2")
+                    : ("💵 Tasa: " + tasaStr + " Bs/$"));
+            lblEstadoTasa.setForeground(t2Activa
+                    ? new java.awt.Color(180, 83, 9)
+                    : new java.awt.Color(15, 118, 110));
         }
 
         if (lblBannerTasa != null) {
-            if (desactualizada) {
+            if (desactualizada && !t2Activa) {
                 lblBannerTasa.setBackground(new java.awt.Color(255, 243, 205));
                 lblBannerTasa.setBorder(javax.swing.BorderFactory.createCompoundBorder(
                         javax.swing.BorderFactory.createLineBorder(new java.awt.Color(255, 193, 7), 1),
@@ -13135,7 +13196,7 @@ public final class Sistema extends javax.swing.JFrame {
                         javax.swing.BorderFactory.createLineBorder(new java.awt.Color(40, 167, 69), 1),
                         javax.swing.BorderFactory.createEmptyBorder(6, 10, 6, 10)
                 ));
-                lblBannerTasa.setText("<html><b style='color:#155724;font-size:11px;'>💵 TASA ACTIVA (INGRESADA HOY)</b><br>"
+                lblBannerTasa.setText("<html><b style='color:#155724;font-size:11px;'>💵 TASA ACTIVA (INGRESADA HOY)</b>" + badgeT2Html + "<br>"
                         + "<span style='font-size:12px;font-weight:bold;color:#111111;'>Bs. " + tasaStr + " / $</span> "
                         + "<small style='color:#6c757d;'>(Act: " + fechaStr + ")</small></html>");
             }
@@ -15956,55 +16017,69 @@ public final class Sistema extends javax.swing.JFrame {
             boton.setFocusable(false);
             boton.setCursor(new Cursor(Cursor.HAND_CURSOR));
             botonesMesa.add(boton);
-            if (verificar > 0 && politicaAcceso.permite(PoliticaAcceso.Accion.OPERAR_MESAS)) {
+            boolean puedeOperarMapa = politicaAcceso.permite(PoliticaAcceso.Accion.OPERAR_MESAS);
+            boolean puedeLimpiarMapa = puedeOperarMapa
+                    || politicaAcceso.permite(PoliticaAcceso.Accion.REGISTRAR_PEDIDOS)
+                    || politicaAcceso.permite(PoliticaAcceso.Accion.COBRAR_PEDIDOS)
+                    || politicaAcceso.permite(PoliticaAcceso.Accion.CANCELAR_CUENTA_PENDIENTE);
+            if (verificar > 0 && puedeLimpiarMapa) {
                 final int pedCtx = verificar;
                 final int salaCtx = id_sala;
                 final String nombreSalaCtx = nombreSala != null ? nombreSala : ("SALA " + id_sala);
                 final int mesaCtx = num_mesa;
                 final int cantCtx = cant;
                 final boolean esBarraCtx = esBarra;
+                final boolean operaCtx = puedeOperarMapa;
                 boton.addMouseListener(new java.awt.event.MouseAdapter() {
                     private void intentarMenu(java.awt.event.MouseEvent ev) {
                         if (ev.isPopupTrigger()) {
                             javax.swing.JPopupMenu menu = new javax.swing.JPopupMenu();
-                            javax.swing.JMenuItem miCambiar = new javax.swing.JMenuItem("Cambiar de mesa...");
-                            miCambiar.addActionListener(a -> abrirCambioMesaDesdeMapa(
-                                    pedCtx, salaCtx, nombreSalaCtx, mesaCtx, cantCtx, esBarraCtx));
-                            menu.add(miCambiar);
-                            javax.swing.JMenuItem miUnir = new javax.swing.JMenuItem("Unir con otra mesa...");
-                            miUnir.addActionListener(a -> abrirUnionMesasDesdeMapa(
-                                    pedCtx, salaCtx, nombreSalaCtx, mesaCtx, cantCtx, esBarraCtx));
-                            menu.add(miUnir);
-                            javax.swing.JMenuItem miAnexar = new javax.swing.JMenuItem("Anexar mesa libre...");
-                            miAnexar.addActionListener(a -> abrirAnexoMesaLibreDesdeMapa(
-                                    pedCtx, salaCtx, nombreSalaCtx, mesaCtx, cantCtx, esBarraCtx));
-                            menu.add(miAnexar);
-                            if (mesasUnidas != null) {
-                                for (com.restaurante.shared.dto.MesaUnidaDto v : mesasUnidas.values()) {
-                                    if (v != null && v.idPedidoPrincipal() == pedCtx) {
-                                        String prefSec = salaIdAPrefijo.getOrDefault(v.idSalaSecundaria(),
-                                                "S" + v.idSalaSecundaria());
-                                        String codSec = ServicioMesa.formatearCodigo(prefSec, v.numMesaSecundaria());
-                                        javax.swing.JMenuItem miSep = new javax.swing.JMenuItem(
-                                                "Separar mesa " + codSec + " (liberar; productos quedan en " + codigoMesa + ")");
-                                        miSep.addActionListener(a -> desvincularMesaDesdeMapa(
-                                                v, codSec, salaCtx, nombreSalaCtx, cantCtx, esBarraCtx));
-                                        menu.add(miSep);
+                            if (operaCtx) {
+                                javax.swing.JMenuItem miCambiar = new javax.swing.JMenuItem("Cambiar de mesa...");
+                                miCambiar.addActionListener(a -> abrirCambioMesaDesdeMapa(
+                                        pedCtx, salaCtx, nombreSalaCtx, mesaCtx, cantCtx, esBarraCtx));
+                                menu.add(miCambiar);
+                                javax.swing.JMenuItem miUnir = new javax.swing.JMenuItem("Unir con otra mesa...");
+                                miUnir.addActionListener(a -> abrirUnionMesasDesdeMapa(
+                                        pedCtx, salaCtx, nombreSalaCtx, mesaCtx, cantCtx, esBarraCtx));
+                                menu.add(miUnir);
+                                javax.swing.JMenuItem miAnexar = new javax.swing.JMenuItem("Anexar mesa libre...");
+                                miAnexar.addActionListener(a -> abrirAnexoMesaLibreDesdeMapa(
+                                        pedCtx, salaCtx, nombreSalaCtx, mesaCtx, cantCtx, esBarraCtx));
+                                menu.add(miAnexar);
+                                if (mesasUnidas != null) {
+                                    for (com.restaurante.shared.dto.MesaUnidaDto v : mesasUnidas.values()) {
+                                        if (v != null && v.idPedidoPrincipal() == pedCtx) {
+                                            String prefSec = salaIdAPrefijo.getOrDefault(v.idSalaSecundaria(),
+                                                    "S" + v.idSalaSecundaria());
+                                            String codSec = ServicioMesa.formatearCodigo(prefSec, v.numMesaSecundaria());
+                                            javax.swing.JMenuItem miSep = new javax.swing.JMenuItem(
+                                                    "Separar mesa " + codSec + " (liberar; productos quedan en " + codigoMesa + ")");
+                                            miSep.addActionListener(a -> desvincularMesaDesdeMapa(
+                                                    v, codSec, salaCtx, nombreSalaCtx, cantCtx, esBarraCtx));
+                                            menu.add(miSep);
+                                        }
                                     }
                                 }
+                                javax.swing.JMenuItem miTransf = new javax.swing.JMenuItem("Transferir ítems...");
+                                miTransf.addActionListener(a -> abrirTransferenciaItemsDesdeMapa(
+                                        pedCtx, salaCtx, nombreSalaCtx, mesaCtx, cantCtx, esBarraCtx));
+                                menu.add(miTransf);
+                                javax.swing.JMenuItem miDividir = new javax.swing.JMenuItem("Dividir cuenta...");
+                                miDividir.addActionListener(a -> abrirDivisionCuentaDesdeMapa(
+                                        pedCtx, salaCtx, nombreSalaCtx, mesaCtx, cantCtx, esBarraCtx));
+                                menu.add(miDividir);
+                                javax.swing.JMenuItem miMesonero = new javax.swing.JMenuItem("Cambiar / reasignar mesonero...");
+                                miMesonero.addActionListener(a -> abrirReasignacionMesoneroDesdeMapa(
+                                        pedCtx, salaCtx, nombreSalaCtx, mesaCtx, cantCtx, esBarraCtx));
+                                menu.add(miMesonero);
+                                menu.addSeparator();
                             }
-                            javax.swing.JMenuItem miTransf = new javax.swing.JMenuItem("Transferir ítems...");
-                            miTransf.addActionListener(a -> abrirTransferenciaItemsDesdeMapa(
-                                    pedCtx, salaCtx, nombreSalaCtx, mesaCtx, cantCtx, esBarraCtx));
-                            menu.add(miTransf);
-                            javax.swing.JMenuItem miDividir = new javax.swing.JMenuItem("Dividir cuenta...");
-                            miDividir.addActionListener(a -> abrirDivisionCuentaDesdeMapa(
-                                    pedCtx, salaCtx, nombreSalaCtx, mesaCtx, cantCtx, esBarraCtx));
-                            menu.add(miDividir);
-                            javax.swing.JMenuItem miMesonero = new javax.swing.JMenuItem("Cambiar / reasignar mesonero...");
-                            miMesonero.addActionListener(a -> abrirReasignacionMesoneroDesdeMapa(
-                                    pedCtx, salaCtx, nombreSalaCtx, mesaCtx, cantCtx, esBarraCtx));
-                            menu.add(miMesonero);
+                            javax.swing.JMenuItem miLimpiar = new javax.swing.JMenuItem("Limpiar mesa (retiro sin servir)...");
+                            miLimpiar.setForeground(new java.awt.Color(185, 28, 28));
+                            miLimpiar.addActionListener(a -> abrirLimpiezaMesaDesdeMapa(
+                                    pedCtx, salaCtx, nombreSalaCtx, mesaCtx, codigoMesa, cantCtx, esBarraCtx));
+                            menu.add(miLimpiar);
                             menu.show(boton, ev.getX(), ev.getY());
                         }
                     }
@@ -16126,6 +16201,81 @@ public final class Sistema extends javax.swing.JFrame {
         PanelMesas.revalidate();
         PanelMesas.repaint();
         refrescarBarraSalasMesas();
+    }
+
+    /** Limpia una mesa ocupada (retiro sin servir) desde el clic derecho del mapa clásico. */
+    private void abrirLimpiezaMesaDesdeMapa(
+            int idPedido, int idSala, String nombreSala, int numMesa, String codigoMesa, int cant, boolean esBarra) {
+        if (idPedido <= 0) return;
+        Servicio.ConcurrenciaServicio.ejecutarAsync(
+                () -> {
+                    Pedidos p = pedidosControlador.verPedido(idPedido);
+                    List<DetallePedido> dets = pedidosControlador.verPedidoDetalle(idPedido);
+                    return new Object[]{p, dets != null ? dets : List.of()};
+                },
+                datos -> {
+                    Pedidos pedObj = (Pedidos) datos[0];
+                    @SuppressWarnings("unchecked")
+                    List<DetallePedido> dets = (List<DetallePedido>) datos[1];
+                    DialogoLimpiarMesa.Resultado confLimpieza = DialogoLimpiarMesa.solicitar(
+                            this, idPedido, codigoMesa, nombreSala, dets);
+                    if (confLimpieza == null) return;
+                    var optSup = resolverAutorizacionConSupervisor(
+                            PoliticaAcceso.Accion.CANCELAR_CUENTA_PENDIENTE,
+                            idPedido,
+                            "Limpiar mesa " + codigoMesa + " — Pedido #" + idPedido + " (devolver productos al stock)",
+                            confLimpieza.motivo());
+                    if (optSup.isEmpty()) return;
+                    Servicio.AutorizacionSupervisorContexto sup = optSup.get();
+                    String usr = getNombreUsuarioActual();
+                    String motivoAud = "LIMPIEZA_MESA: " + confLimpieza.motivo();
+                    String mesonero = pedObj != null ? pedObj.getMesoneroNombre() : null;
+                    Servicio.ConcurrenciaServicio.ejecutarAsync(
+                            () -> {
+                                boolean ok = sup.tieneSupervisor()
+                                        ? pedidosControlador.anularPedido(idPedido, motivoAud, usr, sup)
+                                        : pedidosControlador.anularPedido(idPedido, motivoAud, usr);
+                                if (ok && confLimpieza.avisarCocina() && !dets.isEmpty()) {
+                                    List<Modelo.MovimientoComanda> retiros = dets.stream()
+                                            .filter(d -> d != null && d.getCantidad() > 0)
+                                            .map(d -> Modelo.MovimientoComanda.desde(
+                                                    Modelo.MovimientoComanda.Accion.RETIRAR, d, d.getCantidad()))
+                                            .toList();
+                                    if (!retiros.isEmpty()) {
+                                        Modelo.ComandaMarcha marcha = new Modelo.ComandaMarcha(
+                                                0, idPedido, 99, Modelo.ComandaMarcha.Tipo.AJUSTE, retiros);
+                                        Servicio.ServicioComandaCocina.imprimirAsync(marcha, nombreSala, numMesa, mesonero);
+                                    }
+                                }
+                                return ok;
+                            },
+                            ok -> {
+                                if (Boolean.TRUE.equals(ok)) {
+                                    Servicio.ServicioMesa.limpiarPreFactura(idPedido);
+                                    if (idPedidoEdicion == idPedido) {
+                                        LimpiarTableMenu();
+                                    }
+                                    mostrarAvisoEnBanda("Mesa " + codigoMesa + " limpiada: productos devueltos al stock y mesa libre.");
+                                    panelMesas(idSala, nombreSala, cant, esBarra);
+                                    RefrescoVistas.notificar(RefrescoVistas.STOCK);
+                                    RefrescoVistas.notificar(RefrescoVistas.PLATOS);
+                                    RefrescoVistas.notificar(RefrescoVistas.MESAS);
+                                    RefrescoVistas.notificar(RefrescoVistas.PEDIDOS);
+                                    RefrescoVistas.notificar(RefrescoVistas.HISTORIAL);
+                                    RefrescoVistas.notificar(RefrescoVistas.DASHBOARD);
+                                } else {
+                                    JOptionPane.showMessageDialog(this,
+                                            "No se pudo limpiar la mesa " + codigoMesa + ".",
+                                            "Limpiar mesa", JOptionPane.ERROR_MESSAGE);
+                                }
+                            },
+                            err -> JOptionPane.showMessageDialog(this,
+                                    "Error al limpiar la mesa " + codigoMesa + ": " + err.getMessage(),
+                                    "Limpiar mesa", JOptionPane.ERROR_MESSAGE));
+                },
+                err -> JOptionPane.showMessageDialog(this,
+                        "No se pudo consultar el pedido de la mesa: " + err.getMessage(),
+                        "Limpiar mesa", JOptionPane.ERROR_MESSAGE));
     }
 
     private void abrirCambioMesaDesdeMapa(int idPedido, int idSalaOrig, String nombreSalaOrig,

@@ -529,7 +529,10 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
                 try(PreparedStatement ps=con.prepareStatement("UPDATE cierres_caja SET snapshot_json=? WHERE id=?")) {
                     ps.setString(1,serializarCierre(resultado));ps.setInt(2,id);ps.executeUpdate();
                 }
-                if("TOTAL".equals(solicitud.tipo())) anexarCierreZLedger(con,id,solicitud.fechaJornada().toString(),arqueo.ventasBs(),arqueo.ventasUsd(),leerRif(con));
+                if("TOTAL".equals(solicitud.tipo())) {
+                    anexarCierreZLedger(con,id,solicitud.fechaJornada().toString(),arqueo.ventasBs(),arqueo.ventasUsd(),leerRif(con));
+                    com.restaurante.backend.configuracion.RepositorioConfiguracionJdbc.revertirSwitchTasa2EnConexion(con, actor);
+                }
                 con.commit();return resultado;
             } catch(SQLException|RuntimeException ex) {
                 try{con.rollback();}catch(SQLException rollback){ex.addSuppressed(rollback);}

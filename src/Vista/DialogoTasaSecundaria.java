@@ -1,7 +1,8 @@
 package Vista;
 
-import Modelo.ConfigClaves;
 import Modelo.ConfiguracionRepositorio;
+import Servicio.ServicioSwitchTasaSecundaria;
+import Servicio.ServicioSwitchTasaSecundariaLocal;
 import com.restaurante.shared.dto.TasaSecundariaDto;
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -18,12 +19,14 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Consumer;
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
@@ -31,41 +34,83 @@ import javax.swing.KeyStroke;
 import javax.swing.SwingWorker;
 
 /**
- * Diálogo oculto (Alt+F12 en Configuración) para el CRUD de la tasa de cambio
- * secundaria USD <-> VES persistida en {@code configuracion_sistema}.
+ * Diálogo oculto (Alt+F12 desde cualquier pantalla, con Admin o clave de supervisor) para el CRUD
+ * de la tasa secundaria (T2) y el switch global Tasa 1 <-> Tasa 2 para todas las mesas.
  */
 public final class DialogoTasaSecundaria extends JDialog {
 
     private static final Color COLOR_BANNER_BG = new Color(254, 243, 199);
     private static final Color COLOR_BANNER_BORDE = new Color(217, 119, 6);
     private static final Color COLOR_TITULO = new Color(146, 64, 14);
+    private static final Color COLOR_T1_BG = new Color(220, 252, 231);
+    private static final Color COLOR_T1_FG = new Color(22, 101, 52);
+    private static final Color COLOR_T2_BG = new Color(180, 83, 9);
+    private static final Color COLOR_T2_FG = new Color(255, 248, 225);
 
-    private final ConfiguracionRepositorio configRepo;
+    private final ServicioSwitchTasaSecundaria servicio;
+    private final String actor;
+    private final String tokenSupervisor;
+    private final Consumer<TasaSecundariaDto> alCambiarTasa;
+    private final JLabel lblModoActivo;
     private final JLabel lblTasaPrincipal;
     private final JLabel lblTasaActualSec;
     private final JTextField txtTasaSecundaria;
     private final JLabel lblEstado;
+    private final JButton btnSwitchModo;
     private final JButton btnGuardar;
     private final JButton btnEliminar;
     private final JButton btnCerrar;
-    private BigDecimal tasaSecundariaVigente;
+    private TasaSecundariaDto estadoActual;
+    private BigDecimal tasaPrincipalFallback;
 
     public DialogoTasaSecundaria(Window owner, ConfiguracionRepositorio configRepo, BigDecimal tasaPrincipal) {
-        this(owner, ModalityType.APPLICATION_MODAL, configRepo, tasaPrincipal);
+        this(owner, ModalityType.APPLICATION_MODAL,
+                new ServicioSwitchTasaSecundariaLocal(configRepo),
+                tasaPrincipal, "Administrador", null, null);
+    }
+
+    public DialogoTasaSecundaria(
+            Window owner,
+            ServicioSwitchTasaSecundaria servicio,
+            BigDecimal tasaPrincipal,
+            String actor,
+            String tokenSupervisor,
+            Consumer<TasaSecundariaDto> alCambiarTasa) {
+        this(owner, ModalityType.APPLICATION_MODAL, servicio, tasaPrincipal, actor, tokenSupervisor, alCambiarTasa);
     }
 
     static DialogoTasaSecundaria crearParaInspeccion(
             Window owner, ConfiguracionRepositorio configRepo, BigDecimal tasaPrincipal) {
-        return new DialogoTasaSecundaria(owner, ModalityType.MODELESS, configRepo, tasaPrincipal);
+        return new DialogoTasaSecundaria(owner, ModalityType.MODELESS,
+                new ServicioSwitchTasaSecundariaLocal(configRepo),
+                tasaPrincipal, "Administrador", null, null);
+    }
+
+    static DialogoTasaSecundaria crearParaPrueba(
+            Window owner,
+            ServicioSwitchTasaSecundaria servicio,
+            BigDecimal tasaPrincipal,
+            String actor,
+            String tokenSupervisor,
+            Consumer<TasaSecundariaDto> alCambiarTasa) {
+        return new DialogoTasaSecundaria(owner, ModalityType.MODELESS,
+                servicio, tasaPrincipal, actor, tokenSupervisor, alCambiarTasa);
     }
 
     private DialogoTasaSecundaria(
             Window owner,
             ModalityType modality,
-            ConfiguracionRepositorio configRepo,
-            BigDecimal tasaPrincipal) {
-        super(owner, "Tasa de cambio secundaria (USD ↔ VES)", modality);
-        this.configRepo = Objects.requireNonNull(configRepo, "configRepo es obligatorio");
+            ServicioSwitchTasaSecundaria servicio,
+            BigDecimal tasaPrincipal,
+            String actor,
+            String tokenSupervisor,
+            Consumer<TasaSecundariaDto> alCambiarTasa) {
+        super(owner, "Tasa secundaria (T2) y switch global T1 ↔ T2", modality);
+        this.servicio = Objects.requireNonNull(servicio, "servicio es obligatorio");
+        this.tasaPrincipalFallback = tasaPrincipal;
+        this.actor = (actor == null || actor.isBlank()) ? "Administrador" : actor.trim();
+        this.tokenSupervisor = tokenSupervisor;
+        this.alCambiarTasa = alCambiarTasa;
 
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         setResizable(false);
@@ -81,16 +126,16 @@ public final class DialogoTasaSecundaria extends JDialog {
                 BorderFactory.createLineBorder(COLOR_BANNER_BORDE, 1),
                 BorderFactory.createEmptyBorder(10, 12, 10, 12)));
 
-        JLabel lblTit = new JLabel("💱 Configuración de tasa secundaria (T2)");
+        JLabel lblTit = new JLabel("💱 Switch global Tasa 1 ↔ Tasa 2 (Alt+F12)");
         lblTit.setFont(new Font("Segoe UI", Font.BOLD, 14));
         lblTit.setForeground(COLOR_TITULO);
         lblTit.setAlignmentX(LEFT_ALIGNMENT);
         banner.add(lblTit);
 
         JTextArea txtInfo = AjusteTextoUi.crearTextoEnvolvente(
-                "Esta tasa permanece oculta en la interfaz normal. Solo se aplica por única vez en una cuenta desde la ventana de cobro con Ctrl+F12 y autorización de supervisor.",
+                "Tasa 2 permanece oculta. Al activarla, todas las mesas abiertas y nuevos pedidos operan con Tasa 2 (igual que Tasa 1, sin imprimir 'T2' en los tickets) y regresa automáticamente a Tasa 1 al cambiar de día o al ejecutar el Cierre Z.",
                 new Font("Segoe UI", Font.PLAIN, 12), new Color(75, 45, 10));
-        txtInfo.setColumns(38);
+        txtInfo.setColumns(42);
         txtInfo.setAlignmentX(LEFT_ALIGNMENT);
         txtInfo.setBorder(BorderFactory.createEmptyBorder(4, 0, 0, 0));
         banner.add(txtInfo);
@@ -103,18 +148,26 @@ public final class DialogoTasaSecundaria extends JDialog {
         gc.anchor = GridBagConstraints.WEST;
         gc.fill = GridBagConstraints.HORIZONTAL;
 
-        String txtPrinc = (tasaPrincipal != null && tasaPrincipal.signum() > 0)
-                ? ("Bs. " + tasaPrincipal.setScale(4, RoundingMode.HALF_UP).toPlainString() + " / $")
-                : "No configurada";
         gc.gridx = 0; gc.gridy = 0; gc.weightx = 0.0;
-        form.add(etiquetaNegrita("Tasa principal actual:"), gc);
-        lblTasaPrincipal = new JLabel(txtPrinc);
+        form.add(etiquetaNegrita("Modo activo en el sistema:"), gc);
+        lblModoActivo = new JLabel("Consultando...");
+        lblModoActivo.setName("lblModoActivoTasa");
+        lblModoActivo.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        lblModoActivo.setOpaque(true);
+        lblModoActivo.setBorder(BorderFactory.createEmptyBorder(3, 8, 3, 8));
+        gc.gridx = 1; gc.weightx = 1.0;
+        form.add(lblModoActivo, gc);
+
+        gc.gridx = 0; gc.gridy = 1; gc.weightx = 0.0;
+        form.add(etiquetaNegrita("Tasa 1 (Principal):"), gc);
+        lblTasaPrincipal = new JLabel(formatearTasa(tasaPrincipal));
+        lblTasaPrincipal.setName("lblTasaPrincipalValor");
         lblTasaPrincipal.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         gc.gridx = 1; gc.weightx = 1.0;
         form.add(lblTasaPrincipal, gc);
 
-        gc.gridx = 0; gc.gridy = 1; gc.weightx = 0.0;
-        form.add(etiquetaNegrita("Tasa secundaria (T2):"), gc);
+        gc.gridx = 0; gc.gridy = 2; gc.weightx = 0.0;
+        form.add(etiquetaNegrita("Tasa 2 (Secundaria):"), gc);
         lblTasaActualSec = new JLabel("Consultando...");
         lblTasaActualSec.setName("lblTasaSecActual");
         lblTasaActualSec.setFont(new Font("Segoe UI", Font.BOLD, 13));
@@ -122,8 +175,8 @@ public final class DialogoTasaSecundaria extends JDialog {
         gc.gridx = 1; gc.weightx = 1.0;
         form.add(lblTasaActualSec, gc);
 
-        gc.gridx = 0; gc.gridy = 2; gc.weightx = 0.0;
-        form.add(etiquetaNegrita("Nueva tasa T2 (Bs / $):"), gc);
+        gc.gridx = 0; gc.gridy = 3; gc.weightx = 0.0;
+        form.add(etiquetaNegrita("Valor Tasa 2 (Bs / $):"), gc);
         txtTasaSecundaria = new JTextField();
         txtTasaSecundaria.setName("txtTasaSecundaria");
         txtTasaSecundaria.setFont(new Font("Segoe UI", Font.PLAIN, 14));
@@ -131,7 +184,18 @@ public final class DialogoTasaSecundaria extends JDialog {
         gc.gridx = 1; gc.weightx = 1.0;
         form.add(txtTasaSecundaria, gc);
 
-        gc.gridx = 0; gc.gridy = 3; gc.gridwidth = 2;
+        gc.gridx = 0; gc.gridy = 4; gc.gridwidth = 2;
+        btnSwitchModo = new JButton("⇄ Activar Tasa 2 (todas las mesas)");
+        btnSwitchModo.setName("btnSwitchModoTasa");
+        btnSwitchModo.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        btnSwitchModo.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnSwitchModo.setEnabled(false);
+        Sistema.botonSolido(btnSwitchModo, new Color(180, 83, 9), Color.WHITE);
+        AjusteTextoUi.registrarMedidaEstandar(btnSwitchModo, 290, 38);
+        btnSwitchModo.addActionListener(e -> conmutarModoAsync());
+        form.add(btnSwitchModo, gc);
+
+        gc.gridx = 0; gc.gridy = 5; gc.gridwidth = 2;
         lblEstado = new JLabel(" ");
         lblEstado.setName("lblEstadoTasaSec");
         lblEstado.setFont(new Font("Segoe UI", Font.BOLD, 12));
@@ -143,13 +207,13 @@ public final class DialogoTasaSecundaria extends JDialog {
         JPanel pnlBotones = new JPanel(new WrapLayout(FlowLayout.RIGHT, 8, 6));
         pnlBotones.setOpaque(false);
 
-        btnEliminar = new JButton("Eliminar tasa T2");
+        btnEliminar = new JButton("Eliminar T2");
         btnEliminar.setName("btnEliminarTasaSec");
         btnEliminar.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         btnEliminar.setForeground(new Color(185, 28, 28));
         btnEliminar.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnEliminar.setEnabled(false);
-        AjusteTextoUi.registrarMedidaEstandar(btnEliminar, 130, 34);
+        AjusteTextoUi.registrarMedidaEstandar(btnEliminar, 115, 34);
         btnEliminar.addActionListener(e -> eliminarAsync());
 
         btnCerrar = new JButton("Cerrar [Esc]");
@@ -159,12 +223,12 @@ public final class DialogoTasaSecundaria extends JDialog {
         AjusteTextoUi.registrarMedidaEstandar(btnCerrar, 110, 34);
         btnCerrar.addActionListener(e -> dispose());
 
-        btnGuardar = new JButton("Guardar tasa T2");
+        btnGuardar = new JButton("Guardar valor T2");
         btnGuardar.setName("btnGuardarTasaSec");
         btnGuardar.setFont(new Font("Segoe UI", Font.BOLD, 12));
         btnGuardar.setCursor(new Cursor(Cursor.HAND_CURSOR));
         Sistema.botonSolido(btnGuardar, IconosSistema.TEAL_MARCA, Color.WHITE);
-        AjusteTextoUi.registrarMedidaEstandar(btnGuardar, 145, 34);
+        AjusteTextoUi.registrarMedidaEstandar(btnGuardar, 150, 34);
         btnGuardar.addActionListener(e -> guardarAsync());
 
         pnlBotones.add(btnEliminar);
@@ -192,28 +256,27 @@ public final class DialogoTasaSecundaria extends JDialog {
         return l;
     }
 
+    private static String formatearTasa(BigDecimal tasa) {
+        return (tasa != null && tasa.signum() > 0)
+                ? ("Bs. " + tasa.setScale(4, RoundingMode.HALF_UP).toPlainString() + " / $")
+                : "No configurada";
+    }
+
     private void cargarActualAsync() {
         setControlesHabilitados(false);
-        new SwingWorker<BigDecimal, Void>() {
+        new SwingWorker<TasaSecundariaDto, Void>() {
             @Override
-            protected BigDecimal doInBackground() {
-                String raw = configRepo.obtener(ConfigClaves.TASA_DOLAR_SECUNDARIA, null);
-                if (raw == null || raw.isBlank()) return null;
-                try {
-                    BigDecimal val = new BigDecimal(raw.trim()).setScale(4, RoundingMode.HALF_UP);
-                    return val.signum() > 0 ? val : null;
-                } catch (NumberFormatException ex) {
-                    return null;
-                }
+            protected TasaSecundariaDto doInBackground() {
+                return servicio.consultarEstado(tokenSupervisor);
             }
 
             @Override
             protected void done() {
                 try {
-                    tasaSecundariaVigente = get();
+                    estadoActual = get();
                     refrescarEstadoVisual();
                 } catch (Exception ex) {
-                    mostrarError("No se pudo consultar la tasa secundaria: " + causaMensaje(ex));
+                    mostrarError("No se pudo consultar el estado de Tasa 2: " + causaMensaje(ex));
                 } finally {
                     setControlesHabilitados(true);
                 }
@@ -236,25 +299,84 @@ public final class DialogoTasaSecundaria extends JDialog {
         final BigDecimal valorFinal = nueva;
         setControlesHabilitados(false);
         lblEstado.setForeground(new Color(15, 118, 110));
-        lblEstado.setText("Guardando tasa secundaria...");
+        lblEstado.setText("Guardando Tasa 2...");
 
-        new SwingWorker<Void, Void>() {
+        new SwingWorker<TasaSecundariaDto, Void>() {
             @Override
-            protected Void doInBackground() {
-                configRepo.guardar(ConfigClaves.TASA_DOLAR_SECUNDARIA, valorFinal.toPlainString());
-                return null;
+            protected TasaSecundariaDto doInBackground() {
+                return servicio.guardarTasaSecundaria(valorFinal, actor, tokenSupervisor);
             }
 
             @Override
             protected void done() {
                 try {
-                    get();
-                    tasaSecundariaVigente = valorFinal;
+                    estadoActual = get();
                     refrescarEstadoVisual();
                     lblEstado.setForeground(new Color(21, 128, 61));
-                    lblEstado.setText("Tasa secundaria guardada: Bs. " + valorFinal.toPlainString() + " / $");
+                    String extra = estadoActual.tasaSecundariaActiva()
+                            ? (" (aplicada · " + estadoActual.pedidosRecalculados() + " mesas recalculadas)")
+                            : "";
+                    lblEstado.setText("Tasa 2 guardada: Bs. " + valorFinal.toPlainString() + " / $" + extra);
+                    if (estadoActual.tasaSecundariaActiva() && alCambiarTasa != null) {
+                        alCambiarTasa.accept(estadoActual);
+                    }
                 } catch (Exception ex) {
                     mostrarError("No se pudo guardar: " + causaMensaje(ex));
+                } finally {
+                    setControlesHabilitados(true);
+                }
+            }
+        }.execute();
+    }
+
+    private void conmutarModoAsync() {
+        if (estadoActual == null) return;
+        final boolean activarT2 = !estadoActual.tasaSecundariaActiva();
+        if (activarT2 && (!estadoActual.configurada() || estadoActual.tasa() == null)) {
+            mostrarError("Configure y guarde primero el valor de Tasa 2.");
+            return;
+        }
+        String pregunta = activarT2
+                ? ("¿Activar Tasa 2 (Bs. " + estadoActual.tasa().toPlainString() + " / $) para TODAS las mesas abiertas y nuevos pedidos?\n"
+                        + "Las facturas ya cobradas no cambian. Volverá automáticamente a Tasa 1 al cambiar de día o hacer Cierre Z.")
+                : ("¿Volver a Tasa 1 (" + formatearTasa(estadoActual.tasaPrincipal() != null ? estadoActual.tasaPrincipal() : tasaPrincipalFallback)
+                        + ") para TODAS las mesas abiertas y nuevos pedidos?");
+        int r = JOptionPane.showConfirmDialog(this, pregunta,
+                activarT2 ? "Activar Tasa 2 global" : "Volver a Tasa 1",
+                JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
+        if (r != JOptionPane.YES_OPTION) {
+            return;
+        }
+        ejecutarConmutacionAsync(activarT2);
+    }
+
+    /** Ejecuta la conmutación del switch global sin diálogo de confirmación (útil también para pruebas). */
+    void ejecutarConmutacionAsync(boolean activarT2) {
+        setControlesHabilitados(false);
+        lblEstado.setForeground(new Color(15, 118, 110));
+        lblEstado.setText(activarT2 ? "Cambiando sistema a Tasa 2..." : "Restaurando Tasa 1...");
+
+        new SwingWorker<TasaSecundariaDto, Void>() {
+            @Override
+            protected TasaSecundariaDto doInBackground() {
+                return servicio.cambiarModoTasa(activarT2, actor, tokenSupervisor);
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    estadoActual = get();
+                    refrescarEstadoVisual();
+                    lblEstado.setForeground(new Color(21, 128, 61));
+                    lblEstado.setText((estadoActual.tasaSecundariaActiva()
+                            ? "● Tasa 2 ACTIVA en todo el sistema"
+                            : "● Tasa 1 restaurada en todo el sistema")
+                            + " (" + estadoActual.pedidosRecalculados() + " mesas recalculadas)");
+                    if (alCambiarTasa != null) {
+                        alCambiarTasa.accept(estadoActual);
+                    }
+                } catch (Exception ex) {
+                    mostrarError("No se pudo cambiar el modo de tasa: " + causaMensaje(ex));
                 } finally {
                     setControlesHabilitados(true);
                 }
@@ -265,24 +387,22 @@ public final class DialogoTasaSecundaria extends JDialog {
     private void eliminarAsync() {
         setControlesHabilitados(false);
         lblEstado.setForeground(new Color(180, 83, 9));
-        lblEstado.setText("Eliminando tasa secundaria...");
+        lblEstado.setText("Eliminando Tasa 2...");
 
-        new SwingWorker<Void, Void>() {
+        new SwingWorker<TasaSecundariaDto, Void>() {
             @Override
-            protected Void doInBackground() {
-                configRepo.eliminar(ConfigClaves.TASA_DOLAR_SECUNDARIA);
-                return null;
+            protected TasaSecundariaDto doInBackground() {
+                return servicio.eliminarTasaSecundaria(tokenSupervisor);
             }
 
             @Override
             protected void done() {
                 try {
-                    get();
-                    tasaSecundariaVigente = null;
+                    estadoActual = get();
                     txtTasaSecundaria.setText("");
                     refrescarEstadoVisual();
                     lblEstado.setForeground(new Color(21, 128, 61));
-                    lblEstado.setText("Tasa secundaria eliminada.");
+                    lblEstado.setText("Tasa 2 eliminada.");
                 } catch (Exception ex) {
                     mostrarError("No se pudo eliminar: " + causaMensaje(ex));
                 } finally {
@@ -293,25 +413,49 @@ public final class DialogoTasaSecundaria extends JDialog {
     }
 
     private void refrescarEstadoVisual() {
-        if (tasaSecundariaVigente != null && tasaSecundariaVigente.signum() > 0) {
-            lblTasaActualSec.setText("Bs. " + tasaSecundariaVigente.toPlainString() + " / $");
+        BigDecimal t1 = (estadoActual != null && estadoActual.tasaPrincipal() != null)
+                ? estadoActual.tasaPrincipal() : tasaPrincipalFallback;
+        lblTasaPrincipal.setText(formatearTasa(t1));
+
+        boolean conf = estadoActual != null && estadoActual.configurada() && estadoActual.tasa() != null;
+        boolean t2Activa = estadoActual != null && estadoActual.tasaSecundariaActiva();
+
+        if (conf) {
+            lblTasaActualSec.setText("Bs. " + estadoActual.tasa().toPlainString() + " / $");
             lblTasaActualSec.setForeground(new Color(180, 83, 9));
             if (txtTasaSecundaria.getText().isBlank()) {
-                txtTasaSecundaria.setText(tasaSecundariaVigente.toPlainString());
+                txtTasaSecundaria.setText(estadoActual.tasa().toPlainString());
             }
-            btnEliminar.setEnabled(true);
         } else {
             lblTasaActualSec.setText("No configurada");
             lblTasaActualSec.setForeground(new Color(100, 116, 139));
-            btnEliminar.setEnabled(false);
         }
+
+        if (t2Activa) {
+            String fecha = estadoActual.fechaActivacionT2() != null ? (" · " + estadoActual.fechaActivacionT2()) : "";
+            lblModoActivo.setText("● T2 — Tasa 2 ACTIVA en todas las mesas" + fecha);
+            lblModoActivo.setBackground(COLOR_T2_BG);
+            lblModoActivo.setForeground(COLOR_T2_FG);
+            btnSwitchModo.setText("⇄ Volver a Tasa 1 (Principal)");
+            Sistema.botonSolido(btnSwitchModo, new Color(21, 128, 61), Color.WHITE);
+        } else {
+            lblModoActivo.setText("● Tasa 1 ACTIVA (Principal)");
+            lblModoActivo.setBackground(COLOR_T1_BG);
+            lblModoActivo.setForeground(COLOR_T1_FG);
+            btnSwitchModo.setText("⇄ Activar Tasa 2 (todas las mesas)");
+            Sistema.botonSolido(btnSwitchModo, new Color(180, 83, 9), Color.WHITE);
+        }
+        AjusteTextoUi.reajustarBotonesMarcados(this, Set.of());
     }
 
     private void setControlesHabilitados(boolean hab) {
+        boolean conf = estadoActual != null && estadoActual.configurada() && estadoActual.tasa() != null;
+        boolean t2Activa = estadoActual != null && estadoActual.tasaSecundariaActiva();
         txtTasaSecundaria.setEnabled(hab);
         btnGuardar.setEnabled(hab);
         btnCerrar.setEnabled(hab);
-        btnEliminar.setEnabled(hab && tasaSecundariaVigente != null && tasaSecundariaVigente.signum() > 0);
+        btnEliminar.setEnabled(hab && conf && !t2Activa);
+        btnSwitchModo.setEnabled(hab && (t2Activa || conf));
     }
 
     private void mostrarError(String msg) {
@@ -325,6 +469,10 @@ public final class DialogoTasaSecundaria extends JDialog {
     }
 
     public BigDecimal getTasaSecundariaVigente() {
-        return tasaSecundariaVigente;
+        return (estadoActual != null && estadoActual.configurada()) ? estadoActual.tasa() : null;
+    }
+
+    public TasaSecundariaDto getEstadoActual() {
+        return estadoActual;
     }
 }

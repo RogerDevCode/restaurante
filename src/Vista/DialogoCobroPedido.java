@@ -115,9 +115,6 @@ public class DialogoCobroPedido extends JDialog {
     // ---------------------------------------------------------------- estado del cobro
 
     private PlanPagosCobro plan;
-    private BigDecimal tasaSecundariaActiva;
-    private Servicio.AutorizacionSupervisorContexto supervisorTasaSecundaria;
-    private java.util.function.Supplier<BigDecimal> proveedorTasaSecundariaOpcional;
     private JLabel lblTasaCabecera;
     private JLabel lblTestigoTasaSecundaria;
     private String modoCobroActual;
@@ -431,8 +428,9 @@ public class DialogoCobroPedido extends JDialog {
         lblTestigoTasaSecundaria.setOpaque(true);
         lblTestigoTasaSecundaria.setBackground(new Color(180, 83, 9));
         lblTestigoTasaSecundaria.setBorder(new EmptyBorder(2, 7, 2, 7));
-        lblTestigoTasaSecundaria.setToolTipText("Tasa secundaria activa solo para esta cuenta (no se imprime en el ticket)");
-        lblTestigoTasaSecundaria.setVisible(false);
+        lblTestigoTasaSecundaria.setToolTipText("Switch global Tasa 2 activo (no se imprime en el ticket)");
+        boolean t2GlobalActiva = (getOwner() instanceof Sistema s) && s.isTasaSecundariaActivaGlobal();
+        lblTestigoTasaSecundaria.setVisible(t2GlobalActiva);
         controlEscala = new ControlEscalaTexto(Color.WHITE, new Color(52, 73, 94));
         JPanel pnlEste = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         pnlEste.setOpaque(false);
@@ -1131,18 +1129,7 @@ public class DialogoCobroPedido extends JDialog {
         });
         mapearAccion(root, KeyEvent.VK_F1, "ayudaCobroF1", this::mostrarGuiaAyudaCobro);
 
-        // Atajo oculto Ctrl+F12: aplicar tasa secundaria USD <-> VES por única vez con clave de supervisor
-        root.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(
-                KeyStroke.getKeyStroke(KeyEvent.VK_F12, java.awt.event.InputEvent.CTRL_DOWN_MASK),
-                "tasaSecundariaCtrlF12");
-        root.getActionMap().put("tasaSecundariaCtrlF12", new AbstractAction() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                if (!enProcesamiento) {
-                    solicitarAplicacionTasaSecundaria();
-                }
-            }
-        });
+        // Ctrl+F12 retirado: reemplazado por el switch global Tasa 1 <-> Tasa 2 (Alt+F12).
 
         for (Metodo m : Metodo.values()) {
             EstiloMetodo e = ESTILOS.get(m);
@@ -1364,139 +1351,6 @@ public class DialogoCobroPedido extends JDialog {
         this.autorizadorSupervisorOpcional = autorizador;
     }
 
-    public void setProveedorTasaSecundaria(java.util.function.Supplier<BigDecimal> proveedor) {
-        this.proveedorTasaSecundariaOpcional = proveedor;
-    }
-
-    private BigDecimal consultarTasaSecundariaDisponible() {
-        if (proveedorTasaSecundariaOpcional != null) {
-            return proveedorTasaSecundariaOpcional.get();
-        }
-        if (getOwner() instanceof Sistema s) {
-            return s.consultarTasaSecundariaConfigurada();
-        }
-        return null;
-    }
-
-    /**
-     * Atajo Ctrl+F12: solicita autorización de supervisor y aplica la tasa secundaria
-     * configurada en BD por única vez a este cobro (mesas o pedido rápido).
-     */
-    void solicitarAplicacionTasaSecundaria() {
-        if (enProcesamiento) return;
-        if (tasaSecundariaActiva != null) {
-            int r = JOptionPane.showConfirmDialog(this,
-                    "La tasa secundaria (Bs " + tasaSecundariaActiva.toPlainString() + " / $) está activa en esta cuenta.\n"
-                            + "¿Desea restaurar la tasa principal (Bs " + tasaPrincipalOriginal.toPlainString() + " / $)?",
-                    "Restaurar tasa principal", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
-            if (r == JOptionPane.YES_OPTION) {
-                aplicarTasaEnDialogo(tasaPrincipalOriginal, false, null);
-            }
-            return;
-        }
-
-        BigDecimal tasaSec;
-        try {
-            tasaSec = consultarTasaSecundariaDisponible();
-        } catch (Exception ex) {
-            estado("No se pudo consultar la tasa secundaria: " + ex.getMessage(), Nivel.ERROR);
-            return;
-        }
-        if (tasaSec == null || tasaSec.signum() <= 0) {
-            JOptionPane.showMessageDialog(this,
-                    "No hay una tasa secundaria configurada.\n"
-                            + "Configúrela primero desde la pestaña Configuración pulsando Alt+F12.",
-                    "Tasa secundaria no configurada", JOptionPane.INFORMATION_MESSAGE);
-            return;
-        }
-        BigDecimal tasaSecNorm = tasaSec.setScale(4, RoundingMode.HALF_UP);
-
-        Servicio.AutorizadorSupervisor aut = resolverAutorizadorSupervisor();
-        if (aut == null) {
-            JOptionPane.showMessageDialog(this,
-                    "Se requiere autorización de supervisor para aplicar la tasa secundaria.",
-                    "Autorización requerida", JOptionPane.WARNING_MESSAGE);
-            return;
-        }
-
-        var optSup = DialogoAutorizacionSupervisor.solicitar(
-                this,
-                PoliticaAcceso.Accion.APLICAR_TASA_SECUNDARIA,
-                idPedido,
-                "Aplicar tasa secundaria Bs " + tasaSecNorm.toPlainString()
-                        + " / $ (por única vez) al pedido #" + idPedido,
-                nombreUsuario,
-                "Tasa secundaria puntual",
-                aut);
-        if (optSup.isEmpty()) {
-            return;
-        }
-        aplicarTasaEnDialogo(tasaSecNorm, true, optSup.get());
-    }
-
-    /** Aplica (o restaura) la tasa de cambio en memoria solo para esta instancia de cobro. */
-    void aplicarTasaEnDialogo(BigDecimal nuevaTasa, boolean esSecundaria,
-            Servicio.AutorizacionSupervisorContexto supervisor) {
-        BigDecimal tasaNorm = nuevaTasa.setScale(4, RoundingMode.HALF_UP);
-        this.tasaCambio = tasaNorm;
-        this.tasaSecundariaActiva = esSecundaria ? tasaNorm : null;
-        this.supervisorTasaSecundaria = esSecundaria ? supervisor : null;
-        if (esSecundaria) {
-            this.supervisorCortesiaActivo = null;
-        }
-
-        if (!this.detalles.isEmpty()) {
-            this.calculo = CalculoMonetarioPedido.calcularPedido(this.detalles, this.tasaCambio);
-            this.totalUsd = this.calculo.totalUsd().setScale(2, RoundingMode.HALF_UP);
-            this.totalBs = this.calculo.totalVes().setScale(2, RoundingMode.HALF_UP);
-        } else {
-            this.calculo = null;
-            this.totalBs = this.totalUsd.multiply(this.tasaCambio).setScale(2, RoundingMode.HALF_UP);
-        }
-
-        this.plan = new PlanPagosCobro(this.totalUsd, this.totalBs, this.tasaCambio, true);
-        this.plan.precargarEfectivoUsd();
-
-        if (panelIzquierdoCards != null) {
-            if (panelMultimetodo != null) panelIzquierdoCards.remove(panelMultimetodo);
-            if (panelGrillaDirecta != null) panelIzquierdoCards.remove(panelGrillaDirecta);
-            panelMultimetodo = new PanelCobroMultimetodo(totalUsd, totalBs, tasaCambio, true,
-                    this::refrescar, this::ejecutarCobro, this::aplicarCortesiaConPermiso);
-            panelIzquierdoCards.add(panelMultimetodo, CatalogoConfiguracionOperativa.MODO_COBRO_MULTIMETODO);
-            panelGrillaDirecta = new PanelCobroGrillaDirecta(totalUsd, totalBs, tasaCambio, true,
-                    this::refrescar, this::ejecutarCobro, this::aplicarCortesiaConPermiso);
-            panelIzquierdoCards.add(panelGrillaDirecta, CatalogoConfiguracionOperativa.MODO_COBRO_GRILLA_DIRECTA);
-            cardLayoutIzquierdo.show(panelIzquierdoCards, modoCobroActual);
-            EscalaTexto.aplicar(panelIzquierdoCards);
-        }
-
-        if (lblTasaCabecera != null) {
-            lblTasaCabecera.setText("Tasa: Bs " + tasaCambio.toPlainString() + " / $");
-        }
-        if (lblTotalUsd != null) {
-            lblTotalUsd.setText("USD  $ " + totalUsd.toPlainString());
-        }
-        if (lblTotalBs != null) {
-            lblTotalBs.setText("Equivalente:  Bs " + totalBs.toPlainString());
-        }
-        if (lblTestigoTasaSecundaria != null) {
-            lblTestigoTasaSecundaria.setVisible(esSecundaria);
-        }
-        refrescar();
-        revalidate();
-        repaint();
-        if (esSecundaria) {
-            estado("● T2 activa (solo esta cuenta): Bs " + tasaCambio.toPlainString()
-                    + " / $ · Total: $" + totalUsd.toPlainString() + " / Bs " + totalBs.toPlainString(), Nivel.AVISO);
-        } else {
-            estado("Tasa principal restaurada: Bs " + tasaCambio.toPlainString() + " / $", Nivel.INFO);
-        }
-    }
-
-    public boolean isTasaSecundariaActiva() {
-        return tasaSecundariaActiva != null && tasaSecundariaActiva.signum() > 0;
-    }
-
     public BigDecimal getTasaCambioActiva() {
         return tasaCambio;
     }
@@ -1684,12 +1538,10 @@ public class DialogoCobroPedido extends JDialog {
 
         setProcesando(true);
         String motivoCort = motivoCortesiaActivo();
-        BigDecimal tasaSecFinal = tasaSecundariaActiva;
-        Servicio.AutorizacionSupervisorContexto supFinal = (tasaSecFinal != null && supervisorTasaSecundaria != null)
-                ? supervisorTasaSecundaria : supervisorCortesiaActivo;
+        Servicio.AutorizacionSupervisorContexto supFinal = supervisorCortesiaActivo;
         new FinalizarPedidoSwingWorker(controlador, idPedido, cliNom, cliDoc, metodoFinal, pagos,
                 (motivoCort != null && !motivoCort.isBlank()) ? motivoCort : null,
-                tasaSecFinal, supFinal,
+                null, supFinal,
                 resultado -> {
                     setProcesando(false);
                     if (resultado.finalizado()) {
@@ -1741,11 +1593,10 @@ public class DialogoCobroPedido extends JDialog {
                             recibido, linea.aplicado(), linea.vuelto(), linea.referencia(), linea.cuotas());
                 }).toList();
                 var solicitud = new com.restaurante.shared.dto.SolicitudCobroDto(pedido.getVersionPrecio(),
-                        clienteNombre, clienteDocumento, pagos, motivoCortesiaActivo(), tasaSecundariaActiva);
+                        clienteNombre, clienteDocumento, pagos, motivoCortesiaActivo());
                 String huella = solicitud.toString();
                 String clave = clavesIdempotencia.clavePara("cobro:" + idPedido, huella);
-                Servicio.AutorizacionSupervisorContexto supRemoto = (tasaSecundariaActiva != null && supervisorTasaSecundaria != null)
-                        ? supervisorTasaSecundaria : supervisorCortesiaActivo;
+                Servicio.AutorizacionSupervisorContexto supRemoto = supervisorCortesiaActivo;
                 var resultado = supRemoto != null && supRemoto.tieneSupervisor()
                         ? controlador.cobrarFiscalRemoto(idPedido, clave, solicitud, supRemoto)
                         : controlador.cobrarFiscalRemoto(idPedido, clave, solicitud);

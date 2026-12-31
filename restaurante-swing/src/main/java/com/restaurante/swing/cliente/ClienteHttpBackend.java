@@ -498,19 +498,57 @@ public final class ClienteHttpBackend implements AutoCloseable {
     }
 
     public com.restaurante.shared.dto.TasaSecundariaDto consultarTasaSecundaria(String bearerToken) {
-        return ejecutarJsonConBearer("GET", "api/v1/tasa-cambio-secundaria", null, bearerToken,
-                com.restaurante.shared.dto.TasaSecundariaDto.class);
+        return consultarTasaSecundaria(bearerToken, null);
+    }
+
+    public com.restaurante.shared.dto.TasaSecundariaDto consultarTasaSecundaria(
+            String bearerToken, String supervisorTokenOpcional) {
+        HttpResponse<String> response = ejecutar("GET", "api/v1/tasa-cambio-secundaria", null,
+                validarBearer(bearerToken), null, supervisorTokenOpcional);
+        if (response.statusCode() == 200) {
+            return deserializar(response.body(), com.restaurante.shared.dto.TasaSecundariaDto.class);
+        }
+        throw traducirErrorHttp(response.statusCode(), response.body());
     }
 
     public com.restaurante.shared.dto.TasaSecundariaDto guardarTasaSecundaria(String bearerToken, java.math.BigDecimal tasa) {
-        return ejecutarJsonConBearer("PUT", "api/v1/tasa-cambio-secundaria",
-                com.restaurante.shared.dto.TasaSecundariaDto.activa(tasa), bearerToken,
-                com.restaurante.shared.dto.TasaSecundariaDto.class);
+        return guardarTasaSecundaria(bearerToken, tasa, null);
+    }
+
+    public com.restaurante.shared.dto.TasaSecundariaDto guardarTasaSecundaria(
+            String bearerToken, java.math.BigDecimal tasa, String supervisorTokenOpcional) {
+        HttpResponse<String> response = ejecutar("PUT", "api/v1/tasa-cambio-secundaria",
+                com.restaurante.shared.dto.TasaSecundariaDto.activa(tasa),
+                validarBearer(bearerToken), null, supervisorTokenOpcional);
+        if (response.statusCode() == 200) {
+            return deserializar(response.body(), com.restaurante.shared.dto.TasaSecundariaDto.class);
+        }
+        throw traducirErrorHttp(response.statusCode(), response.body());
     }
 
     public com.restaurante.shared.dto.TasaSecundariaDto eliminarTasaSecundaria(String bearerToken) {
-        return ejecutarJsonConBearer("DELETE", "api/v1/tasa-cambio-secundaria", null, bearerToken,
-                com.restaurante.shared.dto.TasaSecundariaDto.class);
+        return eliminarTasaSecundaria(bearerToken, null);
+    }
+
+    public com.restaurante.shared.dto.TasaSecundariaDto eliminarTasaSecundaria(
+            String bearerToken, String supervisorTokenOpcional) {
+        HttpResponse<String> response = ejecutar("DELETE", "api/v1/tasa-cambio-secundaria", null,
+                validarBearer(bearerToken), null, supervisorTokenOpcional);
+        if (response.statusCode() == 200) {
+            return deserializar(response.body(), com.restaurante.shared.dto.TasaSecundariaDto.class);
+        }
+        throw traducirErrorHttp(response.statusCode(), response.body());
+    }
+
+    public com.restaurante.shared.dto.TasaSecundariaDto cambiarModoTasaSecundaria(
+            String bearerToken, boolean activarTasaSecundaria, String supervisorTokenOpcional) {
+        HttpResponse<String> response = ejecutar("POST", "api/v1/tasa-cambio-secundaria/modo",
+                new com.restaurante.shared.dto.SolicitudCambiarModoTasaDto(activarTasaSecundaria),
+                validarBearer(bearerToken), null, supervisorTokenOpcional);
+        if (response.statusCode() == 200) {
+            return deserializar(response.body(), com.restaurante.shared.dto.TasaSecundariaDto.class);
+        }
+        throw traducirErrorHttp(response.statusCode(), response.body());
     }
 
     public List<SalaDto> listarSalas(String bearerToken) {

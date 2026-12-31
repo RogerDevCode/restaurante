@@ -292,6 +292,13 @@ public final class RepositorioConfiguracionJdbc implements RepositorioConfigurac
 
     @Override
     public TasaCambioCruda consultarTasaCambioCruda() {
+        return consultarTasaCambioCruda(java.time.LocalDate.now());
+    }
+
+    @Override
+    public TasaCambioCruda consultarTasaCambioCruda(java.time.LocalDate hoy) {
+        java.time.LocalDate fechaRef = hoy != null ? hoy : java.time.LocalDate.now();
+        revertirSiT2ExpiradaFueraDeTx(fechaRef);
         String sqlPedidos = "SELECT COUNT(*) FROM pedidos WHERE estado = 'PENDIENTE' AND cerrada_en IS NULL";
         try (Connection con = dataSource.getConnection()) {
             TasaDolarVigente.Lectura lectura = TasaDolarVigente.leer(con, false);
@@ -308,7 +315,9 @@ public final class RepositorioConfiguracionJdbc implements RepositorioConfigurac
                     abiertos = rs.getInt(1);
                 }
             }
-            return new TasaCambioCruda(tasaFinal, actualizadoEn, abiertos);
+            EstadoSwitchT2 sw = leerEstadoSwitchT2(con, false);
+            boolean t2Activa = sw.esT2VigenteEn(fechaRef);
+            return new TasaCambioCruda(tasaFinal, actualizadoEn, abiertos, t2Activa);
         } catch (SQLException ex) {
             throw ErroresJdbcBackend.traducirErrorSql("Error consultando tasa de cambio oficial", ex);
         }
@@ -365,7 +374,11 @@ public final class RepositorioConfiguracionJdbc implements RepositorioConfigurac
                 ps.executeUpdate();
             }
 
-            upsertParesKv(con, Map.of(CatalogoConfiguracionOperativa.TASA_DOLAR, tasaNueva.toPlainString()));
+            upsertParesKv(con, Map.of(
+                    CatalogoConfiguracionOperativa.TASA_DOLAR, tasaNueva.toPlainString(),
+                    CatalogoConfiguracionOperativa.TASA_DOLAR_PRINCIPAL_RESPALDO, tasaNueva.toPlainString(),
+                    CatalogoConfiguracionOperativa.TASA_DOLAR_MODO_ACTIVO, CatalogoConfiguracionOperativa.MODO_TASA_PRINCIPAL));
+            eliminarClaveKv(con, CatalogoConfiguracionOperativa.TASA_DOLAR_T2_FECHA);
 
             con.commit();
             return new ResultadoTasaCambioDto(
@@ -987,25 +1000,22 @@ public final class RepositorioConfiguracionJdbc implements RepositorioConfigurac
 
     @Override
     public com.restaurante.shared.dto.TasaSecundariaDto consultarTasaSecundaria() {
-        try (Connection con = dataSource.getConnection();
-             PreparedStatement ps = con.prepareStatement(
-                     "SELECT valor FROM configuracion_sistema WHERE clave = ?")) {
-            ps.setString(1, CatalogoConfiguracionOperativa.TASA_DOLAR_SECUNDARIA);
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    String raw = rs.getString("valor");
-                    if (raw != null && !raw.isBlank()) {
-                        try {
-                            BigDecimal val = new BigDecimal(raw.trim());
-                            if (val.signum() > 0) {
-                                return com.restaurante.shared.dto.TasaSecundariaDto.activa(val);
-                            }
-                        } catch (NumberFormatException ignored) {
-                        }
-                    }
-                }
-            }
-            return com.restaurante.shared.dto.TasaSecundariaDto.noConfigurada();
+        return consultarTasaSecundaria(java.time.LocalDate.now());
+    }
+
+    @Override
+    public com.restaurante.shared.dto.TasaSecundariaDto consultarTasaSecundaria(java.time.LocalDate hoy) {
+        java.time.LocalDate fechaRef = hoy != null ? hoy : java.time.LocalDate.now();
+        revertirSiT2ExpiradaFueraDeTx(fechaRef);
+        try (Connection con = dataSource.getConnection()) {
+            BigDecimal vigente = TasaDolarVigente.leer(con, false).tasa();
+            EstadoSwitchT2 sw = leerEstadoSwitchT2(con, false);
+            boolean t2Activa = sw.esT2VigenteEn(fechaRef);
+            BigDecimal principal = t2Activa
+                    ? (sw.tasaPrincipalRespaldo() != null ? sw.tasaPrincipalRespaldo() : vigente)
+                    : vigente;
+            return com.restaurante.shared.dto.TasaSecundariaDto.estado(
+                    sw.tasaSecundaria(), principal, vigente, t2Activa, t2Activa ? sw.fechaT2() : null, 0);
         } catch (SQLException ex) {
             throw ErroresJdbcBackend.traducirErrorSql("Error consultando tasa secundaria", ex);
         }
@@ -1013,32 +1023,247 @@ public final class RepositorioConfiguracionJdbc implements RepositorioConfigurac
 
     @Override
     public com.restaurante.shared.dto.TasaSecundariaDto guardarTasaSecundaria(BigDecimal tasa) {
+        return guardarTasaSecundaria(tasa, "Sistema", java.time.LocalDate.now());
+    }
+
+    @Override
+    public com.restaurante.shared.dto.TasaSecundariaDto guardarTasaSecundaria(
+            BigDecimal tasa, String actor, java.time.LocalDate hoy) {
         com.restaurante.shared.dto.TasaSecundariaDto normalizada =
                 com.restaurante.shared.dto.TasaSecundariaDto.activa(tasa);
+        java.time.LocalDate fechaRef = hoy != null ? hoy : java.time.LocalDate.now();
+        String actorSeguro = (actor == null || actor.isBlank()) ? "Sistema" : actor.trim();
         return ejecutarConReintentoDeadlock("Error guardando tasa secundaria", con -> {
-            try (PreparedStatement ps = con.prepareStatement("""
-                    INSERT INTO configuracion_sistema (clave, valor, descripcion)
-                    VALUES (?, ?, 'Tasa de cambio secundaria oculta USD <-> VES')
-                    ON DUPLICATE KEY UPDATE valor = VALUES(valor), actualizado_en = CURRENT_TIMESTAMP
-                    """)) {
-                ps.setString(1, CatalogoConfiguracionOperativa.TASA_DOLAR_SECUNDARIA);
-                ps.setString(2, normalizada.tasa().toPlainString());
-                ps.executeUpdate();
+            ConfigLock configActual = bloquearConfigCanonical(con);
+            EstadoSwitchT2 sw = leerEstadoSwitchT2(con, true);
+            upsertParesKv(con, Map.of(
+                    CatalogoConfiguracionOperativa.TASA_DOLAR_SECUNDARIA, normalizada.tasa().toPlainString()));
+            boolean t2Activa = sw.esT2VigenteEn(fechaRef);
+            int recalculados = 0;
+            BigDecimal vigente = configActual.tasaAnterior();
+            BigDecimal principal = t2Activa
+                    ? (sw.tasaPrincipalRespaldo() != null ? sw.tasaPrincipalRespaldo() : vigente)
+                    : vigente;
+            if (t2Activa && (vigente == null || vigente.compareTo(normalizada.tasa()) != 0)) {
+                RecalculoPedidosResultado rec = recalcularPedidosAbiertos(
+                        con, vigente != null ? vigente : normalizada.tasa(), normalizada.tasa(), actorSeguro, null);
+                recalcularCatalogoPlatos(con, normalizada.tasa());
+                actualizarTasaEfectivaEnTablas(con, configActual.id(), normalizada.tasa());
+                vigente = normalizada.tasa();
+                recalculados = rec.pedidosAfectados().size();
             }
-            return normalizada;
+            con.commit();
+            return com.restaurante.shared.dto.TasaSecundariaDto.estado(
+                    normalizada.tasa(), principal, vigente, t2Activa, t2Activa ? sw.fechaT2() : null, recalculados);
         });
     }
 
     @Override
     public com.restaurante.shared.dto.TasaSecundariaDto eliminarTasaSecundaria() {
+        java.time.LocalDate hoy = java.time.LocalDate.now();
         return ejecutarConReintentoDeadlock("Error eliminando tasa secundaria", con -> {
-            try (PreparedStatement ps = con.prepareStatement(
-                    "DELETE FROM configuracion_sistema WHERE clave = ?")) {
-                ps.setString(1, CatalogoConfiguracionOperativa.TASA_DOLAR_SECUNDARIA);
+            ConfigLock configActual = bloquearConfigCanonical(con);
+            EstadoSwitchT2 sw = leerEstadoSwitchT2(con, true);
+            if (sw.esT2VigenteEn(hoy)) {
+                throw new ExcepcionApi(CodigoErrorApi.VALIDACION,
+                        "No se puede eliminar la Tasa 2 mientras está activa. Cambie primero a Tasa 1.");
+            }
+            eliminarClaveKv(con, CatalogoConfiguracionOperativa.TASA_DOLAR_SECUNDARIA);
+            eliminarClaveKv(con, CatalogoConfiguracionOperativa.TASA_DOLAR_T2_FECHA);
+            upsertParesKv(con, Map.of(
+                    CatalogoConfiguracionOperativa.TASA_DOLAR_MODO_ACTIVO, CatalogoConfiguracionOperativa.MODO_TASA_PRINCIPAL));
+            con.commit();
+            return com.restaurante.shared.dto.TasaSecundariaDto.estado(
+                    null, configActual.tasaAnterior(), configActual.tasaAnterior(), false, null, 0);
+        });
+    }
+
+    @Override
+    public com.restaurante.shared.dto.TasaSecundariaDto cambiarModoTasa(
+            boolean activarTasaSecundaria, String actor, java.time.LocalDate hoy) {
+        java.time.LocalDate fechaRef = hoy != null ? hoy : java.time.LocalDate.now();
+        String actorSeguro = (actor == null || actor.isBlank()) ? "Sistema" : actor.trim();
+        return ejecutarConReintentoDeadlock("Error conmutando modo de tasa", con -> {
+            ConfigLock configActual = bloquearConfigCanonical(con);
+            EstadoSwitchT2 sw = leerEstadoSwitchT2(con, true);
+            BigDecimal tasaActual = configActual.tasaAnterior();
+            if (activarTasaSecundaria) {
+                if (sw.tasaSecundaria() == null || sw.tasaSecundaria().signum() <= 0) {
+                    throw new ExcepcionApi(CodigoErrorApi.VALIDACION,
+                            "Configure primero un valor válido para la Tasa 2 antes de activarla.");
+                }
+                BigDecimal tasaPrincipal = sw.esModoT2() && sw.tasaPrincipalRespaldo() != null
+                        ? sw.tasaPrincipalRespaldo()
+                        : tasaActual;
+                BigDecimal tasaNueva = sw.tasaSecundaria();
+                int recalculados = 0;
+                if (tasaActual == null || tasaActual.compareTo(tasaNueva) != 0) {
+                    RecalculoPedidosResultado rec = recalcularPedidosAbiertos(
+                            con, tasaActual != null ? tasaActual : tasaNueva, tasaNueva, actorSeguro, null);
+                    recalcularCatalogoPlatos(con, tasaNueva);
+                    actualizarTasaEfectivaEnTablas(con, configActual.id(), tasaNueva);
+                    recalculados = rec.pedidosAfectados().size();
+                }
+                Map<String, String> pares = new LinkedHashMap<>();
+                if (tasaPrincipal != null && tasaPrincipal.signum() > 0) {
+                    pares.put(CatalogoConfiguracionOperativa.TASA_DOLAR_PRINCIPAL_RESPALDO, tasaPrincipal.toPlainString());
+                }
+                pares.put(CatalogoConfiguracionOperativa.TASA_DOLAR_MODO_ACTIVO, CatalogoConfiguracionOperativa.MODO_TASA_SECUNDARIA);
+                pares.put(CatalogoConfiguracionOperativa.TASA_DOLAR_T2_FECHA, fechaRef.toString());
+                upsertParesKv(con, pares);
+                con.commit();
+                return com.restaurante.shared.dto.TasaSecundariaDto.estado(
+                        tasaNueva, tasaPrincipal, tasaNueva, true, fechaRef.toString(), recalculados);
+            } else {
+                BigDecimal tasaPrincipal = sw.esModoT2() && sw.tasaPrincipalRespaldo() != null
+                        ? sw.tasaPrincipalRespaldo()
+                        : tasaActual;
+                int recalculados = 0;
+                if (tasaPrincipal != null && tasaPrincipal.signum() > 0
+                        && (tasaActual == null || tasaActual.compareTo(tasaPrincipal) != 0)) {
+                    RecalculoPedidosResultado rec = recalcularPedidosAbiertos(
+                            con, tasaActual != null ? tasaActual : tasaPrincipal, tasaPrincipal, actorSeguro, null);
+                    recalcularCatalogoPlatos(con, tasaPrincipal);
+                    actualizarTasaEfectivaEnTablas(con, configActual.id(), tasaPrincipal);
+                    recalculados = rec.pedidosAfectados().size();
+                }
+                upsertParesKv(con, Map.of(
+                        CatalogoConfiguracionOperativa.TASA_DOLAR_MODO_ACTIVO, CatalogoConfiguracionOperativa.MODO_TASA_PRINCIPAL));
+                eliminarClaveKv(con, CatalogoConfiguracionOperativa.TASA_DOLAR_T2_FECHA);
+                con.commit();
+                return com.restaurante.shared.dto.TasaSecundariaDto.estado(
+                        sw.tasaSecundaria(), tasaPrincipal, tasaPrincipal, false, null, recalculados);
+            }
+        });
+    }
+
+    @Override
+    public boolean revertirATasaPrincipalSiActiva(String actor, String motivo) {
+        String actorSeguro = (actor == null || actor.isBlank()) ? "Sistema" : actor.trim();
+        return ejecutarConReintentoDeadlock("Error revirtiendo tasa secundaria a principal", con -> {
+            ConfigLock configActual = bloquearConfigCanonical(con);
+            EstadoSwitchT2 sw = leerEstadoSwitchT2(con, true);
+            if (!sw.esModoT2()) {
+                con.commit();
+                return false;
+            }
+            BigDecimal tasaPrincipal = sw.tasaPrincipalRespaldo();
+            BigDecimal tasaActual = configActual.tasaAnterior();
+            if (tasaPrincipal != null && tasaPrincipal.signum() > 0
+                    && (tasaActual == null || tasaActual.compareTo(tasaPrincipal) != 0)) {
+                recalcularPedidosAbiertos(
+                        con, tasaActual != null ? tasaActual : tasaPrincipal, tasaPrincipal, actorSeguro, null);
+                recalcularCatalogoPlatos(con, tasaPrincipal);
+                actualizarTasaEfectivaEnTablas(con, configActual.id(), tasaPrincipal);
+            }
+            upsertParesKv(con, Map.of(
+                    CatalogoConfiguracionOperativa.TASA_DOLAR_MODO_ACTIVO, CatalogoConfiguracionOperativa.MODO_TASA_PRINCIPAL));
+            eliminarClaveKv(con, CatalogoConfiguracionOperativa.TASA_DOLAR_T2_FECHA);
+            con.commit();
+            LOGGER.info("Switch tasa revertido automáticamente a Tasa 1 ({}): {} -> {}", motivo, tasaActual, tasaPrincipal);
+            return true;
+        });
+    }
+
+    /**
+     * Helper reutilizable dentro de una transacción JDBC ya abierta (ej. Cierre Z) para restaurar
+     * Tasa 1 de forma atómica si Tasa 2 estaba activa.
+     */
+    public static boolean revertirSwitchTasa2EnConexion(Connection con, String actor) throws SQLException {
+        EstadoSwitchT2 sw = leerEstadoSwitchT2(con, true);
+        if (!sw.esModoT2()) {
+            return false;
+        }
+        BigDecimal tasaPrincipal = sw.tasaPrincipalRespaldo();
+        if (tasaPrincipal != null && tasaPrincipal.signum() > 0) {
+            try (PreparedStatement ps = con.prepareStatement("UPDATE config SET tasa_dolar = ?")) {
+                ps.setBigDecimal(1, tasaPrincipal);
                 ps.executeUpdate();
             }
-            return com.restaurante.shared.dto.TasaSecundariaDto.noConfigurada();
-        });
+            upsertParesKv(con, Map.of(
+                    CatalogoConfiguracionOperativa.TASA_DOLAR, tasaPrincipal.toPlainString(),
+                    CatalogoConfiguracionOperativa.TASA_DOLAR_MODO_ACTIVO, CatalogoConfiguracionOperativa.MODO_TASA_PRINCIPAL));
+        } else {
+            upsertParesKv(con, Map.of(
+                    CatalogoConfiguracionOperativa.TASA_DOLAR_MODO_ACTIVO, CatalogoConfiguracionOperativa.MODO_TASA_PRINCIPAL));
+        }
+        eliminarClaveKv(con, CatalogoConfiguracionOperativa.TASA_DOLAR_T2_FECHA);
+        return true;
+    }
+
+    private void revertirSiT2ExpiradaFueraDeTx(java.time.LocalDate hoy) {
+        try (Connection con = dataSource.getConnection()) {
+            EstadoSwitchT2 sw = leerEstadoSwitchT2(con, false);
+            if (sw.esModoT2() && !CatalogoConfiguracionOperativa.esFechaTasaSecundariaVigente(sw.fechaT2(), hoy)) {
+                revertirATasaPrincipalSiActiva("Sistema", "cambio de día (" + sw.fechaT2() + " -> " + hoy + ")");
+            }
+        } catch (SQLException ex) {
+            LOGGER.warn("No se pudo verificar expiración diaria de Tasa 2: {}", ex.getMessage());
+        }
+    }
+
+    private static void actualizarTasaEfectivaEnTablas(Connection con, int idConfig, BigDecimal tasaNueva) throws SQLException {
+        try (PreparedStatement ps = con.prepareStatement("UPDATE config SET tasa_dolar = ? WHERE id = ?")) {
+            ps.setBigDecimal(1, tasaNueva);
+            ps.setInt(2, idConfig);
+            ps.executeUpdate();
+        }
+        upsertParesKv(con, Map.of(CatalogoConfiguracionOperativa.TASA_DOLAR, tasaNueva.toPlainString()));
+    }
+
+    private static void eliminarClaveKv(Connection con, String clave) throws SQLException {
+        try (PreparedStatement ps = con.prepareStatement("DELETE FROM configuracion_sistema WHERE clave = ?")) {
+            ps.setString(1, clave);
+            ps.executeUpdate();
+        }
+    }
+
+    private static EstadoSwitchT2 leerEstadoSwitchT2(Connection con, boolean bloquear) throws SQLException {
+        BigDecimal tasaSec = null;
+        BigDecimal tasaPrinc = null;
+        String modo = CatalogoConfiguracionOperativa.MODO_TASA_PRINCIPAL;
+        String fecha = null;
+        try (PreparedStatement ps = con.prepareStatement(
+                "SELECT clave, valor FROM configuracion_sistema WHERE clave IN (?, ?, ?, ?)"
+                        + (bloquear ? " FOR UPDATE" : ""))) {
+            ps.setString(1, CatalogoConfiguracionOperativa.TASA_DOLAR_SECUNDARIA);
+            ps.setString(2, CatalogoConfiguracionOperativa.TASA_DOLAR_PRINCIPAL_RESPALDO);
+            ps.setString(3, CatalogoConfiguracionOperativa.TASA_DOLAR_MODO_ACTIVO);
+            ps.setString(4, CatalogoConfiguracionOperativa.TASA_DOLAR_T2_FECHA);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    String k = rs.getString("clave");
+                    String v = rs.getString("valor");
+                    if (CatalogoConfiguracionOperativa.TASA_DOLAR_SECUNDARIA.equals(k)) {
+                        tasaSec = parsearDecimalPositivo(v);
+                    } else if (CatalogoConfiguracionOperativa.TASA_DOLAR_PRINCIPAL_RESPALDO.equals(k)) {
+                        tasaPrinc = parsearDecimalPositivo(v);
+                    } else if (CatalogoConfiguracionOperativa.TASA_DOLAR_MODO_ACTIVO.equals(k) && v != null && !v.isBlank()) {
+                        modo = v.trim();
+                    } else if (CatalogoConfiguracionOperativa.TASA_DOLAR_T2_FECHA.equals(k) && v != null && !v.isBlank()) {
+                        fecha = v.trim();
+                    }
+                }
+            }
+        }
+        return new EstadoSwitchT2(tasaSec, tasaPrinc, modo, fecha);
+    }
+
+    private record EstadoSwitchT2(
+            BigDecimal tasaSecundaria,
+            BigDecimal tasaPrincipalRespaldo,
+            String modoActivo,
+            String fechaT2) {
+        boolean esModoT2() {
+            return CatalogoConfiguracionOperativa.MODO_TASA_SECUNDARIA.equalsIgnoreCase(modoActivo);
+        }
+
+        boolean esT2VigenteEn(java.time.LocalDate hoy) {
+            return esModoT2()
+                    && tasaSecundaria != null
+                    && tasaSecundaria.signum() > 0
+                    && CatalogoConfiguracionOperativa.esFechaTasaSecundariaVigente(fechaT2, hoy);
+        }
     }
 
     private record ConfigLock(int id, BigDecimal tasaConfig, BigDecimal tasaKv, BigDecimal tasaAnterior) {

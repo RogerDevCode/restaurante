@@ -40,7 +40,8 @@ import java.util.logging.Logger;
  * Adaptador HTTP remoto de empresa, parámetros operativos clave-valor y tasa oficial para Swing.
  * Evita llamadas de red bloqueantes cuando se consulta caché de vigencia desde el EDT.
  */
-public final class AdaptadorConfiguracionHttp implements ConfiguracionRepositorio {
+public final class AdaptadorConfiguracionHttp
+        implements ConfiguracionRepositorio, Servicio.ServicioSwitchTasaSecundaria {
 
     private static final Logger LOGGER = Logger.getLogger(AdaptadorConfiguracionHttp.class.getName());
 
@@ -298,6 +299,54 @@ public final class AdaptadorConfiguracionHttp implements ConfiguracionRepositori
             }
         }
         throw new UnsupportedOperationException("La eliminación de claves operativas no está expuesta en cliente remoto.");
+    }
+
+    @Override
+    public com.restaurante.shared.dto.TasaSecundariaDto consultarEstado(String tokenSupervisor) {
+        try {
+            return cliente.consultarTasaSecundaria(requerirToken(), tokenSupervisor);
+        } catch (ExcepcionApi ex) {
+            throw traducirExcepcion(ex);
+        }
+    }
+
+    @Override
+    public com.restaurante.shared.dto.TasaSecundariaDto guardarTasaSecundaria(
+            BigDecimal tasa, String actor, String tokenSupervisor) {
+        try {
+            var res = cliente.guardarTasaSecundaria(requerirToken(), tasa, tokenSupervisor);
+            if (res != null && res.tasaSecundariaActiva()) {
+                invalidarCacheTasa();
+            }
+            return res;
+        } catch (ExcepcionApi ex) {
+            throw traducirExcepcion(ex);
+        }
+    }
+
+    @Override
+    public com.restaurante.shared.dto.TasaSecundariaDto eliminarTasaSecundaria(String tokenSupervisor) {
+        try {
+            return cliente.eliminarTasaSecundaria(requerirToken(), tokenSupervisor);
+        } catch (ExcepcionApi ex) {
+            throw traducirExcepcion(ex);
+        }
+    }
+
+    @Override
+    public com.restaurante.shared.dto.TasaSecundariaDto cambiarModoTasa(
+            boolean activarTasaSecundaria, String actor, String tokenSupervisor) {
+        try {
+            var res = cliente.cambiarModoTasaSecundaria(requerirToken(), activarTasaSecundaria, tokenSupervisor);
+            invalidarCacheTasa();
+            return res;
+        } catch (ExcepcionApi ex) {
+            throw traducirExcepcion(ex);
+        }
+    }
+
+    private void invalidarCacheTasa() {
+        estadoTasaCache.set(null);
     }
 
     @Override

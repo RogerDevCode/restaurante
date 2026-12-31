@@ -24,6 +24,14 @@ public final class CatalogoConfiguracionOperativa {
     public static final String TASA_DOLAR = "tasa_dolar";
     /** Clave interna oculta (no expuesta en CLAVES_OPERATIVAS_PERMITIDAS) para segunda tasa USD <-> VES. */
     public static final String TASA_DOLAR_SECUNDARIA = "tasa_dolar_secundaria";
+    /** Clave interna oculta que respalda el valor de Tasa 1 mientras Tasa 2 está activa globalmente. */
+    public static final String TASA_DOLAR_PRINCIPAL_RESPALDO = "tasa_dolar_principal_respaldo";
+    /** Clave interna oculta que indica el modo activo del switch global: TASA_1 (default) o TASA_2. */
+    public static final String TASA_DOLAR_MODO_ACTIVO = "tasa_dolar_modo_activo";
+    /** Clave interna oculta con la fecha local (YYYY-MM-DD) en que se activó Tasa 2; al cambiar de día vuelve a Tasa 1. */
+    public static final String TASA_DOLAR_T2_FECHA = "tasa_dolar_t2_fecha";
+    public static final String MODO_TASA_PRINCIPAL = "TASA_1";
+    public static final String MODO_TASA_SECUNDARIA = "TASA_2";
     public static final String IVA_PORCENTAJE = "iva_porcentaje";
     public static final String IMPRESORA_TICKETS = "impresora_tickets";
     public static final String MODO_SALIDA_TICKETS = "modo_salida_tickets";
@@ -444,6 +452,22 @@ public final class CatalogoConfiguracionOperativa {
             return valor.signum() > 0 ? valor : null;
         } catch (NumberFormatException ex) {
             return null;
+        }
+    }
+
+    /**
+     * Indica si la activación de Tasa 2 sigue vigente para el día calendario {@code hoy}.
+     * Solo es vigente cuando {@code fechaIso} corresponde exactamente a {@code hoy};
+     * al cambiar de día (o si falta/es inválida) debe revertirse automáticamente a Tasa 1.
+     */
+    public static boolean esFechaTasaSecundariaVigente(String fechaIso, java.time.LocalDate hoy) {
+        if (fechaIso == null || fechaIso.isBlank() || hoy == null) {
+            return false;
+        }
+        try {
+            return java.time.LocalDate.parse(fechaIso.trim()).equals(hoy);
+        } catch (java.time.format.DateTimeParseException ex) {
+            return false;
         }
     }
 

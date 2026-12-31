@@ -31,10 +31,39 @@ public final class ServicioConfiguracionBackend {
     private final Clock clock;
     private final ZoneId zoneId;
     private BusEventos busEventos;
+    private volatile com.restaurante.backend.auth.ServicioAutorizacionSupervisor servicioSupervisor;
 
     public ServicioConfiguracionBackend conBusEventos(BusEventos busEventos) {
         this.busEventos = busEventos;
         return this;
+    }
+
+    public ServicioConfiguracionBackend conAutorizacionSupervisor(
+            com.restaurante.backend.auth.ServicioAutorizacionSupervisor servicioSupervisor) {
+        this.servicioSupervisor = servicioSupervisor;
+        return this;
+    }
+
+    public void validarAccesoTasaSecundaria(
+            com.restaurante.shared.dto.UsuarioSesionDto sesion, String tokenSupervisor) {
+        if (sesion == null) {
+            throw new ExcepcionApi(CodigoErrorApi.NO_AUTORIZADO, "Sesión requerida.");
+        }
+        boolean autorizadoDirecto = com.restaurante.shared.seguridad.CatalogoRolesPermisos.ROL_ADMINISTRADOR.equals(sesion.rol())
+                || (sesion.permisos() != null && sesion.permisos().contains("EDITAR_CONFIGURACION"));
+        if (autorizadoDirecto) {
+            return;
+        }
+        com.restaurante.backend.auth.ServicioAutorizacionSupervisor sup = this.servicioSupervisor;
+        if (sup == null || tokenSupervisor == null || tokenSupervisor.isBlank()) {
+            throw new ExcepcionApi(CodigoErrorApi.PROHIBIDO,
+                    "Se requiere rol Administrador o autorización de supervisor para gestionar la Tasa 2.");
+        }
+        sup.verificarSinConsumir(
+                tokenSupervisor.trim(),
+                sesion.id(),
+                com.restaurante.shared.seguridad.AccionesSupervisables.APLICAR_TASA_SECUNDARIA,
+                1);
     }
 
     private void publicarConfiguracion() {
@@ -91,13 +120,18 @@ public final class ServicioConfiguracionBackend {
     }
 
     public EstadoTasaCambioDto consultarEstadoTasaCambio() {
-        RepositorioConfiguracionBackend.TasaCambioCruda cruda = repositorio.consultarTasaCambioCruda();
+        LocalDate hoy = LocalDate.ofInstant(clock.instant(), zoneId);
+        RepositorioConfiguracionBackend.TasaCambioCruda cruda = repositorio.consultarTasaCambioCruda(hoy);
+        if (cruda == null) {
+            cruda = repositorio.consultarTasaCambioCruda();
+        }
         boolean desactualizada = esTasaDesactualizada(cruda.actualizadoEn());
         return new EstadoTasaCambioDto(
                 cruda.tasaDolar(),
                 cruda.actualizadoEn(),
                 desactualizada,
-                cruda.pedidosAbiertosAfectados()
+                cruda.pedidosAbiertosAfectados(),
+                cruda.tasaSecundariaActiva()
         );
     }
 
@@ -113,17 +147,46 @@ public final class ServicioConfiguracionBackend {
     }
 
     public com.restaurante.shared.dto.TasaSecundariaDto consultarTasaSecundaria() {
-        return repositorio.consultarTasaSecundaria();
+        LocalDate hoy = LocalDate.ofInstant(clock.instant(), zoneId);
+        return repositorio.consultarTasaSecundaria(hoy);
     }
 
     public com.restaurante.shared.dto.TasaSecundariaDto guardarTasaSecundaria(java.math.BigDecimal tasa) {
+        return guardarTasaSecundaria(tasa, "Sistema");
+    }
+
+    public com.restaurante.shared.dto.TasaSecundariaDto guardarTasaSecundaria(
+            java.math.BigDecimal tasa, String actor) {
         com.restaurante.shared.dto.TasaSecundariaDto normalizada =
                 com.restaurante.shared.dto.TasaSecundariaDto.activa(tasa);
-        return repositorio.guardarTasaSecundaria(normalizada.tasa());
+        LocalDate hoy = LocalDate.ofInstant(clock.instant(), zoneId);
+        String actorNorm = (actor == null || actor.isBlank()) ? "Sistema" : actor.trim();
+        com.restaurante.shared.dto.TasaSecundariaDto res =
+                repositorio.guardarTasaSecundaria(normalizada.tasa(), actorNorm, hoy);
+        if (res.tasaSecundariaActiva()) {
+            publicarConfiguracion();
+            if (busEventos != null) {
+                busEventos.publicar(TopicosEventos.PEDIDOS);
+            }
+        }
+        return res;
     }
 
     public com.restaurante.shared.dto.TasaSecundariaDto eliminarTasaSecundaria() {
         return repositorio.eliminarTasaSecundaria();
+    }
+
+    public com.restaurante.shared.dto.TasaSecundariaDto cambiarModoTasa(
+            boolean activarTasaSecundaria, String actor) {
+        LocalDate hoy = LocalDate.ofInstant(clock.instant(), zoneId);
+        String actorNorm = (actor == null || actor.isBlank()) ? "Sistema" : actor.trim();
+        com.restaurante.shared.dto.TasaSecundariaDto res =
+                repositorio.cambiarModoTasa(activarTasaSecundaria, actorNorm, hoy);
+        publicarConfiguracion();
+        if (busEventos != null) {
+            busEventos.publicar(TopicosEventos.PEDIDOS);
+        }
+        return res;
     }
 
     boolean esTasaDesactualizada(Instant actualizadoEn) {
