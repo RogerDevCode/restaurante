@@ -667,7 +667,9 @@ public final class Sistema extends javax.swing.JFrame {
                 + "</body></html>");
         btnAnularPedido.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnAnularPedido.setEnabled(politicaAcceso.permite(PoliticaAcceso.Accion.CANCELAR_CUENTA_PENDIENTE)
-                || politicaAcceso.permite(PoliticaAcceso.Accion.ANULAR_FACTURA_COBRADA));
+                || politicaAcceso.permite(PoliticaAcceso.Accion.ANULAR_FACTURA_COBRADA)
+                || politicaAcceso.permite(PoliticaAcceso.Accion.COBRAR_PEDIDOS)
+                || politicaAcceso.permite(PoliticaAcceso.Accion.CONSULTAR_HISTORIAL));
         btnAnularPedido.addActionListener(e -> anularPedidoSeleccionado());
         jPanel6.add(btnAnularPedido, new org.netbeans.lib.awtextra.AbsoluteConstraints(195, 10, 110, 34));
 
@@ -6396,7 +6398,6 @@ public final class Sistema extends javax.swing.JFrame {
     }
 
     public void anularPorFugaActual() {
-        if (!autorizar(PoliticaAcceso.Accion.CANCELAR_CUENTA_PENDIENTE)) return;
         String idStr = txtIdPedido.getText().trim();
         if (idStr.isEmpty()) {
             idStr = txtIdHistorialPedido.getText().trim();
@@ -6433,9 +6434,17 @@ public final class Sistema extends javax.swing.JFrame {
                 JOptionPane.WARNING_MESSAGE);
         if (confirmacion != JOptionPane.YES_OPTION) return;
 
+        var optSup = resolverAutorizacionConSupervisor(
+                PoliticaAcceso.Accion.CANCELAR_CUENTA_PENDIENTE, id,
+                "Anular por Fuga / No Pagó — Pedido #" + id, motivo.trim());
+        if (optSup.isEmpty()) return;
+        Servicio.AutorizacionSupervisorContexto ctxSup = optSup.get();
+
         String usr = (LabelVendedor != null && !LabelVendedor.getText().isBlank()) ? LabelVendedor.getText().trim() : "Sistema";
         try {
-            boolean exito = pedidosControlador.anularPedido(id, motivo.trim(), usr);
+            boolean exito = ctxSup.tieneSupervisor()
+                    ? pedidosControlador.anularPedido(id, motivo.trim(), usr, ctxSup)
+                    : pedidosControlador.anularPedido(id, motivo.trim(), usr);
             if (exito) {
                 mostrarAvisoEnBanda("Pedido #" + id + " anulado por fuga. Mesa liberada.");
                 volverAInicioSeleccionSala();
@@ -6452,7 +6461,6 @@ public final class Sistema extends javax.swing.JFrame {
     }
 
     public void aplicarCortesiaActual() {
-        if (!autorizar(PoliticaAcceso.Accion.APLICAR_CORTESIA)) return;
         String idStr = txtIdPedido.getText().trim();
         if (idStr.isEmpty()) {
             mostrarAvisoEnBanda("Seleccione un pedido para aplicar cortesía");
@@ -6492,6 +6500,12 @@ public final class Sistema extends javax.swing.JFrame {
                 JOptionPane.QUESTION_MESSAGE);
         if (confirmacion != JOptionPane.YES_OPTION) return;
 
+        var optSup = resolverAutorizacionConSupervisor(
+                PoliticaAcceso.Accion.APLICAR_CORTESIA, idPedido,
+                "Cortesía — Pedido #" + idPedido, motivo.trim());
+        if (optSup.isEmpty()) return;
+        Servicio.AutorizacionSupervisorContexto ctxSup = optSup.get();
+
         Config cfg = obtenerEmpresaCacheOEnEdt();
         String defaultNombre = (cfg != null && cfg.getClienteDefaultNombre() != null)
                 ? cfg.getClienteDefaultNombre() : "Consumidor Final";
@@ -6501,11 +6515,17 @@ public final class Sistema extends javax.swing.JFrame {
         String clienteDoc = txtClienteDocFac.getText().trim().isEmpty() ? defaultDoc : txtClienteDocFac.getText().trim();
         String mesaInfo = ped != null && ped.esPedidoRapido() ? "" : txtNumMesaFinalizar.getText().trim();
         long version = versionPedidoPantalla;
-        ejecutarCortesiaPedido(idPedido, clienteNombre, clienteDoc, motivo.trim(), totalPagoBsFac, version, mesaInfo);
+        ejecutarCortesiaPedido(idPedido, clienteNombre, clienteDoc, motivo.trim(), totalPagoBsFac, version, mesaInfo, ctxSup);
     }
 
     void ejecutarCortesiaPedido(int idPedido, String clienteNombre, String clienteDoc,
             String motivo, BigDecimal totalBs, long version, String mesaInfo) {
+        ejecutarCortesiaPedido(idPedido, clienteNombre, clienteDoc, motivo, totalBs, version, mesaInfo, null);
+    }
+
+    void ejecutarCortesiaPedido(int idPedido, String clienteNombre, String clienteDoc,
+            String motivo, BigDecimal totalBs, long version, String mesaInfo,
+            Servicio.AutorizacionSupervisorContexto ctxSup) {
         if (btnCortesiaPedido != null) btnCortesiaPedido.setEnabled(false);
         if (btnFinalizar != null) btnFinalizar.setEnabled(false);
 
@@ -6523,7 +6543,9 @@ public final class Sistema extends javax.swing.JFrame {
                     String espacio = "cortesia:" + idPedido;
                     String huella = solicitud.toString();
                     String clave = clavesIdempotencia.clavePara(espacio, huella);
-                    var resultado = pedidosControlador.cobrarFiscalRemoto(idPedido, clave, solicitud);
+                    var resultado = ctxSup != null && ctxSup.tieneSupervisor()
+                            ? pedidosControlador.cobrarFiscalRemoto(idPedido, clave, solicitud, ctxSup)
+                            : pedidosControlador.cobrarFiscalRemoto(idPedido, clave, solicitud);
                     clavesIdempotencia.olvidar(espacio, huella);
                     try {
                         Config cfgImp = empresa != null ? empresa : new Config();
@@ -6584,7 +6606,7 @@ public final class Sistema extends javax.swing.JFrame {
         List<Modelo.PagoPedido> pagos = List.of(new Modelo.PagoPedido("CORTESIA", "VES", totalBs));
 
         new FinalizarPedidoSwingWorker(pedidosControlador, idPedido, clienteNombreMonolitico, clienteDoc, "CORTESIA",
-                pagos, resultado -> {
+                pagos, motivo, ctxSup, resultado -> {
             boolean finalizado = resultado.finalizado();
             boolean mismoPedido = version == versionPedidoPantalla
                     && String.valueOf(idPedido).equals(txtIdPedido.getText());

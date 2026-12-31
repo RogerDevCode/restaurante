@@ -1842,10 +1842,24 @@ public class PanelAtencionMesasSplit extends JPanel {
         if (btnEnviarCocina != null) btnEnviarCocina.setEnabled(puedeMutar);
         if (btnPreFactura != null) btnPreFactura.setEnabled(idPedidoActivo > 0 && puedeConsultar);
         if (btnCobrar != null) btnCobrar.setEnabled(idPedidoActivo > 0 && puedeCobrar);
-        if (btnCortesia != null) btnCortesia.setEnabled(idPedidoActivo > 0
-                && politicaAcceso.permite(PoliticaAcceso.Accion.APLICAR_CORTESIA));
-        if (btnFuga != null) btnFuga.setEnabled(idPedidoActivo > 0
-                && politicaAcceso.permite(PoliticaAcceso.Accion.CANCELAR_CUENTA_PENDIENTE));
+        if (btnCortesia != null) {
+            boolean permiteCort = politicaAcceso.permite(PoliticaAcceso.Accion.APLICAR_CORTESIA);
+            boolean puedeConSup = sistema != null && politicaAcceso.permite(PoliticaAcceso.Accion.COBRAR_PEDIDOS);
+            btnCortesia.setEnabled(idPedidoActivo > 0 && (permiteCort || puedeConSup));
+            btnCortesia.setToolTipText(permiteCort
+                    ? "Aplicar cortesía de la casa al pedido actual"
+                    : "Aplicar cortesía de la casa (Requiere clave de supervisor)");
+        }
+        if (btnFuga != null) {
+            boolean permiteFuga = politicaAcceso.permite(PoliticaAcceso.Accion.CANCELAR_CUENTA_PENDIENTE);
+            boolean puedeConSup = sistema != null
+                    && (politicaAcceso.permite(PoliticaAcceso.Accion.COBRAR_PEDIDOS)
+                    || politicaAcceso.permite(PoliticaAcceso.Accion.OPERAR_MESAS));
+            btnFuga.setEnabled(idPedidoActivo > 0 && (permiteFuga || puedeConSup));
+            btnFuga.setToolTipText(permiteFuga
+                    ? "Liberar la mesa anulando el pedido por retiro sin pago (Fuga / Incobrable)"
+                    : "Liberar mesa por fuga / no pagó (Requiere clave de supervisor)");
+        }
         if (btnOperacionesMesa != null) {
             boolean puedeOperar = politicaAcceso.permite(PoliticaAcceso.Accion.OPERAR_MESAS);
             btnOperacionesMesa.setVisible(puedeOperar);
@@ -3301,6 +3315,16 @@ public class PanelAtencionMesasSplit extends JPanel {
                 JOptionPane.WARNING_MESSAGE);
         if (confirmacion != JOptionPane.YES_OPTION) return;
 
+        Servicio.AutorizacionSupervisorContexto ctxSup = null;
+        if (sistema != null) {
+            var optSup = sistema.resolverAutorizacionConSupervisor(
+                    PoliticaAcceso.Accion.CANCELAR_CUENTA_PENDIENTE, id,
+                    "Anular por Fuga / No Pagó — Pedido #" + id + " (" + codigoMesaSeleccionada + ")",
+                    motivo.trim());
+            if (optSup.isEmpty()) return;
+            ctxSup = optSup.get();
+        }
+        final Servicio.AutorizacionSupervisorContexto supervisorFinal = ctxSup;
         String usr = (sistema != null) ? sistema.getNombreUsuarioActual() : "Sistema";
         btnEnviarCocina.setEnabled(false);
         btnCobrar.setEnabled(false);
@@ -3310,7 +3334,9 @@ public class PanelAtencionMesasSplit extends JPanel {
             boolean ok = false;
             Throwable error = null;
             try {
-                ok = pedidosControlador.anularPedido(id, motivo.trim(), usr);
+                ok = supervisorFinal != null && supervisorFinal.tieneSupervisor()
+                        ? pedidosControlador.anularPedido(id, motivo.trim(), usr, supervisorFinal)
+                        : pedidosControlador.anularPedido(id, motivo.trim(), usr);
             } catch (Exception ex) {
                 error = ex;
             }
@@ -3353,6 +3379,10 @@ public class PanelAtencionMesasSplit extends JPanel {
     }
 
     private void aplicarCortesiaDirecto() {
+        if (idPedidoActivo > 0 && cantidadesPersistidasPorClave.size() == modeloCarrito.getRowCount()) {
+            ejecutarCortesiaDirecto();
+            return;
+        }
         if (modeloCarrito.getRowCount() > 0) {
             enviarPedidoCocina(this::ejecutarCortesiaDirecto);
             return;

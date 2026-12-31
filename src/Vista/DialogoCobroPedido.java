@@ -1328,16 +1328,48 @@ public class DialogoCobroPedido extends JDialog {
         return false;
     }
 
-    private void aplicarCortesiaConPermiso() {
-        if (politicaAcceso == null || !politicaAcceso.permite(PoliticaAcceso.Accion.APLICAR_CORTESIA)) {
-            JOptionPane.showMessageDialog(this,
-                    "Su usuario no tiene permisos para otorgar cortesías.",
-                    "Acceso Denegado", JOptionPane.WARNING_MESSAGE);
-            return;
+    private Servicio.AutorizadorSupervisor autorizadorSupervisorOpcional;
+    private Servicio.AutorizacionSupervisorContexto supervisorCortesiaActivo;
+
+    public void setAutorizadorSupervisor(Servicio.AutorizadorSupervisor autorizador) {
+        this.autorizadorSupervisorOpcional = autorizador;
+    }
+
+    private Servicio.AutorizadorSupervisor resolverAutorizadorSupervisor() {
+        if (autorizadorSupervisorOpcional != null) {
+            return autorizadorSupervisorOpcional;
         }
-        String motivo = JOptionPane.showInputDialog(this,
-                "Indique el motivo / autorización de la cortesía:",
-                "Cortesía de la Casa", JOptionPane.QUESTION_MESSAGE);
+        if (getOwner() instanceof Sistema s) {
+            return s.getAutorizadorSupervisor();
+        }
+        return null;
+    }
+
+    private void aplicarCortesiaConPermiso() {
+        String motivo;
+        supervisorCortesiaActivo = null;
+        if (politicaAcceso == null || !politicaAcceso.permite(PoliticaAcceso.Accion.APLICAR_CORTESIA)) {
+            Servicio.AutorizadorSupervisor aut = resolverAutorizadorSupervisor();
+            if (aut == null) {
+                JOptionPane.showMessageDialog(this,
+                        "Su usuario no tiene permisos para otorgar cortesías.",
+                        "Acceso Denegado", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            var optSup = DialogoAutorizacionSupervisor.solicitar(
+                    this, PoliticaAcceso.Accion.APLICAR_CORTESIA, idPedido,
+                    "Aplicar cortesía al pedido #" + idPedido,
+                    nombreUsuario, null, aut);
+            if (optSup.isEmpty()) {
+                return;
+            }
+            supervisorCortesiaActivo = optSup.get();
+            motivo = supervisorCortesiaActivo.motivo();
+        } else {
+            motivo = JOptionPane.showInputDialog(this,
+                    "Indique el motivo / autorización de la cortesía:",
+                    "Cortesía de la Casa", JOptionPane.QUESTION_MESSAGE);
+        }
         if (motivo == null || motivo.trim().isEmpty()) {
             return;
         }
@@ -1485,7 +1517,10 @@ public class DialogoCobroPedido extends JDialog {
         }
 
         setProcesando(true);
+        String motivoCort = motivoCortesiaActivo();
+        Servicio.AutorizacionSupervisorContexto supCort = supervisorCortesiaActivo;
         new FinalizarPedidoSwingWorker(controlador, idPedido, cliNom, cliDoc, metodoFinal, pagos,
+                (motivoCort != null && !motivoCort.isBlank()) ? motivoCort : null, supCort,
                 resultado -> {
                     setProcesando(false);
                     if (resultado.finalizado()) {
@@ -1540,7 +1575,9 @@ public class DialogoCobroPedido extends JDialog {
                         clienteNombre, clienteDocumento, pagos, motivoCortesiaActivo());
                 String huella = solicitud.toString();
                 String clave = clavesIdempotencia.clavePara("cobro:" + idPedido, huella);
-                var resultado = controlador.cobrarFiscalRemoto(idPedido, clave, solicitud);
+                var resultado = supervisorCortesiaActivo != null && supervisorCortesiaActivo.tieneSupervisor()
+                        ? controlador.cobrarFiscalRemoto(idPedido, clave, solicitud, supervisorCortesiaActivo)
+                        : controlador.cobrarFiscalRemoto(idPedido, clave, solicitud);
                 clavesIdempotencia.olvidar("cobro:" + idPedido, huella);
                 try {
                     Modelo.Config empresa = configEmpresa != null ? configEmpresa : new Modelo.Config();
@@ -1605,10 +1642,25 @@ public class DialogoCobroPedido extends JDialog {
         }
 
         String motivoFinal = motivo.trim();
+        Servicio.AutorizacionSupervisorContexto ctxSup = null;
+        if (politicaAcceso == null || !politicaAcceso.permite(PoliticaAcceso.Accion.CANCELAR_CUENTA_PENDIENTE)) {
+            Servicio.AutorizadorSupervisor aut = resolverAutorizadorSupervisor();
+            if (aut != null) {
+                var optSup = DialogoAutorizacionSupervisor.solicitar(
+                        this, PoliticaAcceso.Accion.CANCELAR_CUENTA_PENDIENTE, idPedido,
+                        "Anular por Fuga / No Pagó — Pedido #" + idPedido,
+                        nombreUsuario, motivoFinal, aut);
+                if (optSup.isEmpty()) return;
+                ctxSup = optSup.get();
+            }
+        }
+        final Servicio.AutorizacionSupervisorContexto supervisorFinal = ctxSup;
         setProcesando(true);
         new SwingWorker<Boolean, Void>() {
             @Override protected Boolean doInBackground() {
-                return controlador.anularPedido(idPedido, motivoFinal, nombreUsuario);
+                return supervisorFinal != null && supervisorFinal.tieneSupervisor()
+                        ? controlador.anularPedido(idPedido, motivoFinal, nombreUsuario, supervisorFinal)
+                        : controlador.anularPedido(idPedido, motivoFinal, nombreUsuario);
             }
 
             @Override protected void done() {

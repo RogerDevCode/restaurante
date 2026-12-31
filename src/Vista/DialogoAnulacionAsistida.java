@@ -413,9 +413,13 @@ public class DialogoAnulacionAsistida extends JDialog {
             lblValorEstado.setFont(new Font("Segoe UI", Font.BOLD, 12));
 
             boolean permite = politica != null && politica.permite(PoliticaAcceso.Accion.ANULAR_FACTURA_COBRADA);
+            boolean puedeConSup = !permite && resolverAutorizadorSupervisor() != null;
             btnConfirmarAnular.setText("Confirmar Anulación y Revertir Caja");
-            btnConfirmarAnular.setEnabled(permite);
-            if (!permite) {
+            btnConfirmarAnular.setEnabled(permite || puedeConSup);
+            if (!permite && puedeConSup) {
+                lblEstadoBusqueda.setText("🔑 Requiere clave de supervisor para anular");
+                lblEstadoBusqueda.setForeground(COLOR_ADVERTENCIA);
+            } else if (!permite) {
                 lblEstadoBusqueda.setText("🔒 Requiere permiso de Administrador");
                 lblEstadoBusqueda.setForeground(COLOR_PELIGRO);
             } else {
@@ -428,9 +432,13 @@ public class DialogoAnulacionAsistida extends JDialog {
             lblValorEstado.setFont(new Font("Segoe UI", Font.BOLD, 12));
 
             boolean permite = politica != null && politica.permite(PoliticaAcceso.Accion.CANCELAR_CUENTA_PENDIENTE);
+            boolean puedeConSup = !permite && resolverAutorizadorSupervisor() != null;
             btnConfirmarAnular.setText("Anular Cuenta Pendiente (Fuga / No pagó)");
-            btnConfirmarAnular.setEnabled(permite);
-            if (!permite) {
+            btnConfirmarAnular.setEnabled(permite || puedeConSup);
+            if (!permite && puedeConSup) {
+                lblEstadoBusqueda.setText("🔑 Requiere clave de supervisor para cancelar");
+                lblEstadoBusqueda.setForeground(COLOR_ADVERTENCIA);
+            } else if (!permite) {
                 lblEstadoBusqueda.setText("🔒 Requiere permiso para cancelar cuenta");
                 lblEstadoBusqueda.setForeground(COLOR_PELIGRO);
             } else {
@@ -466,6 +474,22 @@ public class DialogoAnulacionAsistida extends JDialog {
         btnConfirmarAnular.setEnabled(false);
         btnConfirmarAnular.setText("Confirmar Anulación");
         lblEstadoBusqueda.setText(" ");
+    }
+
+    private Servicio.AutorizadorSupervisor autorizadorSupervisorOpcional;
+
+    public void setAutorizadorSupervisor(Servicio.AutorizadorSupervisor autorizador) {
+        this.autorizadorSupervisorOpcional = autorizador;
+    }
+
+    private Servicio.AutorizadorSupervisor resolverAutorizadorSupervisor() {
+        if (autorizadorSupervisorOpcional != null) {
+            return autorizadorSupervisorOpcional;
+        }
+        if (getOwner() instanceof Sistema s) {
+            return s.getAutorizadorSupervisor();
+        }
+        return null;
     }
 
     private void confirmarYEjecutarAnulacion() {
@@ -507,6 +531,27 @@ public class DialogoAnulacionAsistida extends JDialog {
             return;
         }
 
+        PoliticaAcceso.Accion accionReq = "FINALIZADO".equalsIgnoreCase(estado)
+                ? PoliticaAcceso.Accion.ANULAR_FACTURA_COBRADA
+                : PoliticaAcceso.Accion.CANCELAR_CUENTA_PENDIENTE;
+        Servicio.AutorizacionSupervisorContexto ctxSup = null;
+        if (politica == null || !politica.permite(accionReq)) {
+            Servicio.AutorizadorSupervisor aut = resolverAutorizadorSupervisor();
+            if (aut == null) {
+                JOptionPane.showMessageDialog(this,
+                        "Tu rol no permite realizar esta anulación.",
+                        "Acceso restringido", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            var optSup = DialogoAutorizacionSupervisor.solicitar(
+                    this, accionReq, id,
+                    ("FINALIZADO".equalsIgnoreCase(estado) ? "Anular Factura #" : "Anular Cuenta Pendiente #") + id,
+                    usuarioActual, motivo, aut);
+            if (optSup.isEmpty()) return;
+            ctxSup = optSup.get();
+        }
+        final Servicio.AutorizacionSupervisorContexto supervisorFinal = ctxSup;
+
         if ("FINALIZADO".equalsIgnoreCase(estado) && controlador.soportaCobroFiscalRemoto()) {
             int version = pedidoCargado.getVersionPrecio();
             String huella = id + "|" + version + "|" + motivo.trim();
@@ -514,7 +559,9 @@ public class DialogoAnulacionAsistida extends JDialog {
             setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.WAIT_CURSOR));
             new javax.swing.SwingWorker<ResultadoAnulacionSwing, Void>() {
                 @Override protected ResultadoAnulacionSwing doInBackground() {
-                    var resultado = controlador.anularFacturaFiscalRemota(id, version, clave, motivo);
+                    var resultado = supervisorFinal != null && supervisorFinal.tieneSupervisor()
+                            ? controlador.anularFacturaFiscalRemota(id, version, clave, motivo, supervisorFinal)
+                            : controlador.anularFacturaFiscalRemota(id, version, clave, motivo);
                     clavesIdempotencia.olvidar("anulacion:" + id, huella);
                     try {
                         Modelo.Config empresa = configEmpresa != null ? configEmpresa : new Modelo.Config();
@@ -559,9 +606,13 @@ public class DialogoAnulacionAsistida extends JDialog {
         try {
             boolean exito;
             if ("FINALIZADO".equalsIgnoreCase(estado)) {
-                exito = controlador.anularFacturaCobradaConDevolucion(id, motivo, usuarioActual);
+                exito = supervisorFinal != null && supervisorFinal.tieneSupervisor()
+                        ? controlador.anularFacturaCobradaConDevolucion(id, motivo, usuarioActual, supervisorFinal)
+                        : controlador.anularFacturaCobradaConDevolucion(id, motivo, usuarioActual);
             } else {
-                exito = controlador.anularPedido(id, motivo, usuarioActual);
+                exito = supervisorFinal != null && supervisorFinal.tieneSupervisor()
+                        ? controlador.anularPedido(id, motivo, usuarioActual, supervisorFinal)
+                        : controlador.anularPedido(id, motivo, usuarioActual);
             }
 
             if (exito) {

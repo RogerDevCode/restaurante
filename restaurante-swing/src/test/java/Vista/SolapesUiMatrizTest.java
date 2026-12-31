@@ -355,7 +355,11 @@ class SolapesUiMatrizTest extends UiTestBase {
                         owner, ctrlAnul, polAnul, "cajero1", null, new Config())),
                 Map.entry("DialogoCobroPedido", () -> new DialogoCobroPedido(
                         owner, ctrlCobro, 7, ped, List.of(), new GestorBloqueoCobro(), 99, "cajero1",
-                        cfg, polCobro, r -> {}, cli, () -> new BigDecimal("3.00"))));
+                        cfg, polCobro, r -> {}, cli, () -> new BigDecimal("3.00"))),
+                Map.entry("DialogoAutorizacionSupervisor", () -> DialogoAutorizacionSupervisor.crearParaInspeccion(
+                        owner, PoliticaAcceso.Accion.RETIRAR_ITEMS_ENVIADOS, 42,
+                        "Retirar 1× Pabellón Criollo (ya enviado a cocina)", "Pedro Cajero", null,
+                        (a, id, u, c, m) -> new Servicio.AutorizacionSupervisorContexto(1, "Carlos Admin", m, null))));
     }
 
     private List<String> auditarSubTabs(Sistema sistema, String nombreCampo,

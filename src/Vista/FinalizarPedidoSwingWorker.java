@@ -102,7 +102,7 @@ final class FinalizarPedidoSwingWorker extends SwingWorker<FinalizarPedidoSwingW
     protected ResultadoFinalizacion doInBackground() {
         boolean finalizado;
         if (pagosMixtos != null) {
-            finalizado = (motivoCortesia != null || (supervisor != null && supervisor.tieneSupervisor()))
+            finalizado = (supervisor != null && supervisor.tieneSupervisor())
                     ? controlador.finalizarPedidoConCliente(idPedido, clienteNombre, clienteDocumento,
                             metodoPago, pagosMixtos, motivoCortesia, supervisor)
                     : controlador.finalizarPedidoConCliente(idPedido, clienteNombre, clienteDocumento, metodoPago, pagosMixtos);
