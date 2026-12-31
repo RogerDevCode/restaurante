@@ -24,11 +24,11 @@ import java.util.Objects;
 
 /** Renderiza el snapshot fiscal recibido por HTTP en un documento local, sin acceso JDBC. */
 public final class GeneradorPdfDocumentoFiscal {
-    private static final Rectangle TICKET_80_MM = new Rectangle(226.77f, 720f);
-    private static final Font TITULO = new Font(Font.FontFamily.HELVETICA, 12f, Font.BOLD, BaseColor.BLACK);
-    private static final Font NORMAL = new Font(Font.FontFamily.HELVETICA, 8f, Font.NORMAL, BaseColor.BLACK);
-    private static final Font NEGRITA = new Font(Font.FontFamily.HELVETICA, 8f, Font.BOLD, BaseColor.BLACK);
-    private static final Font PEQUENA = new Font(Font.FontFamily.HELVETICA, 7f, Font.NORMAL, BaseColor.DARK_GRAY);
+    private static final float ANCHO_80_MM = 226.77f;
+    private static final Font TITULO = new Font(Font.FontFamily.HELVETICA, 10f, Font.BOLD, BaseColor.BLACK);
+    private static final Font NORMAL = new Font(Font.FontFamily.HELVETICA, 7.2f, Font.NORMAL, BaseColor.BLACK);
+    private static final Font NEGRITA = new Font(Font.FontFamily.HELVETICA, 7.2f, Font.BOLD, BaseColor.BLACK);
+    private static final Font PEQUENA = new Font(Font.FontFamily.HELVETICA, 6.5f, Font.NORMAL, BaseColor.DARK_GRAY);
 
     private GeneradorPdfDocumentoFiscal() { }
 
@@ -36,18 +36,22 @@ public final class GeneradorPdfDocumentoFiscal {
         Objects.requireNonNull(factura, "factura es obligatoria");
         Objects.requireNonNull(empresa, "configuración de empresa es obligatoria");
         Path archivo = archivo(directorio, "Factura_" + seguro(factura.numeroFactura()) + ".pdf");
-        Document documento = nuevoDocumento(archivo);
+        boolean tieneIgtf = factura.igtfBs() != null && factura.igtfBs().signum() > 0;
+        float alto = Math.max(250f, 215f
+                + (factura.detalles().size() * 18f)
+                + (factura.pagos().size() * 14f)
+                + (tieneIgtf ? 12f : 0f));
+        Document documento = nuevoDocumento(archivo, alto);
         try {
             agregarEmpresa(documento, empresa);
             agregarTitulo(documento, "FACTURA");
-            agregarCampo(documento, "N° Factura", factura.numeroFactura());
-            agregarCampo(documento, "N° Control", texto(factura.numeroControl(), "No asignado"));
+            agregarCampo(documento, "N° Factura", factura.numeroFactura()
+                    + "  |  Control: " + texto(factura.numeroControl(), "N/A"));
             agregarCampo(documento, "Fecha", factura.fechaEmision());
-            agregarCampo(documento, "Cliente", factura.clienteNombre());
-            agregarCampo(documento, "Cédula/RIF", factura.clienteDocumento());
-            documento.add(new Paragraph(" "));
+            agregarCampo(documento, "Cliente", factura.clienteNombre() + " (" + texto(factura.clienteDocumento(), "") + ")");
 
-            PdfPTable tabla = tabla(new float[]{43, 15, 21, 21});
+            PdfPTable tabla = tabla(new float[]{43, 13, 22, 22});
+            tabla.setSpacingBefore(3f);
             celda(tabla, "Descripción", true); celda(tabla, "Cant.", true);
             celda(tabla, "P. Unit.", true); celda(tabla, "Total Bs.", true);
             for (DetalleFacturaFiscalDto linea : factura.detalles()) {
@@ -57,22 +61,35 @@ public final class GeneradorPdfDocumentoFiscal {
                 celda(tabla, dinero(linea.totalBs()), false);
             }
             documento.add(tabla);
-            documento.add(new Paragraph(" "));
-            agregarCampo(documento, "Subtotal", "Bs " + dinero(factura.subtotalBs()));
-            agregarCampo(documento, "IVA", "Bs " + dinero(factura.ivaBs()));
+            Paragraph sepTot = new Paragraph(8f, "Subtotal: Bs " + dinero(factura.subtotalBs())
+                    + "  |  IVA: Bs " + dinero(factura.ivaBs()), NORMAL);
+            sepTot.setSpacingBefore(3f);
+            documento.add(sepTot);
             agregarCampo(documento, "Total", "Bs " + dinero(factura.totalBs()), NEGRITA);
             agregarCampo(documento, "Tasa", "Bs " + factura.tasaCambio().toPlainString() + " / USD");
-            agregarCampo(documento, "IGTF percibido", "Bs " + dinero(factura.igtfBs()));
-            documento.add(new Paragraph(" "));
-            documento.add(new Paragraph("MEDIOS DE PAGO", NEGRITA));
+            if (tieneIgtf) {
+                agregarCampo(documento, "IGTF percibido", "Bs " + dinero(factura.igtfBs()));
+            }
+            Paragraph pMedios = new Paragraph(8.5f, "MEDIOS DE PAGO", NEGRITA);
+            pMedios.setSpacingBefore(2f);
+            documento.add(pMedios);
             for (var pago : factura.pagos()) {
                 agregarCampo(documento, pago.metodo() + " (" + pago.moneda() + ")",
-                        pago.montoAplicado().toPlainString() + " aplicado; recibido "
-                                + pago.montoRecibido().toPlainString() + "; cambio " + pago.cambioDevuelto().toPlainString()
-                                + (pago.referencia() == null ? "" : "; ref. " + pago.referencia())
-                                + ("CASHEA".equals(pago.metodo()) ? "; " + pago.cuotas() + " cuotas" : ""));
+                        pago.montoAplicado().toPlainString()
+                                + (pago.cambioDevuelto() != null && pago.cambioDevuelto().signum() > 0
+                                        ? " (rec. " + pago.montoRecibido().toPlainString()
+                                                + ", vto. " + pago.cambioDevuelto().toPlainString() + ")"
+                                        : "")
+                                + (pago.referencia() == null ? "" : " · ref. " + pago.referencia())
+                                + ("CASHEA".equals(pago.metodo()) ? " · " + pago.cuotas() + " cuotas" : ""));
             }
-            documento.add(new Paragraph("\n" + texto(empresa.getMensaje(), "Gracias por su preferencia"), PEQUENA));
+            String msg = texto(empresa.getMensaje(), "Gracias por su preferencia");
+            if (!msg.isBlank()) {
+                Paragraph pMsg = new Paragraph(8f, msg, PEQUENA);
+                pMsg.setAlignment(Paragraph.ALIGN_CENTER);
+                pMsg.setSpacingBefore(2f);
+                documento.add(pMsg);
+            }
             documento.close();
             return archivo;
         } catch (DocumentException | RuntimeException ex) {
@@ -87,7 +104,7 @@ public final class GeneradorPdfDocumentoFiscal {
         Objects.requireNonNull(nota, "nota es obligatoria");
         Objects.requireNonNull(empresa, "configuración de empresa es obligatoria");
         Path archivo = archivo(directorio, "Nota_Credito_" + seguro(nota.numeroNotaCredito()) + ".pdf");
-        Document documento = nuevoDocumento(archivo);
+        Document documento = nuevoDocumento(archivo, 230f);
         try {
             agregarEmpresa(documento, empresa);
             agregarTitulo(documento, "NOTA DE CREDITO");
@@ -96,7 +113,9 @@ public final class GeneradorPdfDocumentoFiscal {
             agregarCampo(documento, "Fecha", nota.fechaEmision());
             agregarCampo(documento, "Motivo", nota.motivo());
             agregarCampo(documento, "Total revertido", "Bs " + dinero(nota.totalRevertidoBs()), NEGRITA);
-            documento.add(new Paragraph("\nDocumento generado desde el snapshot fiscal del backend.", PEQUENA));
+            Paragraph pPie = new Paragraph(8f, "Documento generado desde el snapshot fiscal del backend.", PEQUENA);
+            pPie.setSpacingBefore(3f);
+            documento.add(pPie);
             documento.close();
             return archivo;
         } catch (DocumentException | RuntimeException ex) {
@@ -106,8 +125,8 @@ public final class GeneradorPdfDocumentoFiscal {
         }
     }
 
-    private static Document nuevoDocumento(Path archivo) throws IOException {
-        Document documento = new Document(TICKET_80_MM, 12f, 12f, 12f, 12f);
+    private static Document nuevoDocumento(Path archivo, float alto) throws IOException {
+        Document documento = new Document(new Rectangle(ANCHO_80_MM, alto), 8f, 8f, 6f, 6f);
         try {
             PdfWriter.getInstance(documento, Files.newOutputStream(archivo));
             documento.open();
@@ -124,18 +143,34 @@ public final class GeneradorPdfDocumentoFiscal {
     }
 
     private static void agregarEmpresa(Document documento, Config empresa) throws DocumentException {
-        Paragraph nombre = new Paragraph(texto(empresa.getNombre(), "Restaurante"), TITULO);
+        Paragraph nombre = new Paragraph(11f, texto(empresa.getNombre(), "Restaurante"), TITULO);
         nombre.setAlignment(Paragraph.ALIGN_CENTER);
         documento.add(nombre);
-        Paragraph datos = new Paragraph("RIF: " + texto(empresa.getRif(), "") + "\n"
-                + texto(empresa.getTelefono(), "") + "\n" + texto(empresa.getDireccion(), ""), PEQUENA);
-        datos.setAlignment(Paragraph.ALIGN_CENTER);
-        documento.add(datos);
-        documento.add(new Paragraph("--------------------------------------------", PEQUENA));
+        StringBuilder sb = new StringBuilder();
+        String rif = texto(empresa.getRif(), "");
+        String tel = texto(empresa.getTelefono(), "");
+        String dir = texto(empresa.getDireccion(), "");
+        if (!rif.isEmpty()) sb.append("RIF: ").append(rif);
+        if (!tel.isEmpty()) {
+            if (!sb.isEmpty()) sb.append(" | ");
+            sb.append(tel);
+        }
+        if (!dir.isEmpty()) {
+            if (!sb.isEmpty()) sb.append("\n");
+            sb.append(dir);
+        }
+        if (!sb.isEmpty()) {
+            Paragraph datos = new Paragraph(7.8f, sb.toString(), PEQUENA);
+            datos.setAlignment(Paragraph.ALIGN_CENTER);
+            documento.add(datos);
+        }
+        Paragraph sep = new Paragraph(7f, "--------------------------------------------", PEQUENA);
+        sep.setAlignment(Paragraph.ALIGN_CENTER);
+        documento.add(sep);
     }
 
     private static void agregarTitulo(Document documento, String texto) throws DocumentException {
-        Paragraph titulo = new Paragraph(texto, TITULO);
+        Paragraph titulo = new Paragraph(11f, texto, TITULO);
         titulo.setAlignment(Paragraph.ALIGN_CENTER);
         documento.add(titulo);
     }
@@ -145,7 +180,7 @@ public final class GeneradorPdfDocumentoFiscal {
     }
 
     private static void agregarCampo(Document documento, String etiqueta, String valor, Font font) throws DocumentException {
-        documento.add(new Paragraph(etiqueta + ": " + texto(valor, ""), font));
+        documento.add(new Paragraph(8.8f, etiqueta + ": " + texto(valor, ""), font));
     }
 
     private static PdfPTable tabla(float[] anchos) throws DocumentException {
@@ -157,7 +192,7 @@ public final class GeneradorPdfDocumentoFiscal {
     private static void celda(PdfPTable tabla, String valor, boolean encabezado) {
         com.itextpdf.text.pdf.PdfPCell celda = new com.itextpdf.text.pdf.PdfPCell(new Phrase(valor,
                 encabezado ? NEGRITA : NORMAL));
-        celda.setPadding(3f);
+        celda.setPadding(2f);
         if (encabezado) celda.setBackgroundColor(new BaseColor(235, 240, 245));
         tabla.addCell(celda);
     }

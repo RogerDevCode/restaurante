@@ -224,9 +224,12 @@ public final class GeneradorPdfPedido {
         Document documento;
 
         if (formatoPapel == FormatoPapel.TICKET_80MM) {
-            float alto = calcularAltoTicket80mm(pedido, configuracion, detalles, imagen != null, tieneIva);
+            boolean esDirecta = pedido.esPedidoRapido();
+            float alto = esDirecta
+                    ? calcularAltoTicketDirecto80mm(pedido, detalles, tieneIva)
+                    : calcularAltoTicket80mm(pedido, configuracion, detalles, imagen != null, tieneIva);
             Rectangle tamanoTicket = new Rectangle(ANCHO_80MM, alto);
-            documento = new Document(tamanoTicket, 10f, 10f, 10f, 15f);
+            documento = new Document(tamanoTicket, 10f, 10f, 6f, esDirecta ? 6f : 8f);
         } else {
             documento = new Document(com.itextpdf.text.PageSize.A4, 36f, 36f, 36f, 36f);
         }
@@ -237,9 +240,15 @@ public final class GeneradorPdfPedido {
                 PdfWriter.getInstance(documento, archivo);
                 documento.open();
                 if (formatoPapel == FormatoPapel.TICKET_80MM) {
-                    agregarEncabezadoTicket80mm(documento, pedido, configuracion, imagen);
-                    agregarDetallesTicket80mm(documento, pedido, configuracion, detalles);
-                    agregarCierreTicket80mm(documento, pedido, configuracion, detalles);
+                    if (pedido.esPedidoRapido()) {
+                        agregarEncabezadoTicketDirecto80mm(documento, pedido, configuracion);
+                        agregarDetallesTicketDirecto80mm(documento, pedido, configuracion, detalles);
+                        agregarCierreTicketDirecto80mm(documento, pedido, configuracion, detalles);
+                    } else {
+                        agregarEncabezadoTicket80mm(documento, pedido, configuracion, imagen);
+                        agregarDetallesTicket80mm(documento, pedido, configuracion, detalles);
+                        agregarCierreTicket80mm(documento, pedido, configuracion, detalles);
+                    }
                 } else {
                     agregarEncabezado(documento, pedido, configuracion, imagen);
                     agregarDetalles(documento, pedido, configuracion, detalles);
@@ -268,20 +277,40 @@ public final class GeneradorPdfPedido {
         }
     }
 
+    private float calcularAltoTicketDirecto80mm(Pedidos pedido, List<DetallePedido> detalles, boolean tieneIva) {
+        float alto = 155f;
+        if (tieneIva) {
+            alto += 22f;
+        }
+        if (!esConsumidorFinalGenerico(pedido.getClienteNombre(), pedido.getClienteDocumento())) {
+            alto += 12f;
+        }
+        alto += (detalles.size() * 14f);
+        return Math.max(alto, 165f);
+    }
+
     private float calcularAltoTicket80mm(Pedidos pedido, Config configuracion, List<DetallePedido> detalles, boolean tieneLogo, boolean tieneIva) {
-        float alto = 420f;
+        float alto = 255f;
         if (tieneLogo) {
-            alto += 45f;
+            alto += 34f;
         }
         if (tieneIva) {
-            alto += 40f;
+            alto += 36f;
         }
-        // Cada detalle ocupa una línea de nombre y dos líneas bimonetarias.
-        alto += (detalles.size() * 30f);
+        // Cada detalle ocupa una línea de nombre y dos líneas bimonetarias compactas.
+        alto += (detalles.size() * 25f);
         if (configuracion != null && configuracion.getMensaje() != null && configuracion.getMensaje().length() > 30) {
-            alto += 25f;
+            alto += 14f;
         }
-        return Math.max(alto, 480f);
+        return Math.max(alto, 270f);
+    }
+
+    private static boolean esConsumidorFinalGenerico(String nombre, String doc) {
+        boolean nomGen = nombre == null || nombre.isBlank()
+                || "Consumidor Final".equalsIgnoreCase(nombre.trim());
+        boolean docGen = doc == null || doc.isBlank()
+                || "V-00000000".equalsIgnoreCase(doc.trim());
+        return nomGen && docGen;
     }
 
     private Image obtenerLogo(Config configuracion) {
@@ -418,62 +447,229 @@ public final class GeneradorPdfPedido {
     }
 
     // =========================================================================
-    // DISEÑO PARA TICKERA TÉRMICA DE 80 MM
+    // DISEÑO MÍNIMA EXPRESIÓN PARA VENTA DIRECTA / PEDIDO RÁPIDO (80 MM)
+    // =========================================================================
+
+    private void agregarEncabezadoTicketDirecto80mm(Document documento, Pedidos pedido, Config configuracion)
+            throws DocumentException {
+        Font fontEmpresa = new Font(Font.FontFamily.HELVETICA, 9f, Font.BOLD, BaseColor.BLACK);
+        Font fontDatos = new Font(Font.FontFamily.HELVETICA, 6.5f, Font.NORMAL, BaseColor.BLACK);
+        Font fontTicket = new Font(Font.FontFamily.HELVETICA, 8.5f, Font.BOLD, BaseColor.BLACK);
+        Font fontSep = new Font(Font.FontFamily.COURIER, 6f, Font.NORMAL, BaseColor.DARK_GRAY);
+
+        Paragraph pEmpresa = new Paragraph(10f, texto(configuracion.getNombre()), fontEmpresa);
+        pEmpresa.setAlignment(Element.ALIGN_CENTER);
+        documento.add(pEmpresa);
+
+        String rif = texto(configuracion.getRif()).trim();
+        if (!rif.isEmpty()) {
+            Paragraph pRif = new Paragraph(8f, "RIF: " + rif, fontDatos);
+            pRif.setAlignment(Element.ALIGN_CENTER);
+            documento.add(pRif);
+        }
+
+        Paragraph pNum = new Paragraph(9.5f,
+                String.format("FACTURA #%08d  ·  %s", pedido.getId(), texto(pedido.getFecha())),
+                fontTicket);
+        pNum.setAlignment(Element.ALIGN_CENTER);
+        pNum.setSpacingBefore(1f);
+        documento.add(pNum);
+
+        if (!esConsumidorFinalGenerico(pedido.getClienteNombre(), pedido.getClienteDocumento())) {
+            Paragraph pCli = new Paragraph(8f,
+                    "Cliente: " + texto(pedido.getClienteNombre()).trim()
+                            + (texto(pedido.getClienteDocumento()).isBlank()
+                                    ? "" : " (" + texto(pedido.getClienteDocumento()).trim() + ")"),
+                    fontDatos);
+            pCli.setAlignment(Element.ALIGN_CENTER);
+            documento.add(pCli);
+        }
+
+        Paragraph sep = new Paragraph(6.5f, "----------------------------------------------", fontSep);
+        sep.setAlignment(Element.ALIGN_CENTER);
+        documento.add(sep);
+    }
+
+    private void agregarDetallesTicketDirecto80mm(Document documento, Pedidos pedido, Config configuracion, List<DetallePedido> detalles)
+            throws DocumentException {
+        BigDecimal tasa = obtenerTasa(pedido, configuracion);
+        Font negrita = new Font(Font.FontFamily.HELVETICA, 6.5f, Font.BOLD, BaseColor.BLACK);
+        Font cuerpo = new Font(Font.FontFamily.HELVETICA, 6.5f, Font.NORMAL, BaseColor.BLACK);
+
+        PdfPTable tabla = new PdfPTable(2);
+        tabla.setWidthPercentage(100);
+        tabla.setWidths(new float[]{60f, 40f});
+        tabla.setHorizontalAlignment(Element.ALIGN_LEFT);
+
+        PdfPCell cH1 = new PdfPCell(new Phrase("Cant. x Producto", negrita));
+        PdfPCell cH2 = new PdfPCell(new Phrase("Total", negrita));
+        cH2.setHorizontalAlignment(Element.ALIGN_RIGHT);
+        for (PdfPCell c : new PdfPCell[]{cH1, cH2}) {
+            c.setBorder(Rectangle.BOTTOM);
+            c.setBorderWidth(0.4f);
+            c.setPaddingTop(0.5f);
+            c.setPaddingBottom(1.5f);
+            tabla.addCell(c);
+        }
+
+        boolean esLegacy = detalles.stream().anyMatch(d -> d == null || d.getAplicaIva() == null
+                || d.getMonedaBase() == null || d.getPrecioIncluyeIva() == null);
+        CalculoMonetarioPedido.CalculoPedido calc = !esLegacy ? CalculoMonetarioPedido.calcularPedido(detalles, tasa) : null;
+
+        float anchoNombre = (ANCHO_80MM - 20f) * 0.60f - 4f;
+        for (int i = 0; i < detalles.size(); i++) {
+            DetallePedido detalle = detalles.get(i);
+            BigDecimal subtotalUsd;
+            BigDecimal subtotalBs;
+            if (esLegacy || calc == null) {
+                if ("VES".equalsIgnoreCase(detalle.getMonedaBase())) {
+                    subtotalBs = detalle.getPrecioDecimal().setScale(2, RoundingMode.HALF_UP)
+                            .multiply(BigDecimal.valueOf(detalle.getCantidad())).setScale(2, RoundingMode.HALF_UP);
+                    subtotalUsd = (tasa != null && tasa.signum() > 0)
+                            ? subtotalBs.divide(tasa, 2, RoundingMode.HALF_UP) : subtotalBs;
+                } else {
+                    subtotalUsd = detalle.getPrecioDecimal().setScale(2, RoundingMode.HALF_UP)
+                            .multiply(BigDecimal.valueOf(detalle.getCantidad())).setScale(2, RoundingMode.HALF_UP);
+                    subtotalBs = (tasa != null && tasa.signum() > 0)
+                            ? subtotalUsd.multiply(tasa).setScale(2, RoundingMode.HALF_UP) : subtotalUsd;
+                }
+            } else {
+                CalculoMonetarioPedido.CalculoLinea linea = calc.lineas().get(i);
+                subtotalUsd = linea.subtotalUsd(tasa);
+                subtotalBs = linea.subtotalVes();
+            }
+
+            String nombreLinea = detalle.getCantidad() + " x " + detalle.getNombre();
+            PdfPCell cNom = new PdfPCell(new Phrase(recortarTextoUnaLinea(nombreLinea, cuerpo, anchoNombre), cuerpo));
+            String totTxt = "$" + String.format(java.util.Locale.US, "%.2f", subtotalUsd)
+                    + " / Bs." + String.format(java.util.Locale.US, "%.2f", subtotalBs);
+            PdfPCell cTot = new PdfPCell(new Phrase(totTxt, fuenteMontoTicket(0.40f, totTxt)));
+            cTot.setHorizontalAlignment(Element.ALIGN_RIGHT);
+            for (PdfPCell c : new PdfPCell[]{cNom, cTot}) {
+                c.setBorder(Rectangle.NO_BORDER);
+                c.setPaddingTop(1f);
+                c.setPaddingBottom(1f);
+                c.setPaddingLeft(1f);
+                c.setPaddingRight(1f);
+                tabla.addCell(c);
+            }
+        }
+        documento.add(tabla);
+    }
+
+    private void agregarCierreTicketDirecto80mm(Document documento, Pedidos pedido, Config configuracion, List<DetallePedido> detalles)
+            throws DocumentException {
+        BigDecimal tasa = obtenerTasa(pedido, configuracion);
+        boolean esLegacy = detalles.stream().anyMatch(d -> d == null || d.getAplicaIva() == null
+                || d.getMonedaBase() == null || d.getPrecioIncluyeIva() == null);
+        CalculoMonetarioPedido.CalculoPedido calc = !esLegacy ? CalculoMonetarioPedido.calcularPedido(detalles, tasa) : null;
+
+        BigDecimal totalUsd = pedido.getTotalDecimal() != null ? pedido.getTotalDecimal().setScale(2, RoundingMode.HALF_UP)
+                : (calc != null ? calc.totalUsd() : BigDecimal.ZERO.setScale(2));
+        BigDecimal totalBs = pedido.getTotalBs() != null ? pedido.getTotalBs().setScale(2, RoundingMode.HALF_UP)
+                : (calc != null ? calc.totalVes() : totalUsd.multiply(tasa).setScale(2, RoundingMode.HALF_UP));
+        BigDecimal ivaPct = pedido.getIvaPorcentaje();
+        BigDecimal ivaBs = calc != null ? calc.ivaVes()
+                : (pedido.getIvaBs() != null ? pedido.getIvaBs().setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO);
+
+        Font fontSep = new Font(Font.FontFamily.COURIER, 6f, Font.NORMAL, BaseColor.DARK_GRAY);
+        Paragraph sep = new Paragraph(6.5f, "----------------------------------------------", fontSep);
+        sep.setAlignment(Element.ALIGN_CENTER);
+        documento.add(sep);
+
+        Font fontChico = new Font(Font.FontFamily.HELVETICA, 6.5f, Font.NORMAL, BaseColor.BLACK);
+        Font fontTotal = new Font(Font.FontFamily.HELVETICA, 7.5f, Font.BOLD, BaseColor.BLACK);
+
+        if (ivaPct != null && ivaPct.compareTo(BigDecimal.ZERO) > 0 && ivaBs.compareTo(BigDecimal.ZERO) > 0) {
+            BigDecimal baseUsd = calc != null ? calc.baseImponibleUsd()
+                    : (pedido.getSubtotal() != null ? pedido.getSubtotal().setScale(2, RoundingMode.HALF_UP) : totalUsd);
+            BigDecimal ivaUsd = calc != null ? calc.ivaUsd()
+                    : (pedido.getIvaMonto() != null ? pedido.getIvaMonto().setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO);
+            Paragraph pIva = new Paragraph(8f,
+                    String.format(java.util.Locale.US, "Base: $%.2f · IVA (%.0f%%): $%.2f (Bs. %.2f)",
+                            baseUsd, ivaPct, ivaUsd, ivaBs),
+                    fontChico);
+            pIva.setAlignment(Element.ALIGN_CENTER);
+            documento.add(pIva);
+        }
+
+        Paragraph pTot = new Paragraph(9f,
+                String.format(java.util.Locale.US, "TOTAL: $%.2f  |  Bs. %.2f", totalUsd, totalBs),
+                fontTotal);
+        pTot.setAlignment(Element.ALIGN_CENTER);
+        pTot.setSpacingBefore(1f);
+        documento.add(pTot);
+
+        Paragraph pPago = new Paragraph(8f,
+                "Pago: " + textoFormaPago(pedido) + "  ·  Tasa: " + tasa.setScale(2, RoundingMode.HALF_UP).toPlainString(),
+                fontChico);
+        pPago.setAlignment(Element.ALIGN_CENTER);
+        documento.add(pPago);
+    }
+
+    // =========================================================================
+    // DISEÑO COMPACTO PARA TICKERA TÉRMICA DE 80 MM (VENTAS NORMALES / MESA)
     // =========================================================================
 
     private void agregarEncabezadoTicket80mm(Document documento, Pedidos pedido, Config configuracion, Image imagen)
             throws DocumentException {
         if (imagen != null) {
             imagen.setAlignment(Element.ALIGN_CENTER);
-            imagen.scaleToFit(110f, 40f);
+            imagen.scaleToFit(85f, 28f);
             documento.add(imagen);
-            documento.add(new Paragraph(" ", new Font(Font.FontFamily.HELVETICA, 2)));
         }
 
-        Font fontEmpresa = new Font(Font.FontFamily.HELVETICA, 10, Font.BOLD, BaseColor.BLACK);
-        Font fontDatos = new Font(Font.FontFamily.HELVETICA, 7.5f, Font.NORMAL, BaseColor.BLACK);
-        Font fontSep = new Font(Font.FontFamily.COURIER, 7, Font.NORMAL, BaseColor.DARK_GRAY);
+        Font fontEmpresa = new Font(Font.FontFamily.HELVETICA, 9.5f, Font.BOLD, BaseColor.BLACK);
+        Font fontDatos = new Font(Font.FontFamily.HELVETICA, 6.5f, Font.NORMAL, BaseColor.BLACK);
+        Font fontSep = new Font(Font.FontFamily.COURIER, 6.5f, Font.NORMAL, BaseColor.DARK_GRAY);
 
-        Paragraph pEmpresa = new Paragraph(texto(configuracion.getNombre()), fontEmpresa);
+        Paragraph pEmpresa = new Paragraph(10.5f, texto(configuracion.getNombre()), fontEmpresa);
         pEmpresa.setAlignment(Element.ALIGN_CENTER);
         documento.add(pEmpresa);
 
-        Paragraph pDatos = new Paragraph();
-        pDatos.setFont(fontDatos);
-        pDatos.setAlignment(Element.ALIGN_CENTER);
-        pDatos.add("RIF: " + texto(configuracion.getRif()) + "\n");
-        pDatos.add("Teléfono: " + texto(configuracion.getTelefono()) + "\n");
-        pDatos.add("Dirección: " + texto(configuracion.getDireccion()));
-        documento.add(pDatos);
+        StringBuilder datosEmp = new StringBuilder();
+        String rif = texto(configuracion.getRif()).trim();
+        String tel = texto(configuracion.getTelefono()).trim();
+        String dir = texto(configuracion.getDireccion()).trim();
+        if (!rif.isEmpty()) datosEmp.append("RIF: ").append(rif);
+        if (!tel.isEmpty()) {
+            if (!datosEmp.isEmpty()) datosEmp.append("  |  ");
+            datosEmp.append("Tel: ").append(tel);
+        }
+        if (!dir.isEmpty()) {
+            if (!datosEmp.isEmpty()) datosEmp.append("\n");
+            datosEmp.append(dir);
+        }
+        if (!datosEmp.isEmpty()) {
+            Paragraph pDatos = new Paragraph(8f, datosEmp.toString(), fontDatos);
+            pDatos.setAlignment(Element.ALIGN_CENTER);
+            documento.add(pDatos);
+        }
 
-        Paragraph sep1 = new Paragraph("----------------------------------------------", fontSep);
+        Paragraph sep1 = new Paragraph(7f, "----------------------------------------------", fontSep);
         sep1.setAlignment(Element.ALIGN_CENTER);
         documento.add(sep1);
 
-        Font fontTicketDestacado = new Font(Font.FontFamily.HELVETICA, 11f, Font.BOLD, BaseColor.BLACK);
-        Paragraph pNumeroTicket = new Paragraph(String.format("TICKET / FACTURA N°: #%08d", pedido.getId()), fontTicketDestacado);
+        Font fontTicketDestacado = new Font(Font.FontFamily.HELVETICA, 9.5f, Font.BOLD, BaseColor.BLACK);
+        Paragraph pNumeroTicket = new Paragraph(10.5f, String.format("TICKET / FACTURA N°: #%08d", pedido.getId()), fontTicketDestacado);
         pNumeroTicket.setAlignment(Element.ALIGN_CENTER);
-        pNumeroTicket.setSpacingAfter(2f);
+        pNumeroTicket.setSpacingAfter(1f);
         documento.add(pNumeroTicket);
 
-        Font fontNegrita = new Font(Font.FontFamily.HELVETICA, 7.5f, Font.BOLD, BaseColor.BLACK);
-        Font fontNormal = new Font(Font.FontFamily.HELVETICA, 7.5f, Font.NORMAL, BaseColor.BLACK);
+        Font fontNegrita = new Font(Font.FontFamily.HELVETICA, 7.0f, Font.BOLD, BaseColor.BLACK);
+        Font fontNormal = new Font(Font.FontFamily.HELVETICA, 7.0f, Font.NORMAL, BaseColor.BLACK);
 
-        Paragraph info = new Paragraph();
+        Paragraph info = new Paragraph(8.5f);
         info.setFont(fontNormal);
-        info.add(new Phrase("Fecha: " + texto(pedido.getFecha()) + "\n", fontNegrita));
-        info.add("N° Pedido: " + pedido.getId() + "\n");
-        if (pedido.esPedidoRapido()) {
-            info.add("Modalidad: Pedido rápido para llevar\n");
-        } else {
-            info.add("Sala: " + texto(pedido.getSala()) + "   N° Mesa: " + pedido.getNum_mesa() + "\n");
+        info.add(new Phrase("Fecha: " + texto(pedido.getFecha()) + "  |  N° Pedido: " + pedido.getId() + "\n", fontNegrita));
+        info.add("Sala: " + texto(pedido.getSala()) + "  |  N° Mesa: " + pedido.getNum_mesa() + "\n");
+        if (!texto(pedido.getUsuario()).isBlank()) {
+            info.add("Atendido: " + texto(pedido.getUsuario()) + "\n");
         }
-        info.add("Atendido: " + texto(pedido.getUsuario()) + "\n");
-        info.add("Cliente: " + texto(pedido.getClienteNombre()) + "\n");
-        info.add("Cédula/RIF: " + texto(pedido.getClienteDocumento()) + "\n");
+        info.add("Cliente: " + texto(pedido.getClienteNombre()) + "  |  Cédula/RIF: " + texto(pedido.getClienteDocumento()));
         documento.add(info);
 
-        Paragraph sep2 = new Paragraph("----------------------------------------------", fontSep);
+        Paragraph sep2 = new Paragraph(7f, "----------------------------------------------", fontSep);
         sep2.setAlignment(Element.ALIGN_CENTER);
         documento.add(sep2);
     }
@@ -672,12 +868,14 @@ public final class GeneradorPdfPedido {
             cUnit.setPaddingRight(1f);
             cTot.setPaddingRight(1f);
 
-            cPlato.setPaddingTop(2f);
-            cPlato.setPaddingBottom(1f);
-            cUnit.setPaddingTop(1f);
-            cTot.setPaddingTop(1f);
-            cUnit.setPaddingBottom(3f);
-            cTot.setPaddingBottom(3f);
+            cPlato.setPaddingTop(1f);
+            cPlato.setPaddingBottom(0.5f);
+            cUnit.setPaddingTop(0.5f);
+            cTot.setPaddingTop(0.5f);
+            cUnit.setPaddingBottom(1.5f);
+            cTot.setPaddingBottom(1.5f);
+            cUnit.setLeading(0f, 1.0f);
+            cTot.setLeading(0f, 1.0f);
 
             tabla.addCell(cPlato);
             tabla.addCell(cUnit);
@@ -849,30 +1047,35 @@ public final class GeneradorPdfPedido {
           .append("Total USD: $").append(String.format(java.util.Locale.US, "%.2f", totalUsd)).append("\n")
           .append("TOTAL A PAGAR (Bs.): Bs. ").append(String.format(java.util.Locale.US, "%.2f", totalBs));
 
-        Font fuenteResumen = new Font(Font.FontFamily.HELVETICA, 8.0f, Font.BOLD, BaseColor.BLACK);
-        Paragraph resumen = new Paragraph(sb.toString(), fuenteResumen);
+        Font fuenteResumen = new Font(Font.FontFamily.HELVETICA, 7.5f, Font.BOLD, BaseColor.BLACK);
+        Paragraph resumen = new Paragraph(8.8f, sb.toString(), fuenteResumen);
         resumen.setAlignment(Element.ALIGN_CENTER);
         documento.add(resumen);
 
         if (esPreFactura) {
-            Paragraph aviso = new Paragraph(
+            Paragraph aviso = new Paragraph(8.5f,
                     "\n*** COMPROBANTE PROVISIONAL (NO VÁLIDO COMO FACTURA) ***\n"
                     + "Favor indicar su forma de pago al mesonero o en caja:\n"
-                    + "Efectivo $, Efectivo Bs., Pago Móvil, Tarjeta o Mixto\n\n"
-                    + "¡Muchas gracias por su preferencia!\n",
-                    new Font(Font.FontFamily.HELVETICA, 7.5f, Font.BOLD, BaseColor.DARK_GRAY));
+                    + "Efectivo $, Efectivo Bs., Pago Móvil, Tarjeta o Mixto\n"
+                    + "¡Muchas gracias por su preferencia!",
+                    new Font(Font.FontFamily.HELVETICA, 7.0f, Font.BOLD, BaseColor.DARK_GRAY));
             aviso.setAlignment(Element.ALIGN_CENTER);
             documento.add(aviso);
         } else {
-            Paragraph firma = new Paragraph("Método de Pago: " + textoFormaPago(pedido) + "\n\n------------------------------------\nFirma\n",
-                    new Font(Font.FontFamily.HELVETICA, 7.5f, Font.NORMAL, BaseColor.BLACK));
-            firma.setAlignment(Element.ALIGN_CENTER);
-            documento.add(firma);
+            Paragraph pagoLinea = new Paragraph(8.5f, "Método de Pago: " + textoFormaPago(pedido),
+                    new Font(Font.FontFamily.HELVETICA, 7.0f, Font.NORMAL, BaseColor.BLACK));
+            pagoLinea.setAlignment(Element.ALIGN_CENTER);
+            pagoLinea.setSpacingBefore(2f);
+            documento.add(pagoLinea);
 
-            Paragraph agradecimiento = new Paragraph(texto(configuracion.getMensaje()),
-                    new Font(Font.FontFamily.HELVETICA, 7.5f, Font.ITALIC, BaseColor.DARK_GRAY));
-            agradecimiento.setAlignment(Element.ALIGN_CENTER);
-            documento.add(agradecimiento);
+            String msg = texto(configuracion.getMensaje()).trim();
+            if (!msg.isEmpty()) {
+                Paragraph agradecimiento = new Paragraph(8f, msg,
+                        new Font(Font.FontFamily.HELVETICA, 6.5f, Font.ITALIC, BaseColor.DARK_GRAY));
+                agradecimiento.setAlignment(Element.ALIGN_CENTER);
+                agradecimiento.setSpacingBefore(1f);
+                documento.add(agradecimiento);
+            }
         }
     }
 
