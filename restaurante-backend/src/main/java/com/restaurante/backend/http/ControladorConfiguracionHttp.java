@@ -61,6 +61,11 @@ public final class ControladorConfiguracionHttp {
 
         routes.get("/api/v1/tasa-cambio", this::consultarTasa, RolRuta.AUTENTICADO);
         routes.put("/api/v1/tasa-cambio", this::actualizarTasa, RolRuta.EDITAR_CONFIGURACION);
+
+        routes.get("/api/v1/tasa-cambio-secundaria", this::consultarTasaSecundaria,
+                RolRuta.COBRAR_PEDIDOS, RolRuta.EDITAR_CONFIGURACION);
+        routes.put("/api/v1/tasa-cambio-secundaria", this::guardarTasaSecundaria, RolRuta.EDITAR_CONFIGURACION);
+        routes.delete("/api/v1/tasa-cambio-secundaria", this::eliminarTasaSecundaria, RolRuta.EDITAR_CONFIGURACION);
     }
 
     private void consultarEmpresa(Context ctx) {
@@ -115,6 +120,24 @@ public final class ControladorConfiguracionHttp {
         UsuarioSesionDto sesion = ManejadorAccesoHttp.sesionActual(ctx);
         String actor = sesion != null ? sesion.nombre() : "Sistema";
         ctx.status(200).json(servicio.actualizarTasa(sol, actor));
+    }
+
+    private void consultarTasaSecundaria(Context ctx) {
+        ctx.status(200).json(requerirServicio().consultarTasaSecundaria());
+    }
+
+    private void guardarTasaSecundaria(Context ctx) {
+        com.restaurante.shared.dto.TasaSecundariaDto sol = leerBody(
+                ctx, com.restaurante.shared.dto.TasaSecundariaDto.class,
+                "El cuerpo JSON de tasa secundaria es obligatorio");
+        if (!sol.configurada() || sol.tasa() == null) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "Indique una tasa secundaria válida mayor que cero.");
+        }
+        ctx.status(200).json(requerirServicio().guardarTasaSecundaria(sol.tasa()));
+    }
+
+    private void eliminarTasaSecundaria(Context ctx) {
+        ctx.status(200).json(requerirServicio().eliminarTasaSecundaria());
     }
 
     private void subirLogo(Context ctx) {

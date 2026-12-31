@@ -112,6 +112,20 @@ public final class ServicioConfiguracionBackend {
         return resultado;
     }
 
+    public com.restaurante.shared.dto.TasaSecundariaDto consultarTasaSecundaria() {
+        return repositorio.consultarTasaSecundaria();
+    }
+
+    public com.restaurante.shared.dto.TasaSecundariaDto guardarTasaSecundaria(java.math.BigDecimal tasa) {
+        com.restaurante.shared.dto.TasaSecundariaDto normalizada =
+                com.restaurante.shared.dto.TasaSecundariaDto.activa(tasa);
+        return repositorio.guardarTasaSecundaria(normalizada.tasa());
+    }
+
+    public com.restaurante.shared.dto.TasaSecundariaDto eliminarTasaSecundaria() {
+        return repositorio.eliminarTasaSecundaria();
+    }
+
     boolean esTasaDesactualizada(Instant actualizadoEn) {
         if (actualizadoEn == null) {
             return true;

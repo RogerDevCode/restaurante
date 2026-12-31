@@ -158,6 +158,11 @@ public final class AdaptadorConfiguracionHttp implements ConfiguracionRepositori
                 BigDecimal tasa = consultarEstadoTasaCambio().tasaDolar();
                 return tasa != null ? tasa.toPlainString() : valorPorDefecto;
             }
+            if (ConfigClaves.TASA_DOLAR_SECUNDARIA.equals(limpia)) {
+                var dto = cliente.consultarTasaSecundaria(requerirToken());
+                return (dto != null && dto.configurada() && dto.tasa() != null)
+                        ? dto.tasa().toPlainString() : valorPorDefecto;
+            }
             ConfiguracionOperativaDto cfg = consultarOperativasConCacheFechas();
             return cfg.valores().getOrDefault(limpia, valorPorDefecto);
         } catch (RuntimeException ex) {
@@ -224,7 +229,19 @@ public final class AdaptadorConfiguracionHttp implements ConfiguracionRepositori
         if (clave == null || clave.isBlank()) {
             throw ErrorAplicacionException.validacion("La clave de configuración es obligatoria.");
         }
-        guardarVarios(Map.of(clave.trim(), valor != null ? valor : ""));
+        String limpia = clave.trim();
+        if (ConfigClaves.TASA_DOLAR_SECUNDARIA.equals(limpia)) {
+            try {
+                BigDecimal tasa = new BigDecimal(valor != null ? valor.trim() : "");
+                cliente.guardarTasaSecundaria(requerirToken(), tasa);
+                return;
+            } catch (NumberFormatException ex) {
+                throw ErrorAplicacionException.validacion("La tasa secundaria debe ser un número válido mayor que cero.");
+            } catch (ExcepcionApi ex) {
+                throw traducirExcepcion(ex);
+            }
+        }
+        guardarVarios(Map.of(limpia, valor != null ? valor : ""));
     }
 
     @Override
@@ -272,6 +289,14 @@ public final class AdaptadorConfiguracionHttp implements ConfiguracionRepositori
 
     @Override
     public void eliminar(String clave) {
+        if (clave != null && ConfigClaves.TASA_DOLAR_SECUNDARIA.equals(clave.trim())) {
+            try {
+                cliente.eliminarTasaSecundaria(requerirToken());
+                return;
+            } catch (ExcepcionApi ex) {
+                throw traducirExcepcion(ex);
+            }
+        }
         throw new UnsupportedOperationException("La eliminación de claves operativas no está expuesta en cliente remoto.");
     }
 

@@ -23,6 +23,7 @@ public final class PoliticaAcceso {
         OPERAR_MESAS("Operaciones de mesa", "Pedidos"),
         CANCELAR_CUENTA_PENDIENTE("Cancelar cuentas pendientes", "Pedidos"),
         APLICAR_CORTESIA("Aplicar cortesías", "Caja", true),
+        APLICAR_TASA_SECUNDARIA("Aplicar tasa secundaria", "Caja", true),
         COBRAR_PEDIDOS("Cobrar y finalizar pedidos", "Caja"),
         CONSULTAR_HISTORIAL("Consultar historial de ventas", "Caja"),
         ANULAR_FACTURA_COBRADA("Anular facturas cobradas", "Caja", true),

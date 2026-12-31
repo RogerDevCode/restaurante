@@ -436,6 +436,14 @@ public final class PedidosControlador {
                 metodoPago, pagos, motivoCortesia, supervisor);
     }
 
+    public boolean finalizarPedidoConCliente(int idPedido, String clienteNombre, String clienteDocumento,
+            String metodoPago, List<Modelo.PagoPedido> pagos, String motivoCortesia,
+            java.math.BigDecimal tasaSecundariaAplicada, Servicio.AutorizacionSupervisorContexto supervisor) {
+        exigirPermiso(PoliticaAcceso.Accion.COBRAR_PEDIDOS);
+        return consultas.finalizarConCliente(idPedido, clienteNombre, clienteDocumento,
+                metodoPago, pagos, motivoCortesia, tasaSecundariaAplicada, supervisor);
+    }
+
     public com.restaurante.shared.dto.ResultadoCobroDto cobrarFiscalRemoto(int idPedido, String clave,
             com.restaurante.shared.dto.SolicitudCobroDto solicitud) {
         exigirPermiso(PoliticaAcceso.Accion.COBRAR_PEDIDOS);

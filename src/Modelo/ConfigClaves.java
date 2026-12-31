@@ -12,6 +12,7 @@ public final class ConfigClaves {
     }
 
     public static final String TASA_DOLAR = CatalogoConfiguracionOperativa.TASA_DOLAR;
+    public static final String TASA_DOLAR_SECUNDARIA = CatalogoConfiguracionOperativa.TASA_DOLAR_SECUNDARIA;
     public static final String IVA_PORCENTAJE = CatalogoConfiguracionOperativa.IVA_PORCENTAJE;
     public static final String IMPRESORA_TICKETS = CatalogoConfiguracionOperativa.IMPRESORA_TICKETS;
     public static final String MODO_SALIDA_TICKETS = CatalogoConfiguracionOperativa.MODO_SALIDA_TICKETS;

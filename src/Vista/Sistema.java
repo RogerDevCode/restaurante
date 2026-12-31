@@ -9284,6 +9284,17 @@ public final class Sistema extends javax.swing.JFrame {
         im.put(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_F1, java.awt.event.InputEvent.SHIFT_DOWN_MASK), "ux.atajos");
         am.put("ux.atajos", accionAtajos);
 
+        im.put(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_F12, java.awt.event.InputEvent.ALT_DOWN_MASK), "ux.tasaSecundariaConfig");
+        am.put("ux.tasaSecundariaConfig", new javax.swing.AbstractAction() {
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                int idxConfig = jTabbedPane1 != null ? jTabbedPane1.indexOfTab("Datos de la Empresa") : -1;
+                if (idxConfig >= 0 && jTabbedPane1.getSelectedIndex() == idxConfig) {
+                    abrirCrudTasaSecundaria();
+                }
+            }
+        });
+
         im.put(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_F8, 0), "ux.anular");
         am.put("ux.anular", new javax.swing.AbstractAction() {
             @Override
@@ -9541,6 +9552,37 @@ public final class Sistema extends javax.swing.JFrame {
 
     public Modelo.ConfiguracionRepositorio obtenerRepositorioConfiguracion() {
         return adaptadorConfigHttp != null ? adaptadorConfigHttp : new Modelo.ConfiguracionSistemaDao();
+    }
+
+    /** Consulta la tasa secundaria oculta (USD <-> VES) desde configuracion_sistema, o null si no está definida. */
+    public BigDecimal consultarTasaSecundariaConfigurada() {
+        try {
+            Modelo.ConfiguracionRepositorio repo = obtenerRepositorioConfiguracion();
+            if (repo == null) return null;
+            String raw = repo.obtener(Modelo.ConfigClaves.TASA_DOLAR_SECUNDARIA, null);
+            if (raw == null || raw.isBlank()) return null;
+            BigDecimal val = new BigDecimal(raw.trim()).setScale(4, RoundingMode.HALF_UP);
+            return val.signum() > 0 ? val : null;
+        } catch (Exception ex) {
+            return null;
+        }
+    }
+
+    /** Abre el diálogo oculto CRUD de la segunda tasa (Alt+F12 en Configuración), exigiendo Admin o clave de supervisor. */
+    void abrirCrudTasaSecundaria() {
+        if (politicaAcceso == null || !politicaAcceso.esAdministrador()) {
+            var optSup = resolverAutorizacionConSupervisor(
+                    PoliticaAcceso.Accion.APLICAR_TASA_SECUNDARIA,
+                    1,
+                    "Administrar tasa de cambio secundaria (Alt+F12)",
+                    "Configuración tasa secundaria");
+            if (optSup.isEmpty()) {
+                return;
+            }
+        }
+        DialogoTasaSecundaria dlg = new DialogoTasaSecundaria(
+                this, obtenerRepositorioConfiguracion(), getTasaActual());
+        dlg.setVisible(true);
     }
 
     private Config obtenerEmpresaOffEdt() {

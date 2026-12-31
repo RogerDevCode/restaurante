@@ -22,7 +22,8 @@ class AccionesSupervisablesTest {
                 "RETIRAR_ITEMS_ENVIADOS",
                 "CANCELAR_CUENTA_PENDIENTE",
                 "APLICAR_CORTESIA",
-                "ANULAR_FACTURA_COBRADA"
+                "ANULAR_FACTURA_COBRADA",
+                "APLICAR_TASA_SECUNDARIA"
         );
         for (String ok : AccionesSupervisables.todas()) {
             assertThat(AccionesSupervisables.esSupervisable(ok)).as(ok).isTrue();
@@ -87,6 +88,20 @@ class AccionesSupervisablesTest {
                 List.of(new PagoCobroDto("EFECTIVO_USD", "USD", BigDecimal.TEN, BigDecimal.TEN, BigDecimal.ZERO, null, 1)),
                 "");
         assertThat(efectivo.esCortesia()).isFalse();
+        assertThat(efectivo.usaTasaSecundaria()).isFalse();
+
+        SolicitudCobroDto conTasaSec = new SolicitudCobroDto(
+                1, "Cliente", "V-1",
+                List.of(new PagoCobroDto("EFECTIVO_BS", "VES", new BigDecimal("520.00"), new BigDecimal("520.00"), BigDecimal.ZERO, null, 1)),
+                "", new BigDecimal("52.0"));
+        assertThat(conTasaSec.usaTasaSecundaria()).isTrue();
+        assertThat(conTasaSec.tasaSecundariaAplicada()).isEqualByComparingTo("52.0000");
+
+        assertThat(com.restaurante.shared.config.CatalogoConfiguracionOperativa.esClaveVisible(
+                com.restaurante.shared.config.CatalogoConfiguracionOperativa.TASA_DOLAR_SECUNDARIA)).isFalse();
+        assertThat(com.restaurante.shared.dto.TasaSecundariaDto.activa(new BigDecimal("52.5")).tasa())
+                .isEqualByComparingTo("52.5000");
+        assertThat(com.restaurante.shared.dto.TasaSecundariaDto.noConfigurada().configurada()).isFalse();
 
         SolicitudAnularFugaDto legado = new SolicitudAnularFugaDto(2, "Fuga");
         assertThat(legado.enviarRetiroCocina()).isFalse();

@@ -497,6 +497,22 @@ public final class ClienteHttpBackend implements AutoCloseable {
         return ejecutarJsonConBearer("PUT", "api/v1/tasa-cambio", solicitud, bearerToken, ResultadoTasaCambioDto.class);
     }
 
+    public com.restaurante.shared.dto.TasaSecundariaDto consultarTasaSecundaria(String bearerToken) {
+        return ejecutarJsonConBearer("GET", "api/v1/tasa-cambio-secundaria", null, bearerToken,
+                com.restaurante.shared.dto.TasaSecundariaDto.class);
+    }
+
+    public com.restaurante.shared.dto.TasaSecundariaDto guardarTasaSecundaria(String bearerToken, java.math.BigDecimal tasa) {
+        return ejecutarJsonConBearer("PUT", "api/v1/tasa-cambio-secundaria",
+                com.restaurante.shared.dto.TasaSecundariaDto.activa(tasa), bearerToken,
+                com.restaurante.shared.dto.TasaSecundariaDto.class);
+    }
+
+    public com.restaurante.shared.dto.TasaSecundariaDto eliminarTasaSecundaria(String bearerToken) {
+        return ejecutarJsonConBearer("DELETE", "api/v1/tasa-cambio-secundaria", null, bearerToken,
+                com.restaurante.shared.dto.TasaSecundariaDto.class);
+    }
+
     public List<SalaDto> listarSalas(String bearerToken) {
         return List.of(ejecutarJsonConBearer("GET", "api/v1/salas", null, bearerToken, SalaDto[].class));
     }

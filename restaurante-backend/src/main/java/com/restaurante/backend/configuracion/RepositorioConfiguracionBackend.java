@@ -30,4 +30,16 @@ public interface RepositorioConfiguracionBackend {
     TasaCambioCruda consultarTasaCambioCruda();
 
     ResultadoTasaCambioDto actualizarTasaYRecalcularPendientes(SolicitudActualizarTasaDto solicitud, String actor);
+
+    default com.restaurante.shared.dto.TasaSecundariaDto consultarTasaSecundaria() {
+        return com.restaurante.shared.dto.TasaSecundariaDto.noConfigurada();
+    }
+
+    default com.restaurante.shared.dto.TasaSecundariaDto guardarTasaSecundaria(BigDecimal tasa) {
+        return com.restaurante.shared.dto.TasaSecundariaDto.activa(tasa);
+    }
+
+    default com.restaurante.shared.dto.TasaSecundariaDto eliminarTasaSecundaria() {
+        return com.restaurante.shared.dto.TasaSecundariaDto.noConfigurada();
+    }
 }

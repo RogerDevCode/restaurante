@@ -207,6 +207,28 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
                 if (tasa == null || totalBs == null || subtotalBs == null || ivaBs == null) {
                     throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "El pedido no tiene una tasa o snapshot monetario completo.");
                 }
+                BigDecimal tasaOriginal = tasa;
+                BigDecimal subtotalUsdRecalc = null;
+                BigDecimal ivaUsdRecalc = null;
+                boolean aplicoTasaSecundaria = solicitud.usaTasaSecundaria();
+                if (aplicoTasaSecundaria) {
+                    BigDecimal tasaSecConfig = leerTasaSecundariaActiva(con);
+                    if (tasaSecConfig == null || tasaSecConfig.compareTo(solicitud.tasaSecundariaAplicada()) != 0) {
+                        throw new ExcepcionApi(CodigoErrorApi.CONFLICTO,
+                                "La tasa secundaria configurada no coincide o no está activa; actualiza e intenta de nuevo.");
+                    }
+                    List<Linea> detallesRecalc = leerDetalles(con, idPedido, ivaPorcentaje);
+                    var calcSec = CalculadoraMonetariaPedido.calcularPedido(detallesRecalc.stream().map(l ->
+                            new LineaPedidoCalculo(l.precio(), l.cantidad(), l.moneda(),
+                                    l.aplicaIva(), l.incluyeIva(), l.iva())).toList(), tasaSecConfig);
+                    tasa = tasaSecConfig;
+                    subtotalUsdRecalc = calcSec.subtotalUsd();
+                    ivaUsdRecalc = calcSec.ivaUsd();
+                    totalUsd = calcSec.totalUsd();
+                    subtotalBs = calcSec.subtotalVes();
+                    ivaBs = calcSec.ivaVes();
+                    totalBs = calcSec.totalVes();
+                }
                 CalculadoraCobroBackend.Resultado calculo = CalculadoraCobroBackend.calcular(totalUsd, totalBs, tasa, solicitud.pagos());
                 BigDecimal alicuota = leerAlicuotaIgtf(con);
                 BigDecimal igtfUsd = BigDecimal.ZERO.setScale(2);
@@ -267,15 +289,42 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
                     ps.executeBatch();
                 }
 
-                try (PreparedStatement ps=con.prepareStatement("""
-                        UPDATE pedidos SET estado='FINALIZADO',cliente_nombre=?,cliente_documento=?,metodo_pago=?,
-                          efectivo_bs=?,efectivo_usd=?,igtf_total_usd=?,igtf_total_bs=?,cerrada_en=CURRENT_TIMESTAMP
-                        WHERE id=? AND estado='PENDIENTE' AND version_precio=?
-                        """)) {
-                    ps.setString(1,solicitud.clienteNombre()); ps.setString(2,solicitud.clienteDocumento()); ps.setString(3,calculo.metodoResumen());
-                    ps.setBigDecimal(4,calculo.efectivoBs()); ps.setBigDecimal(5,calculo.efectivoUsd().add(igtfUsd)); ps.setBigDecimal(6,igtfUsd);
-                    ps.setBigDecimal(7,igtfBs); ps.setInt(8,idPedido); ps.setInt(9,version);
-                    if (ps.executeUpdate()!=1) throw new ExcepcionApi(CodigoErrorApi.CONFLICTO,"El pedido cambió durante el cobro.");
+                if (aplicoTasaSecundaria) {
+                    try (PreparedStatement ps = con.prepareStatement("""
+                            UPDATE pedidos SET estado='FINALIZADO',cliente_nombre=?,cliente_documento=?,metodo_pago=?,
+                              efectivo_bs=?,efectivo_usd=?,igtf_total_usd=?,igtf_total_bs=?,
+                              tasa_cambio=?,subtotal=?,iva_monto=?,total=?,subtotal_bs=?,iva_bs=?,total_bs=?,
+                              cerrada_en=CURRENT_TIMESTAMP
+                            WHERE id=? AND estado='PENDIENTE' AND version_precio=?
+                            """)) {
+                        ps.setString(1,solicitud.clienteNombre()); ps.setString(2,solicitud.clienteDocumento()); ps.setString(3,calculo.metodoResumen());
+                        ps.setBigDecimal(4,calculo.efectivoBs()); ps.setBigDecimal(5,calculo.efectivoUsd().add(igtfUsd)); ps.setBigDecimal(6,igtfUsd);
+                        ps.setBigDecimal(7,igtfBs);
+                        ps.setBigDecimal(8,tasa); ps.setBigDecimal(9,subtotalUsdRecalc); ps.setBigDecimal(10,ivaUsdRecalc);
+                        ps.setBigDecimal(11,totalUsd); ps.setBigDecimal(12,subtotalBs); ps.setBigDecimal(13,ivaBs); ps.setBigDecimal(14,totalBs);
+                        ps.setInt(15,idPedido); ps.setInt(16,version);
+                        if (ps.executeUpdate()!=1) throw new ExcepcionApi(CodigoErrorApi.CONFLICTO,"El pedido cambió durante el cobro.");
+                    }
+                    String audTasa = FormateadorAuditoriaSupervisor.truncar(
+                            "Tasa secundaria aplicada: " + tasaOriginal.toPlainString() + " -> " + tasa.toPlainString()
+                                    + (motivoAuditoriaOverride != null && !motivoAuditoriaOverride.isBlank()
+                                            ? " | " + motivoAuditoriaOverride : ""),
+                            FormateadorAuditoriaSupervisor.MAX_AUDITORIA_PEDIDOS);
+                    try (PreparedStatement ps = con.prepareStatement(
+                            "INSERT INTO auditoria_pedidos(id_pedido,accion,motivo,usuario,fecha_hora) VALUES(?,'TASA_SECUNDARIA',?,?,CURRENT_TIMESTAMP)")) {
+                        ps.setInt(1, idPedido); ps.setString(2, audTasa); ps.setString(3, actor); ps.executeUpdate();
+                    }
+                } else {
+                    try (PreparedStatement ps=con.prepareStatement("""
+                            UPDATE pedidos SET estado='FINALIZADO',cliente_nombre=?,cliente_documento=?,metodo_pago=?,
+                              efectivo_bs=?,efectivo_usd=?,igtf_total_usd=?,igtf_total_bs=?,cerrada_en=CURRENT_TIMESTAMP
+                            WHERE id=? AND estado='PENDIENTE' AND version_precio=?
+                            """)) {
+                        ps.setString(1,solicitud.clienteNombre()); ps.setString(2,solicitud.clienteDocumento()); ps.setString(3,calculo.metodoResumen());
+                        ps.setBigDecimal(4,calculo.efectivoBs()); ps.setBigDecimal(5,calculo.efectivoUsd().add(igtfUsd)); ps.setBigDecimal(6,igtfUsd);
+                        ps.setBigDecimal(7,igtfBs); ps.setInt(8,idPedido); ps.setInt(9,version);
+                        if (ps.executeUpdate()!=1) throw new ExcepcionApi(CodigoErrorApi.CONFLICTO,"El pedido cambió durante el cobro.");
+                    }
                 }
                 try (PreparedStatement ps=con.prepareStatement("INSERT INTO clientes(documento,nombre) VALUES(?,?) ON DUPLICATE KEY UPDATE nombre=VALUES(nombre)")) {
                     ps.setString(1,solicitud.clienteDocumento()); ps.setString(2,solicitud.clienteNombre()); ps.executeUpdate();
@@ -3286,5 +3335,24 @@ public final class RepositorioPedidosJdbc implements RepositorioPedidosBackend {
             ps.setString(8, actorSeguro);
             ps.executeUpdate();
         }
+    }
+
+    private static BigDecimal leerTasaSecundariaActiva(Connection con) throws SQLException {
+        try (PreparedStatement ps = con.prepareStatement(
+                "SELECT valor FROM configuracion_sistema WHERE clave = ?")) {
+            ps.setString(1, com.restaurante.shared.config.CatalogoConfiguracionOperativa.TASA_DOLAR_SECUNDARIA);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    String raw = rs.getString("valor");
+                    if (raw != null && !raw.isBlank()) {
+                        BigDecimal val = new BigDecimal(raw.trim()).setScale(4, java.math.RoundingMode.HALF_UP);
+                        return val.signum() > 0 ? val : null;
+                    }
+                }
+            }
+        } catch (NumberFormatException ignored) {
+            return null;
+        }
+        return null;
     }
 }

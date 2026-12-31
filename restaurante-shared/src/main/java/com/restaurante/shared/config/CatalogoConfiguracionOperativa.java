@@ -22,6 +22,8 @@ import java.util.Set;
 public final class CatalogoConfiguracionOperativa {
 
     public static final String TASA_DOLAR = "tasa_dolar";
+    /** Clave interna oculta (no expuesta en CLAVES_OPERATIVAS_PERMITIDAS) para segunda tasa USD <-> VES. */
+    public static final String TASA_DOLAR_SECUNDARIA = "tasa_dolar_secundaria";
     public static final String IVA_PORCENTAJE = "iva_porcentaje";
     public static final String IMPRESORA_TICKETS = "impresora_tickets";
     public static final String MODO_SALIDA_TICKETS = "modo_salida_tickets";

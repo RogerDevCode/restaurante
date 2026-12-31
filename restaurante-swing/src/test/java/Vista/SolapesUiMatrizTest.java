@@ -359,7 +359,9 @@ class SolapesUiMatrizTest extends UiTestBase {
                 Map.entry("DialogoAutorizacionSupervisor", () -> DialogoAutorizacionSupervisor.crearParaInspeccion(
                         owner, PoliticaAcceso.Accion.RETIRAR_ITEMS_ENVIADOS, 42,
                         "Retirar 1× Pabellón Criollo (ya enviado a cocina)", "Pedro Cajero", null,
-                        (a, id, u, c, m) -> new Servicio.AutorizacionSupervisorContexto(1, "Carlos Admin", m, null))));
+                        (a, id, u, c, m) -> new Servicio.AutorizacionSupervisorContexto(1, "Carlos Admin", m, null))),
+                Map.entry("DialogoTasaSecundaria", () -> DialogoTasaSecundaria.crearParaInspeccion(
+                        owner, Mockito.mock(Modelo.ConfiguracionRepositorio.class), new BigDecimal("40.0000"))));
     }
 
     private List<String> auditarSubTabs(Sistema sistema, String nombreCampo,

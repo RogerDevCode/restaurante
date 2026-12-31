@@ -20,6 +20,7 @@ public final class CatalogoRolesPermisos {
     public static final String ROL_MAITRE = "Maitre";
     public static final String ROL_HOST = "Host";
     public static final String ACCION_RETIRAR_ITEMS_ENVIADOS = "RETIRAR_ITEMS_ENVIADOS";
+    public static final String ACCION_APLICAR_TASA_SECUNDARIA = "APLICAR_TASA_SECUNDARIA";
 
     private static final List<String> ROLES = List.of(
             ROL_ADMINISTRADOR, ROL_ASISTENTE, ROL_MESONERO, ROL_COCINERO, ROL_CAJERO, ROL_MAITRE, ROL_HOST);
@@ -37,6 +38,7 @@ public final class CatalogoRolesPermisos {
             new AccionDefinida("OPERAR_MESAS", false),
             new AccionDefinida("CANCELAR_CUENTA_PENDIENTE", false),
             new AccionDefinida("APLICAR_CORTESIA", true),
+            new AccionDefinida(ACCION_APLICAR_TASA_SECUNDARIA, true),
             new AccionDefinida("COBRAR_PEDIDOS", false),
             new AccionDefinida("CONSULTAR_HISTORIAL", false),
             new AccionDefinida("ANULAR_FACTURA_COBRADA", true),

@@ -30,7 +30,7 @@ class PoliticaAccesoMatriz7RolesTest {
     @Test
     void catalogoContieneExactamenteLos7RolesCanonicos() {
         assertThat(RolesSistema.todos()).containsExactlyInAnyOrderElementsOf(SIETE_ROLES);
-        assertThat(Accion.values()).hasSize(21);
+        assertThat(Accion.values()).hasSize(22);
     }
 
     @Test

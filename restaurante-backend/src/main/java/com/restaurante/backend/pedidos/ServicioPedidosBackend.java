@@ -473,8 +473,23 @@ public final class ServicioPedidosBackend {
         } catch (IllegalArgumentException ex) {
             throw new ExcepcionApi(CodigoErrorApi.VALIDACION, "La cabecera Idempotency-Key debe contener un UUID válido.");
         }
+        if (solicitud.esCortesia() && solicitud.usaTasaSecundaria()) {
+            throw new ExcepcionApi(CodigoErrorApi.VALIDACION,
+                    "No se puede combinar cortesía con tasa de cambio secundaria.");
+        }
         RepositorioPedidosBackend.AutorizadorOperacion autorizador = null;
-        if (sesion != null && solicitud.esCortesia() && !tienePermiso(sesion, AccionesSupervisables.APLICAR_CORTESIA)) {
+        if (solicitud.usaTasaSecundaria()) {
+            if (sesion != null) {
+                autorizador = () -> {
+                    var sup = consumirSupervisor(tokenSupervisor, sesion.id(),
+                            AccionesSupervisables.APLICAR_TASA_SECUNDARIA, idPedido);
+                    return FormateadorAuditoriaSupervisor.formatear(
+                            "TASA_SECUNDARIA (" + solicitud.tasaSecundariaAplicada().toPlainString() + "): ",
+                            sup.supervisorNombre(), sup.supervisorId(),
+                            sup.motivo(), null, FormateadorAuditoriaSupervisor.MAX_AUDITORIA_PEDIDOS);
+                };
+            }
+        } else if (sesion != null && solicitud.esCortesia() && !tienePermiso(sesion, AccionesSupervisables.APLICAR_CORTESIA)) {
             autorizador = () -> {
                 var sup = consumirSupervisor(tokenSupervisor, sesion.id(),
                         AccionesSupervisables.APLICAR_CORTESIA, idPedido);

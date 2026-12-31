@@ -114,12 +114,31 @@ public final class ConsultaPedidosServicio {
     public boolean finalizarConCliente(int idPedido, String clienteNombre, String clienteDocumento,
             String metodoPago, java.util.List<Modelo.PagoPedido> pagos, String motivoCortesia,
             AutorizacionSupervisorContexto supervisor) {
+        return finalizarConCliente(idPedido, clienteNombre, clienteDocumento, metodoPago, pagos,
+                motivoCortesia, null, supervisor);
+    }
+
+    public boolean finalizarConCliente(int idPedido, String clienteNombre, String clienteDocumento,
+            String metodoPago, java.util.List<Modelo.PagoPedido> pagos, String motivoCortesia,
+            java.math.BigDecimal tasaSecundariaAplicada, AutorizacionSupervisorContexto supervisor) {
         exigir(PoliticaAcceso.Accion.COBRAR_PEDIDOS);
         validarId(idPedido);
+        boolean usaTasaSec = tasaSecundariaAplicada != null && tasaSecundariaAplicada.signum() > 0;
         boolean esCortesia = "CORTESIA".equalsIgnoreCase(metodoPago)
                 || (pagos != null && pagos.stream().anyMatch(p -> p != null && "CORTESIA".equalsIgnoreCase(p.metodo())));
+        if (esCortesia && usaTasaSec) {
+            throw Modelo.ErrorAplicacionException.validacion("No se puede combinar cortesía con tasa secundaria.");
+        }
+        if (usaTasaSec && (supervisor == null || !supervisor.tieneSupervisor())) {
+            exigir(PoliticaAcceso.Accion.APLICAR_TASA_SECUNDARIA);
+        }
         if (esCortesia && (supervisor == null || !supervisor.tieneSupervisor())) {
             exigir(PoliticaAcceso.Accion.APLICAR_CORTESIA);
+        }
+        if (usaTasaSec) {
+            return repositorio.actualizarEstadoConCliente(
+                    idPedido, clienteNombre, clienteDocumento, metodoPago, pagos,
+                    motivoCortesia, tasaSecundariaAplicada, supervisor);
         }
         if (motivoCortesia != null || (supervisor != null && supervisor.tieneSupervisor())) {
             return repositorio.actualizarEstadoConCliente(

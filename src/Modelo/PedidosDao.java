@@ -1365,6 +1365,13 @@ public class PedidosDao implements PedidosRepositorio {
     @Override
     public boolean actualizarEstadoConCliente(int id_pedido, String clienteNombre, String clienteDocumento,
             String metodoPago, List<PagoPedido> pagos) {
+        return actualizarEstadoConClienteInterno(id_pedido, clienteNombre, clienteDocumento,
+                metodoPago, pagos, null, null);
+    }
+
+    private boolean actualizarEstadoConClienteInterno(int id_pedido, String clienteNombre, String clienteDocumento,
+            String metodoPago, List<PagoPedido> pagos, BigDecimal tasaSecundariaAplicada,
+            Servicio.AutorizacionSupervisorContexto supervisorTasa) {
         if (id_pedido <= 0) {
             throw ErrorAplicacionException.validacion("El identificador del pedido debe ser válido para finalizarlo.");
         }
@@ -1381,12 +1388,13 @@ public class PedidosDao implements PedidosRepositorio {
                 BigDecimal subtotalBs;
                 BigDecimal ivaBs;
                 BigDecimal tasa;
+                BigDecimal ivaPorcentajePed = BigDecimal.ZERO;
                 int versionPrecio;
                 int idSalaCobro;
                 int numMesaCobro;
                 String tipoPedidoCobro;
                 try (PreparedStatement ps = conexion.prepareStatement(
-                        "SELECT total, total_bs, subtotal_bs, iva_bs, tasa_cambio, cerrada_en, version_precio, id_sala, num_mesa, tipo_pedido FROM pedidos WHERE id = ? AND estado = 'PENDIENTE' FOR UPDATE")) {
+                        "SELECT total, total_bs, subtotal_bs, iva_bs, iva_porcentaje, tasa_cambio, cerrada_en, version_precio, id_sala, num_mesa, tipo_pedido FROM pedidos WHERE id = ? AND estado = 'PENDIENTE' FOR UPDATE")) {
                     ps.setInt(1, id_pedido);
                     try (ResultSet rs = ps.executeQuery()) {
                         if (!rs.next()) {
@@ -1406,11 +1414,31 @@ public class PedidosDao implements PedidosRepositorio {
                         }
                         subtotalBs = rs.getBigDecimal("subtotal_bs");
                         ivaBs = rs.getBigDecimal("iva_bs");
+                        BigDecimal rawIvaPct = rs.getBigDecimal("iva_porcentaje");
+                        if (rawIvaPct != null) ivaPorcentajePed = rawIvaPct;
                         versionPrecio = rs.getInt("version_precio");
                         idSalaCobro = rs.getInt("id_sala");
                         numMesaCobro = rs.getInt("num_mesa");
                         tipoPedidoCobro = rs.getString("tipo_pedido");
                     }
+                }
+
+                BigDecimal tasaOriginal = tasa;
+                BigDecimal subtotalUsdRecalc = null;
+                BigDecimal ivaUsdRecalc = null;
+                BigDecimal totalUsdRecalc = null;
+                boolean aplicoTasaSecundaria = tasaSecundariaAplicada != null && tasaSecundariaAplicada.signum() > 0;
+                if (aplicoTasaSecundaria) {
+                    BigDecimal tasaSec = tasaSecundariaAplicada.setScale(4, RoundingMode.HALF_UP);
+                    var lineas = leerLineasCalculoDao(conexion, id_pedido, ivaPorcentajePed);
+                    var calcSec = com.restaurante.shared.finanzas.CalculadoraMonetariaPedido.calcularPedido(lineas, tasaSec);
+                    tasa = tasaSec;
+                    subtotalUsdRecalc = calcSec.subtotalUsd();
+                    ivaUsdRecalc = calcSec.ivaUsd();
+                    totalUsdRecalc = calcSec.totalUsd();
+                    subtotalBs = calcSec.subtotalVes();
+                    ivaBs = calcSec.ivaVes();
+                    totalBs = calcSec.totalVes();
                 }
 
                 BigDecimal recibidoBs = BigDecimal.ZERO.setScale(2);
@@ -1465,26 +1493,76 @@ public class PedidosDao implements PedidosRepositorio {
                     }
                 }
 
-                String sqlActualizar = """
-                    UPDATE pedidos
-                    SET estado = 'FINALIZADO', cliente_nombre = ?, cliente_documento = ?, metodo_pago = ?,
-                        efectivo_bs = ?, efectivo_usd = ?, cerrada_en = COALESCE(cerrada_en, CURRENT_TIMESTAMP)
-                    WHERE id = ? AND estado = 'PENDIENTE'
-                    """;
-                try (PreparedStatement ps = conexion.prepareStatement(sqlActualizar)) {
-                    ps.setString(1, nom);
-                    ps.setString(2, doc);
-                    ps.setString(3, metodoResumen);
-                    ps.setBigDecimal(4, efectivoBs);
-                    ps.setBigDecimal(5, efectivoUsd);
-                    ps.setInt(6, id_pedido);
-                    int filas = ps.executeUpdate();
-                    if (filas == 0) {
-                        boolean yaFinalizado = validarMotivoNoFinalizado(conexion, id_pedido);
-                        conexion.rollback();
-                        return yaFinalizado;
+                if (aplicoTasaSecundaria) {
+                    String sqlActualizarSec = """
+                        UPDATE pedidos
+                        SET estado = 'FINALIZADO', cliente_nombre = ?, cliente_documento = ?, metodo_pago = ?,
+                            efectivo_bs = ?, efectivo_usd = ?,
+                            tasa_cambio = ?, subtotal = ?, iva_monto = ?, total = ?,
+                            subtotal_bs = ?, iva_bs = ?, total_bs = ?,
+                            cerrada_en = COALESCE(cerrada_en, CURRENT_TIMESTAMP)
+                        WHERE id = ? AND estado = 'PENDIENTE'
+                        """;
+                    try (PreparedStatement ps = conexion.prepareStatement(sqlActualizarSec)) {
+                        ps.setString(1, nom);
+                        ps.setString(2, doc);
+                        ps.setString(3, metodoResumen);
+                        ps.setBigDecimal(4, efectivoBs);
+                        ps.setBigDecimal(5, efectivoUsd);
+                        ps.setBigDecimal(6, tasa);
+                        ps.setBigDecimal(7, subtotalUsdRecalc);
+                        ps.setBigDecimal(8, ivaUsdRecalc);
+                        ps.setBigDecimal(9, totalUsdRecalc);
+                        ps.setBigDecimal(10, subtotalBs);
+                        ps.setBigDecimal(11, ivaBs);
+                        ps.setBigDecimal(12, totalBs);
+                        ps.setInt(13, id_pedido);
+                        int filas = ps.executeUpdate();
+                        if (filas == 0) {
+                            boolean yaFinalizado = validarMotivoNoFinalizado(conexion, id_pedido);
+                            conexion.rollback();
+                            return yaFinalizado;
+                        }
+                        ErrorAplicacionException.resultadoUnaFila(filas, "finalizar pedido " + id_pedido);
                     }
-                    ErrorAplicacionException.resultadoUnaFila(filas, "finalizar pedido " + id_pedido);
+                    String audTasa = (supervisorTasa != null && supervisorTasa.tieneSupervisor())
+                            ? com.restaurante.shared.seguridad.FormateadorAuditoriaSupervisor.formatear(
+                                    "Tasa secundaria " + tasaOriginal.toPlainString() + " -> " + tasa.toPlainString() + ": ",
+                                    supervisorTasa.supervisorNombre(), supervisorTasa.supervisorId(),
+                                    supervisorTasa.motivo(), null,
+                                    com.restaurante.shared.seguridad.FormateadorAuditoriaSupervisor.MAX_AUDITORIA_PEDIDOS)
+                            : com.restaurante.shared.seguridad.FormateadorAuditoriaSupervisor.truncar(
+                                    "Tasa secundaria aplicada: " + tasaOriginal.toPlainString() + " -> " + tasa.toPlainString(),
+                                    com.restaurante.shared.seguridad.FormateadorAuditoriaSupervisor.MAX_AUDITORIA_PEDIDOS);
+                    try (PreparedStatement psAud = conexion.prepareStatement(
+                            "INSERT INTO auditoria_pedidos (id_pedido, accion, motivo, usuario, fecha_hora) VALUES (?, 'TASA_SECUNDARIA', ?, ?, CURRENT_TIMESTAMP)")) {
+                        psAud.setInt(1, id_pedido);
+                        psAud.setString(2, audTasa);
+                        psAud.setString(3, "Caja");
+                        psAud.executeUpdate();
+                    }
+                } else {
+                    String sqlActualizar = """
+                        UPDATE pedidos
+                        SET estado = 'FINALIZADO', cliente_nombre = ?, cliente_documento = ?, metodo_pago = ?,
+                            efectivo_bs = ?, efectivo_usd = ?, cerrada_en = COALESCE(cerrada_en, CURRENT_TIMESTAMP)
+                        WHERE id = ? AND estado = 'PENDIENTE'
+                        """;
+                    try (PreparedStatement ps = conexion.prepareStatement(sqlActualizar)) {
+                        ps.setString(1, nom);
+                        ps.setString(2, doc);
+                        ps.setString(3, metodoResumen);
+                        ps.setBigDecimal(4, efectivoBs);
+                        ps.setBigDecimal(5, efectivoUsd);
+                        ps.setInt(6, id_pedido);
+                        int filas = ps.executeUpdate();
+                        if (filas == 0) {
+                            boolean yaFinalizado = validarMotivoNoFinalizado(conexion, id_pedido);
+                            conexion.rollback();
+                            return yaFinalizado;
+                        }
+                        ErrorAplicacionException.resultadoUnaFila(filas, "finalizar pedido " + id_pedido);
+                    }
                 }
                 var anexasLiberadas = MesasUnidasJdbcHelper.liberarMesasUnidasDePedidoYRetornar(conexion, id_pedido);
                 MetadatosMesaJdbcHelper.limpiarMetadatosPedido(conexion, id_pedido);
@@ -1977,6 +2055,18 @@ public class PedidosDao implements PedidosRepositorio {
         } catch (SQLException ex) {
             throw new DataAccessException("Error de conexión al anular el pedido: " + ex.getMessage(), ex);
         }
+    }
+
+    @Override
+    public boolean actualizarEstadoConCliente(int id_pedido, String clienteNombre, String clienteDocumento,
+            String metodoPago, List<PagoPedido> pagos, String motivoCortesia,
+            BigDecimal tasaSecundariaAplicada, Servicio.AutorizacionSupervisorContexto supervisor) {
+        if (tasaSecundariaAplicada != null && tasaSecundariaAplicada.signum() > 0) {
+            return actualizarEstadoConClienteInterno(id_pedido, clienteNombre, clienteDocumento,
+                    metodoPago, pagos, tasaSecundariaAplicada, supervisor);
+        }
+        return actualizarEstadoConCliente(id_pedido, clienteNombre, clienteDocumento,
+                metodoPago, pagos, motivoCortesia, supervisor);
     }
 
     @Override

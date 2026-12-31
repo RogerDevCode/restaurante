@@ -985,6 +985,62 @@ public final class RepositorioConfiguracionJdbc implements RepositorioConfigurac
         return texto.length() <= max ? texto : texto.substring(0, max);
     }
 
+    @Override
+    public com.restaurante.shared.dto.TasaSecundariaDto consultarTasaSecundaria() {
+        try (Connection con = dataSource.getConnection();
+             PreparedStatement ps = con.prepareStatement(
+                     "SELECT valor FROM configuracion_sistema WHERE clave = ?")) {
+            ps.setString(1, CatalogoConfiguracionOperativa.TASA_DOLAR_SECUNDARIA);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    String raw = rs.getString("valor");
+                    if (raw != null && !raw.isBlank()) {
+                        try {
+                            BigDecimal val = new BigDecimal(raw.trim());
+                            if (val.signum() > 0) {
+                                return com.restaurante.shared.dto.TasaSecundariaDto.activa(val);
+                            }
+                        } catch (NumberFormatException ignored) {
+                        }
+                    }
+                }
+            }
+            return com.restaurante.shared.dto.TasaSecundariaDto.noConfigurada();
+        } catch (SQLException ex) {
+            throw ErroresJdbcBackend.traducirErrorSql("Error consultando tasa secundaria", ex);
+        }
+    }
+
+    @Override
+    public com.restaurante.shared.dto.TasaSecundariaDto guardarTasaSecundaria(BigDecimal tasa) {
+        com.restaurante.shared.dto.TasaSecundariaDto normalizada =
+                com.restaurante.shared.dto.TasaSecundariaDto.activa(tasa);
+        return ejecutarConReintentoDeadlock("Error guardando tasa secundaria", con -> {
+            try (PreparedStatement ps = con.prepareStatement("""
+                    INSERT INTO configuracion_sistema (clave, valor, descripcion)
+                    VALUES (?, ?, 'Tasa de cambio secundaria oculta USD <-> VES')
+                    ON DUPLICATE KEY UPDATE valor = VALUES(valor), actualizado_en = CURRENT_TIMESTAMP
+                    """)) {
+                ps.setString(1, CatalogoConfiguracionOperativa.TASA_DOLAR_SECUNDARIA);
+                ps.setString(2, normalizada.tasa().toPlainString());
+                ps.executeUpdate();
+            }
+            return normalizada;
+        });
+    }
+
+    @Override
+    public com.restaurante.shared.dto.TasaSecundariaDto eliminarTasaSecundaria() {
+        return ejecutarConReintentoDeadlock("Error eliminando tasa secundaria", con -> {
+            try (PreparedStatement ps = con.prepareStatement(
+                    "DELETE FROM configuracion_sistema WHERE clave = ?")) {
+                ps.setString(1, CatalogoConfiguracionOperativa.TASA_DOLAR_SECUNDARIA);
+                ps.executeUpdate();
+            }
+            return com.restaurante.shared.dto.TasaSecundariaDto.noConfigurada();
+        });
+    }
+
     private record ConfigLock(int id, BigDecimal tasaConfig, BigDecimal tasaKv, BigDecimal tasaAnterior) {
         boolean sinVariacion(BigDecimal tasaNueva) {
             return tasaConfig.compareTo(tasaNueva) == 0

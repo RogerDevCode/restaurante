@@ -289,6 +289,13 @@ public interface PedidosRepositorio {
         return actualizarEstadoConCliente(idPedido, clienteNombre, clienteDocumento, metodoPago, pagos);
     }
 
+    default boolean actualizarEstadoConCliente(int idPedido, String clienteNombre, String clienteDocumento,
+            String metodoPago, List<PagoPedido> pagos, String motivoCortesia,
+            java.math.BigDecimal tasaSecundariaAplicada, Servicio.AutorizacionSupervisorContexto supervisor) {
+        return actualizarEstadoConCliente(idPedido, clienteNombre, clienteDocumento, metodoPago, pagos,
+                motivoCortesia, supervisor);
+    }
+
     default com.restaurante.shared.dto.ResultadoCobroDto cobrarFiscal(int idPedido, String claveIdempotencia,
             com.restaurante.shared.dto.SolicitudCobroDto solicitud,
             Servicio.AutorizacionSupervisorContexto supervisor) {
