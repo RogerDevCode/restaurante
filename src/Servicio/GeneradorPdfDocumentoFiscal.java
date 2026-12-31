@@ -33,8 +33,16 @@ public final class GeneradorPdfDocumentoFiscal {
     private GeneradorPdfDocumentoFiscal() { }
 
     public static Path generarFactura(FacturaFiscalDto factura, Config empresa, Path directorio) throws IOException {
+        return generarFactura(factura, empresa, directorio, false);
+    }
+
+    public static Path generarFactura(FacturaFiscalDto factura, Config empresa, Path directorio,
+            boolean ventaDirecta) throws IOException {
         Objects.requireNonNull(factura, "factura es obligatoria");
         Objects.requireNonNull(empresa, "configuración de empresa es obligatoria");
+        if (ventaDirecta) {
+            return generarFacturaDirectaCorta(factura, empresa, directorio);
+        }
         Path archivo = archivo(directorio, "Factura_" + seguro(factura.numeroFactura()) + ".pdf");
         boolean tieneIgtf = factura.igtfBs() != null && factura.igtfBs().signum() > 0;
         float alto = Math.max(250f, 215f
@@ -96,6 +104,124 @@ public final class GeneradorPdfDocumentoFiscal {
             Files.deleteIfExists(archivo);
             throw new IOException("No se pudo generar el PDF fiscal de la factura " + factura.numeroFactura(), ex);
         }
+    }
+
+    private static Path generarFacturaDirectaCorta(FacturaFiscalDto factura, Config empresa, Path directorio)
+            throws IOException {
+        Path archivo = archivo(directorio, "Factura_" + seguro(factura.numeroFactura()) + ".pdf");
+        boolean tieneIva = factura.ivaBs() != null && factura.ivaBs().signum() > 0;
+        boolean tieneIgtf = factura.igtfBs() != null && factura.igtfBs().signum() > 0;
+        boolean cliGenerico = esConsumidorFinalGenerico(factura.clienteNombre(), factura.clienteDocumento());
+        float alto = Math.max(150f, 118f
+                + (factura.detalles().size() * 14f)
+                + (tieneIva ? 11f : 0f)
+                + (tieneIgtf ? 10f : 0f)
+                + (!cliGenerico ? 11f : 0f)
+                + (factura.pagos().size() > 1 ? (factura.pagos().size() - 1) * 9f : 0f));
+        Document documento = nuevoDocumento(archivo, alto);
+        try {
+            Paragraph nombre = new Paragraph(10f, texto(empresa.getNombre(), "Restaurante"), TITULO);
+            nombre.setAlignment(Paragraph.ALIGN_CENTER);
+            documento.add(nombre);
+
+            String rif = texto(empresa.getRif(), "");
+            if (!rif.isEmpty()) {
+                Paragraph pRif = new Paragraph(7.5f, "RIF: " + rif, PEQUENA);
+                pRif.setAlignment(Paragraph.ALIGN_CENTER);
+                documento.add(pRif);
+            }
+
+            Paragraph pNum = new Paragraph(8.5f,
+                    "FACTURA " + factura.numeroFactura() + "  ·  " + texto(factura.fechaEmision(), ""),
+                    NEGRITA);
+            pNum.setAlignment(Paragraph.ALIGN_CENTER);
+            pNum.setSpacingBefore(1f);
+            documento.add(pNum);
+
+            if (!cliGenerico) {
+                Paragraph pCli = new Paragraph(7.5f,
+                        "Cliente: " + texto(factura.clienteNombre(), "")
+                                + (texto(factura.clienteDocumento(), "").isEmpty()
+                                        ? "" : " (" + texto(factura.clienteDocumento(), "") + ")"),
+                        PEQUENA);
+                pCli.setAlignment(Paragraph.ALIGN_CENTER);
+                documento.add(pCli);
+            }
+
+            Paragraph sep1 = new Paragraph(6.5f, "--------------------------------------------", PEQUENA);
+            sep1.setAlignment(Paragraph.ALIGN_CENTER);
+            documento.add(sep1);
+
+            PdfPTable tabla = tabla(new float[]{68, 32});
+            celdaCompacta(tabla, "Cant. x Producto", true, com.itextpdf.text.Element.ALIGN_LEFT, true);
+            celdaCompacta(tabla, "Total Bs.", true, com.itextpdf.text.Element.ALIGN_RIGHT, true);
+            for (DetalleFacturaFiscalDto linea : factura.detalles()) {
+                celdaCompacta(tabla, linea.cantidad() + " x " + linea.descripcion(),
+                        false, com.itextpdf.text.Element.ALIGN_LEFT, false);
+                celdaCompacta(tabla, dinero(linea.totalBs()),
+                        false, com.itextpdf.text.Element.ALIGN_RIGHT, false);
+            }
+            documento.add(tabla);
+
+            Paragraph sep2 = new Paragraph(6.5f, "--------------------------------------------", PEQUENA);
+            sep2.setAlignment(Paragraph.ALIGN_CENTER);
+            documento.add(sep2);
+
+            if (tieneIva) {
+                Paragraph pSub = new Paragraph(7.5f,
+                        "Base: Bs " + dinero(factura.subtotalBs()) + "  ·  IVA: Bs " + dinero(factura.ivaBs()),
+                        PEQUENA);
+                pSub.setAlignment(Paragraph.ALIGN_CENTER);
+                documento.add(pSub);
+            }
+
+            Paragraph pTot = new Paragraph(9.5f, "TOTAL: Bs " + dinero(factura.totalBs()), NEGRITA);
+            pTot.setAlignment(Paragraph.ALIGN_CENTER);
+            pTot.setSpacingBefore(1f);
+            documento.add(pTot);
+
+            if (tieneIgtf) {
+                Paragraph pIgtf = new Paragraph(7.5f, "IGTF: Bs " + dinero(factura.igtfBs()), PEQUENA);
+                pIgtf.setAlignment(Paragraph.ALIGN_CENTER);
+                documento.add(pIgtf);
+            }
+
+            String resumenPagos = factura.pagos().stream()
+                    .map(p -> p.metodo() + " " + dinero(p.montoAplicado()) + " " + p.moneda())
+                    .collect(java.util.stream.Collectors.joining(" + "));
+            Paragraph pPago = new Paragraph(7.5f, "Pago: " + resumenPagos, PEQUENA);
+            pPago.setAlignment(Paragraph.ALIGN_CENTER);
+            documento.add(pPago);
+
+            documento.close();
+            return archivo;
+        } catch (DocumentException | RuntimeException ex) {
+            if (documento.isOpen()) documento.close();
+            Files.deleteIfExists(archivo);
+            throw new IOException("No se pudo generar el ticket corto de la factura " + factura.numeroFactura(), ex);
+        }
+    }
+
+    private static boolean esConsumidorFinalGenerico(String nombre, String doc) {
+        String n = nombre == null ? "" : nombre.trim();
+        String d = doc == null ? "" : doc.trim();
+        boolean nomGen = n.isEmpty() || "Consumidor Final".equalsIgnoreCase(n);
+        boolean docGen = d.isEmpty() || "V-00000000".equalsIgnoreCase(d) || "00000000".equals(d);
+        return nomGen && docGen;
+    }
+
+    private static void celdaCompacta(PdfPTable tabla, String valor, boolean encabezado,
+            int alineacion, boolean bordeInferior) {
+        com.itextpdf.text.pdf.PdfPCell celda = new com.itextpdf.text.pdf.PdfPCell(
+                new Phrase(valor, encabezado ? NEGRITA : NORMAL));
+        celda.setHorizontalAlignment(alineacion);
+        celda.setBorder(bordeInferior ? Rectangle.BOTTOM : Rectangle.NO_BORDER);
+        if (bordeInferior) celda.setBorderWidth(0.4f);
+        celda.setPaddingTop(1f);
+        celda.setPaddingBottom(1f);
+        celda.setPaddingLeft(1f);
+        celda.setPaddingRight(1f);
+        tabla.addCell(celda);
     }
 
     public static Path generarNotaCredito(ResultadoAnulacionFacturaDto nota, Config empresa, Path directorio)

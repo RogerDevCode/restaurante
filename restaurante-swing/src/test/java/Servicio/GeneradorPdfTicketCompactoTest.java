@@ -165,6 +165,42 @@ class GeneradorPdfTicketCompactoTest {
     }
 
     @Test
+    void documentoFiscalRemotoVentaDirectaGeneraTicketCortoSinMesaNiDireccionNiControl() throws Exception {
+        var pago = new PagoCobroDto("EFECTIVO_USD", "USD", new BigDecimal("10.00"),
+                new BigDecimal("10.00"), BigDecimal.ZERO.setScale(2), null, 0);
+        var detalle = new DetalleFacturaFiscalDto("Cerveza Polar", 5, new BigDecimal("2.00"), "USD", false,
+                false, BigDecimal.ZERO.setScale(2), BigDecimal.ZERO.setScale(2), new BigDecimal("400.00"),
+                BigDecimal.ZERO.setScale(2), new BigDecimal("400.00"));
+        var factura = new FacturaFiscalDto("FAC-99", null, "2026-12-31T17:00:00", "Consumidor Final", "V-00000000",
+                new BigDecimal("400.00"), BigDecimal.ZERO.setScale(2), new BigDecimal("400.00"),
+                new BigDecimal("40.0000"), BigDecimal.ZERO.setScale(2), List.of(pago), List.of(detalle));
+        Config cfg = new Config(1, "J-12345678-9", "Bar Express", "0414-5550000", "Av. Bolívar #10", "¡Gracias!");
+        cfg.setTasaDolar(new BigDecimal("40.0000"));
+
+        Path pdf = GeneradorPdfDocumentoFiscal.generarFactura(factura, cfg, tempDir, true);
+        PdfReader reader = new PdfReader(pdf.toAbsolutePath().toString());
+        try {
+            assertThat(reader.getNumberOfPages()).isEqualTo(1);
+            assertThat(reader.getPageSize(1).getHeight())
+                    .as("La factura fiscal remota de venta directa debe ser un ticket corto (<= 220pt)")
+                    .isLessThanOrEqualTo(220f);
+            String texto = PdfTextExtractor.getTextFromPage(reader, 1);
+            assertThat(texto).contains("Bar Express", "J-12345678-9", "FAC-99", "5 x Cerveza Polar",
+                    "400.00", "EFECTIVO_USD");
+            assertThat(texto)
+                    .doesNotContain("Control")
+                    .doesNotContain("0414-5550000")
+                    .doesNotContain("Av. Bolívar")
+                    .doesNotContain("Consumidor Final")
+                    .doesNotContain("MEDIOS DE PAGO")
+                    .doesNotContain("Tasa")
+                    .doesNotContain("Gracias");
+        } finally {
+            reader.close();
+        }
+    }
+
+    @Test
     void comandaDeUnItemCabeEnUnaSolaPaginaSinDesbordarPie() throws Exception {
         DetallePedido det = new DetallePedido();
         det.setNombre("1/2 POLLO");

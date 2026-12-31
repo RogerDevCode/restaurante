@@ -6546,7 +6546,8 @@ public final class Sistema extends javax.swing.JFrame {
                         Config cfgImp = empresa != null ? empresa : new Config();
                         java.nio.file.Path pdf = Servicio.GeneradorPdfDocumentoFiscal.generarFactura(
                                 resultado.factura(), cfgImp,
-                                Servicio.GeneradorPdfPedido.resolverDirectorioFacturasPorDefecto());
+                                Servicio.GeneradorPdfPedido.resolverDirectorioFacturasPorDefecto(),
+                                ped != null && ped.esPedidoRapido());
                         var salida = Servicio.ServicioImpresionTicket.procesarSalidaResultado(pdf,
                                 cfgImp.getModoSalidaTickets(), cfgImp.getImpresoraTickets());
                         return salida.esExito() ? null : salida.detalleError();
@@ -11000,9 +11001,11 @@ public final class Sistema extends javax.swing.JFrame {
         cardTecnico.add(pnlGridTecnico, java.awt.BorderLayout.CENTER);
 
         javax.swing.JLabel lblPieLegal = new javax.swing.JLabel("© 2026 - 2027 CAPIP Sistemas C.A. — Prohibida su copia o distribución no autorizada. Licencia Comercial.");
+        lblPieLegal.setName("lblPieLegalAcercaDe");
         lblPieLegal.setFont(new java.awt.Font("Segoe UI", java.awt.Font.ITALIC, 11));
-        lblPieLegal.setForeground(new java.awt.Color(120, 130, 140));
+        lblPieLegal.setForeground(new java.awt.Color(95, 105, 120));
         lblPieLegal.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        lblPieLegal.setToolTipText(lblPieLegal.getText());
         AjusteTextoUi.marcarTruncadoIntencional(lblPieLegal);
         cardTecnico.add(lblPieLegal, java.awt.BorderLayout.SOUTH);
 
@@ -17139,14 +17142,18 @@ public final class Sistema extends javax.swing.JFrame {
     }
 
     private void solicitarCambioUsuario() {
-        int opcion = javax.swing.JOptionPane.showConfirmDialog(
+        Object[] opciones = {"Cambiar de usuario", "Seguir en sesión"};
+        int opcion = javax.swing.JOptionPane.showOptionDialog(
                 this,
                 "¿Desea cerrar la sesión actual y cambiar de usuario?\n\n"
                         + "Los pedidos abiertos en las mesas se conservarán intactos.",
                 "Cambiar de usuario (Ctrl+L)",
                 javax.swing.JOptionPane.YES_NO_OPTION,
-                javax.swing.JOptionPane.QUESTION_MESSAGE);
-        if (opcion == javax.swing.JOptionPane.YES_OPTION) {
+                javax.swing.JOptionPane.QUESTION_MESSAGE,
+                null,
+                opciones,
+                opciones[1]);
+        if (opcion == 0) {
             cerrarSesionYVolverALogin();
         }
     }

@@ -292,6 +292,7 @@ public class PanelAtencionMesasSplit extends JPanel {
 
         progressRefrescoMesas = new JProgressBar();
         progressRefrescoMesas.setIndeterminate(true);
+        progressRefrescoMesas.getAccessibleContext().setAccessibleName("Actualizando mesas");
         progressRefrescoMesas.setPreferredSize(new Dimension(50, 14));
         progressRefrescoMesas.setVisible(false);
 
@@ -344,7 +345,6 @@ public class PanelAtencionMesasSplit extends JPanel {
         btnAtajosSplit.setName("btnAtajosSplit");
         btnAtajosSplit.setFont(new Font("Segoe UI", Font.BOLD, 11));
         IconosSistema.aplicarAdaptativo(btnAtajosSplit, IconosSistema.Tipo.AYUDA, 15);
-        btnAtajosSplit.setFocusable(false);
         btnAtajosSplit.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnAtajosSplit.setToolTipText("Ver mapa completo de atajos de teclado (F11 / Shift+F1)");
         btnAtajosSplit.addActionListener(e -> new DialogoAtajosTeclado(sistema).setVisible(true));
@@ -456,7 +456,6 @@ public class PanelAtencionMesasSplit extends JPanel {
 
         btnLimpiarBuscar = new JButton("✖");
         btnLimpiarBuscar.setFont(new Font("Segoe UI", Font.BOLD, 11));
-        btnLimpiarBuscar.setFocusable(false);
         btnLimpiarBuscar.setVisible(false);
         btnLimpiarBuscar.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnLimpiarBuscar.setToolTipText("Limpiar filtro de búsqueda (ESC)");
@@ -478,10 +477,9 @@ public class PanelAtencionMesasSplit extends JPanel {
         });
 
         JButton btnAddPlato = new JButton("Agregar");
-        btnAddPlato.setFont(new Font("Arial Black", Font.BOLD, 14));
+        btnAddPlato.setFont(new Font("Segoe UI", Font.BOLD, 12));
         btnAddPlato.setBackground(new Color(0, 102, 102));
         btnAddPlato.setForeground(Color.WHITE);
-        btnAddPlato.setFocusable(false);
         btnAddPlato.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnAddPlato.setToolTipText("Agregar plato seleccionado al pedido (Enter)");
         btnAddPlato.addActionListener(e -> agregarPlatoSeleccionadoAlCarrito());
@@ -691,6 +689,7 @@ public class PanelAtencionMesasSplit extends JPanel {
         btnMenosCant.setCursor(new Cursor(Cursor.HAND_CURSOR));
         // Icono contextual junto al campo numerico de cantidad (ver DetectorAccionableVisibleUi).
         btnMenosCant.putClientProperty("ui.accionable.iconoContextual", Boolean.TRUE);
+        btnMenosCant.getAccessibleContext().setAccessibleName("Disminuir cantidad");
         btnMenosCant.setToolTipText("Disminuir cantidad de la línea seleccionada");
         btnMenosCant.addActionListener(e -> ajustarCantidadFilaSeleccionada(-1));
         pnlAjusteCant.add(btnMenosCant);
@@ -716,6 +715,7 @@ public class PanelAtencionMesasSplit extends JPanel {
         btnMasCant.setPreferredSize(new Dimension(38, 32));
         btnMasCant.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnMasCant.putClientProperty("ui.accionable.iconoContextual", Boolean.TRUE);
+        btnMasCant.getAccessibleContext().setAccessibleName("Aumentar cantidad");
         btnMasCant.setToolTipText("Aumentar cantidad de la línea seleccionada");
         btnMasCant.addActionListener(e -> ajustarCantidadFilaSeleccionada(1));
         pnlAjusteCant.add(btnMasCant);
@@ -812,7 +812,6 @@ public class PanelAtencionMesasSplit extends JPanel {
         chkImprimirComanda.setFont(new Font("Segoe UI", Font.BOLD, 11));
         chkImprimirComanda.setForeground(IconosSistema.TEAL_MARCA);
         chkImprimirComanda.setOpaque(false);
-        chkImprimirComanda.setFocusable(false);
         chkImprimirComanda.setCursor(new Cursor(Cursor.HAND_CURSOR));
         chkImprimirComanda.setToolTipText("Habilita o deshabilita la emisión automática de la comanda de cocina al enviar el pedido");
         chkImprimirComanda.setSelected(true);
@@ -1158,7 +1157,6 @@ public class PanelAtencionMesasSplit extends JPanel {
             btnTab.setFont(new Font("Segoe UI", Font.BOLD, 11));
             AjusteTextoUi.ajustarBotonAlTexto(btnTab, 110, 30);
             btnTab.setCursor(new Cursor(Cursor.HAND_CURSOR));
-            btnTab.setFocusable(false);
             btnTab.setToolTipText("Ver mesas de " + s.getNombre() + " · 0/" + cantMesas + " ocupadas");
 
             boolean esActiva = (id == idSalaSeleccionada);
@@ -1251,7 +1249,7 @@ public class PanelAtencionMesasSplit extends JPanel {
         if (idSalaSeleccionada <= 0 || cantMesasSalaSeleccionada <= 0) return;
 
         panelGrillaMesas.removeAll();
-        lblEstadoSalas.setText("Cargando mesas de " + nombreSalaSeleccionada + "...");
+        lblEstadoSalas.setText("Cargando mesas de " + nombreSalaSeleccionada + "…");
         if (progressRefrescoMesas != null) {
             progressRefrescoMesas.setVisible(true);
         }
@@ -1415,7 +1413,6 @@ public class PanelAtencionMesasSplit extends JPanel {
             btnMesa.setPreferredSize(new Dimension(EscalaTexto.tamano(116), Math.min(156, EscalaTexto.tamano(116))));
             btnMesa.setMinimumSize(new Dimension(EscalaTexto.tamano(96), Math.min(140, EscalaTexto.tamano(104))));
             btnMesa.putClientProperty("numMesa", numMesa);
-            btnMesa.setFocusable(false);
             btnMesa.setCursor(new Cursor(Cursor.HAND_CURSOR));
             ImageIcon iconoMesa = iconoMesaSplit();
             if (iconoMesa != null) {
@@ -1649,7 +1646,8 @@ public class PanelAtencionMesasSplit extends JPanel {
         int proporcion = (int) Math.round(ancho * 0.35);
         int base = Math.min(EscalaTexto.tamano(420), Math.max(260, proporcion));
         int filaBotones = anchoBotonesAccionUnaFila();
-        return Math.max(base, filaBotones);
+        int maxPermitido = Math.max(base, ancho - minimoIzquierdoSplit(ancho));
+        return Math.max(base, Math.min(filaBotones, maxPermitido));
     }
 
     private int anchoBotonesAccionUnaFila() {
@@ -2870,10 +2868,17 @@ public class PanelAtencionMesasSplit extends JPanel {
 
     private void limpiarComanda() {
         if (modeloCarrito.getRowCount() > 0) {
-            int resp = JOptionPane.showConfirmDialog(this,
-                    "¿Desea limpiar los items de la comanda actual?",
-                    "Limpiar Comanda", JOptionPane.YES_NO_OPTION);
-            if (resp == JOptionPane.YES_OPTION) {
+            Object[] opciones = {"Limpiar comanda", "Cancelar"};
+            int resp = JOptionPane.showOptionDialog(
+                    this,
+                    "¿Desea limpiar los ítems de la comanda actual?",
+                    "Limpiar comanda",
+                    JOptionPane.YES_NO_OPTION,
+                    JOptionPane.QUESTION_MESSAGE,
+                    null,
+                    opciones,
+                    opciones[1]);
+            if (resp == 0) {
                 modeloCarrito.setRowCount(0);
                 detallesExistentesCarrito.clear();
                 recalcularTotales();

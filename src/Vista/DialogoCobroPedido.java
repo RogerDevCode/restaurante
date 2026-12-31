@@ -1598,7 +1598,9 @@ public class DialogoCobroPedido extends JDialog {
                 try {
                     Modelo.Config empresa = configEmpresa != null ? configEmpresa : new Modelo.Config();
                     java.nio.file.Path pdf = Servicio.GeneradorPdfDocumentoFiscal.generarFactura(
-                            resultado.factura(), empresa, Servicio.GeneradorPdfPedido.resolverDirectorioFacturasPorDefecto());
+                            resultado.factura(), empresa,
+                            Servicio.GeneradorPdfPedido.resolverDirectorioFacturasPorDefecto(),
+                            pedido != null && pedido.esPedidoRapido());
                     var salida = Servicio.ServicioImpresionTicket.procesarSalidaResultado(pdf,
                             empresa.getModoSalidaTickets(), empresa.getImpresoraTickets());
                     return new ResultadoCobroSwing(resultado, salida, null);

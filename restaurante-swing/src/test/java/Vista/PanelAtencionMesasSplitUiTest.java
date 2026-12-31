@@ -182,11 +182,11 @@ class PanelAtencionMesasSplitUiTest extends UiTestBase {
         assertThat(ejecutarEnEdt(() -> modelo.getValueAt(2, 7))).isEqualTo(Boolean.FALSE);
 
         javax.swing.SwingUtilities.invokeLater(() -> split.getBtnLimpiar().doClick());
-        responderEmergente("Limpiar Comanda", true, "No");
+        responderEmergente("Limpiar comanda", true, "Cancelar");
         assertThat(ejecutarEnEdt(split::getCantidadItemsEnCarrito)).isEqualTo(3);
 
         javax.swing.SwingUtilities.invokeLater(() -> split.getBtnLimpiar().doClick());
-        responderEmergente("Limpiar Comanda", true, "Sí", "Si", "Yes");
+        responderEmergente("Limpiar comanda", true, "Limpiar comanda");
         esperarCondicionOfallar(() -> ejecutarEnEdtSeguro(split::getCantidadItemsEnCarrito) == 0,
                 Duration.ofSeconds(5), "botón limpiar vacía el carrito");
     }

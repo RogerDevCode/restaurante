@@ -102,6 +102,7 @@ public final class DialogoVentaDirecta extends JDialog {
     private final JButton btnNingunoCocina;
     private final JButton btnFacturar;
     private final JButton btnCerrar;
+    private final JButton btnReintentarCatalogo;
 
     private List<Platos> catalogoCompleto = new ArrayList<>();
     private List<Platos> catalogoFiltrado = new ArrayList<>();
@@ -176,9 +177,11 @@ public final class DialogoVentaDirecta extends JDialog {
         JPanel cabTxt = new JPanel();
         cabTxt.setLayout(new BoxLayout(cabTxt, BoxLayout.Y_AXIS));
         cabTxt.setOpaque(false);
-        JLabel lblTit = new JLabel("⚡ Venta Directa — Mostrador / Para llevar");
+        JLabel lblTit = new JLabel("Venta Directa — Mostrador / Para llevar");
         lblTit.setFont(new Font("Segoe UI", Font.BOLD, 16));
         lblTit.setForeground(Color.WHITE);
+        lblTit.setIcon(IconosSistema.icono(IconosSistema.Tipo.CAJA, 18, Color.WHITE));
+        lblTit.setIconTextGap(8);
         JTextArea lblSub = AjusteTextoUi.crearTextoEnvolvente(
                 "Sin sala ni mesa · Marca «Cocina» solo en los productos que deban prepararse · Ticket corto",
                 new Font("Segoe UI", Font.PLAIN, 12), new Color(204, 251, 241));
@@ -224,6 +227,7 @@ public final class DialogoVentaDirecta extends JDialog {
         tblCatalogo.getColumnModel().getColumn(1).setPreferredWidth(70);
         tblCatalogo.getColumnModel().getColumn(2).setPreferredWidth(90);
         tblCatalogo.getColumnModel().getColumn(3).setPreferredWidth(65);
+        aplicarAlineacionNumerica(tblCatalogo, new int[]{1, 2}, new int[]{3});
         pnlIzq.add(new JScrollPane(tblCatalogo), BorderLayout.CENTER);
 
         JPanel pieIzq = new JPanel(new WrapLayout(FlowLayout.RIGHT, 6, 4));
@@ -264,6 +268,7 @@ public final class DialogoVentaDirecta extends JDialog {
         tblCarrito.getColumnModel().getColumn(2).setPreferredWidth(80);
         tblCarrito.getColumnModel().getColumn(3).setPreferredWidth(90);
         tblCarrito.getColumnModel().getColumn(4).setPreferredWidth(62);
+        aplicarAlineacionNumerica(tblCarrito, new int[]{2, 3}, new int[]{1});
         modeloCarrito.addTableModelListener(e -> {
             if (actualizandoTablaCarrito || e.getColumn() != 4) return;
             int fila = e.getFirstRow();
@@ -333,11 +338,22 @@ public final class DialogoVentaDirecta extends JDialog {
         // Pie de ventana
         JPanel pie = new JPanel(new BorderLayout(8, 0));
         pie.setOpaque(false);
+        JPanel pnlEstado = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 6, 0));
+        pnlEstado.setOpaque(false);
         lblEstado = new JLabel(" ");
         lblEstado.setName("lblEstadoVentaDirecta");
         lblEstado.setFont(new Font("Segoe UI", Font.BOLD, 12));
         lblEstado.setForeground(COLOR_HEADER);
-        pie.add(lblEstado, BorderLayout.CENTER);
+        btnReintentarCatalogo = new JButton("Reintentar");
+        btnReintentarCatalogo.setName("btnReintentarCatalogoVD");
+        btnReintentarCatalogo.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        btnReintentarCatalogo.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnReintentarCatalogo.setVisible(false);
+        AjusteTextoUi.registrarMedidaEstandar(btnReintentarCatalogo, 92, 28);
+        btnReintentarCatalogo.addActionListener(e -> cargarCatalogoAsync());
+        pnlEstado.add(lblEstado);
+        pnlEstado.add(btnReintentarCatalogo);
+        pie.add(pnlEstado, BorderLayout.CENTER);
 
         JPanel btnsPie = new JPanel(new WrapLayout(FlowLayout.RIGHT, 8, 4));
         btnsPie.setOpaque(false);
@@ -423,7 +439,9 @@ public final class DialogoVentaDirecta extends JDialog {
     }
 
     private void cargarCatalogoAsync() {
-        lblEstado.setText("Cargando productos...");
+        lblEstado.setForeground(COLOR_HEADER);
+        lblEstado.setText("Cargando productos…");
+        btnReintentarCatalogo.setVisible(false);
         new SwingWorker<List<Platos>, Void>() {
             @Override protected List<Platos> doInBackground() {
                 return platosControlador.listarPlatosParaVenta("", LocalDate.now().toString());
@@ -437,13 +455,36 @@ public final class DialogoVentaDirecta extends JDialog {
                             : List.of();
                     filtrarCatalogo();
                     lblEstado.setText(" ");
+                    btnReintentarCatalogo.setVisible(false);
                     txtBuscar.requestFocusInWindow();
                 } catch (Exception ex) {
                     lblEstado.setForeground(new Color(185, 28, 28));
-                    lblEstado.setText("No se pudo cargar el catálogo: " + ex.getMessage());
+                    lblEstado.setText("No se pudo cargar el catálogo. Revisa la conexión e inténtalo de nuevo.");
+                    btnReintentarCatalogo.setVisible(true);
                 }
             }
         }.execute();
+    }
+
+    private static void aplicarAlineacionNumerica(JTable tabla, int[] colsDerecha, int[] colsCentro) {
+        Font fontNum = new Font(Font.MONOSPACED, Font.PLAIN, 12);
+        javax.swing.table.DefaultTableCellRenderer derecha = new javax.swing.table.DefaultTableCellRenderer() {
+            @Override public java.awt.Component getTableCellRendererComponent(
+                    JTable t, Object v, boolean sel, boolean foc, int r, int c) {
+                java.awt.Component comp = super.getTableCellRendererComponent(t, v, sel, foc, r, c);
+                comp.setFont(fontNum);
+                setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
+                return comp;
+            }
+        };
+        javax.swing.table.DefaultTableCellRenderer centro = new javax.swing.table.DefaultTableCellRenderer();
+        centro.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        for (int col : colsDerecha) {
+            tabla.getColumnModel().getColumn(col).setCellRenderer(derecha);
+        }
+        for (int col : colsCentro) {
+            tabla.getColumnModel().getColumn(col).setCellRenderer(centro);
+        }
     }
 
     private void filtrarCatalogo() {
@@ -461,7 +502,7 @@ public final class DialogoVentaDirecta extends JDialog {
             catalogoFiltrado.add(p);
             BigDecimal usd = precioUsdDe(p);
             BigDecimal bs = precioBsDe(p);
-            String cocinaTxt = p.enviarCocinaEfectivo() ? "🍳 Sí" : "— No";
+            String cocinaTxt = p.enviarCocinaEfectivo() ? "Sí" : "No";
             String nombreVis = p.isFavorito() ? ("★ " + p.getNombre()) : p.getNombre();
             modeloCatalogo.addRow(new Object[]{
                     nombreVis,
@@ -556,6 +597,7 @@ public final class DialogoVentaDirecta extends JDialog {
             lblTotalBs.setText("Bs. 0.00");
             lblResumenCocina.setForeground(new Color(71, 85, 105));
             lblResumenCocina.setText("Agrega productos para comenzar la venta directa.");
+            lblResumenCocina.setToolTipText(null);
             btnFacturar.setEnabled(false);
             return;
         }
@@ -576,13 +618,18 @@ public final class DialogoVentaDirecta extends JDialog {
         }
         if (udsCocina == 0) {
             lblResumenCocina.setForeground(COLOR_VERDE);
-            lblResumenCocina.setText("✓ Entrega directa (" + udsDirecto + " uds.) — NO se enviará comanda a cocina");
+            String txt = "✓ Entrega directa (" + udsDirecto + " uds.) — NO se enviará comanda a cocina";
+            lblResumenCocina.setText(txt);
+            lblResumenCocina.setToolTipText(txt);
         } else {
-            String lista = String.join(", ", nombresCocina);
-            if (lista.length() > 48) lista = lista.substring(0, 45) + "...";
+            String listaCompleta = String.join(", ", nombresCocina);
+            String sufijo = udsDirecto > 0 ? (" · Sin cocina: " + udsDirecto) : "";
+            String listaCorta = listaCompleta.length() > 48
+                    ? listaCompleta.substring(0, 45) + "…"
+                    : listaCompleta;
             lblResumenCocina.setForeground(COLOR_AMBAR);
-            lblResumenCocina.setText("🍳 Irá a cocina (" + udsCocina + "): " + lista
-                    + (udsDirecto > 0 ? (" · Sin cocina: " + udsDirecto) : ""));
+            lblResumenCocina.setText("🍳 Irá a cocina (" + udsCocina + "): " + listaCorta + sufijo);
+            lblResumenCocina.setToolTipText("Irá a cocina (" + udsCocina + "): " + listaCompleta + sufijo);
         }
         btnFacturar.setEnabled(!procesando);
     }
