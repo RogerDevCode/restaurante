@@ -58,6 +58,7 @@ public class FrmLogin extends javax.swing.JFrame {
     private JScrollPane scrollBienvenidaLogin;
     private int ultimoAnchoPanelBienvenida = -1;
     private int ultimoFactorBienvenida = -1;
+    private final Runnable escalaListener = this::ajustarAlturasPorEscala;
     int contador;
     int segundos = 5;
     public FrmLogin(LoginControlador controlador, Function<Usuario, Sistema> crearSistema) {
@@ -86,14 +87,14 @@ public class FrmLogin extends javax.swing.JFrame {
         });
         EscalaTexto.vincularVentana(this, 980, 620, 820, 520);
         ajustarAlturasPorEscala();
-        EscalaTexto.addListener(this::ajustarAlturasPorEscala);
+        EscalaTexto.addListener(escalaListener);
         addWindowListener(new java.awt.event.WindowAdapter() {
             @Override public void windowOpened(java.awt.event.WindowEvent e) {
-                javax.swing.SwingUtilities.invokeLater(FrmLogin.this::ajustarAlturasPorEscala);
+                javax.swing.SwingUtilities.invokeLater(escalaListener);
             }
 
             @Override public void windowClosed(java.awt.event.WindowEvent e) {
-                EscalaTexto.removeListener(FrmLogin.this::ajustarAlturasPorEscala);
+                EscalaTexto.removeListener(escalaListener);
             }
         });
         this.setLocationRelativeTo(null);
