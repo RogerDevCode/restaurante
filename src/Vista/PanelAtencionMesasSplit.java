@@ -1410,8 +1410,8 @@ public class PanelAtencionMesasSplit extends JPanel {
             String totalFmt = String.format(java.util.Locale.US, "%.2f", totalUsd);
 
             JButton btnMesa = new JButton();
-            btnMesa.setPreferredSize(new Dimension(EscalaTexto.tamano(116), Math.min(156, EscalaTexto.tamano(116))));
-            btnMesa.setMinimumSize(new Dimension(EscalaTexto.tamano(96), Math.min(140, EscalaTexto.tamano(104))));
+            btnMesa.setMargin(new java.awt.Insets(4, 4, 4, 4));
+            btnMesa.setIconTextGap(2);
             btnMesa.putClientProperty("numMesa", numMesa);
             btnMesa.setCursor(new Cursor(Cursor.HAND_CURSOR));
             ImageIcon iconoMesa = iconoMesaSplit();
@@ -1512,6 +1512,12 @@ public class PanelAtencionMesasSplit extends JPanel {
             } else {
                 btnMesa.setBorder(BorderFactory.createLineBorder(btnMesa.getBackground().darker(), 2));
             }
+
+            int anchoTarjeta = EscalaTexto.tamano(116);
+            int altoNatural = btnMesa.getPreferredSize().height;
+            int altoTarjeta = Math.max(EscalaTexto.tamano(126), altoNatural + 8);
+            btnMesa.setPreferredSize(new Dimension(anchoTarjeta, altoTarjeta));
+            btnMesa.setMinimumSize(new Dimension(EscalaTexto.tamano(96), Math.max(EscalaTexto.tamano(116), altoNatural + 4)));
 
             if (vinculoUnida != null) {
                 final com.restaurante.shared.dto.MesaUnidaDto vincCtx = vinculoUnida;

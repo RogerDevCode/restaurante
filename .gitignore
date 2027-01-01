@@ -87,3 +87,6 @@ cocina_preview.png
 # Carpeta local de capturas y videos (nunca versionar ni empaquetar)
 media/
 videos/
+
+# Instalador Windows generado localmente por Launch4j
+Instalar_Restaurante_2026_*.exe

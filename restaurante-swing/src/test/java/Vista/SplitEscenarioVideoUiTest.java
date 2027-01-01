@@ -95,6 +95,62 @@ class SplitEscenarioVideoUiTest extends UiTestBase {
     }
 
     @Test
+    void tarjetasMesaNoRecortanTextoVerticalEn100Ni150() throws Exception {
+        String capturaDir = System.getProperty("split.captura.dir");
+        Sistema sistema = SistemaUiFixture.crearSistema(this);
+        PanelAtencionMesasSplit split = enEdt(sistema::getPanelSplitScreen);
+        try {
+            int[][] casos = {{1366, 768, 100}, {1366, 768, 150}, {1024, 640, 150}};
+            for (int[] caso : casos) {
+                int w = caso[0], h = caso[1], escala = caso[2];
+                EscalaTexto.fijarNivelParaPruebas(escala);
+                prepararEscenario(sistema, split);
+                enEdt(() -> {
+                    sistema.setBounds(0, 0, w, h);
+                    sistema.validate();
+                    sistema.repaint();
+                });
+                esperarSplitVisible(sistema, split);
+
+                javax.swing.JPanel grilla = campo(split, "panelGrillaMesas", javax.swing.JPanel.class);
+                assertThat(enEdt(grilla::getComponentCount)).isEqualTo(20);
+                for (int i = 0; i < 20; i++) {
+                    final int idx = i;
+                    int[] alturas = enEdt(() -> {
+                        JButton b = (JButton) grilla.getComponent(idx);
+                        int natural = b.getUI().getPreferredSize(b).height;
+                        return new int[]{b.getHeight(), b.getPreferredSize().height, natural};
+                    });
+                    assertThat(alturas[1])
+                            .as("preferredHeight tarjeta %d a %dx%d %d%% >= natural %d", idx + 1, w, h, escala, alturas[2])
+                            .isGreaterThanOrEqualTo(alturas[2]);
+                    assertThat(alturas[0])
+                            .as("height real tarjeta %d a %dx%d %d%% >= natural %d", idx + 1, w, h, escala, alturas[2])
+                            .isGreaterThanOrEqualTo(alturas[2]);
+                }
+
+                if (capturaDir != null && !capturaDir.isBlank()) {
+                    java.nio.file.Path outDir = java.nio.file.Path.of(capturaDir);
+                    java.nio.file.Files.createDirectories(outDir);
+                    java.awt.image.BufferedImage img = enEdt(() -> {
+                        java.awt.image.BufferedImage bi = new java.awt.image.BufferedImage(
+                                sistema.getWidth(), sistema.getHeight(), java.awt.image.BufferedImage.TYPE_INT_ARGB);
+                        java.awt.Graphics2D g2 = bi.createGraphics();
+                        sistema.paintAll(g2);
+                        g2.dispose();
+                        return bi;
+                    });
+                    javax.imageio.ImageIO.write(img, "png",
+                            outDir.resolve("split_" + w + "x" + h + "_" + escala + ".png").toFile());
+                }
+            }
+        } finally {
+            EscalaTexto.fijarNivelParaPruebas(100);
+            enEdtIgnore(sistema::dispose);
+        }
+    }
+
+    @Test
     void conservaLayoutAlCambiarTamanoYVolverAlSplit() throws Exception {
         Sistema sistema = SistemaUiFixture.crearSistema(this);
         PanelAtencionMesasSplit split = enEdt(sistema::getPanelSplitScreen);

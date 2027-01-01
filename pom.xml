@@ -17,6 +17,7 @@
         <module>restaurante-backend</module>
         <module>restaurante-swing</module>
         <module>restaurante-launcher</module>
+        <module>restaurante-instalador</module>
     </modules>
 
     <properties>

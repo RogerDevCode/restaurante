@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<launch4jConfig>
+  <dontWrapJar>false</dontWrapJar>
+  <headerType>gui</headerType>
+  <jar>../restaurante-instalador/target/InstaladorRestaurante.jar</jar>
+  <outfile>../Instalar_Restaurante_2026_v2.1.0.exe</outfile>
+  <errTitle>Restaurante 2026 - Error de Java</errTitle>
+  <cmdLine></cmdLine>
+  <chdir>.</chdir>
+  <priority>normal</priority>
+  <downloadUrl>https://adoptium.net/temurin/releases/?version=21</downloadUrl>
+  <supportUrl></supportUrl>
+  <stayAlive>false</stayAlive>
+  <restartOnCrash>false</restartOnCrash>
+  <manifest>requireAdministrator.manifest</manifest>
+  <icon>../Restaurante_Ejecutable/icono_restaurante.ico</icon>
+  <singleInstance>
+    <mutexName>CAPIP_Restaurante2026_Instalador</mutexName>
+    <windowTitle>Restaurante 2026</windowTitle>
+  </singleInstance>
+  <jre>
+    <path>%JAVA_HOME%;%PATH%</path>
+    <requiresJdk>false</requiresJdk>
+    <requires64Bit>true</requires64Bit>
+    <minVersion>21</minVersion>
+    <maxVersion></maxVersion>
+    <opt>-Dfile.encoding=UTF-8</opt>
+  </jre>
+  <versionInfo>
+    <fileVersion>2.1.0.0</fileVersion>
+    <txtFileVersion>2.1.0</txtFileVersion>
+    <fileDescription>Instalador y Actualizador Restaurante 2026</fileDescription>
+    <copyright>CAPIP Sistemas</copyright>
+    <productVersion>2.1.0.0</productVersion>
+    <txtProductVersion>2.1.0</txtProductVersion>
+    <productName>Restaurante 2026</productName>
+    <companyName>CAPIP Sistemas</companyName>
+    <internalName>InstaladorRestaurante2026</internalName>
+    <originalFilename>Instalar_Restaurante_2026_v2.1.0.exe</originalFilename>
+  </versionInfo>
+  <messages>
+    <startupErr>No se pudo iniciar el instalador de Restaurante 2026.</startupErr>
+    <jreNotFoundErr>Restaurante 2026 requiere Java 21 LTS (64 bits) instalado. Instálelo y vuelva a ejecutar este instalador.</jreNotFoundErr>
+    <jreVersionErr>La versión de Java instalada es inferior a Java 21. Instale Java 21 LTS (64 bits) y vuelva a intentar.</jreVersionErr>
+    <launcherErr>El archivo del instalador parece estar dañado. Descárguelo nuevamente.</launcherErr>
+  </messages>
+</launch4jConfig>

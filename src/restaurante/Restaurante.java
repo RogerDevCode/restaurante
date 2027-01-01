@@ -122,10 +122,56 @@ public class Restaurante {
         }
     }
 
+    public static final String RUTA_FIJA_WINDOWS = "C:\\Restaurant-CAPIP_Sistemas";
+
+    static boolean esRutaEjecucionValida(String osNombre, String dirActual, boolean bypassDev) {
+        if (bypassDev) {
+            return true;
+        }
+        if (osNombre == null || !osNombre.toLowerCase(java.util.Locale.ROOT).startsWith("windows")) {
+            return true;
+        }
+        if (dirActual == null || dirActual.isBlank()) {
+            return false;
+        }
+        String norm = dirActual.trim().replace('/', '\\').toLowerCase(java.util.Locale.ROOT);
+        while (norm.endsWith("\\") && norm.length() > 3) {
+            norm = norm.substring(0, norm.length() - 1);
+        }
+        return norm.equals(RUTA_FIJA_WINDOWS.toLowerCase(java.util.Locale.ROOT));
+    }
+
+    private static java.nio.file.Path resolverAppDirRestaurante() {
+        try {
+            var source = Restaurante.class.getProtectionDomain().getCodeSource();
+            if (source != null && source.getLocation() != null) {
+                java.nio.file.Path p = java.nio.file.Path.of(source.getLocation().toURI());
+                if (p.toString().toLowerCase(java.util.Locale.ROOT).endsWith(".jar")) {
+                    return p.getParent().toAbsolutePath().normalize();
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return java.nio.file.Path.of("").toAbsolutePath().normalize();
+    }
+
     public static void main(String[] args) {
         if (args != null && args.length == 1
                 && ("--version".equalsIgnoreCase(args[0]) || "-v".equalsIgnoreCase(args[0]))) {
             System.out.println(com.restaurante.shared.config.VersionSistema.bloqueCliVersion());
+            return;
+        }
+        java.nio.file.Path appDir = resolverAppDirRestaurante();
+        boolean bypassDev = Boolean.getBoolean("restaurante.permitir_ruta_dev");
+        if (!esRutaEjecucionValida(System.getProperty("os.name", ""), appDir.toString(), bypassDev)) {
+            String msg = "Restaurante 2026 solo puede ejecutarse desde:\n" + RUTA_FIJA_WINDOWS
+                    + "\n\nUbicación actual detectada:\n" + appDir;
+            System.err.println(msg);
+            if (!java.awt.GraphicsEnvironment.isHeadless() && (args == null || args.length == 0)) {
+                javax.swing.JOptionPane.showMessageDialog(null, msg,
+                        "Ubicación no permitida", javax.swing.JOptionPane.ERROR_MESSAGE);
+            }
+            System.exit(3);
             return;
         }
         if (ejecutarComandoMantenimiento(args)) {
