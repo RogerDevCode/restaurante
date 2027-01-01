@@ -312,28 +312,24 @@ public class FrmLogin extends javax.swing.JFrame {
         pnlNorteForm.add(panelAvisoVersion, BorderLayout.SOUTH);
         panel.add(pnlNorteForm, BorderLayout.NORTH);
 
-        JPanel formulario = new JPanel();
+        // Ejemplo maestro migrado a MigLayout (sin null-layout ni BoxLayout + struts rígidos)
+        JPanel formulario = new JPanel(new net.miginfocom.swing.MigLayout(
+                "fillx, insets 16, gap 8", "[grow,fill]", ""));
         formulario.setOpaque(false);
-        formulario.setLayout(new BoxLayout(formulario, BoxLayout.Y_AXIS));
-        formulario.setMaximumSize(new Dimension(420, 470));
 
+        Font fuenteBase = fuenteUi("Label.font");
         JLabel titulo = new JLabel("Iniciar sesión");
-        titulo.setFont(new Font("SansSerif", Font.BOLD, 30));
+        titulo.setFont(fuenteBase.deriveFont(Font.BOLD, 30f));
         titulo.setForeground(TEXTO);
-        titulo.setAlignmentX(Component.LEFT_ALIGNMENT);
         JLabel ayuda = new JLabel("Ingresa tus datos para continuar");
-        ayuda.setFont(new Font("SansSerif", Font.PLAIN, 14));
+        ayuda.setFont(fuenteBase.deriveFont(Font.PLAIN, 14f));
         ayuda.setForeground(SECUNDARIO);
-        ayuda.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         configurarEtiqueta(jLabel3, "Usuario o Correo");
         configurarEtiqueta(jLabel4, "Contraseña");
         configurarCampo(txtIdentificador);
         configurarCampo(txtPass);
         JPanel panelPass = ControlVisibilidadPassword.crearPanelPassword(txtPass, Color.WHITE);
-        panelPass.setAlignmentX(Component.LEFT_ALIGNMENT);
-        panelPass.setMaximumSize(new Dimension(Integer.MAX_VALUE, 46));
-        panelPass.setPreferredSize(new Dimension(390, 46));
         panelPass.setBorder(BorderFactory.createLineBorder(new Color(218, 221, 215)));
         txtPass.setBorder(BorderFactory.createEmptyBorder(10, 13, 10, 5));
         txtIdentificador.addActionListener(e -> txtPass.requestFocusInWindow());
@@ -345,59 +341,42 @@ public class FrmLogin extends javax.swing.JFrame {
 
         btnIniciar.setText("Ingresar");
         btnIniciar.setToolTipText("Ingresar al sistema con las credenciales");
-        btnIniciar.setFont(new Font("SansSerif", Font.BOLD, 15));
+        btnIniciar.setFont(fuenteBase.deriveFont(Font.BOLD, 15f));
         Sistema.botonSolido(btnIniciar, VERDE_BOTON, Color.WHITE);
         btnIniciar.setFocusPainted(false);
         btnIniciar.setBorder(BorderFactory.createEmptyBorder(0, 18, 0, 18));
         btnIniciar.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        btnIniciar.setMinimumSize(new Dimension(180, 46));
-        btnIniciar.setMaximumSize(new Dimension(Integer.MAX_VALUE, 46));
+        btnIniciar.setMinimumSize(new Dimension(140, 46));
         btnIniciar.setPreferredSize(new Dimension(189, 46));
 
         jButton1.setText("Salir");
-        jButton1.setFont(new Font("SansSerif", Font.BOLD, 14));
+        jButton1.setFont(fuenteBase.deriveFont(Font.BOLD, 14f));
         Sistema.botonSolido(jButton1, ROJO_SALIR, Color.WHITE);
         jButton1.setFocusPainted(false);
         jButton1.setOpaque(true);
         jButton1.setBorder(BorderFactory.createEmptyBorder(0, 18, 0, 18));
         jButton1.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        jButton1.setMinimumSize(new Dimension(180, 46));
-        jButton1.setMaximumSize(new Dimension(Integer.MAX_VALUE, 46));
+        jButton1.setMinimumSize(new Dimension(140, 46));
         jButton1.setPreferredSize(new Dimension(189, 46));
-
-        JPanel filaBotones = new JPanel(new GridLayout(1, 2, 12, 0));
-        filaBotones.setOpaque(false);
-        filaBotones.setAlignmentX(Component.LEFT_ALIGNMENT);
-        filaBotones.setMaximumSize(new Dimension(Integer.MAX_VALUE, 46));
-        filaBotones.setPreferredSize(new Dimension(390, 46));
-        filaBotones.add(btnIniciar);
-        filaBotones.add(jButton1);
 
         barra.setForeground(VERDE_BOTON);
         barra.setBackground(new Color(231, 233, 227));
         barra.setBorderPainted(false);
-        barra.setAlignmentX(Component.LEFT_ALIGNMENT);
-        barra.setMaximumSize(new Dimension(Integer.MAX_VALUE, 10));
 
-        formulario.add(titulo);
-        formulario.add(Box.createVerticalStrut(9));
-        formulario.add(ayuda);
-        formulario.add(Box.createVerticalStrut(34));
-        formulario.add(jLabel3);
-        formulario.add(Box.createVerticalStrut(9));
-        formulario.add(txtIdentificador);
-        formulario.add(Box.createVerticalStrut(22));
-        formulario.add(jLabel4);
-        formulario.add(Box.createVerticalStrut(9));
-        formulario.add(panelPass);
-        formulario.add(Box.createVerticalStrut(30));
-        formulario.add(filaBotones);
-        formulario.add(Box.createVerticalStrut(14));
-        formulario.add(barra);
+        formulario.add(titulo, "growx, wrap");
+        formulario.add(ayuda, "growx, wrap, gapbottom 24");
+        formulario.add(jLabel3, "growx, wrap");
+        formulario.add(txtIdentificador, "growx, hmin 46, wrap, gapbottom 14");
+        formulario.add(jLabel4, "growx, wrap");
+        formulario.add(panelPass, "growx, hmin 46, wrap, gapbottom 22");
+        formulario.add(btnIniciar, "split 2, growx, sg botones, hmin 46, gapright 12");
+        formulario.add(jButton1, "growx, sg botones, hmin 46, wrap, gapbottom 10");
+        formulario.add(barra, "growx, h 10!, wrap");
 
-        JPanel centrado = new JPanel(new java.awt.GridBagLayout());
+        JPanel centrado = new JPanel(new net.miginfocom.swing.MigLayout(
+                "fill, insets 0", "[grow, center]", "[grow, center]"));
         centrado.setOpaque(false);
-        centrado.add(formulario);
+        centrado.add(formulario, "w 280:420:460, growx");
         JScrollPane scrollForm = new JScrollPane(centrado,
                 JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
                 JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
@@ -496,9 +475,14 @@ public class FrmLogin extends javax.swing.JFrame {
         return lblAvisoVersion;
     }
 
+    private static Font fuenteUi(String clave) {
+        Font f = javax.swing.UIManager.getFont(clave);
+        return f != null ? f : javax.swing.UIManager.getDefaults().getFont("Label.font");
+    }
+
     private void configurarEtiqueta(JLabel etiqueta, String texto) {
         etiqueta.setText(texto);
-        etiqueta.setFont(new Font("SansSerif", Font.BOLD, 13));
+        etiqueta.setFont(fuenteUi("Label.font").deriveFont(Font.BOLD, 13f));
         etiqueta.setForeground(TEXTO);
         etiqueta.setAlignmentX(Component.LEFT_ALIGNMENT);
     }
@@ -604,7 +588,7 @@ public class FrmLogin extends javax.swing.JFrame {
 
     private void configurarCampo(javax.swing.JTextField campo) {
         campo.setHorizontalAlignment(javax.swing.JTextField.LEFT);
-        campo.setFont(new Font("SansSerif", Font.PLAIN, 15));
+        campo.setFont(fuenteUi("TextField.font").deriveFont(Font.PLAIN, 15f));
         campo.setForeground(TEXTO);
         campo.setBackground(Color.WHITE);
         campo.setCaretColor(VERDE_BOTON);

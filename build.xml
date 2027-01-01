@@ -273,6 +273,9 @@
         <copy todir="${dist.dir}/lib" flatten="true">
             <fileset dir="librerias">
                 <include name="AbsoluteLayout.jar"/>
+                <include name="flatlaf-3.8.1.jar"/>
+                <include name="miglayout-swing-11.5.3.jar"/>
+                <include name="miglayout-core-11.5.3.jar"/>
                 <include name="itextpdf-5.5.13.4.jar"/>
                 <include name="mysql-connector-j-8.0.31.jar"/>
                 <include name="pdfbox-2.0.31.jar"/>

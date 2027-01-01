@@ -46,6 +46,10 @@
         <itextpdf.version>5.5.13.4</itextpdf.version>
         <absolutelayout.version>RELEASE300</absolutelayout.version>
 
+        <!-- UI moderna Swing (Maven Central verificada) -->
+        <flatlaf.version>3.8.1</flatlaf.version>
+        <miglayout.version>11.5.3</miglayout.version>
+
         <!-- Plugins Maven -->
         <maven.compiler.plugin.version>3.16.0</maven.compiler.plugin.version>
         <maven.surefire.plugin.version>3.6.1</maven.surefire.plugin.version>
@@ -147,6 +151,16 @@
                 <groupId>org.netbeans.external</groupId>
                 <artifactId>AbsoluteLayout</artifactId>
                 <version>${absolutelayout.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.formdev</groupId>
+                <artifactId>flatlaf</artifactId>
+                <version>${flatlaf.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.miglayout</groupId>
+                <artifactId>miglayout-swing</artifactId>
+                <version>${miglayout.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

@@ -60,6 +60,9 @@ resolver_launcher_jar() {
 
 BIBLIOTECAS=(
     "AbsoluteLayout.jar"
+    "flatlaf-3.8.1.jar"
+    "miglayout-swing-11.5.3.jar"
+    "miglayout-core-11.5.3.jar"
     "itextpdf-5.5.13.4.jar"
     "mysql-connector-j-8.0.31.jar"
     "pdfbox-2.0.31.jar"

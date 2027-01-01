@@ -233,37 +233,38 @@ public class Restaurante {
             System.exit(0);
         }
         try {
-            // Nimbus (100 % Java): idéntico en Linux y Windows; si no está, sistema.
-            boolean nimbus = false;
-            for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
-                if ("Nimbus".equals(info.getName())) {
-                    javax.swing.UIManager.setLookAndFeel(info.getClassName());
-                    nimbus = true;
-                    break;
-                }
+            // FlatLaf (IntelliJ Light): moderno, nítido en HiDPI (Windows 100/125/150 %) y multiplataforma.
+            // Si no está disponible o falla en algún entorno, se usa el L&F del sistema.
+            boolean flatLafActivo = false;
+            try {
+                flatLafActivo = com.formdev.flatlaf.FlatIntelliJLaf.setup();
+            } catch (Throwable t) {
+                java.util.logging.Logger.getLogger(Restaurante.class.getName())
+                        .log(java.util.logging.Level.WARNING, "FlatLaf no pudo iniciarse; usando L&F del sistema.", t);
             }
-            if (!nimbus) {
+            if (!flatLafActivo) {
                 javax.swing.UIManager.setLookAndFeel(javax.swing.UIManager.getSystemLookAndFeelClassName());
             }
-            
+
             // UX/UI Customizations for Dialogs and Inputs
             java.awt.Color colorFondoDialogo = new java.awt.Color(242, 242, 242);
             java.awt.Color colorBorde = new java.awt.Color(0, 102, 102);
-            
+
             javax.swing.UIManager.put("OptionPane.background", colorFondoDialogo);
             javax.swing.UIManager.put("Panel.background", colorFondoDialogo);
             javax.swing.UIManager.put("OptionPane.border", javax.swing.BorderFactory.createLineBorder(colorBorde, 3));
-            
-            // Fix input fields contrast
+
+            // Fix input fields contrast (preservando bordes y focus ring nativos de FlatLaf)
             javax.swing.UIManager.put("TextField.background", java.awt.Color.WHITE);
-            javax.swing.UIManager.put("TextField.border", javax.swing.BorderFactory.createCompoundBorder(
-                    javax.swing.BorderFactory.createLineBorder(new java.awt.Color(153, 153, 153), 1),
-                    javax.swing.BorderFactory.createEmptyBorder(4, 6, 4, 6)));
-            
             javax.swing.UIManager.put("PasswordField.background", java.awt.Color.WHITE);
-            javax.swing.UIManager.put("PasswordField.border", javax.swing.BorderFactory.createCompoundBorder(
-                    javax.swing.BorderFactory.createLineBorder(new java.awt.Color(153, 153, 153), 1),
-                    javax.swing.BorderFactory.createEmptyBorder(4, 6, 4, 6)));
+            if (!flatLafActivo) {
+                javax.swing.UIManager.put("TextField.border", javax.swing.BorderFactory.createCompoundBorder(
+                        javax.swing.BorderFactory.createLineBorder(new java.awt.Color(153, 153, 153), 1),
+                        javax.swing.BorderFactory.createEmptyBorder(4, 6, 4, 6)));
+                javax.swing.UIManager.put("PasswordField.border", javax.swing.BorderFactory.createCompoundBorder(
+                        javax.swing.BorderFactory.createLineBorder(new java.awt.Color(153, 153, 153), 1),
+                        javax.swing.BorderFactory.createEmptyBorder(4, 6, 4, 6)));
+            }
         } catch (Exception ex) {
             java.util.logging.Logger.getLogger(Restaurante.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
         }
