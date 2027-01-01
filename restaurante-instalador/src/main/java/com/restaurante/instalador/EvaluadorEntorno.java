@@ -134,6 +134,10 @@ public final class EvaluadorEntorno {
                     "No se detectaron ventanas ni servidor en uso."));
         }
 
+        if (s.licenciaExistente() != null) {
+            chequeos.add(construirChequeoLicenciaExistente(s.licenciaExistente()));
+        }
+
         if (esqInst == s.esquemaPaquete() && cmpVersion == 0) {
             return new ResultadoPrechequeo(
                     EscenarioInstalacion.MISMA_VERSION_REPARAR,
@@ -157,6 +161,25 @@ public final class EvaluadorEntorno {
                 "Continuar y Actualizar",
                 true
         );
+    }
+
+    private static ItemChequeo construirChequeoLicenciaExistente(DatosLicencia lic) {
+        String mesasTxt = lic.maxMesas() <= 0 ? "Mesas ilimitadas" : "Hasta " + lic.maxMesas() + " mesas";
+        String empresa = lic.nombreEmpresa() != null && !lic.nombreEmpresa().isBlank()
+                ? lic.nombreEmpresa() : "Sin razón social";
+        String rif = lic.rif() != null && !lic.rif().isBlank() ? lic.rif() : "Sin RIF";
+        String vence = lic.vencimiento() != null && !lic.vencimiento().isBlank() ? lic.vencimiento() : "Desconocido";
+
+        if (lic.valida()) {
+            String detalle = empresa + " · RIF " + rif + " · Vence: " + vence + " · " + mesasTxt;
+            return new ItemChequeo("LICENCIA", "Licencia actual instalada", EstadoChequeo.OK, detalle);
+        }
+        String err = lic.mensajeError() != null && !lic.mensajeError().isBlank()
+                ? lic.mensajeError() : "Licencia inválida o vencida.";
+        String detalle = (lic.nombreEmpresa() != null && !lic.nombreEmpresa().isBlank()
+                ? empresa + " · RIF " + rif + " · " : "")
+                + err + " (puede actualizarla ahora o conservarla)";
+        return new ItemChequeo("LICENCIA", "Licencia actual instalada", EstadoChequeo.ADVERTENCIA, detalle);
     }
 
     private static boolean esWindows10O11(String osNombre) {

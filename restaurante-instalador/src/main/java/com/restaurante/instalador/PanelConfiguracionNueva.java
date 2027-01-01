@@ -86,6 +86,8 @@ public class PanelConfiguracionNueva extends JPanel {
     private JCheckBox chkConfirmarReinicioBd;
 
     private JLabel lblResumenValidacion;
+    private JButton btnMasContenidoAbajo;
+    private javax.swing.JScrollPane scrollPaso2;
 
     public PanelConfiguracionNueva(Runnable onCambioValidacion) {
         this.onCambioValidacion = onCambioValidacion != null ? onCambioValidacion : () -> {};
@@ -130,18 +132,47 @@ public class PanelConfiguracionNueva extends JPanel {
         anclaArriba.setOpaque(false);
         anclaArriba.add(centro, BorderLayout.NORTH);
 
-        javax.swing.JScrollPane scrollPaso2 = new javax.swing.JScrollPane(anclaArriba);
+        scrollPaso2 = new javax.swing.JScrollPane(anclaArriba);
         scrollPaso2.setBorder(null);
         scrollPaso2.setOpaque(false);
         scrollPaso2.getViewport().setOpaque(false);
         scrollPaso2.setHorizontalScrollBarPolicy(javax.swing.JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         scrollPaso2.getVerticalScrollBar().setUnitIncrement(16);
+        scrollPaso2.getVerticalScrollBar().addAdjustmentListener(e -> actualizarIndicadorMasContenido());
+        scrollPaso2.getViewport().addComponentListener(new java.awt.event.ComponentAdapter() {
+            @Override
+            public void componentResized(java.awt.event.ComponentEvent e) {
+                actualizarIndicadorMasContenido();
+            }
+        });
         add(scrollPaso2, BorderLayout.CENTER);
+
+        JPanel filaSur = new JPanel(new BorderLayout(8, 0));
+        filaSur.setOpaque(false);
 
         lblResumenValidacion = new JLabel(" ");
         lblResumenValidacion.setFont(new Font("SansSerif", Font.BOLD, 12));
         lblResumenValidacion.setBorder(BorderFactory.createEmptyBorder(2, 2, 0, 2));
-        add(lblResumenValidacion, BorderLayout.SOUTH);
+        filaSur.add(lblResumenValidacion, BorderLayout.CENTER);
+
+        btnMasContenidoAbajo = new JButton("↓ Más abajo");
+        btnMasContenidoAbajo.setFont(new Font("SansSerif", Font.BOLD, 11));
+        btnMasContenidoAbajo.setForeground(TEAL_ACCION);
+        btnMasContenidoAbajo.setBackground(TEAL_CLARO);
+        btnMasContenidoAbajo.setOpaque(true);
+        btnMasContenidoAbajo.setFocusPainted(false);
+        btnMasContenidoAbajo.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(TEAL_ACCION, 1),
+                BorderFactory.createEmptyBorder(2, 10, 2, 10)
+        ));
+        btnMasContenidoAbajo.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        btnMasContenidoAbajo.setToolTipText("Hay más contenido hacia abajo. Clic para bajar.");
+        btnMasContenidoAbajo.getAccessibleContext().setAccessibleName("Bajar para ver más contenido");
+        btnMasContenidoAbajo.setVisible(false);
+        btnMasContenidoAbajo.addActionListener(e -> desplazarScrollAlFinal());
+        filaSur.add(btnMasContenidoAbajo, BorderLayout.EAST);
+
+        add(filaSur, BorderLayout.SOUTH);
 
         actualizarEstilosModo();
         notificarCambio();
@@ -521,6 +552,9 @@ public class PanelConfiguracionNueva extends JPanel {
         revalidate();
         repaint();
         notificarCambio();
+        if (resultado != null && resultado.ok() && resultado.bdYaConDatos()) {
+            desplazarScrollAlFinal();
+        }
     }
 
     public void seleccionarAccionBdExistente(AccionBdExistente accion) {
@@ -541,6 +575,38 @@ public class PanelConfiguracionNueva extends JPanel {
         revalidate();
         repaint();
         notificarCambio();
+        actualizarIndicadorMasContenido();
+        if (this.accionBdExistente == AccionBdExistente.RESPALDAR_Y_REINICIAR) {
+            desplazarScrollAlFinal();
+        }
+    }
+
+    private void desplazarScrollAlFinal() {
+        javax.swing.SwingUtilities.invokeLater(() -> {
+            if (scrollPaso2 != null && scrollPaso2.getVerticalScrollBar() != null) {
+                javax.swing.JScrollBar bar = scrollPaso2.getVerticalScrollBar();
+                bar.setValue(bar.getMaximum());
+                actualizarIndicadorMasContenido();
+            }
+        });
+    }
+
+    javax.swing.JScrollPane getScrollPaso2() {
+        return scrollPaso2;
+    }
+
+    void actualizarIndicadorMasContenido() {
+        if (btnMasContenidoAbajo == null || scrollPaso2 == null) {
+            return;
+        }
+        javax.swing.JScrollBar bar = scrollPaso2.getVerticalScrollBar();
+        boolean hayMasAbajo = bar.getMaximum() > bar.getVisibleAmount() + 2
+                && (bar.getValue() + bar.getVisibleAmount()) < (bar.getMaximum() - 2);
+        btnMasContenidoAbajo.setVisible(hayMasAbajo);
+    }
+
+    boolean esIndicadorMasContenidoVisible() {
+        return btnMasContenidoAbajo != null && btnMasContenidoAbajo.isVisible();
     }
 
     public void marcarConfirmacionReinicioBd(boolean confirmado) {

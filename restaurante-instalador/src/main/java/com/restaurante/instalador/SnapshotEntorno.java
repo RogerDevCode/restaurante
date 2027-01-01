@@ -18,14 +18,42 @@ public record SnapshotEntorno(
         boolean bdConTablas,
         String versionInstalada,
         Integer esquemaInstalado,
-        boolean appEnEjecucion
+        boolean appEnEjecucion,
+        DatosLicencia licenciaExistente
 ) {
+    public SnapshotEntorno(
+            String osNombre,
+            boolean os64Bits,
+            int javaFeatureVersion,
+            String javaDetalle,
+            boolean mysqlServicioActivo,
+            boolean mysqlPuertoResponde,
+            int mysqlPuerto,
+            String rutaEjecucion,
+            boolean paqueteIntegro,
+            String versionPaquete,
+            int esquemaPaquete,
+            boolean carpetaDestinoExiste,
+            boolean carpetaDestinoVacia,
+            boolean envExiste,
+            boolean bdConTablas,
+            String versionInstalada,
+            Integer esquemaInstalado,
+            boolean appEnEjecucion
+    ) {
+        this(osNombre, os64Bits, javaFeatureVersion, javaDetalle,
+                mysqlServicioActivo, mysqlPuertoResponde, mysqlPuerto,
+                rutaEjecucion, paqueteIntegro, versionPaquete, esquemaPaquete,
+                carpetaDestinoExiste, carpetaDestinoVacia, envExiste, bdConTablas,
+                versionInstalada, esquemaInstalado, appEnEjecucion, null);
+    }
+
     public SnapshotEntorno conSistema(String nuevoOs, boolean es64) {
         return new SnapshotEntorno(nuevoOs, es64, javaFeatureVersion, javaDetalle,
                 mysqlServicioActivo, mysqlPuertoResponde, mysqlPuerto, rutaEjecucion,
                 paqueteIntegro, versionPaquete, esquemaPaquete, carpetaDestinoExiste,
                 carpetaDestinoVacia, envExiste, bdConTablas, versionInstalada,
-                esquemaInstalado, appEnEjecucion);
+                esquemaInstalado, appEnEjecucion, licenciaExistente);
     }
 
     public SnapshotEntorno conJava(int version, String detalle) {
@@ -33,7 +61,7 @@ public record SnapshotEntorno(
                 mysqlServicioActivo, mysqlPuertoResponde, mysqlPuerto, rutaEjecucion,
                 paqueteIntegro, versionPaquete, esquemaPaquete, carpetaDestinoExiste,
                 carpetaDestinoVacia, envExiste, bdConTablas, versionInstalada,
-                esquemaInstalado, appEnEjecucion);
+                esquemaInstalado, appEnEjecucion, licenciaExistente);
     }
 
     public SnapshotEntorno conMysql(boolean servicio, boolean puerto, int numPuerto) {
@@ -41,7 +69,7 @@ public record SnapshotEntorno(
                 servicio, puerto, numPuerto, rutaEjecucion,
                 paqueteIntegro, versionPaquete, esquemaPaquete, carpetaDestinoExiste,
                 carpetaDestinoVacia, envExiste, bdConTablas, versionInstalada,
-                esquemaInstalado, appEnEjecucion);
+                esquemaInstalado, appEnEjecucion, licenciaExistente);
     }
 
     public SnapshotEntorno conPaqueteIntegro(boolean integro) {
@@ -49,7 +77,7 @@ public record SnapshotEntorno(
                 mysqlServicioActivo, mysqlPuertoResponde, mysqlPuerto, rutaEjecucion,
                 integro, versionPaquete, esquemaPaquete, carpetaDestinoExiste,
                 carpetaDestinoVacia, envExiste, bdConTablas, versionInstalada,
-                esquemaInstalado, appEnEjecucion);
+                esquemaInstalado, appEnEjecucion, licenciaExistente);
     }
 
     public SnapshotEntorno conRutaEjecucion(String nuevaRuta) {
@@ -57,7 +85,7 @@ public record SnapshotEntorno(
                 mysqlServicioActivo, mysqlPuertoResponde, mysqlPuerto, nuevaRuta,
                 paqueteIntegro, versionPaquete, esquemaPaquete, carpetaDestinoExiste,
                 carpetaDestinoVacia, envExiste, bdConTablas, versionInstalada,
-                esquemaInstalado, appEnEjecucion);
+                esquemaInstalado, appEnEjecucion, licenciaExistente);
     }
 
     public SnapshotEntorno conInstalacionExistente(
@@ -72,6 +100,14 @@ public record SnapshotEntorno(
         return new SnapshotEntorno(osNombre, os64Bits, javaFeatureVersion, javaDetalle,
                 mysqlServicioActivo, mysqlPuertoResponde, mysqlPuerto, rutaEjecucion,
                 paqueteIntegro, versionPaquete, esquemaPaquete, existe, vacia, env,
-                tablas, verInstalada, esqInstalado, enEjecucion);
+                tablas, verInstalada, esqInstalado, enEjecucion, licenciaExistente);
+    }
+
+    public SnapshotEntorno conLicenciaExistente(DatosLicencia licencia) {
+        return new SnapshotEntorno(osNombre, os64Bits, javaFeatureVersion, javaDetalle,
+                mysqlServicioActivo, mysqlPuertoResponde, mysqlPuerto, rutaEjecucion,
+                paqueteIntegro, versionPaquete, esquemaPaquete, carpetaDestinoExiste,
+                carpetaDestinoVacia, envExiste, bdConTablas, versionInstalada,
+                esquemaInstalado, appEnEjecucion, licencia);
     }
 }

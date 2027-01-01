@@ -104,6 +104,37 @@ class VentanaInstaladorFrameTest {
                 assertThat(frame.getBotonPrincipal().getText()).isEqualTo("Continuar y Actualizar");
                 assertThat(frame.getBotonPrincipal().isEnabled()).isTrue();
                 assertThat(frame.getBotonReintentar().isVisible()).isFalse();
+                assertThat(frame.getBotonActualizarLicencia().isVisible()).isTrue();
+            });
+        } finally {
+            SwingUtilities.invokeAndWait(() -> {
+                if (ref.get() != null) ref.get().dispose();
+            });
+        }
+    }
+
+    @Test
+    void muestraDatosCompletosDeLicenciaYPermiteMarcarReemplazoEnActualizacion() throws Exception {
+        DatosLicencia existente = new DatosLicencia(true, "Restaurante La Avalancha C.A.", "J-40123456-7", "2027-01-05", 20, null);
+        ResultadoPrechequeo r = EvaluadorEntorno.evaluar(
+                snapshotNueva()
+                        .conInstalacionExistente(true, false, true, true, "2.0.5", 25, false)
+                        .conLicenciaExistente(existente));
+        AtomicReference<VentanaInstaladorFrame> ref = new AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> {
+            VentanaInstaladorFrame frame = new VentanaInstaladorFrame(r, () -> r);
+            frame.setVisible(true);
+            frame.validate();
+            ref.set(frame);
+        });
+        try {
+            VentanaInstaladorFrame frame = ref.get();
+            capturarSiAplica(frame, "pantalla1_actualizar_con_licencia.png");
+
+            SwingUtilities.invokeAndWait(() -> {
+                assertThat(frame.getBotonActualizarLicencia().isVisible()).isTrue();
+                assertThat(frame.getBotonActualizarLicencia().getText()).contains("licencia");
+                assertThat(frame.getRutaLicenciaActualizacion()).isNull();
             });
         } finally {
             SwingUtilities.invokeAndWait(() -> {

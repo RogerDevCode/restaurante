@@ -63,9 +63,12 @@ public class VentanaInstaladorFrame extends JFrame {
     private JLabel lblTituloResumen;
     private JTextArea txtMensajeResumen;
     private JButton btnAtras;
+    private JButton btnActualizarLicencia;
     private JButton btnReintentar;
     private JButton btnCancelar;
     private JButton btnPrincipal;
+    private java.nio.file.Path rutaLicenciaActualizacion;
+    private java.nio.file.Path pathClavePublicaDer;
 
     public VentanaInstaladorFrame(ResultadoPrechequeo inicial, Supplier<ResultadoPrechequeo> proveedorChequeo) {
         super("Restaurante 2026 — Asistente de Instalación");
@@ -148,7 +151,7 @@ public class VentanaInstaladorFrame extends JFrame {
 
         lblPaso = new JLabel("Paso 1 de 3");
         lblPaso.setOpaque(true);
-        lblPaso.setBackground(new Color(255, 255, 255, 38));
+        lblPaso.setBackground(new Color(46, 92, 93));
         lblPaso.setForeground(Color.WHITE);
         lblPaso.setFont(new Font("SansSerif", Font.BOLD, 12));
         lblPaso.setBorder(BorderFactory.createEmptyBorder(6, 12, 6, 12));
@@ -235,6 +238,10 @@ public class VentanaInstaladorFrame extends JFrame {
         btnAtras.setVisible(false);
         btnAtras.addActionListener(e -> manejarClickAtras());
 
+        btnActualizarLicencia = crearBotonSecundario("Actualizar licencia…");
+        btnActualizarLicencia.setVisible(false);
+        btnActualizarLicencia.addActionListener(e -> seleccionarLicenciaParaActualizacion());
+
         btnReintentar = crearBotonSecundario("Reintentar verificación");
         btnReintentar.addActionListener(e -> aplicarResultado(proveedorChequeo.get()));
 
@@ -252,12 +259,13 @@ public class VentanaInstaladorFrame extends JFrame {
         btnPrincipal.setForeground(Color.WHITE);
         btnPrincipal.setBackground(TEAL_ACCION);
         btnPrincipal.setOpaque(true);
-        btnPrincipal.setFocusPainted(true);
+        btnPrincipal.setFocusPainted(false);
         btnPrincipal.setBorder(BorderFactory.createEmptyBorder(9, 20, 9, 20));
         btnPrincipal.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         btnPrincipal.addActionListener(e -> manejarClickPrincipal());
 
         botones.add(btnAtras);
+        botones.add(btnActualizarLicencia);
         botones.add(btnReintentar);
         botones.add(btnCancelar);
         botones.add(btnPrincipal);
@@ -318,6 +326,9 @@ public class VentanaInstaladorFrame extends JFrame {
         btnPrincipal.setBackground(r.puedeContinuar() ? TEAL_ACCION : new Color(71, 85, 105));
         btnCancelar.setVisible(r.puedeContinuar());
         btnReintentar.setVisible(!r.puedeContinuar());
+        boolean mostrarActualizarLic = r.escenario() == EscenarioInstalacion.ACTUALIZAR
+                || r.escenario() == EscenarioInstalacion.MISMA_VERSION_REPARAR;
+        btnActualizarLicencia.setVisible(mostrarActualizarLic);
 
         panelChequeos.revalidate();
         panelChequeos.repaint();
@@ -437,6 +448,7 @@ public class VentanaInstaladorFrame extends JFrame {
         lblPaso.setText("Paso 2 de 3");
         cardsPasos.show(panelPasos, "PASO2");
         btnAtras.setVisible(true);
+        btnActualizarLicencia.setVisible(false);
         btnReintentar.setVisible(false);
         btnCancelar.setVisible(true);
         btnPrincipal.setText("Instalar ahora");
@@ -479,6 +491,60 @@ public class VentanaInstaladorFrame extends JFrame {
         }
     }
 
+    public void setPathClavePublicaDer(java.nio.file.Path pathClavePublicaDer) {
+        this.pathClavePublicaDer = pathClavePublicaDer;
+    }
+
+    public JButton getBotonActualizarLicencia() {
+        return btnActualizarLicencia;
+    }
+
+    public java.nio.file.Path getRutaLicenciaActualizacion() {
+        return rutaLicenciaActualizacion;
+    }
+
+    private void seleccionarLicenciaParaActualizacion() {
+        javax.swing.JFileChooser fc = new javax.swing.JFileChooser();
+        fc.setDialogTitle("Seleccionar nueva licencia.lic");
+        fc.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Licencia CAPIP (*.lic)", "lic"));
+        if (fc.showOpenDialog(this) != javax.swing.JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+        java.nio.file.Path elegida = fc.getSelectedFile().toPath();
+        java.nio.file.Path pubKey = pathClavePublicaDer != null
+                ? pathClavePublicaDer : java.nio.file.Path.of("capip_publica.der");
+        DatosLicencia nueva = ValidadorLicenciaLocal.validar(elegida, pubKey);
+        if (!nueva.valida()) {
+            javax.swing.JOptionPane.showMessageDialog(this,
+                    "La licencia seleccionada no es válida:\n" + nueva.mensajeError(),
+                    "Licencia inválida", javax.swing.JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        String mesas = nueva.maxMesas() <= 0 ? "Ilimitadas" : "Hasta " + nueva.maxMesas();
+        String resumen = "Empresa: " + nueva.nombreEmpresa()
+                + "\nRIF: " + nueva.rif()
+                + "\nVencimiento: " + nueva.vencimiento()
+                + "\nMesas: " + mesas
+                + "\n\n¿Desea reemplazar la licencia actual al continuar?";
+        Object[] opciones = {"Sí, actualizar licencia", "No, conservar actual"};
+        int sel = javax.swing.JOptionPane.showOptionDialog(this, resumen,
+                "Confirmar nueva licencia", javax.swing.JOptionPane.YES_NO_OPTION,
+                javax.swing.JOptionPane.QUESTION_MESSAGE, null, opciones, opciones[1]);
+        if (sel == 0) {
+            this.rutaLicenciaActualizacion = elegida;
+            btnActualizarLicencia.setText("Nueva licencia lista");
+            java.util.List<ItemChequeo> lista = new java.util.ArrayList<>(resultadoActual.chequeos());
+            lista.removeIf(c -> "LICENCIA".equals(c.codigo()));
+            lista.add(new ItemChequeo("LICENCIA", "Nueva licencia seleccionada", EstadoChequeo.OK,
+                    nueva.nombreEmpresa() + " · RIF " + nueva.rif()
+                            + " · Vence: " + nueva.vencimiento() + " · " + mesas + " (se aplicará al continuar)"));
+            aplicarResultado(new ResultadoPrechequeo(
+                    resultadoActual.escenario(), lista,
+                    resultadoActual.tituloResumen(), resultadoActual.mensajeResumen(),
+                    resultadoActual.textoBotonPrincipal(), resultadoActual.puedeContinuar()));
+        }
+    }
+
     public JButton getBotonAtras() {
         return btnAtras;
     }
@@ -498,6 +564,7 @@ public class VentanaInstaladorFrame extends JFrame {
         panelPaso3.cargarPlan(etapas, tituloPlan);
         cardsPasos.show(panelPasos, "PASO3");
         btnAtras.setVisible(false);
+        btnActualizarLicencia.setVisible(false);
         btnReintentar.setVisible(false);
         btnCancelar.setVisible(false);
         actualizarEstadoBotonesPaso3();

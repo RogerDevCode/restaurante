@@ -35,6 +35,7 @@ public final class InstaladorMain {
             VentanaInstaladorFrame frame = new VentanaInstaladorFrame(inicial, () ->
                     EvaluadorEntorno.evaluar(
                             DetectorEntornoReal.detectar(dirPaquete, VERSION_PAQUETE, ESQUEMA_PAQUETE)));
+            frame.setPathClavePublicaDer(pubKey);
             PanelConfiguracionNueva p2 = frame.getPanelPaso2();
             p2.conectarAccionesReales(pubKey);
 
@@ -73,6 +74,9 @@ public final class InstaladorMain {
                     pwd = env.getOrDefault("DB_PASSWORD", pwd);
                 }
 
+                java.nio.file.Path licenciaAplicar = pre.escenario() == EscenarioInstalacion.NUEVA
+                        ? p2.getRutaLicenciaSeleccionada()
+                        : frame.getRutaLicenciaActualizacion();
                 ContextoInstalacion ctx = new ContextoInstalacion(
                         pre.escenario(),
                         p2.getModo(),
@@ -80,7 +84,7 @@ public final class InstaladorMain {
                         destino,
                         escritorio,
                         payloadZip,
-                        p2.getRutaLicenciaSeleccionada(),
+                        licenciaAplicar,
                         p2.getNombreRestaurante(),
                         p2.getRif(),
                         host, port, bd, usr, pwd

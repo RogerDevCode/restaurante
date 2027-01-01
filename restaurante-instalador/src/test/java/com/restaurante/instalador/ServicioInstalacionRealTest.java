@@ -98,6 +98,44 @@ class ServicioInstalacionRealTest {
     }
 
     @Test
+    void enActualizacionReemplazaLicenciaSoloSiElOperadorEligioUnaNueva(@TempDir Path temp) throws Exception {
+        Path dest = temp.resolve("Restaurant-CAPIP_Sistemas");
+        Files.createDirectories(dest);
+        Files.writeString(dest.resolve("Restaurante.jar"), "JAR_VIEJO");
+        Files.writeString(dest.resolve(".env"), "ENV_DEL_CLIENTE");
+        Files.writeString(dest.resolve("licencia.lic"), "LIC_ANTERIOR");
+
+        Path nuevaLic = temp.resolve("renovada.lic");
+        Files.writeString(nuevaLic, "LIC_RENOVADA_2028");
+        Path payload = crearPayloadMinimo(temp.resolve("payload.zip"));
+
+        ContextoInstalacion ctx = new ContextoInstalacion(
+                EscenarioInstalacion.ACTUALIZAR,
+                ModoInstalacion.PRODUCCION,
+                false,
+                dest,
+                temp.resolve("Desktop"),
+                payload,
+                nuevaLic,
+                null,
+                null,
+                "127.0.0.1",
+                3306,
+                "restaurante",
+                "root",
+                "clave"
+        );
+
+        ServicioInstalacionReal servicio = new ServicioInstalacionReal(ctx);
+        servicio.ejecutarEtapa(new EtapaInstalacion("BACKUP_BINARIOS", "", ""));
+        servicio.ejecutarEtapa(new EtapaInstalacion("ACTUALIZAR_BINARIOS", "", ""));
+
+        assertThat(Files.readString(dest.resolve("backup_anterior/licencia.lic"))).isEqualTo("LIC_ANTERIOR");
+        assertThat(Files.readString(dest.resolve("licencia.lic"))).isEqualTo("LIC_RENOVADA_2028");
+        assertThat(Files.readString(dest.resolve(".env"))).isEqualTo("ENV_DEL_CLIENTE");
+    }
+
+    @Test
     void comandoAccesoDirectoWindowsUsaWscriptIcono0YEscapaComillas() {
         String cmd = ServicioInstalacionReal.construirComandoAccesoDirectoPowerShell(
                 Path.of("C:\\Restaurant-CAPIP_Sistemas"),
@@ -144,6 +182,40 @@ class ServicioInstalacionRealTest {
         assertThat(stmts.get(0)).startsWith("CREATE TABLE t");
         assertThat(stmts.get(1)).contains("'a;b'");
         assertThat(stmts.get(2)).isEqualTo("SELECT 1");
+    }
+
+    @Test
+    void preservaComentariosCondicionalesMysqlYEscapesEnStrings() {
+        String sql = "/*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;\n"
+                + "/* comentario normal */\n"
+                + "INSERT INTO platos VALUES (1, 'Pollo d\\'oro; especial');\n"
+                + "/*!40014 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS */;\n";
+
+        List<String> stmts = ServicioInstalacionReal.dividirSentenciasSql(sql);
+
+        assertThat(stmts).hasSize(3);
+        assertThat(stmts.get(0)).contains("FOREIGN_KEY_CHECKS=0");
+        assertThat(stmts.get(1)).contains("Pollo d\\'oro; especial");
+        assertThat(stmts.get(2)).contains("FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS");
+    }
+
+    @Test
+    void divideBdConPlatosYBdLimpioPreservandoForeignKeyChecks() throws Exception {
+        for (String nombre : List.of("BD-con-platos.sql", "BD.sql")) {
+            Path sqlPath = Path.of(nombre);
+            org.junit.jupiter.api.Assumptions.assumeTrue(Files.exists(sqlPath));
+            List<String> stmts = ServicioInstalacionReal.dividirSentenciasSql(
+                    Files.readString(sqlPath, StandardCharsets.UTF_8));
+            assertThat(stmts)
+                    .as("FOREIGN_KEY_CHECKS=0 preservado en " + nombre)
+                    .anyMatch(s -> s.contains("FOREIGN_KEY_CHECKS=0"));
+            assertThat(stmts)
+                    .as("CREATE TABLE salas presente en " + nombre)
+                    .anyMatch(s -> s.contains("CREATE TABLE `salas`"));
+            assertThat(stmts)
+                    .as("CREATE TABLE pedidos presente en " + nombre)
+                    .anyMatch(s -> s.contains("CREATE TABLE `pedidos`"));
+        }
     }
 
     private static Path crearPayloadMinimo(Path zip) throws Exception {

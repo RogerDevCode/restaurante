@@ -224,16 +224,29 @@ public class FrmLogin extends javax.swing.JFrame {
         JPanel cabeceraMarca = new JPanel(new BorderLayout(14, 0));
         cabeceraMarca.setOpaque(false);
         cabeceraMarca.setAlignmentX(Component.LEFT_ALIGNMENT);
-        cabeceraMarca.add(marca, BorderLayout.WEST);
+        JPanel wrapMarca = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 0, 0));
+        wrapMarca.setOpaque(false);
+        wrapMarca.add(marca);
+        cabeceraMarca.add(wrapMarca, BorderLayout.WEST);
         cabeceraMarca.add(textoMarca, BorderLayout.CENTER);
+        cabeceraMarca.setMaximumSize(new Dimension(Integer.MAX_VALUE, Math.max(60, cabeceraMarca.getPreferredSize().height)));
+
+        JPanel bloqueTexto = new JPanel();
+        bloqueTexto.setOpaque(false);
+        bloqueTexto.setLayout(new BoxLayout(bloqueTexto, BoxLayout.Y_AXIS));
+        bloqueTexto.setAlignmentX(Component.LEFT_ALIGNMENT);
+        bloqueTexto.add(eyebrow);
+        bloqueTexto.add(Box.createVerticalStrut(10));
+        bloqueTexto.add(titulo);
+        bloqueTexto.add(Box.createVerticalStrut(12));
+        bloqueTexto.add(descripcion);
 
         contenido.add(cabeceraMarca);
-        contenido.add(Box.createVerticalStrut(40));
-        contenido.add(eyebrow);
+        contenido.add(Box.createVerticalGlue());
+        contenido.add(Box.createVerticalStrut(20));
+        contenido.add(bloqueTexto);
+        contenido.add(Box.createVerticalGlue());
         contenido.add(Box.createVerticalStrut(12));
-        contenido.add(titulo);
-        contenido.add(Box.createVerticalStrut(12));
-        contenido.add(descripcion);
 
         // Contenido desplazable: el pie (SOUTH) nunca queda bajo el contenido (H1)
         PanelScrollableVertical contenidoDesplazable = new PanelScrollableVertical();
@@ -268,13 +281,16 @@ public class FrmLogin extends javax.swing.JFrame {
     private JPanel crearPanelFormulario() {
         JPanel panel = new JPanel(new BorderLayout());
         panel.setBackground(FONDO);
-        panel.setBorder(BorderFactory.createEmptyBorder(16, 58, 38, 58));
+        panel.setBorder(BorderFactory.createEmptyBorder(16, 36, 28, 36));
 
         JPanel barraEscala = new JPanel(new BorderLayout(8, 0));
         barraEscala.setOpaque(false);
         barraEscala.setBorder(BorderFactory.createEmptyBorder(0, 0, 8, 0));
-        lblVersionLogin = new JLabel(com.restaurante.shared.config.VersionSistema.etiquetaCompleta());
+        String verCorta = "v" + com.restaurante.shared.config.VersionSistema.versionAplicacion()
+                + " · BD V" + com.restaurante.shared.config.VersionSistema.VERSION_ESQUEMA_BD;
+        lblVersionLogin = new JLabel(verCorta);
         lblVersionLogin.setName("lblVersionLogin");
+        lblVersionLogin.setToolTipText(com.restaurante.shared.config.VersionSistema.etiquetaCompleta());
         lblVersionLogin.setFont(new Font("SansSerif", Font.PLAIN, 11));
         lblVersionLogin.setForeground(SECUNDARIO);
         AjusteTextoUi.marcarTruncadoIntencional(lblVersionLogin);
@@ -553,7 +569,7 @@ public class FrmLogin extends javax.swing.JFrame {
 
         panelBienvenida.setPreferredSize(new Dimension(anchoPanel, EscalaTexto.tamano(600)));
 
-        int anchoTexto = Math.max(60, anchoContenido - 8);
+        int anchoTexto = Math.max(60, anchoContenido - 18);
         int maxFuente = Math.max(18, EscalaTexto.tamano(37));
         int fuente = 18;
         for (int tam = maxFuente; tam >= 18; tam--) {

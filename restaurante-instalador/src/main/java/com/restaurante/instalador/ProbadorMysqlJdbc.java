@@ -42,7 +42,7 @@ public final class ProbadorMysqlJdbc {
                     int tablas = rs.next() ? rs.getInt(1) : 0;
                     if (tablas > 0) {
                         return new ResultadoPruebaMysql(true, true,
-                                "La BD '" + db + "' ya existe con " + tablas + " tablas.");
+                                "La BD '" + db + "' ya existe con " + tablas + (tablas == 1 ? " tabla." : " tablas."));
                     }
                 }
             }

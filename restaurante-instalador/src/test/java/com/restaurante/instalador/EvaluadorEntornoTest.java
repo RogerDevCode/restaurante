@@ -172,4 +172,40 @@ class EvaluadorEntornoTest {
         assertThat(r.escenario()).isEqualTo(EscenarioInstalacion.INSTALACION_INCOMPLETA);
         assertThat(r.puedeContinuar()).isFalse();
     }
+
+    @Test
+    void muestraDatosCompletosDeLicenciaExistenteEnActualizacion() {
+        DatosLicencia lic = new DatosLicencia(true, "Restaurante La Avalancha C.A.", "J-40123456-7", "2027-12-31", 20, null);
+        SnapshotEntorno s = baseLimpioWindows11()
+                .conInstalacionExistente(true, false, true, true, "2.0.5", 25, false)
+                .conLicenciaExistente(lic);
+
+        ResultadoPrechequeo r = EvaluadorEntorno.evaluar(s);
+
+        assertThat(r.escenario()).isEqualTo(EscenarioInstalacion.ACTUALIZAR);
+        assertThat(r.puedeContinuar()).isTrue();
+        ItemChequeo item = r.chequeo("LICENCIA");
+        assertThat(item.estado()).isEqualTo(EstadoChequeo.OK);
+        assertThat(item.detalle())
+                .contains("Restaurante La Avalancha C.A.")
+                .contains("J-40123456-7")
+                .contains("2027-12-31")
+                .contains("20");
+    }
+
+    @Test
+    void advierteSinBloquearSiLicenciaExistenteEstaVencidaEnActualizacion() {
+        DatosLicencia vencida = new DatosLicencia(false, "Restaurante Viejo C.A.", "J-11111111-1", "2026-12-31", 10, "La licencia comercial ha expirado.");
+        SnapshotEntorno s = baseLimpioWindows11()
+                .conInstalacionExistente(true, false, true, true, "2.0.5", 25, false)
+                .conLicenciaExistente(vencida);
+
+        ResultadoPrechequeo r = EvaluadorEntorno.evaluar(s);
+
+        assertThat(r.escenario()).isEqualTo(EscenarioInstalacion.ACTUALIZAR);
+        assertThat(r.puedeContinuar()).isTrue();
+        ItemChequeo item = r.chequeo("LICENCIA");
+        assertThat(item.estado()).isEqualTo(EstadoChequeo.ADVERTENCIA);
+        assertThat(item.detalle()).containsIgnoringCase("expirado");
+    }
 }

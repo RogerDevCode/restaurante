@@ -52,6 +52,12 @@ class SolapesUiLoginTest extends UiTestBase {
         // El pie queda por debajo del área desplazable del contenido (no solapado)
         JLabel pie = buscarPorTexto(login.getContentPane(), "Una experiencia simple, cada día.");
         assertThat(pie).isNotNull();
+        // La insignia "R" nunca debe estirarse verticalmente como banda en pantallas apretadas
+        JLabel marca = buscarPorTexto(login.getContentPane(), "R");
+        assertThat(marca).isNotNull();
+        assertThat(enEdt(marca::getHeight))
+                .as("insignia R mantiene forma cuadrada")
+                .isLessThanOrEqualTo(64);
         // La descripción debe conservar color claro sobre el fondo verde del panel
         Component desc = enEdt(() -> buscarDescripcion(login.getContentPane()));
         assertThat(desc).isNotNull();

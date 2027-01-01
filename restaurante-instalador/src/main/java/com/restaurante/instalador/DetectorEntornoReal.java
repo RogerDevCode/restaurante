@@ -65,8 +65,14 @@ public final class DetectorEntornoReal {
         String verInstalada = null;
         Integer esqInstalado = null;
         boolean bdConTablas = false;
+        DatosLicencia licenciaExistente = null;
         if (envExiste) {
             verInstalada = leerVersionTxt(carpetaFija.resolve("VERSION.txt"));
+            Path pathLic = carpetaFija.resolve("licencia.lic");
+            if (Files.isRegularFile(pathLic)) {
+                Path pubKey = resolverClavePublicaParaLectura(dirPaquete);
+                licenciaExistente = ValidadorLicenciaLocal.validar(pathLic, pubKey);
+            }
             if (puertoMysqlResponde && !dbUser.isBlank()) {
                 ResultadoPruebaMysql pr = ProbadorMysqlJdbc.probar(hostMysql, puertoMysql, dbName, dbUser, dbPass);
                 bdConTablas = pr.ok() && pr.bdYaConDatos();
@@ -84,7 +90,7 @@ public final class DetectorEntornoReal {
                 servicioMysqlActivo, puertoMysqlResponde, puertoMysql,
                 rutaEjecucion, paqueteIntegro, versionPaquete, esquemaPaquete,
                 carpetaExiste, carpetaVacia, envExiste, bdConTablas,
-                verInstalada, esqInstalado, appActiva
+                verInstalada, esqInstalado, appActiva, licenciaExistente
         );
     }
 
@@ -136,6 +142,22 @@ public final class DetectorEntornoReal {
         } catch (Exception ignored) {
         }
         return false;
+    }
+
+    private static Path resolverClavePublicaParaLectura(Path dirPaquete) {
+        if (dirPaquete != null && Files.isRegularFile(dirPaquete.resolve("capip_publica.der"))) {
+            return dirPaquete.resolve("capip_publica.der");
+        }
+        try (var is = DetectorEntornoReal.class.getResourceAsStream("/capip_publica.der")) {
+            if (is != null) {
+                Path tmp = Files.createTempFile("capip_pub_check_", ".der");
+                Files.copy(is, tmp, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                tmp.toFile().deleteOnExit();
+                return tmp;
+            }
+        } catch (Exception ignored) {
+        }
+        return dirPaquete != null ? dirPaquete.resolve("capip_publica.der") : Path.of("capip_publica.der");
     }
 
     private static boolean verificarIntegridadPaquete(Path dirPaquete) {

@@ -145,6 +145,17 @@ class PanelConfiguracionNuevaTest {
             SwingUtilities.invokeAndWait(() -> {
                 assertThat(f.getBotonPrincipal().getText()).contains("Respaldar y Reiniciar");
                 assertThat(f.getBotonPrincipal().isEnabled()).isTrue();
+                f.getPanelPaso2().getScrollPaso2().getVerticalScrollBar().setValue(0);
+                f.getPanelPaso2().actualizarIndicadorMasContenido();
+            });
+            SwingUtilities.invokeAndWait(() -> {
+                javax.swing.JScrollBar bar = f.getPanelPaso2().getScrollPaso2().getVerticalScrollBar();
+                if (bar.getMaximum() > bar.getVisibleAmount() + 2) {
+                    assertThat(f.getPanelPaso2().esIndicadorMasContenidoVisible()).isTrue();
+                    bar.setValue(bar.getMaximum());
+                    f.getPanelPaso2().actualizarIndicadorMasContenido();
+                    assertThat(f.getPanelPaso2().esIndicadorMasContenidoVisible()).isFalse();
+                }
             });
         } finally {
             SwingUtilities.invokeAndWait(() -> {

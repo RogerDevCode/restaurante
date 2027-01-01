@@ -122,7 +122,7 @@ public class ServicioInstalacionReal {
         Files.createDirectories(backup);
         String[] raices = {
                 "Restaurante.jar", "RestauranteBackend.jar", "RestauranteCliente.jar", "RestauranteLauncher.jar",
-                "VERSION.txt", "iniciar_restaurante.bat", "iniciar_backend.bat", "iniciar_cliente.bat",
+                "VERSION.txt", "licencia.lic", "iniciar_restaurante.bat", "iniciar_backend.bat", "iniciar_cliente.bat",
                 "iniciar_restaurante_silencioso.vbs"
         };
         for (String nombre : raices) {
@@ -161,6 +161,11 @@ public class ServicioInstalacionReal {
         ExtractorPayload.extraer(ctx.payloadZip(), ctx.carpetaDestino(), preservarDatosCliente);
         // Asegura que nunca quede .env.example en la carpeta instalada
         Files.deleteIfExists(ctx.carpetaDestino().resolve(".env.example"));
+        if (preservarDatosCliente && ctx.licenciaSeleccionada() != null && Files.isRegularFile(ctx.licenciaSeleccionada())) {
+            Files.copy(ctx.licenciaSeleccionada(), ctx.carpetaDestino().resolve("licencia.lic"),
+                    StandardCopyOption.REPLACE_EXISTING);
+            return "Archivos extraídos y licencia.lic actualizada en " + ctx.carpetaDestino();
+        }
         return "Archivos extraídos en " + ctx.carpetaDestino();
     }
 
@@ -209,8 +214,19 @@ public class ServicioInstalacionReal {
                 + "?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC";
         try (Connection con = DriverManager.getConnection(urlDb, ctx.usuarioMysql(), ctx.claveMysql());
              Statement st = con.createStatement()) {
-            for (String stmt : dividirSentenciasSql(contenido)) {
-                st.execute(stmt);
+            st.execute("SET NAMES utf8mb4");
+            st.execute("SET UNIQUE_CHECKS = 0");
+            st.execute("SET FOREIGN_KEY_CHECKS = 0");
+            try {
+                for (String stmt : dividirSentenciasSql(contenido)) {
+                    st.execute(stmt);
+                }
+            } finally {
+                try {
+                    st.execute("SET FOREIGN_KEY_CHECKS = 1");
+                    st.execute("SET UNIQUE_CHECKS = 1");
+                } catch (Exception ignored) {
+                }
             }
         }
         return "Esquema importado desde " + archivoSql + ".";
@@ -254,13 +270,31 @@ public class ServicioInstalacionReal {
 
     private String crearAccesoDirectoEInforme() throws Exception {
         if (esWindows()) {
-            String psCmd = construirComandoAccesoDirectoEscritorioReal(ctx.carpetaDestino());
-            Process p = new ProcessBuilder("powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", psCmd)
-                    .redirectErrorStream(true)
-                    .start();
-            int exit = p.waitFor();
-            if (exit != 0) {
-                throw new IllegalStateException("No se pudo crear el acceso directo en el Escritorio (código PowerShell " + exit + ").");
+            String psScript = "$ErrorActionPreference = 'Stop'\r\n"
+                    + construirComandoAccesoDirectoEscritorioReal(ctx.carpetaDestino()) + "\r\n";
+            Path tmpPs1 = Files.createTempFile("rest2026_shortcut_", ".ps1");
+            try {
+                // UTF-8 con BOM para compatibilidad con PowerShell 5.1 en Windows 10
+                byte[] bom = {(byte) 0xEF, (byte) 0xBB, (byte) 0xBF};
+                byte[] body = psScript.getBytes(StandardCharsets.UTF_8);
+                byte[] full = new byte[bom.length + body.length];
+                System.arraycopy(bom, 0, full, 0, bom.length);
+                System.arraycopy(body, 0, full, bom.length, body.length);
+                Files.write(tmpPs1, full);
+
+                Process p = new ProcessBuilder("powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass",
+                        "-File", tmpPs1.toAbsolutePath().toString())
+                        .redirectErrorStream(true)
+                        .start();
+                String salida = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim();
+                int exit = p.waitFor();
+                if (exit != 0) {
+                    String detalle = salida.isEmpty() ? "" : ": " + salida;
+                    throw new IllegalStateException("No se pudo crear el acceso directo en el Escritorio (código PowerShell "
+                            + exit + ")" + detalle);
+                }
+            } finally {
+                Files.deleteIfExists(tmpPs1);
             }
         }
         Files.createDirectories(ctx.carpetaEscritorio());
@@ -330,10 +364,12 @@ public class ServicioInstalacionReal {
         boolean enStringDoble = false;
         boolean enComentarioLinea = false;
         boolean enComentarioBloque = false;
+        boolean enComentarioCondicional = false;
 
         for (int i = 0; i < sql.length(); i++) {
             char c = sql.charAt(i);
             char next = i + 1 < sql.length() ? sql.charAt(i + 1) : '\0';
+            char next2 = i + 2 < sql.length() ? sql.charAt(i + 2) : '\0';
 
             if (enComentarioLinea) {
                 if (c == '\n') enComentarioLinea = false;
@@ -347,23 +383,41 @@ public class ServicioInstalacionReal {
                 continue;
             }
             if (!enStringSimple && !enStringDoble) {
-                if (c == '-' && next == '-') {
+                if (!enComentarioCondicional && c == '-' && next == '-'
+                        && (next2 == ' ' || next2 == '\t' || next2 == '\r' || next2 == '\n' || next2 == '\0')) {
                     enComentarioLinea = true;
                     i++;
                     continue;
                 }
-                if (c == '/' && next == '*') {
+                if (!enComentarioCondicional && c == '/' && next == '*') {
+                    if (next2 == '!') {
+                        enComentarioCondicional = true;
+                        actual.append(c).append(next);
+                        i++;
+                        continue;
+                    }
                     enComentarioBloque = true;
                     i++;
                     continue;
                 }
+                if (enComentarioCondicional && c == '*' && next == '/') {
+                    enComentarioCondicional = false;
+                    actual.append(c).append(next);
+                    i++;
+                    continue;
+                }
+            }
+            if ((enStringSimple || enStringDoble) && c == '\\' && i + 1 < sql.length()) {
+                actual.append(c).append(next);
+                i++;
+                continue;
             }
             if (c == '\'' && !enStringDoble) {
                 enStringSimple = !enStringSimple;
             } else if (c == '"' && !enStringSimple) {
                 enStringDoble = !enStringDoble;
             }
-            if (c == ';' && !enStringSimple && !enStringDoble) {
+            if (c == ';' && !enStringSimple && !enStringDoble && !enComentarioCondicional) {
                 String s = actual.toString().trim();
                 if (!s.isEmpty()) sentencias.add(s);
                 actual.setLength(0);
