@@ -163,8 +163,11 @@ public final class DialogoVentaDirecta extends JDialog {
         this.alRegistrarParaCobro = alRegistrarParaCobro;
 
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-        setPreferredSize(new Dimension(1020, 620));
-        setMinimumSize(new Dimension(860, 520));
+        java.awt.Rectangle areaUtil = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        int anchoVd = Math.min(1020, Math.max(640, areaUtil.width - 24));
+        int altoVd = Math.min(620, Math.max(460, areaUtil.height - 40));
+        setPreferredSize(new Dimension(anchoVd, altoVd));
+        setMinimumSize(new Dimension(Math.min(860, anchoVd), Math.min(500, altoVd)));
 
         JPanel raiz = new JPanel(new BorderLayout(0, 10));
         raiz.setBackground(COLOR_BG);
@@ -189,7 +192,7 @@ public final class DialogoVentaDirecta extends JDialog {
         cabTxt.add(lblTit);
         cabTxt.add(lblSub);
         cab.add(cabTxt, BorderLayout.CENTER);
-        cab.add(new ControlEscalaTexto(new Color(17, 94, 89), Color.WHITE), BorderLayout.EAST);
+        cab.add(new ControlEscalaTexto(Color.WHITE, new Color(17, 94, 89)), BorderLayout.EAST);
         raiz.add(cab, BorderLayout.NORTH);
 
         // Panel izquierdo: catálogo rápido
@@ -617,21 +620,32 @@ public final class DialogoVentaDirecta extends JDialog {
             }
         }
         if (udsCocina == 0) {
-            lblResumenCocina.setForeground(COLOR_VERDE);
             String txt = "✓ Entrega directa (" + udsDirecto + " uds.) — NO se enviará comanda a cocina";
-            lblResumenCocina.setText(txt);
-            lblResumenCocina.setToolTipText(txt);
+            aplicarResumenCocina(txt, COLOR_VERDE);
         } else {
             String listaCompleta = String.join(", ", nombresCocina);
             String sufijo = udsDirecto > 0 ? (" · Sin cocina: " + udsDirecto) : "";
             String listaCorta = listaCompleta.length() > 48
                     ? listaCompleta.substring(0, 45) + "…"
                     : listaCompleta;
-            lblResumenCocina.setForeground(COLOR_AMBAR);
-            lblResumenCocina.setText("🍳 Irá a cocina (" + udsCocina + "): " + listaCorta + sufijo);
+            String txt = "🍳 Irá a cocina (" + udsCocina + "): " + listaCorta + sufijo;
+            aplicarResumenCocina(txt, COLOR_AMBAR);
             lblResumenCocina.setToolTipText("Irá a cocina (" + udsCocina + "): " + listaCompleta + sufijo);
         }
         btnFacturar.setEnabled(!procesando);
+    }
+
+    private void aplicarResumenCocina(String txt, Color color) {
+        lblResumenCocina.setForeground(color);
+        int anchoCont = lblResumenCocina.getParent() != null && lblResumenCocina.getParent().getWidth() > 0
+                ? lblResumenCocina.getParent().getWidth() - 16
+                : 460;
+        int anchoCss = Math.max(190, Math.round(anchoCont * 0.68f));
+        String html = "<html><body style='width:" + anchoCss + "px'>"
+                + txt.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+                + "</body></html>";
+        lblResumenCocina.setText(html);
+        lblResumenCocina.setToolTipText(txt);
     }
 
     List<DetallePedido> construirDetalles() {

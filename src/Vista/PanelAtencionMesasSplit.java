@@ -745,7 +745,57 @@ public class PanelAtencionMesasSplit extends JPanel {
         scrollSplitDerecho.setOpaque(false);
         scrollSplitDerecho.getViewport().setOpaque(false);
         scrollSplitDerecho.getVerticalScrollBar().setUnitIncrement(16);
-        pnlDerecho.add(scrollSplitDerecho, BorderLayout.CENTER);
+        JButton btnMasAbajoSplit = new JButton("↓ Más abajo");
+        btnMasAbajoSplit.setName("btnMasAbajoSplit");
+        btnMasAbajoSplit.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        btnMasAbajoSplit.setForeground(new Color(0, 105, 107));
+        btnMasAbajoSplit.setBackground(new Color(230, 242, 244));
+        btnMasAbajoSplit.setOpaque(true);
+        btnMasAbajoSplit.setFocusPainted(false);
+        btnMasAbajoSplit.setMargin(new java.awt.Insets(0, 6, 0, 6));
+        btnMasAbajoSplit.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(0, 105, 107), 1),
+                BorderFactory.createEmptyBorder(1, 8, 1, 8)));
+        btnMasAbajoSplit.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnMasAbajoSplit.setToolTipText("Hay más contenido hacia abajo en el catálogo/comanda. Clic para bajar.");
+        btnMasAbajoSplit.setVisible(false);
+        JPanel barraMasAbajoSplit = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 2));
+        barraMasAbajoSplit.setOpaque(false);
+        barraMasAbajoSplit.add(btnMasAbajoSplit);
+        barraMasAbajoSplit.setVisible(false);
+
+        JPanel pnlScrollConIndicador = new JPanel(new BorderLayout(0, 0));
+        pnlScrollConIndicador.setOpaque(false);
+        pnlScrollConIndicador.add(scrollSplitDerecho, BorderLayout.CENTER);
+        pnlScrollConIndicador.add(barraMasAbajoSplit, BorderLayout.SOUTH);
+
+        Runnable actualizarFlechaSplit = () -> javax.swing.SwingUtilities.invokeLater(() -> {
+            javax.swing.JScrollBar bar = scrollSplitDerecho.getVerticalScrollBar();
+            int altoVp = scrollSplitDerecho.getViewport().getHeight();
+            boolean hayMas = altoVp >= 220
+                    && bar.getMaximum() > bar.getVisibleAmount() + 24
+                    && (bar.getValue() + bar.getVisibleAmount()) < (bar.getMaximum() - 2);
+            if (barraMasAbajoSplit.isVisible() != hayMas || btnMasAbajoSplit.isVisible() != hayMas) {
+                btnMasAbajoSplit.setVisible(hayMas);
+                barraMasAbajoSplit.setVisible(hayMas);
+                barraMasAbajoSplit.revalidate();
+                pnlScrollConIndicador.revalidate();
+                pnlDerecho.revalidate();
+                pnlDerecho.repaint();
+            }
+        });
+        scrollSplitDerecho.getVerticalScrollBar().addAdjustmentListener(e -> actualizarFlechaSplit.run());
+        scrollSplitDerecho.getViewport().addComponentListener(new java.awt.event.ComponentAdapter() {
+            @Override public void componentResized(java.awt.event.ComponentEvent e) {
+                actualizarFlechaSplit.run();
+            }
+        });
+        btnMasAbajoSplit.addActionListener(e -> javax.swing.SwingUtilities.invokeLater(() -> {
+            javax.swing.JScrollBar bar = scrollSplitDerecho.getVerticalScrollBar();
+            bar.setValue(bar.getMaximum());
+            actualizarFlechaSplit.run();
+        }));
+        pnlDerecho.add(pnlScrollConIndicador, BorderLayout.CENTER);
 
         // Sur derecho: Totales, Mesonero y Acciones de Comanda
         JPanel pnlAcciones = new AccionesSplitPanel();

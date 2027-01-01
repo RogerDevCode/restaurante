@@ -569,7 +569,7 @@ public class FrmLogin extends javax.swing.JFrame {
 
         panelBienvenida.setPreferredSize(new Dimension(anchoPanel, EscalaTexto.tamano(600)));
 
-        int anchoTexto = Math.max(60, anchoContenido - 18);
+        int anchoTexto = Math.max(60, anchoContenido - 38);
         int maxFuente = Math.max(18, EscalaTexto.tamano(37));
         int fuente = 18;
         for (int tam = maxFuente; tam >= 18; tam--) {
@@ -581,7 +581,8 @@ public class FrmLogin extends javax.swing.JFrame {
         }
         tituloBienvenida.setFont(new Font("Serif", Font.BOLD, fuente));
 
-        AjusteTextoUi.actualizarEtiquetaEnvolventeHtml(descripcionBienvenida, anchoTexto);
+        int anchoDesc = Math.max(120, Math.round(anchoTexto * 0.72f));
+        AjusteTextoUi.actualizarEtiquetaEnvolventeHtml(descripcionBienvenida, anchoDesc);
         Dimension prefDesc = descripcionBienvenida.getPreferredSize();
         descripcionBienvenida.setMaximumSize(new Dimension(Integer.MAX_VALUE, prefDesc.height));
         revalidate();

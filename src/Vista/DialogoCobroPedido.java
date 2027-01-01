@@ -299,9 +299,9 @@ public class DialogoCobroPedido extends JDialog {
     // ================================================================= construcción de la UI
 
     private void construirUi() {
-        Dimension pantalla = Toolkit.getDefaultToolkit().getScreenSize();
+        Dimension pantalla = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds().getSize();
         setMinimumSize(new Dimension(
-                Math.min(1024, Math.max(360, pantalla.width - 16)),
+                Math.min(960, Math.max(360, pantalla.width - 16)),
                 Math.min(672, Math.max(360, pantalla.height - 16))));
         setSize(Math.min(1180, pantalla.width - 16), Math.min(700, pantalla.height - 16));
         setResizable(true);
@@ -354,19 +354,19 @@ public class DialogoCobroPedido extends JDialog {
         GridBagConstraints gcIzq = new GridBagConstraints();
         gcIzq.gridx = 0;
         gcIzq.gridy = 0;
-        gcIzq.weightx = 0.56;
+        gcIzq.weightx = 0.52;
         gcIzq.weighty = 1.0;
         gcIzq.fill = GridBagConstraints.BOTH;
         gcIzq.insets = new Insets(0, 0, 0, 10);
-        inferior.add(panelIzquierdoCards, gcIzq);
+        inferior.add(envolverColumnaProporcional(panelIzquierdoCards), gcIzq);
 
         GridBagConstraints gcDer = new GridBagConstraints();
         gcDer.gridx = 1;
         gcDer.gridy = 0;
-        gcDer.weightx = 0.44;
+        gcDer.weightx = 0.48;
         gcDer.weighty = 1.0;
         gcDer.fill = GridBagConstraints.BOTH;
-        inferior.add(crearPanelDerecho(), gcDer);
+        inferior.add(envolverColumnaProporcional(crearPanelDerecho()), gcDer);
 
         centro.add(inferior);
         JScrollPane scrollCentro = new JScrollPane(centro,
@@ -380,10 +380,46 @@ public class DialogoCobroPedido extends JDialog {
 
         JPanel sur = new JPanel(new BorderLayout(0, 4));
         sur.setOpaque(false);
+        JPanel filaEstado = new JPanel(new BorderLayout(8, 0));
+        filaEstado.setOpaque(false);
         lblEstado = etiqueta(" ", 11, Font.BOLD, COLOR_TEXTO);
         lblEstado.setName("lblCobroEstado");
         lblEstado.setBorder(new EmptyBorder(0, 2, 0, 2));
-        sur.add(lblEstado, BorderLayout.NORTH);
+        filaEstado.add(lblEstado, BorderLayout.CENTER);
+
+        JButton btnMasAbajoCobro = new JButton("↓ Más abajo");
+        btnMasAbajoCobro.setName("btnMasAbajoCobro");
+        btnMasAbajoCobro.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        btnMasAbajoCobro.setForeground(new Color(0, 105, 107));
+        btnMasAbajoCobro.setBackground(new Color(230, 242, 244));
+        btnMasAbajoCobro.setOpaque(true);
+        btnMasAbajoCobro.setFocusPainted(false);
+        btnMasAbajoCobro.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(0, 105, 107), 1),
+                new EmptyBorder(2, 10, 2, 10)));
+        btnMasAbajoCobro.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnMasAbajoCobro.setToolTipText("Hay más opciones hacia abajo. Clic para bajar.");
+        btnMasAbajoCobro.setVisible(false);
+        Runnable actualizarFlecha = () -> {
+            javax.swing.JScrollBar bar = scrollCentro.getVerticalScrollBar();
+            boolean hayMas = bar.getMaximum() > bar.getVisibleAmount() + 2
+                    && (bar.getValue() + bar.getVisibleAmount()) < (bar.getMaximum() - 2);
+            btnMasAbajoCobro.setVisible(hayMas);
+        };
+        scrollCentro.getVerticalScrollBar().addAdjustmentListener(e -> actualizarFlecha.run());
+        scrollCentro.getViewport().addComponentListener(new java.awt.event.ComponentAdapter() {
+            @Override public void componentResized(java.awt.event.ComponentEvent e) {
+                actualizarFlecha.run();
+            }
+        });
+        btnMasAbajoCobro.addActionListener(e -> javax.swing.SwingUtilities.invokeLater(() -> {
+            javax.swing.JScrollBar bar = scrollCentro.getVerticalScrollBar();
+            bar.setValue(bar.getMaximum());
+            actualizarFlecha.run();
+        }));
+        filaEstado.add(btnMasAbajoCobro, BorderLayout.EAST);
+
+        sur.add(filaEstado, BorderLayout.NORTH);
         sur.add(crearBarraInferior(), BorderLayout.CENTER);
         principal.add(sur, BorderLayout.SOUTH);
 
@@ -590,6 +626,21 @@ public class DialogoCobroPedido extends JDialog {
 
     // ----------------------------------------------------------------- panel izquierdo: monto y billetes
 
+    private static JPanel envolverColumnaProporcional(java.awt.Component hijo) {
+        JPanel wrap = new JPanel(new BorderLayout()) {
+            @Override public Dimension getMinimumSize() {
+                return new Dimension(0, 0);
+            }
+            @Override public Dimension getPreferredSize() {
+                Dimension d = super.getPreferredSize();
+                return new Dimension(100, d.height);
+            }
+        };
+        wrap.setOpaque(false);
+        wrap.add(hijo, BorderLayout.CENTER);
+        return wrap;
+    }
+
     private JPanel crearPanelIzquierdo() {
         JPanel pnl = panelBlanco();
 
@@ -633,11 +684,11 @@ public class DialogoCobroPedido extends JDialog {
         alinear(txtMonto);
         pnl.add(txtMonto);
 
-        JPanel datosPago = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 6, 0));
+        JPanel datosPago = new JPanel(new WrapLayout(FlowLayout.LEFT, 6, 3));
         datosPago.setOpaque(false);
         datosPago.setAlignmentX(Component.LEFT_ALIGNMENT);
         JLabel lblReferencia = etiqueta("Referencia", 10, Font.BOLD, COLOR_TEXTO);
-        txtReferenciaPago = new JTextField(13);
+        txtReferenciaPago = new JTextField(11);
         txtReferenciaPago.setName("txtCobroReferencia");
         txtReferenciaPago.setToolTipText("Referencia opcional de Tarjeta, Pago Móvil, Transferencia o Cashea");
         txtReferenciaPago.getAccessibleContext().setAccessibleName("Referencia del pago, opcional");
@@ -649,10 +700,21 @@ public class DialogoCobroPedido extends JDialog {
         spnCuotasCashea.setToolTipText("Número de cuotas acordadas con Cashea");
         spnCuotasCashea.getAccessibleContext().setAccessibleName("Cuotas Cashea, de 1 a 36");
         lblCuotas.setLabelFor(spnCuotasCashea);
-        datosPago.add(lblReferencia);
-        datosPago.add(txtReferenciaPago);
-        datosPago.add(lblCuotas);
-        datosPago.add(spnCuotasCashea);
+        JPanel grupoReferencia = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+        grupoReferencia.setOpaque(false);
+        grupoReferencia.add(lblReferencia);
+        grupoReferencia.add(txtReferenciaPago);
+
+        JPanel grupoCuotas = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+        grupoCuotas.setOpaque(false);
+        spnCuotasCashea.setPreferredSize(new Dimension(
+                Math.max(58, EscalaTexto.tamano(46)),
+                spnCuotasCashea.getPreferredSize().height));
+        grupoCuotas.add(lblCuotas);
+        grupoCuotas.add(spnCuotasCashea);
+
+        datosPago.add(grupoReferencia);
+        datosPago.add(grupoCuotas);
         pnl.add(Box.createVerticalStrut(3));
         pnl.add(datosPago);
         datosPagoPanel = datosPago;
@@ -676,7 +738,8 @@ public class DialogoCobroPedido extends JDialog {
             final int idx = i;
             JButton chip = new JButton("—");
             chip.setName("btnChipSugerido" + (i + 1));
-            chip.setFont(new Font("Segoe UI", Font.BOLD, 13));
+            chip.setFont(new Font("Segoe UI", Font.BOLD, 12));
+            chip.setMargin(new Insets(2, 2, 2, 2));
             chip.setBackground(new Color(240, 243, 244));
             chip.setForeground(COLOR_TEXTO);
             chip.setFocusable(false);
@@ -690,7 +753,8 @@ public class DialogoCobroPedido extends JDialog {
         }
         btnChipExactoUsd = new JButton("Exacto $");
         btnChipExactoUsd.setName("btnChipExactoUsd");
-        btnChipExactoUsd.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        btnChipExactoUsd.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        btnChipExactoUsd.setMargin(new Insets(2, 3, 2, 3));
         btnChipExactoUsd.setCursor(new Cursor(Cursor.HAND_CURSOR));
         Sistema.botonSolido(btnChipExactoUsd, new Color(0, 102, 102), Color.WHITE);
         btnChipExactoUsd.setToolTipText("Pagar exactamente el saldo restante en Efectivo USD ($)");
@@ -754,8 +818,8 @@ public class DialogoCobroPedido extends JDialog {
     private JPanel crearPanelDerecho() {
         JPanel pnl = panelBlanco();
 
-        // 1. Cliente (compacto y plegable)
-        JPanel pnlCliente = new JPanel(new BorderLayout(6, 0));
+        // 1. Cliente (compacto y plegable, sin truncar en 1024x768 @ 150 %)
+        JPanel pnlCliente = new JPanel(new WrapLayout(FlowLayout.LEFT, 4, 2));
         pnlCliente.setOpaque(false);
         alinear(pnlCliente);
 
@@ -764,7 +828,7 @@ public class DialogoCobroPedido extends JDialog {
         lblClienteResumen = etiqueta("Cliente: " + nomIni, 11, Font.PLAIN, COLOR_TEXTO);
         lblClienteResumen.setName("lblCobroClienteResumen");
         AjusteTextoUi.marcarTruncadoIntencional(lblClienteResumen);
-        pnlCliente.add(lblClienteResumen, BorderLayout.CENTER);
+        pnlCliente.add(lblClienteResumen);
 
         btnCambiarCliente = new JButton("Editar");
         btnCambiarCliente.setName("btnCobroCambiarCliente");
@@ -782,11 +846,11 @@ public class DialogoCobroPedido extends JDialog {
         btnClienteDefecto.setToolTipText("Restablecer cliente genérico Consumidor Final (V-00000000)");
         btnClienteDefecto.addActionListener(e -> restablecerClienteDefecto());
 
-        JPanel pnlAccCli = new JPanel(new FlowLayout(FlowLayout.RIGHT, 3, 0));
+        JPanel pnlAccCli = new JPanel(new FlowLayout(FlowLayout.LEFT, 3, 0));
         pnlAccCli.setOpaque(false);
         pnlAccCli.add(btnClienteDefecto);
         pnlAccCli.add(btnCambiarCliente);
-        pnlCliente.add(pnlAccCli, BorderLayout.EAST);
+        pnlCliente.add(pnlAccCli);
         pnl.add(pnlCliente);
         panelCliente = pnlCliente;
 
@@ -1000,7 +1064,7 @@ public class DialogoCobroPedido extends JDialog {
     // ----------------------------------------------------------------- barra inferior
 
     private JPanel crearBarraInferior() {
-        JPanel barra = new JPanel(new BorderLayout(8, 0));
+        JPanel barra = new JPanel(new WrapLayout(FlowLayout.RIGHT, 6, 4));
         barra.setOpaque(false);
 
         // Izquierda: Pre-Factura, Menú Más y Ayuda (F1)
@@ -1036,24 +1100,15 @@ public class DialogoCobroPedido extends JDialog {
         btnAyuda.setToolTipText("Guía interactiva con resumen de situaciones frecuentes de cobro (Atajo: F1)");
         btnAyuda.addActionListener(e -> mostrarGuiaAyudaCobro());
 
-        JPanel izquierda = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
-        izquierda.setOpaque(false);
-        izquierda.add(btnPreFactura);
-        izquierda.add(btnMas);
-        izquierda.add(btnAyuda);
-        barra.add(izquierda, BorderLayout.WEST);
+        barra.add(btnPreFactura);
+        barra.add(btnMas);
+        barra.add(btnAyuda);
 
         progressBar = new JProgressBar();
         progressBar.setIndeterminate(true);
         progressBar.setVisible(false);
-        progressBar.setPreferredSize(new Dimension(120, 20));
-        JPanel centro = new JPanel(new FlowLayout(FlowLayout.CENTER, 6, 10));
-        centro.setOpaque(false);
-        centro.add(progressBar);
-        barra.add(centro, BorderLayout.CENTER);
-
-        JPanel derecha = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-        derecha.setOpaque(false);
+        progressBar.setPreferredSize(new Dimension(100, 20));
+        barra.add(progressBar);
 
         btnCancelar = new JButton("Cancelar (ESC)");
         btnCancelar.setName("btnCancelarCobro");
@@ -1064,7 +1119,7 @@ public class DialogoCobroPedido extends JDialog {
         IconosSistema.aplicar(btnCancelar, IconosSistema.Tipo.CERRAR, 18, Color.WHITE);
         btnCancelar.setToolTipText("Cancelar operación y regresar a la atención de mesas (Atajo: ESC)");
         btnCancelar.addActionListener(e -> cancelarYCerrar());
-        derecha.add(btnCancelar);
+        barra.add(btnCancelar);
 
         btnConfirmarCobro = new JButton("COBRAR (ENTER)");
         btnConfirmarCobro.setName("btnConfirmarCobro");
@@ -1075,9 +1130,7 @@ public class DialogoCobroPedido extends JDialog {
         Sistema.botonSolido(btnConfirmarCobro, IconosSistema.VERDE_PRIMARIO, Color.WHITE);
         IconosSistema.aplicar(btnConfirmarCobro, IconosSistema.Tipo.CAJA, 20, Color.WHITE);
         btnConfirmarCobro.addActionListener(e -> ejecutarCobro());
-        derecha.add(btnConfirmarCobro);
-
-        barra.add(derecha, BorderLayout.EAST);
+        barra.add(btnConfirmarCobro);
         return barra;
     }
 
@@ -2035,11 +2088,11 @@ public class DialogoCobroPedido extends JDialog {
         if (panelGrillaDirecta != null) {
             panelGrillaDirecta.aplicarEscalaTexto();
         }
-        Dimension pantalla = Toolkit.getDefaultToolkit().getScreenSize();
+        Dimension pantalla = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds().getSize();
         int ancho = Math.min(EscalaTexto.tamano(1180), pantalla.width - 16);
         int alto = Math.min(EscalaTexto.tamano(700), pantalla.height - 16);
         setMinimumSize(new Dimension(
-                Math.min(EscalaTexto.tamano(1024), Math.max(360, pantalla.width - 16)),
+                Math.min(EscalaTexto.tamano(960), Math.max(360, pantalla.width - 16)),
                 Math.min(EscalaTexto.tamano(672), Math.max(360, pantalla.height - 16))));
         setSize(ancho, alto);
         reconstruirLineas();
@@ -2049,15 +2102,15 @@ public class DialogoCobroPedido extends JDialog {
 
     private void aplicarDimensionesEscala() {
         if (panelMetodos != null) {
-            panelMetodos.setMaximumSize(new Dimension(Short.MAX_VALUE, EscalaTexto.tamano(180)));
-            panelMetodos.setPreferredSize(new Dimension(900, EscalaTexto.tamano(180)));
+            panelMetodos.setMaximumSize(new Dimension(Short.MAX_VALUE, EscalaTexto.tamano(170)));
+            panelMetodos.setPreferredSize(new Dimension(0, EscalaTexto.tamano(170)));
         }
         if (gridMetodos != null) {
-            gridMetodos.setMaximumSize(new Dimension(Short.MAX_VALUE, EscalaTexto.tamano(164)));
-            gridMetodos.setPreferredSize(new Dimension(900, EscalaTexto.tamano(164)));
+            gridMetodos.setMaximumSize(new Dimension(Short.MAX_VALUE, EscalaTexto.tamano(154)));
+            gridMetodos.setPreferredSize(new Dimension(0, EscalaTexto.tamano(154)));
         }
         for (JButton b : botonesMetodo.values()) {
-            b.setPreferredSize(new Dimension(200, EscalaTexto.tamano(78)));
+            b.setPreferredSize(new Dimension(120, EscalaTexto.tamano(72)));
         }
         if (txtMonto != null) {
             txtMonto.setMaximumSize(new Dimension(Short.MAX_VALUE, EscalaTexto.tamano(36)));
