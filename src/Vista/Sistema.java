@@ -1068,37 +1068,37 @@ public final class Sistema extends javax.swing.JFrame {
         // Configuración de RIF venezolano
         jLabel27.setText("RIF");
 
-        // Panel de logo/icono en pestaña 6 (Datos de la Empresa)
-        javax.swing.JPanel panelLogoConfig = new javax.swing.JPanel();
+        // Panel de logo/icono en pestaña 6 (Datos de la Empresa) — MigLayout (sin AbsoluteLayout)
+        javax.swing.JPanel panelLogoConfig = new javax.swing.JPanel(new net.miginfocom.swing.MigLayout(
+                "fillx, insets 16, gap 8", "[grow, fill]", ""));
         panelLogoConfigRef = panelLogoConfig;
         panelLogoConfig.setBackground(new java.awt.Color(245, 245, 245));
-        panelLogoConfig.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
         lblLogoPreview = new javax.swing.JLabel();
         lblLogoPreview.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         lblLogoPreview.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(180, 180, 180), 1));
-        panelLogoConfig.add(lblLogoPreview, new org.netbeans.lib.awtextra.AbsoluteConstraints(180, 20, 220, 150));
+        panelLogoConfig.add(lblLogoPreview, "align center, w 220!, h 150!, wrap");
 
         javax.swing.JLabel lblInfoLogo = new javax.swing.JLabel(
                 "<html><center>Personaliza el logo que aparecerá en los tickets PDF, facturas y barra del sistema.</center></html>");
         lblInfoLogo.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
-        panelLogoConfig.add(lblInfoLogo, new org.netbeans.lib.awtextra.AbsoluteConstraints(30, 185, 520, 30));
+        panelLogoConfig.add(lblInfoLogo, "growx, wrap, gapbottom 10");
 
         javax.swing.JLabel lblRutaLogo = new javax.swing.JLabel("Ruta de la imagen:");
         lblRutaLogo.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
-        panelLogoConfig.add(lblRutaLogo, new org.netbeans.lib.awtextra.AbsoluteConstraints(40, 225, 200, 25));
+        panelLogoConfig.add(lblRutaLogo, "growx, wrap");
 
         txtRutaLogo = new javax.swing.JTextField();
         txtRutaLogo.setEditable(false);
         txtRutaLogo.setBackground(new java.awt.Color(255, 255, 255));
-        panelLogoConfig.add(txtRutaLogo, new org.netbeans.lib.awtextra.AbsoluteConstraints(40, 255, 500, 30));
+        panelLogoConfig.add(txtRutaLogo, "growx, hmin 30, wrap, gapbottom 8");
 
         btnCambiarLogo = new javax.swing.JButton("Cambiar Logo / Ícono...");
         btnCambiarLogo.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
         IconosSistema.aplicarAdaptativo(btnCambiarLogo, IconosSistema.Tipo.LOGO, 18);
         btnCambiarLogo.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnCambiarLogo.addActionListener(e -> seleccionarNuevoLogo());
-        panelLogoConfig.add(btnCambiarLogo, new org.netbeans.lib.awtextra.AbsoluteConstraints(55, 310, 210, 40));
+        panelLogoConfig.add(btnCambiarLogo, "split 2, growx, sg logoBtns, hmin 40, gapright 8");
 
         btnRestablecerLogo = new javax.swing.JButton("Restablecer Predeterminado");
         btnRestablecerLogo.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
@@ -1108,46 +1108,40 @@ public final class Sistema extends javax.swing.JFrame {
             txtRutaLogo.setText("");
             actualizarLogoEIcono(null);
         });
-        panelLogoConfig.add(btnRestablecerLogo, new org.netbeans.lib.awtextra.AbsoluteConstraints(280, 310, 235, 40));
+        panelLogoConfig.add(btnRestablecerLogo, "growx, sg logoBtns, hmin 40, wrap");
 
-        // Pestaña de Impresión y Salida de Tickets
-        javax.swing.JPanel panelImpresionConfig = new javax.swing.JPanel(null);
+        // Pestaña de Impresión y Salida de Tickets — MigLayout (sin layout nulo)
+        javax.swing.JPanel panelImpresionConfig = new javax.swing.JPanel(new net.miginfocom.swing.MigLayout(
+                "fillx, insets 16, gap 8", "[grow, fill]", ""));
         panelImpresionConfigRef = panelImpresionConfig;
         panelImpresionConfig.setBackground(new java.awt.Color(245, 245, 245));
 
         javax.swing.JLabel lblImpTit = new javax.swing.JLabel("Impresora de Tickets (Windows 11 / Sistema):");
         lblImpTit.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
-        lblImpTit.setBounds(30, 20, 350, 22);
-        panelImpresionConfig.add(lblImpTit);
+        panelImpresionConfig.add(lblImpTit, "growx, wrap");
 
         cbImpresorasConfig = new javax.swing.JComboBox<>();
         cbImpresorasConfig.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 12));
-        cbImpresorasConfig.setBounds(30, 45, 360, 32);
-        
-        panelImpresionConfig.add(cbImpresorasConfig);
 
         btnRefrescarImpresoras = new javax.swing.JButton("Actualizar");
         btnRefrescarImpresoras.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
         btnRefrescarImpresoras.setMargin(new java.awt.Insets(4, 10, 4, 10));
-        btnRefrescarImpresoras.setBounds(400, 43, 120, 36);
         btnRefrescarImpresoras.setToolTipText("Escanear impresoras físicas y virtuales instaladas en Windows");
         btnRefrescarImpresoras.addActionListener(e -> {
             String sel = (cbImpresorasConfig.getSelectedItem() != null) ? cbImpresorasConfig.getSelectedItem().toString() : "DEFAULT";
             refrescarImpresorasEnCombo(sel);
             mostrarAvisoEnBanda("Impresoras actualizadas (" + (cbImpresorasConfig.getItemCount() - 1) + " detectadas)");
         });
-        panelImpresionConfig.add(btnRefrescarImpresoras);
+        panelImpresionConfig.add(cbImpresorasConfig, "split 2, growx, hmin 32, gapright 8");
+        panelImpresionConfig.add(btnRefrescarImpresoras, "w 120:120:220, hmin 36, wrap");
 
         javax.swing.JLabel lblModoTit = new javax.swing.JLabel("Modo de Salida Predeterminado:");
         lblModoTit.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
-        lblModoTit.setBounds(30, 95, 350, 22);
-        panelImpresionConfig.add(lblModoTit);
+        panelImpresionConfig.add(lblModoTit, "growx, wrap, gapbefore 10");
 
         cbModoSalidaConfig = new javax.swing.JComboBox<>(Modelo.ModoSalidaTicket.values());
         cbModoSalidaConfig.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 12));
-        cbModoSalidaConfig.setBounds(30, 120, 360, 32);
-        
-        panelImpresionConfig.add(cbModoSalidaConfig);
+        panelImpresionConfig.add(cbModoSalidaConfig, "growx, hmin 32, wrap, gapbottom 6");
 
         chkImprimirLogoTicket = new javax.swing.JCheckBox("Imprimir Logo en Tickera de 80 mm");
         chkImprimirLogoTicket.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
@@ -1155,8 +1149,7 @@ public final class Sistema extends javax.swing.JFrame {
         chkImprimirLogoTicket.setOpaque(false);
         chkImprimirLogoTicket.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         chkImprimirLogoTicket.setToolTipText("Si se desmarca, los tickets y cierres de caja saldrán solo con texto limpio, ahorrando papel y tiempo");
-        chkImprimirLogoTicket.setBounds(30, 160, 440, 26);
-        panelImpresionConfig.add(chkImprimirLogoTicket);
+        panelImpresionConfig.add(chkImprimirLogoTicket, "growx, wrap");
 
         chkImprimirComandaCocina = new javax.swing.JCheckBox("Imprimir Comanda al Enviar a Cocina");
         chkImprimirComandaCocina.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
@@ -1164,8 +1157,7 @@ public final class Sistema extends javax.swing.JFrame {
         chkImprimirComandaCocina.setOpaque(false);
         chkImprimirComandaCocina.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         chkImprimirComandaCocina.setToolTipText("Habilita o deshabilita la emisión automática de la comanda de cocina al enviar pedidos");
-        chkImprimirComandaCocina.setBounds(30, 188, 440, 26);
-        panelImpresionConfig.add(chkImprimirComandaCocina);
+        panelImpresionConfig.add(chkImprimirComandaCocina, "growx, wrap");
 
         chkPantallaCocina = new javax.swing.JCheckBox("Habilitar Pantalla Digital de Cocina (KDS Tablet)");
         chkPantallaCocina.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
@@ -1173,8 +1165,7 @@ public final class Sistema extends javax.swing.JFrame {
         chkPantallaCocina.setOpaque(false);
         chkPantallaCocina.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         chkPantallaCocina.setToolTipText("Habilita la pantalla web táctil para tablet de cocina en /cocina (Kitchen Display System con alertas y tiempos en vivo)");
-        chkPantallaCocina.setBounds(30, 216, 440, 26);
-        panelImpresionConfig.add(chkPantallaCocina);
+        panelImpresionConfig.add(chkPantallaCocina, "growx, wrap");
 
         chkImprimirComandaLocal = new javax.swing.JCheckBox("Imprimir Comanda desde esta Terminal (Monolito/Swing)");
         chkImprimirComandaLocal.setName("chkImprimirComandaLocal");
@@ -1183,42 +1174,36 @@ public final class Sistema extends javax.swing.JFrame {
         chkImprimirComandaLocal.setOpaque(false);
         chkImprimirComandaLocal.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         chkImprimirComandaLocal.setToolTipText("En modo remoto, si está activo el backend solo registra la marcha y esta terminal la imprime con la IP/puerto de cocina o la impresora local");
-        chkImprimirComandaLocal.setBounds(30, 244, 500, 26);
-        panelImpresionConfig.add(chkImprimirComandaLocal);
+        panelImpresionConfig.add(chkImprimirComandaLocal, "growx, wrap");
 
         javax.swing.JLabel lblImpresoraCocinaTit = new javax.swing.JLabel("Impresora de Cocina (TCP RAW / IP y Puerto):");
         lblImpresoraCocinaTit.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
-        lblImpresoraCocinaTit.setBounds(30, 278, 480, 20);
-        panelImpresionConfig.add(lblImpresoraCocinaTit);
+        panelImpresionConfig.add(lblImpresoraCocinaTit, "growx, wrap, gapbefore 12");
 
         txtImpresoraCocinaIp = new javax.swing.JTextField();
         txtImpresoraCocinaIp.setName("txtImpresoraCocinaIp");
         txtImpresoraCocinaIp.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 12));
         txtImpresoraCocinaIp.setBackground(COLOR_TIFFANY);
         txtImpresoraCocinaIp.setForeground(COLOR_TEXTO_INPUT);
-        txtImpresoraCocinaIp.setBounds(30, 300, 250, 30);
         txtImpresoraCocinaIp.setToolTipText("IP o host de la impresora térmica de cocina; deje vacío para usar la impresora local del sistema");
-        panelImpresionConfig.add(txtImpresoraCocinaIp);
+        panelImpresionConfig.add(txtImpresoraCocinaIp, "split 2, growx, hmin 30, gapright 8");
 
         txtImpresoraCocinaPuerto = new javax.swing.JTextField();
         txtImpresoraCocinaPuerto.setName("txtImpresoraCocinaPuerto");
         txtImpresoraCocinaPuerto.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 12));
         txtImpresoraCocinaPuerto.setBackground(COLOR_TIFFANY);
         txtImpresoraCocinaPuerto.setForeground(COLOR_TEXTO_INPUT);
-        txtImpresoraCocinaPuerto.setBounds(300, 300, 80, 30);
         txtImpresoraCocinaPuerto.setToolTipText("Puerto TCP RAW de la impresora de cocina (por defecto 9100)");
-        panelImpresionConfig.add(txtImpresoraCocinaPuerto);
+        panelImpresionConfig.add(txtImpresoraCocinaPuerto, "w 80:80:150, hmin 30, wrap");
 
         javax.swing.JLabel lblImpresoraCocinaAyuda = new javax.swing.JLabel("IP vacía = impresora local del sistema (Impresora de Tickets)");
         lblImpresoraCocinaAyuda.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 11));
         lblImpresoraCocinaAyuda.setForeground(new java.awt.Color(70, 70, 70));
-        lblImpresoraCocinaAyuda.setBounds(30, 334, 480, 18);
-        panelImpresionConfig.add(lblImpresoraCocinaAyuda);
+        panelImpresionConfig.add(lblImpresoraCocinaAyuda, "growx, wrap");
 
         javax.swing.JLabel lblIndicacionesCocina = new javax.swing.JLabel("Indicaciones rápidas de cocina (una por línea, máx. 20):");
         lblIndicacionesCocina.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
-        lblIndicacionesCocina.setBounds(30, 362, 480, 20);
-        panelImpresionConfig.add(lblIndicacionesCocina);
+        panelImpresionConfig.add(lblIndicacionesCocina, "growx, wrap, gapbefore 10");
 
         txtIndicacionesCocina = new javax.swing.JTextArea();
         txtIndicacionesCocina.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 12));
@@ -1230,18 +1215,16 @@ public final class Sistema extends javax.swing.JFrame {
                 BorderFactory.createLineBorder(new java.awt.Color(180, 180, 180)),
                 BorderFactory.createEmptyBorder(4, 6, 4, 6)));
         javax.swing.JScrollPane scrollIndicaciones = new javax.swing.JScrollPane(txtIndicacionesCocina);
-        scrollIndicaciones.setBounds(30, 384, 480, 120);
         scrollIndicaciones.setVerticalScrollBarPolicy(javax.swing.ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED);
         scrollIndicaciones.setHorizontalScrollBarPolicy(javax.swing.ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
-        panelImpresionConfig.add(scrollIndicaciones);
+        panelImpresionConfig.add(scrollIndicaciones, "growx, h 120!, wrap");
 
         btnProbarImpresion = new javax.swing.JButton("Probar Impresión de Ticket");
         btnProbarImpresion.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
         IconosSistema.aplicarAdaptativo(btnProbarImpresion, IconosSistema.Tipo.IMPRIMIR, 18);
-        btnProbarImpresion.setBounds(30, 512, 250, 34);
         btnProbarImpresion.setToolTipText("Enviar un ticket de prueba usando la impresora y modo seleccionados");
         btnProbarImpresion.addActionListener(e -> probarImpresionTicket());
-        panelImpresionConfig.add(btnProbarImpresion);
+        panelImpresionConfig.add(btnProbarImpresion, "align left, w 250:250:420, hmin 34, wrap, gapbottom 6");
 
         javax.swing.JTextArea txtInfoModos = AjusteTextoUi.crearTextoEnvolvente(
                 "• Tickera Térmica (Directa 80mm): Emisión rápida y silenciosa a la impresora física.\n"
@@ -1250,21 +1233,18 @@ public final class Sistema extends javax.swing.JFrame {
                 + "Nota: Si 'PDF24' no está instalado en este equipo, el sistema abrirá automáticamente el visor PDF estándar.",
                 new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 11),
                 new java.awt.Color(70, 70, 70));
-        txtInfoModos.setBounds(30, 552, 480, 200);
-        panelImpresionConfig.add(txtInfoModos);
+        panelImpresionConfig.add(txtInfoModos, "growx, hmin 200, wrap");
 
         javax.swing.JLabel lblModoCobroTit = new javax.swing.JLabel("Pantalla de cobro predeterminada (A / B / C):");
         lblModoCobroTit.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
-        lblModoCobroTit.setBounds(30, 762, 480, 22);
-        panelImpresionConfig.add(lblModoCobroTit);
+        panelImpresionConfig.add(lblModoCobroTit, "growx, wrap, gapbefore 12");
 
         cbModoCobroConfig = new javax.swing.JComboBox<>(NOMBRES_MODOS_COBRO);
         cbModoCobroConfig.setName("cbModoCobroConfig");
         cbModoCobroConfig.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 12));
         cbModoCobroConfig.setSelectedIndex(indiceModoCobro(modoCobroActual));
         cbModoCobroConfig.setToolTipText("Elige la pantalla con la que abre el cobro: A Clásica, B Multimétodo (por defecto) o C Grilla POS");
-        cbModoCobroConfig.setBounds(30, 786, 420, 32);
-        panelImpresionConfig.add(cbModoCobroConfig);
+        panelImpresionConfig.add(cbModoCobroConfig, "growx, hmin 32, wrap");
 
         chkPorLimpiarMesas = new javax.swing.JCheckBox("Marcar mesas como 'Por limpiar' al cobrar (opcional)");
         chkPorLimpiarMesas.setName("chkPorLimpiarMesas");
@@ -1273,43 +1253,35 @@ public final class Sistema extends javax.swing.JFrame {
         chkPorLimpiarMesas.setOpaque(false);
         chkPorLimpiarMesas.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         chkPorLimpiarMesas.setToolTipText("Si se activa, al cobrar una mesa (y sus anexas) pasará a estado gris 'Por limpiar' hasta marcarla lista");
-        chkPorLimpiarMesas.setBounds(30, 828, 480, 26);
-        panelImpresionConfig.add(chkPorLimpiarMesas);
+        panelImpresionConfig.add(chkPorLimpiarMesas, "growx, wrap");
 
         javax.swing.JLabel lblAlertasRotacionTit = new javax.swing.JLabel("Alertas de rotación de mesas (min; 0 desactiva):");
         lblAlertasRotacionTit.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
-        lblAlertasRotacionTit.setBounds(30, 862, 480, 20);
-        panelImpresionConfig.add(lblAlertasRotacionTit);
+        panelImpresionConfig.add(lblAlertasRotacionTit, "growx, wrap, gapbefore 12");
 
         javax.swing.JLabel lblAlertaEsp = new javax.swing.JLabel("Espera alta (min):");
         lblAlertaEsp.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 12));
-        lblAlertaEsp.setBounds(30, 888, 125, 28);
-        panelImpresionConfig.add(lblAlertaEsp);
+        panelImpresionConfig.add(lblAlertaEsp, "split 4, gapright 6");
 
         txtAlertaEsperaMin = new javax.swing.JTextField("45");
         txtAlertaEsperaMin.setName("txtAlertaEsperaMin");
         txtAlertaEsperaMin.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 12));
         txtAlertaEsperaMin.setBackground(COLOR_TIFFANY);
         txtAlertaEsperaMin.setForeground(COLOR_TEXTO_INPUT);
-        txtAlertaEsperaMin.setBounds(158, 888, 70, 28);
         txtAlertaEsperaMin.setToolTipText("Minutos de permanencia antes de resaltar alerta ámbar (0 = desactivar)");
-        panelImpresionConfig.add(txtAlertaEsperaMin);
+        panelImpresionConfig.add(txtAlertaEsperaMin, "w 70:70:120, hmin 28, gapright 12");
 
         javax.swing.JLabel lblAlertaCta = new javax.swing.JLabel("Cuenta demorada (min):");
         lblAlertaCta.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 12));
-        lblAlertaCta.setBounds(250, 888, 165, 28);
-        panelImpresionConfig.add(lblAlertaCta);
+        panelImpresionConfig.add(lblAlertaCta, "gapright 6");
 
         txtAlertaCuentaMin = new javax.swing.JTextField("15");
         txtAlertaCuentaMin.setName("txtAlertaCuentaMin");
         txtAlertaCuentaMin.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 12));
         txtAlertaCuentaMin.setBackground(COLOR_TIFFANY);
         txtAlertaCuentaMin.setForeground(COLOR_TEXTO_INPUT);
-        txtAlertaCuentaMin.setBounds(418, 888, 70, 28);
         txtAlertaCuentaMin.setToolTipText("Minutos desde la pre-factura antes de resaltar alerta naranja (0 = desactivar)");
-        panelImpresionConfig.add(txtAlertaCuentaMin);
-
-        panelImpresionConfig.setPreferredSize(new java.awt.Dimension(540, 940));
+        panelImpresionConfig.add(txtAlertaCuentaMin, "w 70:70:120, hmin 28, wrap");
 
         javax.swing.JScrollPane scrollImpresionConfig = new javax.swing.JScrollPane(panelImpresionConfig,
                 javax.swing.JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,

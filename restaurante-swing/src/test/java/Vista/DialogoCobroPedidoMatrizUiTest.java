@@ -957,15 +957,16 @@ class DialogoCobroPedidoMatrizUiTest extends UiTestBase {
             verificarLayoutSinRecortes(dialogo, 1366, 711);
 
             enEdt((Runnable) mas::doClick);
-            assertThat(EscalaTexto.nivel()).isEqualTo(150);
-            assertThat(ejecutarEnEdt(nivel::getText)).isEqualTo("150%");
+            // Tope anti-solapes: el segundo A+ no supera el 125 %
+            assertThat(EscalaTexto.nivel()).isEqualTo(125);
+            assertThat(ejecutarEnEdt(nivel::getText)).isEqualTo("125%");
             assertThat(ejecutarEnEdt(() -> total.getFont().getSize())).isGreaterThan(baseTotal);
             verificarLayoutSinRecortes(dialogo, 1366, 711);
             verificarLayoutSinRecortes(dialogo, 1024, 600);
 
             enEdt((Runnable) menos::doClick);
-            assertThat(EscalaTexto.nivel()).isEqualTo(125);
-            assertThat(ejecutarEnEdt(() -> menos.isEnabled())).isTrue();
+            assertThat(EscalaTexto.nivel()).isEqualTo(100);
+            assertThat(ejecutarEnEdt(() -> menos.isEnabled())).isFalse();
         } finally {
             EscalaTexto.fijarNivel(original);
         }

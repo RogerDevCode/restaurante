@@ -15,7 +15,8 @@ import javax.swing.SwingUtilities;
 /**
  * Preferencia global de tamaño de texto para operadores con vista cansada.
  *
- * <p>Niveles admitidos: 100 %, 125 % y 150 %. Se persiste por usuario/equipo en
+ * <p>Niveles admitidos: 100 % y 125 % (tope anti-solapes; quien necesite más
+ * letra usa la escala de pantalla del sistema operativo). Se persiste por usuario/equipo en
  * {@link Preferences} y se aplica en las pantallas críticas de cobro y atención
  * dividida (Cobro y Split). Los componentes conservan su fuente base en una
  * propiedad cliente para que cambiar de nivel sea idempotente y no acumule
@@ -25,10 +26,9 @@ public final class EscalaTexto {
 
     public static final int NIVEL_BASE = 100;
     public static final int NIVEL_GRANDE = 125;
-    public static final int NIVEL_MUY_GRANDE = 150;
-    /** Nivel predeterminado al arrancar por primera vez: 150 % (letra grande). */
-    public static final int NIVEL_DEFECTO = NIVEL_MUY_GRANDE;
-    private static final int[] NIVELES = {NIVEL_BASE, NIVEL_GRANDE, NIVEL_MUY_GRANDE};
+    /** Nivel predeterminado al arrancar por primera vez: 125 % (letra grande, tope anti-solapes). */
+    public static final int NIVEL_DEFECTO = NIVEL_GRANDE;
+    private static final int[] NIVELES = {NIVEL_BASE, NIVEL_GRANDE};
     private static final String PREF_KEY = "escala_texto_pct";
     private static final String PROP_BASE_FONT = "escalaTexto.baseFont";
     private static final String PROP_BASE_ROW_HEIGHT = "escalaTexto.baseRowHeight";
@@ -60,7 +60,7 @@ public final class EscalaTexto {
     }
 
     public static boolean puedeSubir() {
-        return nivelActual < NIVEL_MUY_GRANDE;
+        return nivelActual < NIVEL_GRANDE;
     }
 
     public static boolean puedeBajar() {
@@ -257,7 +257,7 @@ public final class EscalaTexto {
     /**
      * Escala de forma idempotente las coordenadas y tamaños de un panel que usa
      * {@code AbsoluteLayout} o {@code null} layout. Preserva los rectángulos base
-     * (100 %) en client properties para que subir/bajar entre 100 % / 125 % / 150 %
+     * (100 %) en client properties para que subir/bajar entre 100 % / 125 %
      * nunca acumule errores ni produzca solapamientos entre hermanos.
      */
     @SuppressWarnings("unchecked")
@@ -391,7 +391,7 @@ public final class EscalaTexto {
                 return nivel;
             }
         }
-        return NIVEL_MUY_GRANDE;
+        return NIVEL_GRANDE;
     }
 
     private static int anteriorNivel(int actual) {

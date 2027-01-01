@@ -54,7 +54,7 @@ class AjusteTextoUiTest extends UiTestBase {
 
     @Test
     void reajustarRespetaExcluidos() throws Exception {
-        EscalaTexto.fijarNivelParaPruebas(150);
+        EscalaTexto.fijarNivelParaPruebas(125);
         JPanel panel = new JPanel();
         JButton libre = new JButton("Guardar cambios");
         JButton excluido = new JButton("Guardar cambios");
@@ -67,7 +67,7 @@ class AjusteTextoUiTest extends UiTestBase {
             AjusteTextoUi.registrarMedidaEstandar(excluido, 100, 38);
             Dimension antes = excluido.getPreferredSize();
             AjusteTextoUi.reajustarBotonesMarcados(panel, Set.of(excluido));
-            assertThat(libre.getPreferredSize().width).isGreaterThanOrEqualTo(150);
+            assertThat(libre.getPreferredSize().width).isGreaterThanOrEqualTo(EscalaTexto.tamano(100));
             assertThat(excluido.getPreferredSize()).isEqualTo(antes);
         });
     }

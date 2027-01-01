@@ -204,7 +204,8 @@ class DialogoCobroPantallasBCUiTest extends UiTestBase {
             JButton mas = exigirPorNombre(dialogo, JButton.class, "btnEscalaTextoMas");
             enEdt((Runnable) mas::doClick);
             enEdt((Runnable) mas::doClick);
-            assertThat(EscalaTexto.nivel()).isEqualTo(150);
+            // Tope anti-solapes: el segundo A+ no supera el 125 %
+            assertThat(EscalaTexto.nivel()).isEqualTo(125);
             verificarLayoutSinRecortes(dialogo, 1366, 711);
 
             enEdt(() -> exigirPorNombre(dialogo, JButton.class, "btnModoCobroC").doClick());

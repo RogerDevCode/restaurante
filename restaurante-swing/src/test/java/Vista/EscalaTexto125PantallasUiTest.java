@@ -41,15 +41,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
 /**
- * Verificación de escala global de texto al 150 % por defecto (con A− / A+ entre
- * 100 % / 125 % / 150 %), cero solapamiento en paneles de coordenadas y cero recortes
+ * Verificación de escala global de texto al 125 % por defecto (tope anti-solapes,
+ * con A− / A+ entre 100 % / 125 %), cero solapamiento en paneles de coordenadas y cero recortes
  * en Split, Sistema y diálogos a resoluciones reales (1024×600, 1366×711 y 1366×490).
  */
-class EscalaTexto150PantallasUiTest extends UiTestBase {
+class EscalaTexto125PantallasUiTest extends UiTestBase {
 
     @Test
-    void nivelDefectoEs150YPermiteBajarYSubirIdempotentementeConBordesYCoordenadas() throws Exception {
-        assertThat(EscalaTexto.NIVEL_DEFECTO).isEqualTo(150);
+    void nivelDefectoEs125YPermiteBajarYSubirIdempotentementeConBordesYCoordenadas() throws Exception {
+        assertThat(EscalaTexto.NIVEL_DEFECTO).isEqualTo(125);
 
         JPanel panelAbs = ejecutarEnEdt(() -> {
             JPanel p = new JPanel(new org.netbeans.lib.awtextra.AbsoluteLayout());
@@ -64,7 +64,7 @@ class EscalaTexto150PantallasUiTest extends UiTestBase {
             return p;
         });
 
-        EscalaTexto.fijarNivelParaPruebas(150);
+        EscalaTexto.fijarNivelParaPruebas(125);
         assertThat(EscalaTexto.puedeSubir()).isFalse();
         assertThat(EscalaTexto.puedeBajar()).isTrue();
         enEdt(() -> {
@@ -74,28 +74,27 @@ class EscalaTexto150PantallasUiTest extends UiTestBase {
             panelAbs.doLayout();
         });
         TitledBorder tb = (TitledBorder) panelAbs.getBorder();
-        assertThat(tb.getTitleFont().getSize2D()).isCloseTo(18f, org.assertj.core.data.Offset.offset(0.5f));
+        assertThat(tb.getTitleFont().getSize2D()).isCloseTo(15f, org.assertj.core.data.Offset.offset(0.5f));
         verificarSinSolapamientoHermanos(panelAbs);
 
-        // Bajar a 125 y 100 y volver a 150 no acumula tamaños
-        EscalaTexto.bajar();
-        assertThat(EscalaTexto.nivel()).isEqualTo(125);
+        // Bajar a 100 y volver a 125 no acumula tamaños; el tope es 125 %
         EscalaTexto.bajar();
         assertThat(EscalaTexto.nivel()).isEqualTo(100);
         assertThat(EscalaTexto.puedeBajar()).isFalse();
         EscalaTexto.subir();
+        assertThat(EscalaTexto.nivel()).isEqualTo(125);
         EscalaTexto.subir();
-        assertThat(EscalaTexto.nivel()).isEqualTo(150);
+        assertThat(EscalaTexto.nivel()).isEqualTo(125);
         enEdt(() -> {
             EscalaTexto.aplicar(panelAbs);
             EscalaTexto.escalarContenedorCoordenadas(panelAbs);
         });
-        assertThat(tb.getTitleFont().getSize2D()).isCloseTo(18f, org.assertj.core.data.Offset.offset(0.5f));
+        assertThat(tb.getTitleFont().getSize2D()).isCloseTo(15f, org.assertj.core.data.Offset.offset(0.5f));
     }
 
     @Test
-    void splitA150En1366MantieneBotonesEnUnaFilaYColumnasSinRecortes() throws Exception {
-        EscalaTexto.fijarNivelParaPruebas(150);
+    void splitA125En1366MantieneBotonesEnUnaFilaYColumnasSinRecortes() throws Exception {
+        EscalaTexto.fijarNivelParaPruebas(125);
         Sistema sistema = crearSistema();
         PanelAtencionMesasSplit split = sistema.getPanelSplitScreen();
         List<Platos> platos = List.of(
@@ -108,7 +107,7 @@ class EscalaTexto150PantallasUiTest extends UiTestBase {
         });
 
         JFrame marco = registrar(ejecutarEnEdt(() -> {
-            JFrame f = new JFrame("split-150-test");
+            JFrame f = new JFrame("split-125-test");
             f.setUndecorated(true);
             f.setContentPane(split);
             f.setBounds(0, 0, 1366, 620);
@@ -118,35 +117,35 @@ class EscalaTexto150PantallasUiTest extends UiTestBase {
 
         JTable catalogo = split.getTablaCatalogo();
         esperarCondicionOfallar(() -> catalogo.getRowCount() == 2,
-                Duration.ofSeconds(5), "catálogo poblado a 150%");
+                Duration.ofSeconds(5), "catálogo poblado a 125%");
 
-        // Columnas escaladas: Precio >= 200 px, Cocina >= 80 px, Mesonero >= 200 px
+        // Columnas escaladas al 125 %: Precio (165->206) >= 200 px, Cocina (62->78) >= 78 px, Mesonero (168->210) >= 200 px
         int colPrecioVista = ejecutarEnEdt(() -> catalogo.convertColumnIndexToView(2));
         int anchoPrecio = ejecutarEnEdt(() -> catalogo.getColumnModel().getColumn(colPrecioVista).getPreferredWidth());
-        assertThat(anchoPrecio).as("ancho columna Precio a 150%").isGreaterThanOrEqualTo(200);
+        assertThat(anchoPrecio).as("ancho columna Precio a 125%").isGreaterThanOrEqualTo(200);
 
         JTable carrito = campo(split, "tblCarrito", JTable.class);
         int colCocinaVista = ejecutarEnEdt(() -> carrito.convertColumnIndexToView(7));
         int anchoCocina = ejecutarEnEdt(() -> carrito.getColumnModel().getColumn(colCocinaVista).getPreferredWidth());
-        assertThat(anchoCocina).as("ancho columna Cocina a 150%").isGreaterThanOrEqualTo(80);
+        assertThat(anchoCocina).as("ancho columna Cocina a 125%").isGreaterThanOrEqualTo(78);
 
         JComboBox<?> cbMesonero = campo(split, "cbMesonero", JComboBox.class);
         assertThat(ejecutarEnEdt(() -> cbMesonero.getPreferredSize().width))
-                .as("ancho combo Mesonero a 150%").isGreaterThanOrEqualTo(200);
+                .as("ancho combo Mesonero a 125%").isGreaterThanOrEqualTo(200);
 
         // Todos los botones de acción en UNA sola fila (sin bajar Cobrar [F12] a 2da fila)
         JButton btnLimpiar = campo(split, "btnLimpiar", JButton.class);
         JButton btnCobrar = split.getBtnCobrar();
         esperarCondicionOfallar(() -> btnLimpiar.isShowing() && btnCobrar.isShowing()
                         && btnLimpiar.getLocationOnScreen().y == btnCobrar.getLocationOnScreen().y,
-                Duration.ofSeconds(5), "barra de botones Split en una sola fila a 150% en 1366px");
+                Duration.ofSeconds(5), "barra de botones Split en una sola fila a 125% en 1366px");
 
         assertThat(marco.isShowing()).isTrue();
     }
 
     @Test
-    void sistemaGlobalControlEscalaYCeroSolapamientosEnFormulariosA150() throws Exception {
-        EscalaTexto.fijarNivelParaPruebas(150);
+    void sistemaGlobalControlEscalaYCeroSolapamientosEnFormulariosA125() throws Exception {
+        EscalaTexto.fijarNivelParaPruebas(125);
         Sistema sistema = crearSistema();
         enEdt(() -> {
             sistema.setBounds(0, 0, 1366, 711);
@@ -159,11 +158,11 @@ class EscalaTexto150PantallasUiTest extends UiTestBase {
         JLabel lblEscala = exigirPorNombre(ctrl, JLabel.class, "lblEscalaTexto");
         JButton btnMenos = exigirPorNombre(ctrl, JButton.class, "btnEscalaTextoMenos");
         JButton btnMas = exigirPorNombre(ctrl, JButton.class, "btnEscalaTextoMas");
-        assertThat(ejecutarEnEdt(lblEscala::getText)).isEqualTo("150%");
+        assertThat(ejecutarEnEdt(lblEscala::getText)).isEqualTo("125%");
         assertThat(ejecutarEnEdt(btnMas::isEnabled)).isFalse();
         assertThat(ejecutarEnEdt(btnMenos::isEnabled)).isTrue();
 
-        // Verificar cero solapamiento en formularios de coordenadas escalados al 150%
+        // Verificar cero solapamiento en formularios de coordenadas escalados al 125%
         for (String nombreCampo : new String[]{"jPanel10", "jPanel15"}) {
             JPanel panel = campo(sistema, nombreCampo, JPanel.class);
             enEdt(() -> {
@@ -176,16 +175,16 @@ class EscalaTexto150PantallasUiTest extends UiTestBase {
 
         // Bajar con A- desde la cabecera global y volver a subir con A+
         enEdt((Runnable) btnMenos::doClick);
-        esperarCondicionOfallar(() -> "125%".equals(lblEscala.getText()),
-                Duration.ofSeconds(5), "escala global bajó a 125%");
+        esperarCondicionOfallar(() -> "100%".equals(lblEscala.getText()),
+                Duration.ofSeconds(5), "escala global bajó a 100%");
         enEdt((Runnable) btnMas::doClick);
-        esperarCondicionOfallar(() -> "150%".equals(lblEscala.getText()),
-                Duration.ofSeconds(5), "escala global volvió a 150%");
+        esperarCondicionOfallar(() -> "125%".equals(lblEscala.getText()),
+                Duration.ofSeconds(5), "escala global volvió a 125%");
     }
 
     @Test
-    void dialogosSecundariosEscalanA150SinRecortes() throws Exception {
-        EscalaTexto.fijarNivelParaPruebas(150);
+    void dialogosSecundariosEscalanA125SinRecortes() throws Exception {
+        EscalaTexto.fijarNivelParaPruebas(125);
         JFrame owner = registrar(ejecutarEnEdt(() -> {
             JFrame f = new JFrame("owner-dialogos");
             f.setBounds(0, 0, 1366, 711);
