@@ -632,9 +632,9 @@ public class PanelAtencionMesasSplit extends JPanel {
         }
         int vistaCocina = tblCarrito.convertColumnIndexToView(7);
         if (vistaCocina >= 0) {
-            tblCarrito.getColumnModel().getColumn(vistaCocina).setPreferredWidth(58);
-            tblCarrito.getColumnModel().getColumn(vistaCocina).setMaxWidth(72);
-            tblCarrito.getColumnModel().getColumn(vistaCocina).setMinWidth(44);
+            tblCarrito.getColumnModel().getColumn(vistaCocina).setPreferredWidth(72);
+            tblCarrito.getColumnModel().getColumn(vistaCocina).setMaxWidth(84);
+            tblCarrito.getColumnModel().getColumn(vistaCocina).setMinWidth(68);
         }
         Tables.agregarColumnaMoneda(tblCarrito, 3, this::monedaUbFilaCarrito);
 

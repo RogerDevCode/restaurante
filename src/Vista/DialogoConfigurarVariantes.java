@@ -312,8 +312,10 @@ public class DialogoConfigurarVariantes extends JDialog {
         tblGrupos.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         tblGrupos.getTableHeader().setReorderingAllowed(false);
         tblGrupos.getColumnModel().getColumn(1).setPreferredWidth(85);
-        tblGrupos.getColumnModel().getColumn(2).setMaxWidth(45);
-        tblGrupos.getColumnModel().getColumn(3).setMaxWidth(55);
+        tblGrupos.getColumnModel().getColumn(2).setMinWidth(54);
+        tblGrupos.getColumnModel().getColumn(2).setMaxWidth(68);
+        tblGrupos.getColumnModel().getColumn(3).setMinWidth(66);
+        tblGrupos.getColumnModel().getColumn(3).setMaxWidth(82);
         tblGrupos.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
                 onSeleccionGrupo();
@@ -470,8 +472,10 @@ public class DialogoConfigurarVariantes extends JDialog {
         tblOpciones.setRowHeight(26);
         tblOpciones.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         tblOpciones.getTableHeader().setReorderingAllowed(false);
-        tblOpciones.getColumnModel().getColumn(1).setMaxWidth(45);
-        tblOpciones.getColumnModel().getColumn(2).setMaxWidth(55);
+        tblOpciones.getColumnModel().getColumn(1).setMinWidth(54);
+        tblOpciones.getColumnModel().getColumn(1).setMaxWidth(68);
+        tblOpciones.getColumnModel().getColumn(2).setMinWidth(66);
+        tblOpciones.getColumnModel().getColumn(2).setMaxWidth(82);
         tblOpciones.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
                 onSeleccionOpcion();

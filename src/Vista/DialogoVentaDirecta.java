@@ -79,12 +79,13 @@ public final class DialogoVentaDirecta extends JDialog {
     private final PlatosControlador platosControlador;
     private final PedidosControlador pedidosControlador;
     private final PoliticaAcceso politicaAcceso;
-    private final BigDecimal tasaActiva;
+    private BigDecimal tasaActiva;
     private final BigDecimal ivaGlobal;
     private final String nombreUsuario;
     private final boolean emitirComandaSistema;
     private final Consumer<ResultadoRegistroVentaDirecta> alRegistrarParaCobro;
 
+    private final JLabel lblIndicadorDiscretoModo;
     private final JTextField txtBuscar;
     private final JCheckBox chkFavoritos;
     private final DefaultTableModel modeloCatalogo;
@@ -192,7 +193,16 @@ public final class DialogoVentaDirecta extends JDialog {
         cabTxt.add(lblTit);
         cabTxt.add(lblSub);
         cab.add(cabTxt, BorderLayout.CENTER);
-        cab.add(new ControlEscalaTexto(Color.WHITE, new Color(17, 94, 89)), BorderLayout.EAST);
+        JPanel pnlCabDer = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        pnlCabDer.setOpaque(false);
+        lblIndicadorDiscretoModo = new JLabel("🌿");
+        lblIndicadorDiscretoModo.setName("lblIndicadorDiscretoModoVD");
+        lblIndicadorDiscretoModo.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 15));
+        lblIndicadorDiscretoModo.setForeground(Color.WHITE);
+        lblIndicadorDiscretoModo.setVisible(sistemaOpcional != null && sistemaOpcional.isTasaSecundariaActivaGlobal());
+        pnlCabDer.add(lblIndicadorDiscretoModo);
+        pnlCabDer.add(new ControlEscalaTexto(Color.WHITE, new Color(17, 94, 89)));
+        cab.add(pnlCabDer, BorderLayout.EAST);
         raiz.add(cab, BorderLayout.NORTH);
 
         // Panel izquierdo: catálogo rápido
@@ -226,10 +236,13 @@ public final class DialogoVentaDirecta extends JDialog {
         tblCatalogo.setRowHeight(28);
         tblCatalogo.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         tblCatalogo.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        tblCatalogo.getColumnModel().getColumn(0).setPreferredWidth(210);
-        tblCatalogo.getColumnModel().getColumn(1).setPreferredWidth(70);
-        tblCatalogo.getColumnModel().getColumn(2).setPreferredWidth(90);
-        tblCatalogo.getColumnModel().getColumn(3).setPreferredWidth(65);
+        tblCatalogo.getColumnModel().getColumn(0).setPreferredWidth(200);
+        tblCatalogo.getColumnModel().getColumn(1).setPreferredWidth(88);
+        tblCatalogo.getColumnModel().getColumn(1).setMinWidth(82);
+        tblCatalogo.getColumnModel().getColumn(2).setPreferredWidth(108);
+        tblCatalogo.getColumnModel().getColumn(2).setMinWidth(100);
+        tblCatalogo.getColumnModel().getColumn(3).setPreferredWidth(72);
+        tblCatalogo.getColumnModel().getColumn(3).setMinWidth(68);
         aplicarAlineacionNumerica(tblCatalogo, new int[]{1, 2}, new int[]{3});
         pnlIzq.add(new JScrollPane(tblCatalogo), BorderLayout.CENTER);
 
@@ -266,11 +279,15 @@ public final class DialogoVentaDirecta extends JDialog {
         tblCarrito.setRowHeight(28);
         tblCarrito.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         tblCarrito.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        tblCarrito.getColumnModel().getColumn(0).setPreferredWidth(185);
-        tblCarrito.getColumnModel().getColumn(1).setPreferredWidth(48);
-        tblCarrito.getColumnModel().getColumn(2).setPreferredWidth(80);
-        tblCarrito.getColumnModel().getColumn(3).setPreferredWidth(90);
-        tblCarrito.getColumnModel().getColumn(4).setPreferredWidth(62);
+        tblCarrito.getColumnModel().getColumn(0).setPreferredWidth(175);
+        tblCarrito.getColumnModel().getColumn(1).setPreferredWidth(56);
+        tblCarrito.getColumnModel().getColumn(1).setMinWidth(52);
+        tblCarrito.getColumnModel().getColumn(2).setPreferredWidth(86);
+        tblCarrito.getColumnModel().getColumn(2).setMinWidth(80);
+        tblCarrito.getColumnModel().getColumn(3).setPreferredWidth(94);
+        tblCarrito.getColumnModel().getColumn(3).setMinWidth(88);
+        tblCarrito.getColumnModel().getColumn(4).setPreferredWidth(72);
+        tblCarrito.getColumnModel().getColumn(4).setMinWidth(68);
         aplicarAlineacionNumerica(tblCarrito, new int[]{2, 3}, new int[]{1});
         modeloCarrito.addTableModelListener(e -> {
             if (actualizandoTablaCarrito || e.getColumn() != 4) return;
@@ -415,6 +432,9 @@ public final class DialogoVentaDirecta extends JDialog {
         getRootPane().registerKeyboardAction(e -> {
             if (btnFacturar.isEnabled() && !procesando) facturarYCobrarAsync();
         }, KeyStroke.getKeyStroke(KeyEvent.VK_F12, 0), JComponent.WHEN_IN_FOCUSED_WINDOW);
+        getRootPane().registerKeyboardAction(e -> abrirSwitchTasaDesdeVentaDirecta(),
+                KeyStroke.getKeyStroke(KeyEvent.VK_F12, java.awt.event.InputEvent.ALT_DOWN_MASK),
+                JComponent.WHEN_IN_FOCUSED_WINDOW);
 
         EscalaTexto.aplicar(this);
         AjusteTextoUi.reajustarBotonesMarcados(this, Set.of());
@@ -445,14 +465,9 @@ public final class DialogoVentaDirecta extends JDialog {
         lblEstado.setForeground(COLOR_HEADER);
         lblEstado.setText("Cargando productos…");
         btnReintentarCatalogo.setVisible(false);
-        new SwingWorker<List<Platos>, Void>() {
-            @Override protected List<Platos> doInBackground() {
-                return platosControlador.listarPlatosParaVenta("", LocalDate.now().toString());
-            }
-
-            @Override protected void done() {
-                try {
-                    List<Platos> lista = get();
+        Servicio.ConcurrenciaServicio.ejecutarAsync(
+                () -> platosControlador.listarPlatosParaVenta("", LocalDate.now().toString()),
+                lista -> {
                     catalogoCompleto = lista != null
                             ? lista.stream().filter(p -> p != null && !p.isOculto()).toList()
                             : List.of();
@@ -460,13 +475,12 @@ public final class DialogoVentaDirecta extends JDialog {
                     lblEstado.setText(" ");
                     btnReintentarCatalogo.setVisible(false);
                     txtBuscar.requestFocusInWindow();
-                } catch (Exception ex) {
+                },
+                ex -> {
                     lblEstado.setForeground(new Color(185, 28, 28));
                     lblEstado.setText("No se pudo cargar el catálogo. Revisa la conexión e inténtalo de nuevo.");
                     btnReintentarCatalogo.setVisible(true);
-                }
-            }
-        }.execute();
+                });
     }
 
     private static void aplicarAlineacionNumerica(JTable tabla, int[] colsDerecha, int[] colsCentro) {
@@ -488,6 +502,34 @@ public final class DialogoVentaDirecta extends JDialog {
         for (int col : colsCentro) {
             tabla.getColumnModel().getColumn(col).setCellRenderer(centro);
         }
+    }
+
+    private void abrirSwitchTasaDesdeVentaDirecta() {
+        if (sistemaOpcional == null) return;
+        sistemaOpcional.abrirCrudTasaSecundaria(this);
+        actualizarTasaYModo(
+                sistemaOpcional.getTasaActual(),
+                sistemaOpcional.isTasaSecundariaActivaGlobal());
+    }
+
+    void actualizarTasaYModo(BigDecimal nuevaTasa, boolean tasaSecundariaActiva) {
+        if (nuevaTasa != null && nuevaTasa.signum() > 0) {
+            this.tasaActiva = nuevaTasa.setScale(4, RoundingMode.HALF_UP);
+        }
+        lblIndicadorDiscretoModo.setVisible(tasaSecundariaActiva);
+        String seleccionPrevia = tblCatalogo.getSelectedRow() >= 0 && tblCatalogo.getSelectedRow() < catalogoFiltrado.size()
+                ? catalogoFiltrado.get(tblCatalogo.getSelectedRow()).getNombre()
+                : null;
+        filtrarCatalogo();
+        if (seleccionPrevia != null) {
+            for (int i = 0; i < catalogoFiltrado.size(); i++) {
+                if (seleccionPrevia.equals(catalogoFiltrado.get(i).getNombre())) {
+                    tblCatalogo.setRowSelectionInterval(i, i);
+                    break;
+                }
+            }
+        }
+        refrescarTablaCarrito(tblCarrito.getSelectedRow());
     }
 
     private void filtrarCatalogo() {

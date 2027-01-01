@@ -99,6 +99,7 @@ public final class Sistema extends javax.swing.JFrame {
     private javax.swing.JLabel lblEstadoUsuario;
     private javax.swing.JLabel lblEstadoTasa;
     private javax.swing.JLabel lblIndicadorDiscretoModo;
+    private DialogoVentaDirecta dialogoVentaDirectaActivo;
     private javax.swing.JLabel lblEstadoBd;
     private javax.swing.JLabel lblEstadoReloj;
     private javax.swing.JButton btnCheatSheetAtajos;
@@ -9595,6 +9596,11 @@ public final class Sistema extends javax.swing.JFrame {
 
     /** Abre el diálogo oculto CRUD de Tasa 2 + switch global T1 <-> T2 (Alt+F12 desde cualquier pantalla). */
     void abrirCrudTasaSecundaria() {
+        abrirCrudTasaSecundaria(this);
+    }
+
+    /** Abre el switch global T1 <-> T2 sobre el diálogo modal activo (p. ej. Venta Directa). */
+    void abrirCrudTasaSecundaria(java.awt.Window owner) {
         String tokenSupervisor = null;
         boolean autorizadoDirecto = politicaAcceso != null
                 && (politicaAcceso.esAdministrador()
@@ -9611,7 +9617,7 @@ public final class Sistema extends javax.swing.JFrame {
             tokenSupervisor = optSup.get().tokenRemotoOpcional();
         }
         DialogoTasaSecundaria dlg = new DialogoTasaSecundaria(
-                this,
+                owner != null ? owner : this,
                 obtenerServicioSwitchTasaSecundaria(),
                 getTasaActual(),
                 getNombreUsuarioActual(),
@@ -9632,6 +9638,10 @@ public final class Sistema extends javax.swing.JFrame {
         actualizarEstadoTasaUI();
         if (panelSplitScreen != null) {
             panelSplitScreen.refrescarCatalogoYMesasPorCambioDeTasa();
+        }
+        if (dialogoVentaDirectaActivo != null && dialogoVentaDirectaActivo.isDisplayable()) {
+            dialogoVentaDirectaActivo.actualizarTasaYModo(
+                    estado.tasaVigente(), estado.tasaSecundariaActiva());
         }
         RefrescoVistas.notificar(RefrescoVistas.PLATOS);
         RefrescoVistas.notificar(RefrescoVistas.PEDIDOS);
@@ -14912,7 +14922,14 @@ public final class Sistema extends javax.swing.JFrame {
         if (!autorizar(PoliticaAcceso.Accion.REGISTRAR_PEDIDOS)) return;
         DialogoVentaDirecta dlg = new DialogoVentaDirecta(
                 this, platosControlador, pedidosControlador, politicaAcceso);
-        dlg.setVisible(true);
+        dialogoVentaDirectaActivo = dlg;
+        try {
+            dlg.setVisible(true);
+        } finally {
+            if (dialogoVentaDirectaActivo == dlg) {
+                dialogoVentaDirectaActivo = null;
+            }
+        }
     }
 
     private void abrirPedidoRapido() {

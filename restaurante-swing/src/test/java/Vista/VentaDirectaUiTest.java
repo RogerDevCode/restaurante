@@ -161,4 +161,70 @@ class VentaDirectaUiTest extends UiTestBase {
         assertThat(callback.get().envioACocina()).isFalse();
         enEdt(dlg::dispose);
     }
+
+    @Test
+    void cambioTasaActualizaCatalogoTotalesYTestigoDiscretoEnVentaDirecta() throws Exception {
+        Platos cerveza = crearPlato(1, "Cerveza Polar", "2.00", false);
+        PlatosControlador platosCtrl = Mockito.mock(PlatosControlador.class);
+        when(platosCtrl.listarPlatosParaVenta(anyString(), anyString())).thenReturn(List.of(cerveza));
+
+        AtomicReference<Pedidos> pedidoCapturado = new AtomicReference<>();
+        PedidosControlador pedidosCtrl = Mockito.mock(PedidosControlador.class);
+        when(pedidosCtrl.registrarPedidoCompletoConMarcha(any(), any(), anyBoolean())).thenAnswer(inv -> {
+            pedidoCapturado.set(inv.getArgument(0));
+            return new ResultadoPedidoComanda(99, true, null);
+        });
+        PoliticaAcceso pol = Mockito.mock(PoliticaAcceso.class);
+        when(pol.permite(PoliticaAcceso.Accion.COBRAR_PEDIDOS)).thenReturn(true);
+
+        AtomicReference<DialogoVentaDirecta.ResultadoRegistroVentaDirecta> callback = new AtomicReference<>();
+        Frame owner = registrar(enEdt(() -> new Frame("owner-vd-tasa")));
+        DialogoVentaDirecta dlg = registrar(enEdt(() -> {
+            DialogoVentaDirecta d = DialogoVentaDirecta.crearParaPrueba(
+                    owner, platosCtrl, pedidosCtrl, pol,
+                    new BigDecimal("50.0000"), BigDecimal.ZERO, "Caja 1", true, callback::set);
+            d.setVisible(true);
+            return d;
+        }));
+        JTable tblCat = exigirPorNombre(dlg, JTable.class, "tblCatalogoVentaDirecta");
+        JLabel lblEst = exigirPorNombre(dlg, JLabel.class, "lblEstadoVentaDirecta");
+        boolean cargado = esperarCondicion(() -> tblCat.getRowCount() == 1, Duration.ofSeconds(10));
+        assertThat(cargado)
+                .as("Catálogo cargado (rows=%d, estado=%s)",
+                        ejecutarEnEdt(tblCat::getRowCount), ejecutarEnEdt(lblEst::getText))
+                .isTrue();
+
+        JLabel testigo = exigirPorNombre(dlg, JLabel.class, "lblIndicadorDiscretoModoVD");
+        JLabel totalBs = exigirPorNombre(dlg, JLabel.class, "lblTotalBsVD");
+
+        assertThat(ejecutarEnEdt(testigo::isVisible)).isFalse();
+        assertThat(ejecutarEnEdt(testigo::getText)).isEqualTo("🌿");
+        String tipTestigo = ejecutarEnEdt(testigo::getToolTipText);
+        assertThat(tipTestigo).isNull();
+
+        enEdt(() -> {
+            dlg.agregarPlatoAlCarrito(cerveza, 5);
+        });
+        assertThat(ejecutarEnEdt(() -> String.valueOf(tblCat.getValueAt(0, 2)))).isEqualTo("Bs. 100.00");
+        assertThat(ejecutarEnEdt(totalBs::getText)).isEqualTo("Bs. 500.00");
+
+        // Simula switch Alt+F12 -> T2 (100.0000)
+        enEdt(() -> dlg.actualizarTasaYModo(new BigDecimal("100.0000"), true));
+        assertThat(ejecutarEnEdt(testigo::isVisible)).isTrue();
+        assertThat(ejecutarEnEdt(() -> String.valueOf(tblCat.getValueAt(0, 2)))).isEqualTo("Bs. 200.00");
+        assertThat(ejecutarEnEdt(totalBs::getText)).isEqualTo("Bs. 1000.00");
+
+        // Facturar registra la tasa activa (100.0000)
+        enEdt(() -> exigirPorNombre(dlg, JButton.class, "btnFacturarVentaDirecta").doClick());
+        esperarCondicionOfallar(() -> callback.get() != null, Duration.ofSeconds(4),
+                "Venta directa facturada con tasa secundaria");
+        assertThat(pedidoCapturado.get().getTasaCambio()).isEqualByComparingTo("100.0000");
+        assertThat(pedidoCapturado.get().getTotalBs()).isEqualByComparingTo("1000.00");
+
+        // Volver a T1 oculta el testigo y recalcula Bs.
+        enEdt(() -> dlg.actualizarTasaYModo(new BigDecimal("50.0000"), false));
+        assertThat(ejecutarEnEdt(testigo::isVisible)).isFalse();
+        assertThat(ejecutarEnEdt(() -> String.valueOf(tblCat.getValueAt(0, 2)))).isEqualTo("Bs. 100.00");
+        enEdt(dlg::dispose);
+    }
 }

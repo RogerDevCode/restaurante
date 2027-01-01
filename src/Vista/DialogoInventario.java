@@ -464,10 +464,10 @@ public class DialogoInventario extends JDialog {
         tablaMovimientos.getColumnModel().getColumn(1).setPreferredWidth(135);
         tablaMovimientos.getColumnModel().getColumn(2).setPreferredWidth(180);
         tablaMovimientos.getColumnModel().getColumn(3).setPreferredWidth(130);
-        tablaMovimientos.getColumnModel().getColumn(4).setPreferredWidth(60);
-        tablaMovimientos.getColumnModel().getColumn(5).setPreferredWidth(65);
-        tablaMovimientos.getColumnModel().getColumn(6).setPreferredWidth(65);
-        tablaMovimientos.getColumnModel().getColumn(7).setPreferredWidth(70);
+        tablaMovimientos.getColumnModel().getColumn(4).setPreferredWidth(68);
+        tablaMovimientos.getColumnModel().getColumn(5).setPreferredWidth(82);
+        tablaMovimientos.getColumnModel().getColumn(6).setPreferredWidth(72);
+        tablaMovimientos.getColumnModel().getColumn(7).setPreferredWidth(78);
         tablaMovimientos.getColumnModel().getColumn(8).setPreferredWidth(210);
         tablaMovimientos.getColumnModel().getColumn(9).setPreferredWidth(95);
         for (int col : new int[]{0, 4, 5, 6, 7}) {

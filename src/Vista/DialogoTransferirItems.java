@@ -153,9 +153,12 @@ public final class DialogoTransferirItems extends JDialog {
         tblItems = new JTable(modeloTabla);
         tblItems.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         tblItems.setRowHeight(28);
-        tblItems.getColumnModel().getColumn(0).setMaxWidth(58);
-        tblItems.getColumnModel().getColumn(2).setMaxWidth(64);
-        tblItems.getColumnModel().getColumn(3).setMaxWidth(105);
+        tblItems.getColumnModel().getColumn(0).setMinWidth(64);
+        tblItems.getColumnModel().getColumn(0).setMaxWidth(78);
+        tblItems.getColumnModel().getColumn(2).setMinWidth(58);
+        tblItems.getColumnModel().getColumn(2).setMaxWidth(74);
+        tblItems.getColumnModel().getColumn(3).setMinWidth(115);
+        tblItems.getColumnModel().getColumn(3).setMaxWidth(135);
         modeloTabla.addTableModelListener(e -> {
             int row = e.getFirstRow();
             if (row >= 0 && row < modeloTabla.getRowCount() && e.getColumn() == 3) {

@@ -142,7 +142,7 @@ class LimpiarMesaUiTest extends UiTestBase {
         verify(pedidosCtrl).anularPedido(eq(55),
                 eq("LIMPIEZA_MESA: Comensales se retiraron antes de servir"),
                 eq("Pedro Cajero"), eq(sup));
-        verify(sistema).mostrarAvisoEnBanda(argThat(msg -> msg != null && msg.contains("stock")));
+        verify(sistema, Mockito.timeout(2000)).mostrarAvisoEnBanda(argThat(msg -> msg != null && msg.contains("stock")));
     }
 
     @Test

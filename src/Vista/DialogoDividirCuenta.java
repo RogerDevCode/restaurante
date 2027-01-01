@@ -148,9 +148,12 @@ public final class DialogoDividirCuenta extends JDialog {
         tblItems = new JTable(modeloTabla);
         tblItems.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         tblItems.setRowHeight(28);
-        tblItems.getColumnModel().getColumn(0).setMaxWidth(64);
-        tblItems.getColumnModel().getColumn(2).setMaxWidth(60);
-        tblItems.getColumnModel().getColumn(3).setMaxWidth(115);
+        tblItems.getColumnModel().getColumn(0).setMinWidth(74);
+        tblItems.getColumnModel().getColumn(0).setMaxWidth(88);
+        tblItems.getColumnModel().getColumn(2).setMinWidth(58);
+        tblItems.getColumnModel().getColumn(2).setMaxWidth(74);
+        tblItems.getColumnModel().getColumn(3).setMinWidth(122);
+        tblItems.getColumnModel().getColumn(3).setMaxWidth(145);
         modeloTabla.addTableModelListener(e -> {
             int row = e.getFirstRow();
             if (row >= 0 && row < modeloTabla.getRowCount() && e.getColumn() == 3) {
