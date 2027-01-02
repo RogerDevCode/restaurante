@@ -992,6 +992,50 @@ class DialogoCobroPedidoMatrizUiTest extends UiTestBase {
         gestorLocal.liberar(7, 100);
     }
 
+    @Test
+    void liberarCentinelaAlCancelarNoBloqueaElEdt() throws Exception {
+        java.util.concurrent.CountDownLatch inicio = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.CountDownLatch soltar = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.atomic.AtomicInteger llamadasLiberar = new java.util.concurrent.atomic.AtomicInteger();
+        GestorBloqueoCobro gestorLento = Mockito.mock(GestorBloqueoCobro.class);
+        Mockito.doAnswer(inv -> {
+            llamadasLiberar.incrementAndGet();
+            inicio.countDown();
+            soltar.await(5, java.util.concurrent.TimeUnit.SECONDS);
+            return null;
+        }).when(gestorLento).liberar(Mockito.anyInt(), Mockito.anyInt());
+
+        Pedidos pedido = new Pedidos(88, 1, 2, "2026-12-18 10:15:00", bd("50.00"), "Salón",
+                "cajero1", "PENDIENTE", bd("40.0000"), bd("2000.00"));
+        Config cfg = new Config();
+        cfg.setTasaDolar(bd("40.0000"));
+        PedidosControlador ctrl = Mockito.mock(PedidosControlador.class);
+        PoliticaAcceso pol = Mockito.mock(PoliticaAcceso.class);
+        Frame owner = registrar(ejecutarEnEdt(() -> new Frame("owner-lock-edt")));
+        DialogoCobroPedido dlg = registrar(ejecutarEnEdt(() -> new DialogoCobroPedido(
+                owner, ctrl, 88, pedido, List.of(), gestorLento, 99, "cajero1", cfg,
+                pol, b -> {}, new ClienteRepositorioMemoria(), null)));
+
+        Method liberar = DialogoCobroPedido.class.getDeclaredMethod("liberarCentinela");
+        liberar.setAccessible(true);
+
+        long t0 = System.nanoTime();
+        enEdt(() -> {
+            try {
+                liberar.invoke(dlg);
+                liberar.invoke(dlg); // idempotente: no debe disparar dos liberaciones
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        long elapsedMs = java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - t0);
+        assertThat(elapsedMs).as("liberarCentinela no debe bloquear el EDT").isLessThan(300);
+        assertThat(inicio.await(2, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+        soltar.countDown();
+        assertThat(llamadasLiberar.get()).isEqualTo(1);
+        enEdt(dlg::dispose);
+    }
+
     // ---------- infraestructura del test ----------
 
     private DialogoCobroPedido crearCobro(boolean permisoCortesia, boolean tasaValida) throws Exception {

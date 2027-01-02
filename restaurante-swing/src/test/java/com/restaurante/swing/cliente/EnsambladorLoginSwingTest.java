@@ -224,4 +224,56 @@ class EnsambladorLoginSwingTest {
                 .toList();
         assertThat(accionesSwing).isEqualTo(accionesShared);
     }
+
+    @Test
+    void verificadorSesionNoBloqueaEdtUsaCacheYEsFailClosed() throws Exception {
+        Usuario admin = new Usuario(2, "Admin", "admin@local", "", "Administrador", true);
+        java.util.concurrent.atomic.AtomicInteger llamadas = new java.util.concurrent.atomic.AtomicInteger();
+        java.util.concurrent.atomic.AtomicBoolean respuesta = new java.util.concurrent.atomic.AtomicBoolean(true);
+
+        // 1. Caché off-EDT: múltiples consultas seguidas solo invocan BD una vez
+        java.util.function.BooleanSupplier vCache = EnsambladorLoginSwing.crearVerificadorSesionConCache(
+                admin, () -> {
+                    llamadas.incrementAndGet();
+                    return respuesta.get();
+                });
+        assertThat(vCache.getAsBoolean()).isTrue();
+        assertThat(vCache.getAsBoolean()).isTrue();
+        assertThat(vCache.getAsBoolean()).isTrue();
+        assertThat(llamadas.get()).isEqualTo(1);
+
+        // 2. En el EDT nunca bloquea esperando una consulta lenta de BD
+        java.util.concurrent.CountDownLatch inicioBg = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.CountDownLatch liberarBg = new java.util.concurrent.CountDownLatch(1);
+        java.util.function.BooleanSupplier vEdt = EnsambladorLoginSwing.crearVerificadorSesionConCache(
+                admin, () -> {
+                    inicioBg.countDown();
+                    try {
+                        liberarBg.await(5, java.util.concurrent.TimeUnit.SECONDS);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                    throw new RuntimeException("Timeout simulado MySQL");
+                });
+        long t0 = System.nanoTime();
+        java.util.concurrent.atomic.AtomicBoolean enEdtResultado = new java.util.concurrent.atomic.AtomicBoolean();
+        javax.swing.SwingUtilities.invokeAndWait(() -> enEdtResultado.set(vEdt.getAsBoolean()));
+        long elapsedMs = java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - t0);
+        assertThat(elapsedMs).as("no debe bloquear el EDT esperando JDBC").isLessThan(300);
+        assertThat(enEdtResultado.get()).isTrue();
+        assertThat(inicioBg.await(2, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+
+        // 3. Al fallar la revalidación off-EDT, queda fail-closed (false)
+        liberarBg.countDown();
+        long limite = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(2);
+        while (vEdt.getAsBoolean() && System.nanoTime() < limite) {
+            Thread.sleep(20);
+        }
+        assertThat(vEdt.getAsBoolean()).as("fail-closed tras error en BD").isFalse();
+
+        // 4. Usuario inválido siempre retorna false sin consultar BD
+        java.util.function.BooleanSupplier vNull = EnsambladorLoginSwing.crearVerificadorSesionConCache(
+                null, () -> { throw new AssertionError("no debe consultar"); });
+        assertThat(vNull.getAsBoolean()).isFalse();
+    }
 }

@@ -147,10 +147,9 @@ public final class EnsambladorLoginSwing implements AutoCloseable {
         final java.util.concurrent.atomic.AtomicReference<Set<PoliticaAcceso.Accion>> cachePermisos =
                 new java.util.concurrent.atomic.AtomicReference<>();
         final java.util.concurrent.atomic.AtomicLong ultimaCargaMs = new java.util.concurrent.atomic.AtomicLong(0L);
-        return new PoliticaAcceso(usuario, () -> {
-            if (usuario == null || usuario.getId() <= 0) {
-                return false;
-            }
+        final java.util.concurrent.atomic.AtomicBoolean refrescoPermisosEnCurso =
+                new java.util.concurrent.atomic.AtomicBoolean(false);
+        java.util.function.BooleanSupplier verificadorSesion = crearVerificadorSesionConCache(usuario, () -> {
             try {
                 return loginDaoLocal.esUsuarioActivoConRol(usuario.getId(), usuario.getRol());
             } catch (Exception ex) {
@@ -158,10 +157,31 @@ public final class EnsambladorLoginSwing implements AutoCloseable {
                         + " en la BD; acceso denegado por seguridad: " + ex.getMessage());
                 return false;
             }
-        }, () -> {
+        });
+        return new PoliticaAcceso(usuario, verificadorSesion, () -> {
             long ahora = System.currentTimeMillis();
             Set<PoliticaAcceso.Accion> cached = cachePermisos.get();
             if (cached != null && (ahora - ultimaCargaMs.get()) < 5_000L) {
+                return cached;
+            }
+            if (cached != null && javax.swing.SwingUtilities.isEventDispatchThread()) {
+                if (refrescoPermisosEnCurso.compareAndSet(false, true)) {
+                    Servicio.ConcurrenciaServicio.ejecutar(() -> {
+                        try {
+                            Set<PoliticaAcceso.Accion> cargados = accesosServicio.cargarPermisos(
+                                    usuario != null ? usuario.getRol() : null);
+                            cachePermisos.set(cargados);
+                            ultimaCargaMs.set(System.currentTimeMillis());
+                        } catch (Exception ex) {
+                            LOGGER.warning("No se pudieron recargar permisos del rol; acceso denegado por seguridad: "
+                                    + ex.getMessage());
+                            cachePermisos.set(Set.of());
+                            ultimaCargaMs.set(System.currentTimeMillis());
+                        } finally {
+                            refrescoPermisosEnCurso.set(false);
+                        }
+                    });
+                }
                 return cached;
             }
             try {
@@ -176,6 +196,62 @@ public final class EnsambladorLoginSwing implements AutoCloseable {
                 return Set.of();
             }
         });
+    }
+
+    /**
+     * Revalidación de sesión con caché de 5 s y ejecución estrictamente no bloqueante en el EDT:
+     * evita congelamientos de 30 s cuando MySQL sufre un timeout de socket durante eventos Swing
+     * (p. ej. al cancelar cobro o refrescar el Dashboard), manteniendo fail-closed ante fallos.
+     */
+    static java.util.function.BooleanSupplier crearVerificadorSesionConCache(
+            Usuario usuario,
+            java.util.function.BooleanSupplier verificadorJdbc) {
+        final long ttlMs = 5_000L;
+        final java.util.concurrent.atomic.AtomicBoolean estadoCache =
+                new java.util.concurrent.atomic.AtomicBoolean(usuario != null && usuario.isActivo());
+        final java.util.concurrent.atomic.AtomicLong ultimaVerificacionMs =
+                new java.util.concurrent.atomic.AtomicLong(0L);
+        final java.util.concurrent.atomic.AtomicBoolean refrescoEnCurso =
+                new java.util.concurrent.atomic.AtomicBoolean(false);
+        return () -> {
+            if (usuario == null || usuario.getId() <= 0) {
+                return false;
+            }
+            long ahora = System.currentTimeMillis();
+            long ultima = ultimaVerificacionMs.get();
+            if (ultima > 0L && (ahora - ultima) < ttlMs) {
+                return estadoCache.get();
+            }
+            if (javax.swing.SwingUtilities.isEventDispatchThread()) {
+                if (refrescoEnCurso.compareAndSet(false, true)) {
+                    Servicio.ConcurrenciaServicio.ejecutar(() -> {
+                        boolean vigente = false;
+                        try {
+                            vigente = verificadorJdbc.getAsBoolean();
+                        } catch (Exception ex) {
+                            LOGGER.warning("No se pudo revalidar sesión off-EDT; acceso denegado por seguridad: "
+                                    + ex.getMessage());
+                            vigente = false;
+                        } finally {
+                            estadoCache.set(vigente);
+                            ultimaVerificacionMs.set(System.currentTimeMillis());
+                            refrescoEnCurso.set(false);
+                        }
+                    });
+                }
+                return estadoCache.get();
+            }
+            boolean vigente = false;
+            try {
+                vigente = verificadorJdbc.getAsBoolean();
+            } catch (Exception ex) {
+                LOGGER.warning("No se pudo revalidar sesión; acceso denegado por seguridad: " + ex.getMessage());
+                vigente = false;
+            }
+            estadoCache.set(vigente);
+            ultimaVerificacionMs.set(System.currentTimeMillis());
+            return vigente;
+        };
     }
 
     /**

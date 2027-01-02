@@ -3560,7 +3560,11 @@ public final class Sistema extends javax.swing.JFrame {
         RefrescoVistas.suscribir(RefrescoVistas.HISTORIAL, this::ListarPedidos);
         RefrescoVistas.suscribir(RefrescoVistas.USUARIOS, this::ListarUsuarios);
         RefrescoVistas.suscribir(RefrescoVistas.CONFIG, this::ListarConfig);
-        RefrescoVistas.suscribir(RefrescoVistas.DASHBOARD, () -> { if (politicaAcceso.esAdministrador()) cargarDashboardYClientes(); });
+        RefrescoVistas.suscribir(RefrescoVistas.DASHBOARD, () -> Servicio.ConcurrenciaServicio.ejecutar(() -> {
+            if (politicaAcceso.esAdministrador()) {
+                javax.swing.SwingUtilities.invokeLater(this::cargarDashboardYClientes);
+            }
+        }));
         iniciarRefrescoPeriodicoModos();
         iniciarVigilanciaSesion();
     }
@@ -17486,16 +17490,40 @@ public final class Sistema extends javax.swing.JFrame {
         int idUser = getIdUsuarioActual() > 0 ? getIdUsuarioActual() : 1;
         String nomUser = getNombreUsuarioActual();
 
-        // 1. Validar centinela anti-colisión
-        Servicio.GestorBloqueoCobro.ResultadoBloqueo resBloqueo = gestorBloqueoCobro.adquirir(idPedido, idUser, nomUser);
-        if (!resBloqueo.adquirido()) {
-            LOGGER.warning("abrirModalCobroPedido: Centinela ocupado: " + resBloqueo.mensaje());
-            JOptionPane.showMessageDialog(this,
-                    resBloqueo.mensaje() + "\n(Intente nuevamente cuando termine la operación).",
-                    "Pedido en Proceso de Cobro", JOptionPane.WARNING_MESSAGE);
-            return;
-        }
+        // 1. Validar centinela anti-colisión fuera del EDT (evita congelamientos ante timeouts de BD/red)
+        Servicio.ConcurrenciaServicio.ejecutarAsync(
+                () -> gestorBloqueoCobro.adquirir(idPedido, idUser, nomUser),
+                resBloqueo -> {
+                    if (!resBloqueo.adquirido()) {
+                        LOGGER.warning("abrirModalCobroPedido: Centinela ocupado: " + resBloqueo.mensaje());
+                        JOptionPane.showMessageDialog(this,
+                                resBloqueo.mensaje() + "\n(Intente nuevamente cuando termine la operación).",
+                                "Pedido en Proceso de Cobro", JOptionPane.WARNING_MESSAGE);
+                        return;
+                    }
+                    cargarYMostrarDialogoCobro(idPedido, idUser, nomUser, destino, alFinalizarExitoso);
+                },
+                error -> {
+                    LOGGER.log(java.util.logging.Level.WARNING,
+                            "abrirModalCobroPedido: Error adquiriendo centinela para #" + idPedido + ": " + error.getMessage(), error);
+                    mostrarAvisoEnBanda("No se pudo reservar el pedido #" + idPedido + " para cobro. Reintente.");
+                });
+    }
 
+    private void liberarBloqueoCobroAsync(int idPedido, int idUser) {
+        if (gestorBloqueoCobro == null || idPedido <= 0) return;
+        Servicio.ConcurrenciaServicio.ejecutar(() -> {
+            try {
+                gestorBloqueoCobro.liberar(idPedido, idUser);
+            } catch (Exception ex) {
+                LOGGER.log(java.util.logging.Level.FINE,
+                        "Error liberando centinela de cobro para pedido #" + idPedido + ": " + ex.getMessage());
+            }
+        });
+    }
+
+    private void cargarYMostrarDialogoCobro(int idPedido, int idUser, String nomUser,
+                                            DestinoTrasCobro destino, Runnable alFinalizarExitoso) {
         // 2. Cargar pedido y detalles en background
         new PedidoEnPantallaSwingWorker(pedidosControlador, idPedido,
                 resultado -> {
@@ -17504,7 +17532,7 @@ public final class Sistema extends javax.swing.JFrame {
 
                     if (pedidoCargado == null || !"PENDIENTE".equalsIgnoreCase(pedidoCargado.getEstado())) {
                         LOGGER.warning("abrirModalCobroPedido: Pedido #" + idPedido + " no está PENDIENTE o es nulo");
-                        gestorBloqueoCobro.liberar(idPedido, idUser);
+                        liberarBloqueoCobroAsync(idPedido, idUser);
                         mostrarAvisoEnBanda("El pedido #" + idPedido + " no está en estado pendiente para cobrar.");
                         return;
                     }
@@ -17542,13 +17570,13 @@ public final class Sistema extends javax.swing.JFrame {
                         });
                     } catch (Exception ex) {
                         LOGGER.log(java.util.logging.Level.SEVERE, "abrirModalCobroPedido: Error instanciando diálogo: " + ex.getMessage(), ex);
-                        gestorBloqueoCobro.liberar(idPedido, idUser);
+                        liberarBloqueoCobroAsync(idPedido, idUser);
                         mostrarErrorCargaPedido(ex);
                     }
                 },
                 error -> {
                     LOGGER.log(java.util.logging.Level.SEVERE, "abrirModalCobroPedido: Error en PedidoEnPantallaSwingWorker: " + error.getMessage(), error);
-                    gestorBloqueoCobro.liberar(idPedido, idUser);
+                    liberarBloqueoCobroAsync(idPedido, idUser);
                     mostrarErrorCargaPedido(error);
                 }).execute();
     }

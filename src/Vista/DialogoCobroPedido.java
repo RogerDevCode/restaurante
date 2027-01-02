@@ -124,6 +124,7 @@ public class DialogoCobroPedido extends JDialog {
     private boolean actualizandoMontoInterno = false;
     private boolean enProcesamiento = false;
     private boolean centinelaVigente = true;
+    private final java.util.concurrent.atomic.AtomicBoolean centinelaLiberado = new java.util.concurrent.atomic.AtomicBoolean(false);
     private boolean renovacionEnCurso = false;
     private javax.swing.Timer timerRenovacionCentinela;
     private final com.restaurante.swing.cliente.GestorClaveIdempotencia clavesIdempotencia =
@@ -1892,42 +1893,47 @@ public class DialogoCobroPedido extends JDialog {
         if (timerRenovacionCentinela != null) {
             timerRenovacionCentinela.stop();
         }
-        try {
-            if (gestorBloqueo != null && idPedido > 0) {
-                gestorBloqueo.liberar(idPedido, idUsuario);
-            }
-        } catch (Exception ex) {
-            LOGGER.log(Level.FINE, "Error liberando centinela de pedido #" + idPedido + ": " + ex.getMessage());
+        if (gestorBloqueo == null || idPedido <= 0 || !centinelaLiberado.compareAndSet(false, true)) {
+            return;
         }
+        final GestorBloqueoCobro g = gestorBloqueo;
+        final int ped = idPedido;
+        final int usr = idUsuario;
+        Servicio.ConcurrenciaServicio.ejecutar(() -> {
+            try {
+                g.liberar(ped, usr);
+            } catch (Exception ex) {
+                LOGGER.log(Level.FINE, "Error liberando centinela de pedido #" + ped + ": " + ex.getMessage());
+            }
+        });
     }
 
     private void renovarCentinelaAsync() {
-        if (renovacionEnCurso || !isDisplayable()) return;
+        if (renovacionEnCurso || centinelaLiberado.get() || !isDisplayable()) return;
         renovacionEnCurso = true;
-        new SwingWorker<Boolean, Void>() {
-            @Override
-            protected Boolean doInBackground() {
-                return gestorBloqueo != null && gestorBloqueo.renovar(idPedido, idUsuario);
-            }
-
-            @Override
-            protected void done() {
-                renovacionEnCurso = false;
-                if (!isDisplayable()) return;
-                boolean renovado;
-                try {
-                    renovado = get();
-                } catch (Exception ex) {
-                    renovado = false;
-                }
-                if (!renovado) {
+        final GestorBloqueoCobro g = gestorBloqueo;
+        final int ped = idPedido;
+        final int usr = idUsuario;
+        Servicio.ConcurrenciaServicio.ejecutarAsync(
+                () -> g != null && !centinelaLiberado.get() && g.renovar(ped, usr),
+                renovado -> {
+                    renovacionEnCurso = false;
+                    if (centinelaLiberado.get() || !isDisplayable()) return;
+                    if (!Boolean.TRUE.equals(renovado)) {
+                        centinelaVigente = false;
+                        if (timerRenovacionCentinela != null) timerRenovacionCentinela.stop();
+                        refrescar();
+                        estado("Se perdió el bloqueo de este pedido. Cierre y vuelva a abrir el cobro.", Nivel.ERROR);
+                    }
+                },
+                ex -> {
+                    renovacionEnCurso = false;
+                    if (centinelaLiberado.get() || !isDisplayable()) return;
                     centinelaVigente = false;
                     if (timerRenovacionCentinela != null) timerRenovacionCentinela.stop();
                     refrescar();
                     estado("Se perdió el bloqueo de este pedido. Cierre y vuelva a abrir el cobro.", Nivel.ERROR);
-                }
-            }
-        }.execute();
+                });
     }
 
     // ================================================================= refresco de la vista
