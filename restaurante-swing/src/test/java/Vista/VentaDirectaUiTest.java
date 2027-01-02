@@ -227,4 +227,38 @@ class VentaDirectaUiTest extends UiTestBase {
         assertThat(ejecutarEnEdt(() -> String.valueOf(tblCat.getValueAt(0, 2)))).isEqualTo("Bs. 100.00");
         enEdt(dlg::dispose);
     }
+
+    @Test
+    void favoritoEnVentaDirectaMuestraIconoVectorialEstrellaSinGlifoUnicode() throws Exception {
+        Platos fav = crearPlato(1, "Parrilla Especial", "18.00", true);
+        fav.setFavorito(true);
+        Platos normal = crearPlato(2, "Agua Mineral", "1.50", false);
+        normal.setFavorito(false);
+        PlatosControlador platosCtrl = Mockito.mock(PlatosControlador.class);
+        when(platosCtrl.listarPlatosParaVenta(anyString(), anyString())).thenReturn(List.of(fav, normal));
+        PedidosControlador pedidosCtrl = Mockito.mock(PedidosControlador.class);
+        PoliticaAcceso pol = Mockito.mock(PoliticaAcceso.class);
+
+        Frame owner = registrar(enEdt(() -> new Frame("owner-vd-fav")));
+        DialogoVentaDirecta dlg = registrar(enEdt(() -> {
+            DialogoVentaDirecta d = DialogoVentaDirecta.crearParaPrueba(
+                    owner, platosCtrl, pedidosCtrl, pol,
+                    new BigDecimal("50.0000"), BigDecimal.ZERO, "Caja 1", true, r -> {});
+            d.setVisible(true);
+            return d;
+        }));
+        JTable tblCat = exigirPorNombre(dlg, JTable.class, "tblCatalogoVentaDirecta");
+        assertThat(esperarCondicion(() -> tblCat.getRowCount() == 2, Duration.ofSeconds(5))).isTrue();
+
+        JLabel c0 = (JLabel) ejecutarEnEdt(() -> tblCat.getCellRenderer(0, 0)
+                .getTableCellRendererComponent(tblCat, tblCat.getValueAt(0, 0), false, false, 0, 0));
+        assertThat(c0.getIcon()).as("favorito lleva icono vectorial estrella").isNotNull();
+        assertThat(c0.getText()).isEqualTo("Parrilla Especial").doesNotContain("★");
+
+        JLabel c1 = (JLabel) ejecutarEnEdt(() -> tblCat.getCellRenderer(1, 0)
+                .getTableCellRendererComponent(tblCat, tblCat.getValueAt(1, 0), false, false, 1, 0));
+        assertThat(c1.getIcon()).as("no favorito no lleva estrella").isNull();
+        assertThat(c1.getText()).isEqualTo("Agua Mineral");
+        enEdt(dlg::dispose);
+    }
 }

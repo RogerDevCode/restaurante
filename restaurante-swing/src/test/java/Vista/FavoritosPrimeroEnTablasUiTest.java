@@ -97,9 +97,12 @@ class FavoritosPrimeroEnTablasUiTest extends UiTestBase {
         }, Duration.ofSeconds(5), "Zarzuela de Mariscos sube a fila 0 en las tres JTables");
 
         ejecutarEnEdt(() -> {
-            assertThat(textoRenderizado(sistema.getTablePlatos(), 0, 0)).startsWith("★ ");
-            assertThat(textoRenderizado(sistema.getTblTemPlatos(), 0, 0)).startsWith("★ ");
-            assertThat(textoRenderizado(sistema.getPanelSplitScreen().getTablaCatalogo(), 0, 0)).startsWith("★ ");
+            assertThat(iconoRenderizado(sistema.getTablePlatos(), 0, 0)).isNotNull();
+            assertThat(iconoRenderizado(sistema.getTblTemPlatos(), 0, 0)).isNotNull();
+            assertThat(iconoRenderizado(sistema.getPanelSplitScreen().getTablaCatalogo(), 0, 0)).isNotNull();
+            assertThat(textoRenderizado(sistema.getTablePlatos(), 0, 0)).doesNotContain("★");
+            assertThat(textoRenderizado(sistema.getTblTemPlatos(), 0, 0)).doesNotContain("★");
+            assertThat(textoRenderizado(sistema.getPanelSplitScreen().getTablaCatalogo(), 0, 0)).doesNotContain("★");
             return null;
         });
     }
@@ -148,7 +151,8 @@ class FavoritosPrimeroEnTablasUiTest extends UiTestBase {
         }, Duration.ofSeconds(5), "el viewport de TablePlatos se desplaza para mostrar la fila 0");
 
         ejecutarEnEdt(() -> {
-            assertThat(textoRenderizado(sistema.getTablePlatos(), 0, 0)).isEqualTo("★ Plato 35");
+            assertThat(iconoRenderizado(sistema.getTablePlatos(), 0, 0)).isNotNull();
+            assertThat(textoRenderizado(sistema.getTablePlatos(), 0, 0)).isEqualTo("Plato 35");
             assertThat(sistema.getTablePlatos().getSelectedRow()).isEqualTo(-1);
             return null;
         });
@@ -168,10 +172,19 @@ class FavoritosPrimeroEnTablasUiTest extends UiTestBase {
                 .as("%s fila 3", etiqueta)
                 .isEqualTo("Arepa Clasica");
 
-        assertThat(textoRenderizado(tabla, 0, 0)).as("%s fila 0 estrella", etiqueta).startsWith("★ ");
-        assertThat(textoRenderizado(tabla, 1, 0)).as("%s fila 1 estrella", etiqueta).startsWith("★ ");
-        assertThat(textoRenderizado(tabla, 2, 0)).as("%s fila 2 sin estrella", etiqueta).doesNotStartWith("★ ");
-        assertThat(textoRenderizado(tabla, 3, 0)).as("%s fila 3 sin estrella", etiqueta).doesNotStartWith("★ ");
+        assertThat(iconoRenderizado(tabla, 0, 0)).as("%s fila 0 icono estrella", etiqueta).isNotNull();
+        assertThat(iconoRenderizado(tabla, 1, 0)).as("%s fila 1 icono estrella", etiqueta).isNotNull();
+        assertThat(iconoRenderizado(tabla, 2, 0)).as("%s fila 2 sin icono estrella", etiqueta).isNull();
+        assertThat(iconoRenderizado(tabla, 3, 0)).as("%s fila 3 sin icono estrella", etiqueta).isNull();
+        assertThat(textoRenderizado(tabla, 0, 0)).as("%s fila 0 sin caracter ★", etiqueta).doesNotContain("★");
+        assertThat(textoRenderizado(tabla, 1, 0)).as("%s fila 1 sin caracter ★", etiqueta).doesNotContain("★");
+    }
+
+    private static javax.swing.Icon iconoRenderizado(JTable tabla, int fila, int colVista) {
+        Object val = tabla.getValueAt(fila, colVista);
+        Component c = tabla.getCellRenderer(fila, colVista)
+                .getTableCellRendererComponent(tabla, val, false, false, fila, colVista);
+        return c instanceof JLabel lbl ? lbl.getIcon() : null;
     }
 
     private static String textoRenderizado(JTable tabla, int fila, int colVista) {

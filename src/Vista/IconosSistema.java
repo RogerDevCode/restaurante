@@ -38,6 +38,8 @@ public final class IconosSistema {
     public static final Color GRIS_OSCURO = new Color(51, 65, 85);          // 9.48:1
     public static final Color TEXTO_OSCURO = new Color(31, 41, 55);
     public static final Color SUBTITULO_OSCURO = new Color(55, 68, 82);
+    public static final Color DORADO_ESTRELLA = new Color(245, 158, 11);    // #F59E0B
+    public static final Color BORDE_ESTRELLA = new Color(180, 83, 9);       // #B45309
 
     public enum Tipo {
         COCINA,
@@ -81,7 +83,52 @@ public final class IconosSistema {
         SALA,
         MESA,
         PLATO,
-        CATEGORIA
+        CATEGORIA,
+        ESTRELLA
+    }
+
+    /** Icono vectorial de estrella dorada rellena (nítida en Windows/Linux sin depender de fuentes Unicode). */
+    public static Icon estrellaFavorito(int tam) {
+        final int size = Math.max(10, tam);
+        return new Icon() {
+            @Override public int getIconWidth() { return size; }
+            @Override public int getIconHeight() { return size; }
+            @Override public void paintIcon(Component c, Graphics g, int x, int y) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                try {
+                    g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                    g2.translate(x, y);
+                    double s = size / LIENZO;
+                    g2.scale(s, s);
+                    Path2D estrella = crearTrazoEstrella();
+                    g2.setColor(DORADO_ESTRELLA);
+                    g2.fill(estrella);
+                    g2.setColor(BORDE_ESTRELLA);
+                    g2.setStroke(new BasicStroke(1.3f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                    g2.draw(estrella);
+                } finally {
+                    g2.dispose();
+                }
+            }
+        };
+    }
+
+    private static Path2D crearTrazoEstrella() {
+        Path2D p = new Path2D.Double();
+        double cx = 12.0;
+        double cy = 12.2;
+        double rExt = 9.5;
+        double rInt = 4.1;
+        for (int i = 0; i < 10; i++) {
+            double ang = Math.toRadians(-90.0 + i * 36.0);
+            double r = (i % 2 == 0) ? rExt : rInt;
+            double px = cx + r * Math.cos(ang);
+            double py = cy + r * Math.sin(ang);
+            if (i == 0) p.moveTo(px, py);
+            else p.lineTo(px, py);
+        }
+        p.closePath();
+        return p;
     }
 
     private IconosSistema() {
@@ -425,6 +472,9 @@ public final class IconosSistema {
                 g2.draw(new RoundRectangle2D.Double(13, 4, 7, 7, 1.5, 1.5));
                 g2.draw(new RoundRectangle2D.Double(4, 13, 7, 7, 1.5, 1.5));
                 g2.draw(new RoundRectangle2D.Double(13, 13, 7, 7, 1.5, 1.5));
+            }
+            case ESTRELLA -> {
+                g2.fill(crearTrazoEstrella());
             }
         }
     }

@@ -219,13 +219,17 @@ public final class DialogoVentaDirecta extends JDialog {
         txtBuscar.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         txtBuscar.setPreferredSize(new Dimension(220, 34));
         txtBuscar.setToolTipText("Buscar producto por nombre o categoría (Enter agrega el primero)");
-        chkFavoritos = new JCheckBox("★ Favoritos");
+        chkFavoritos = new JCheckBox("Favoritos");
         chkFavoritos.setName("chkFavoritosVentaDirecta");
         chkFavoritos.setOpaque(false);
         chkFavoritos.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        JPanel pnlFav = new JPanel(new FlowLayout(FlowLayout.LEFT, 3, 0));
+        pnlFav.setOpaque(false);
+        pnlFav.add(new JLabel(IconosSistema.estrellaFavorito(13)));
+        pnlFav.add(chkFavoritos);
         barraBuscar.add(new JLabel("Buscar:"), BorderLayout.WEST);
         barraBuscar.add(txtBuscar, BorderLayout.CENTER);
-        barraBuscar.add(chkFavoritos, BorderLayout.EAST);
+        barraBuscar.add(pnlFav, BorderLayout.EAST);
         pnlIzq.add(barraBuscar, BorderLayout.NORTH);
 
         modeloCatalogo = new DefaultTableModel(new String[]{"Producto", "Precio $", "Precio Bs.", "Cocina"}, 0) {
@@ -244,6 +248,22 @@ public final class DialogoVentaDirecta extends JDialog {
         tblCatalogo.getColumnModel().getColumn(3).setPreferredWidth(72);
         tblCatalogo.getColumnModel().getColumn(3).setMinWidth(68);
         aplicarAlineacionNumerica(tblCatalogo, new int[]{1, 2}, new int[]{3});
+        final javax.swing.Icon iconoEstrellaVd = IconosSistema.estrellaFavorito(14);
+        tblCatalogo.getColumnModel().getColumn(0).setCellRenderer(new javax.swing.table.DefaultTableCellRenderer() {
+            @Override public java.awt.Component getTableCellRendererComponent(
+                    JTable t, Object v, boolean sel, boolean foc, int r, int c) {
+                JLabel lbl = (JLabel) super.getTableCellRendererComponent(t, v, sel, foc, r, c);
+                int modeloIdx = r;
+                try {
+                    modeloIdx = t.convertRowIndexToModel(r);
+                } catch (Exception ignored) {}
+                boolean fav = modeloIdx >= 0 && modeloIdx < catalogoFiltrado.size()
+                        && catalogoFiltrado.get(modeloIdx).isFavorito();
+                lbl.setIcon(fav ? iconoEstrellaVd : null);
+                lbl.setIconTextGap(5);
+                return lbl;
+            }
+        });
         pnlIzq.add(new JScrollPane(tblCatalogo), BorderLayout.CENTER);
 
         JPanel pieIzq = new JPanel(new WrapLayout(FlowLayout.RIGHT, 6, 4));
@@ -548,9 +568,8 @@ public final class DialogoVentaDirecta extends JDialog {
             BigDecimal usd = precioUsdDe(p);
             BigDecimal bs = precioBsDe(p);
             String cocinaTxt = p.enviarCocinaEfectivo() ? "Sí" : "No";
-            String nombreVis = p.isFavorito() ? ("★ " + p.getNombre()) : p.getNombre();
             modeloCatalogo.addRow(new Object[]{
-                    nombreVis,
+                    p.getNombre(),
                     String.format(Locale.US, "$%.2f", usd),
                     String.format(Locale.US, "Bs. %.2f", bs),
                     cocinaTxt

@@ -31,6 +31,7 @@ public class RendererPlato implements TableCellRenderer {
     /** Fondo neutro para filas impares sin categoría (Slate-50 / gris tenue). */
     public static final Color COLOR_ZEBRA_NEUTRO_IMPAR = new Color(248, 250, 252);
 
+    private static final javax.swing.Icon ICONO_ESTRELLA = IconosSistema.estrellaFavorito(14);
     private final Map<Integer, Platos> porId;
     private final JLabel etiqueta;
 
@@ -39,6 +40,7 @@ public class RendererPlato implements TableCellRenderer {
         this.etiqueta = new JLabel();
         this.etiqueta.setOpaque(true);
         this.etiqueta.setHorizontalAlignment(SwingConstants.LEFT);
+        this.etiqueta.setIconTextGap(5);
         this.etiqueta.setBorder(BorderFactory.createEmptyBorder(2, 6, 2, 6));
     }
 
@@ -63,6 +65,7 @@ public class RendererPlato implements TableCellRenderer {
         etiqueta.setFont(tabla != null ? tabla.getFont() : etiqueta.getFont());
         String valorStr = valor == null ? "" : valor.toString();
         etiqueta.setText(valorStr);
+        etiqueta.setIcon(null);
         etiqueta.setToolTipText(null);
 
         Platos p = null;
@@ -107,7 +110,7 @@ public class RendererPlato implements TableCellRenderer {
             }
             StringBuilder prefijo = new StringBuilder();
             if (p.isFavorito()) {
-                prefijo.append("★ ");
+                etiqueta.setIcon(ICONO_ESTRELLA);
             }
             if (p.getRankingTotal() != null && p.getRankingTotal().compareTo(BigDecimal.ZERO) > 0) {
                 prefijo.append("🔥 ");
@@ -118,7 +121,7 @@ public class RendererPlato implements TableCellRenderer {
         if (p != null) {
             StringBuilder tip = new StringBuilder();
             if (p.isFavorito()) {
-                tip.append("★ Favorito. ");
+                tip.append("Favorito. ");
             }
             if (p.getRankingTotal() != null && p.getRankingTotal().compareTo(BigDecimal.ZERO) > 0) {
                 tip.append("🔥 ").append(p.getRankingTotal().intValue()).append(" pedidos recientes. ");

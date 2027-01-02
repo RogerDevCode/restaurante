@@ -9423,7 +9423,7 @@ public final class Sistema extends javax.swing.JFrame {
         favoritos.sort((a, b) -> a.getNombre().compareToIgnoreCase(b.getNombre()));
 
         if (favoritos.isEmpty()) {
-            mostrarAvisoEnBanda("No hay platos marcados como favoritos. Márcalos con [★ Favorito] en Platos.");
+            mostrarAvisoEnBanda("No hay platos marcados como favoritos. Márcalos con [Favorito] en Platos.");
             return;
         }
 
@@ -9434,8 +9434,10 @@ public final class Sistema extends javax.swing.JFrame {
                 javax.swing.BorderFactory.createEmptyBorder(4, 4, 4, 4)
         ));
 
-        // Título del popup
-        javax.swing.JLabel lblTitulo = new javax.swing.JLabel("  ★ PLATOS FAVORITOS — " + descMesa + "  ");
+        // Título del popup con icono vectorial de estrella (evita □ en Windows)
+        javax.swing.JLabel lblTitulo = new javax.swing.JLabel("PLATOS FAVORITOS — " + descMesa);
+        lblTitulo.setIcon(IconosSistema.estrellaFavorito(14));
+        lblTitulo.setIconTextGap(6);
         lblTitulo.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
         lblTitulo.setForeground(new java.awt.Color(0, 102, 102));
         lblTitulo.setBorder(javax.swing.BorderFactory.createEmptyBorder(4, 8, 6, 8));
@@ -9443,6 +9445,7 @@ public final class Sistema extends javax.swing.JFrame {
         popup.addSeparator();
 
         BigDecimal tasa = getTasaActual();
+        javax.swing.Icon iconoFavItem = IconosSistema.estrellaFavorito(13);
 
         for (int i = 0; i < favoritos.size(); i++) {
             Platos p = favoritos.get(i);
@@ -9457,7 +9460,8 @@ public final class Sistema extends javax.swing.JFrame {
             String atajoTexto = (i < 9) ? ("[" + (i + 1) + "] ") : "    ";
             String textoItem = atajoTexto + p.getNombre() + "  —  " + precioStr;
 
-            javax.swing.JMenuItem item = new javax.swing.JMenuItem(textoItem);
+            javax.swing.JMenuItem item = new javax.swing.JMenuItem(textoItem, iconoFavItem);
+            item.setIconTextGap(6);
             item.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
             item.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
 
@@ -15125,15 +15129,17 @@ public final class Sistema extends javax.swing.JFrame {
             jPanel11.add(cbCategoriaFicha, new org.netbeans.lib.awtextra.AbsoluteConstraints(85, 187, 135, 26));
             cargarCategoriasFicha();
 
-            chkFavoritoFicha = new javax.swing.JCheckBox("★ Favorito");
+            chkFavoritoFicha = new javax.swing.JCheckBox("Favorito");
             chkFavoritoFicha.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 11));
             chkFavoritoFicha.setForeground(new java.awt.Color(160, 100, 0));
             chkFavoritoFicha.setBackground(new java.awt.Color(204, 204, 204));
             chkFavoritoFicha.setOpaque(false);
             chkFavoritoFicha.setFocusable(false);
             chkFavoritoFicha.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
-            chkFavoritoFicha.setToolTipText("Marcar como plato favorito (aparece siempre de primero con ★ en pedidos y comandas)");
-            jPanel11.add(chkFavoritoFicha, new org.netbeans.lib.awtextra.AbsoluteConstraints(224, 187, 105, 26));
+            chkFavoritoFicha.setToolTipText("Marcar como plato favorito (aparece siempre de primero con estrella dorada en pedidos y comandas)");
+            jPanel11.add(chkFavoritoFicha, new org.netbeans.lib.awtextra.AbsoluteConstraints(242, 187, 87, 26));
+            javax.swing.JLabel lblEstrellaFicha = new javax.swing.JLabel(IconosSistema.estrellaFavorito(13));
+            jPanel11.add(lblEstrellaFicha, new org.netbeans.lib.awtextra.AbsoluteConstraints(224, 187, 16, 26));
 
             chkAplicaIvaPlato = new javax.swing.JCheckBox(textoCheckboxIvaPlato(), true);
             chkAplicaIvaPlato.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 11));
@@ -18690,14 +18696,14 @@ public final class Sistema extends javax.swing.JFrame {
             if (value instanceof Platos p) {
                 String categoria = p.getCategoriaNombre() != null ? " · " + p.getCategoriaNombre() : "";
                 StringBuilder prefijo = new StringBuilder();
-                if (p.isFavorito()) {
-                    prefijo.append("★ ");
-                }
                 if (p.getRankingTotal() != null && p.getRankingTotal().compareTo(BigDecimal.ZERO) > 0) {
                     prefijo.append("🔥 ");
                 }
                 setText(prefijo.toString() + p.getNombre() + categoria);
-                if (p.getCategoriaColor() != null) {
+                if (p.isFavorito()) {
+                    setIcon(IconosSistema.estrellaFavorito(13));
+                    setIconTextGap(5);
+                } else if (p.getCategoriaColor() != null) {
                     setIcon(new IconoColor(p.getCategoriaColor()));
                 } else {
                     setIcon(null);
