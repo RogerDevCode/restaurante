@@ -755,7 +755,23 @@ public final class Sistema extends javax.swing.JFrame {
 
         cbModoSalidaHistorial = new javax.swing.JComboBox<>(Modelo.ModoSalidaTicket.values());
         cbModoSalidaHistorial.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 11));
-        cbModoSalidaHistorial.setToolTipText("Modo de salida del comprobante para reimpresiones");
+        cbModoSalidaHistorial.setToolTipText("Modo de salida del comprobante para reimpresiones (Tickera Térmica 80mm / PDF / PDF24)");
+        cbModoSalidaHistorial.setRenderer(new javax.swing.DefaultListCellRenderer() {
+            @Override
+            public java.awt.Component getListCellRendererComponent(
+                    javax.swing.JList<?> list, Object value, int index, boolean isSelected, boolean cellHasFocus) {
+                super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
+                if (value instanceof Modelo.ModoSalidaTicket m) {
+                    setText(switch (m) {
+                        case TERMICA_DIRECTA -> "Tickera 80mm";
+                        case VISOR_PDF -> "PDF / Visor";
+                        case PDF24_CREATOR -> "PDF24";
+                    });
+                    setToolTipText(m.getEtiqueta());
+                }
+                return this;
+            }
+        });
         cbModoSalidaHistorial.addActionListener(e -> {
             if (!sincronizandoModoSalida && cbModoSalidaHistorial.getSelectedItem() instanceof Modelo.ModoSalidaTicket m) {
                 cambiarModoSalidaGlobal(m);
@@ -984,7 +1000,8 @@ public final class Sistema extends javax.swing.JFrame {
         btnPrevisualizarPedido.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         btnPrevisualizarPedido.setEnabled(false);
         if (urlLupa != null) {
-            btnPrevisualizarPedido.setIcon(new javax.swing.ImageIcon(urlLupa));
+            btnPrevisualizarPedido.setIcon(new javax.swing.ImageIcon(
+                    new javax.swing.ImageIcon(urlLupa).getImage().getScaledInstance(16, 16, java.awt.Image.SCALE_SMOOTH)));
         }
         btnPrevisualizarPedido.addActionListener(this::btnPrevisualizarPedidoActionPerformed);
         jPanel25.add(btnPrevisualizarPedido, new org.netbeans.lib.awtextra.AbsoluteConstraints(821, 440, 145, 40));
@@ -1071,7 +1088,7 @@ public final class Sistema extends javax.swing.JFrame {
 
         // Panel de logo/icono en pestaña 6 (Datos de la Empresa) — MigLayout (sin AbsoluteLayout)
         javax.swing.JPanel panelLogoConfig = new javax.swing.JPanel(new net.miginfocom.swing.MigLayout(
-                "fillx, insets 16, gap 8", "[grow, fill]", ""));
+                "fillx, insets 16, gap 8", "[grow, fill, 100:760:760]", ""));
         panelLogoConfigRef = panelLogoConfig;
         panelLogoConfig.setBackground(new java.awt.Color(245, 245, 245));
 
@@ -1113,7 +1130,7 @@ public final class Sistema extends javax.swing.JFrame {
 
         // Pestaña de Impresión y Salida de Tickets — MigLayout (sin layout nulo)
         javax.swing.JPanel panelImpresionConfig = new javax.swing.JPanel(new net.miginfocom.swing.MigLayout(
-                "fillx, insets 16, gap 8", "[grow, fill]", ""));
+                "fillx, insets 16, gap 8", "[grow, fill, 100:760:760]", ""));
         panelImpresionConfigRef = panelImpresionConfig;
         panelImpresionConfig.setBackground(new java.awt.Color(245, 245, 245));
 
@@ -1234,7 +1251,9 @@ public final class Sistema extends javax.swing.JFrame {
                 + "Nota: Si 'PDF24' no está instalado en este equipo, el sistema abrirá automáticamente el visor PDF estándar.",
                 new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 11),
                 new java.awt.Color(70, 70, 70));
-        panelImpresionConfig.add(txtInfoModos, "growx, hmin 200, wrap");
+        // Sin tope, el pref. del area (linea mas larga) desborda la columna MigLayout.
+        txtInfoModos.setMinimumSize(new java.awt.Dimension(120, 200));
+        panelImpresionConfig.add(txtInfoModos, "growx, wmax 700, hmin 200, wrap");
 
         javax.swing.JLabel lblModoCobroTit = new javax.swing.JLabel("Pantalla de cobro predeterminada (A / B / C):");
         lblModoCobroTit.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
@@ -1320,7 +1339,7 @@ public final class Sistema extends javax.swing.JFrame {
         lblFechaTasaConfig = new javax.swing.JLabel("");
         lblFechaTasaConfig.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 11));
         lblFechaTasaConfig.setForeground(new java.awt.Color(55, 65, 81));
-        jPanel8.add(lblFechaTasaConfig, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 286, 260, 14));
+        jPanel8.add(lblFechaTasaConfig, new org.netbeans.lib.awtextra.AbsoluteConstraints(10, 286, 260, 20));
 
         // Campos para configuración de Cliente Predeterminado en jPanel8
         javax.swing.JLabel lblCliDef = new javax.swing.JLabel("Cliente Predeterminado");
@@ -3325,8 +3344,8 @@ public final class Sistema extends javax.swing.JFrame {
                 java.awt.Font.BOLD | java.awt.Font.ITALIC, base);
 
         int cabe = -1;
-        // 1) Icono completo (96×96) si el texto cabe al menos a 18 pt
-        if (iconoTituloOriginal != null && anchoDisp >= 140) {
+        // 1) Icono completo (96×96) solo si cabe tanto en ancho como en alto (evita recorte vertical en 90 px)
+        if (iconoTituloOriginal != null && anchoDisp >= 140 && (altoCab <= 0 || altoCab >= 100)) {
             jLabel38.setIcon(iconoTituloOriginal);
             cabe = AjusteTextoUi.tamanoFuenteQueCabe(jLabel38, fuenteBase, 18, tope, anchoDisp);
         }
@@ -10111,7 +10130,11 @@ public final class Sistema extends javax.swing.JFrame {
         btnCierreXDash.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
         btnCierreXDash.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         java.net.URL urlPrintDash = getClass().getResource("/Img/print.png");
-        if (urlPrintDash != null) btnCierreXDash.setIcon(new javax.swing.ImageIcon(urlPrintDash));
+        javax.swing.ImageIcon icoPrintDash = urlPrintDash != null
+                ? new javax.swing.ImageIcon(new javax.swing.ImageIcon(urlPrintDash).getImage()
+                        .getScaledInstance(20, 20, java.awt.Image.SCALE_SMOOTH))
+                : null;
+        if (icoPrintDash != null) btnCierreXDash.setIcon(icoPrintDash);
         btnCierreXDash.setToolTipText("Generar e imprimir Cierre Parcial de Caja (Corte X)");
         btnCierreXDash.addActionListener(e -> solicitarCierreCaja(Modelo.CierreCaja.TipoCierre.PARCIAL));
         pnlHeader.add(btnCierreXDash);
@@ -10119,7 +10142,7 @@ public final class Sistema extends javax.swing.JFrame {
         javax.swing.JButton btnCierreZDash = new javax.swing.JButton("Corte Z");
         btnCierreZDash.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
         btnCierreZDash.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
-        if (urlPrintDash != null) btnCierreZDash.setIcon(new javax.swing.ImageIcon(urlPrintDash));
+        if (icoPrintDash != null) btnCierreZDash.setIcon(icoPrintDash);
         btnCierreZDash.setToolTipText("Generar e imprimir Cierre Total definitivo de la jornada (Corte Z)");
         btnCierreZDash.addActionListener(e -> solicitarCierreCaja(Modelo.CierreCaja.TipoCierre.TOTAL));
         pnlHeader.add(btnCierreZDash);
@@ -10128,7 +10151,10 @@ public final class Sistema extends javax.swing.JFrame {
         btnLogsDash.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 12));
         btnLogsDash.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         java.net.URL urlLogsDash = getClass().getResource("/Img/lupa.png");
-        if (urlLogsDash != null) btnLogsDash.setIcon(new javax.swing.ImageIcon(urlLogsDash));
+        if (urlLogsDash != null) {
+            btnLogsDash.setIcon(new javax.swing.ImageIcon(new javax.swing.ImageIcon(urlLogsDash).getImage()
+                    .getScaledInstance(20, 20, java.awt.Image.SCALE_SMOOTH)));
+        }
         btnLogsDash.setToolTipText("Consultar los logs del día, errores SQL y eventos de carga");
         btnLogsDash.addActionListener(e -> mostrarDialogoLogsDelDia());
         pnlHeader.add(btnLogsDash);
@@ -10138,7 +10164,8 @@ public final class Sistema extends javax.swing.JFrame {
         btnRefrescar.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         java.net.URL urlRefresh = getClass().getResource("/Img/Actualizar (2).png");
         if (urlRefresh != null) {
-            btnRefrescar.setIcon(new javax.swing.ImageIcon(urlRefresh));
+            btnRefrescar.setIcon(new javax.swing.ImageIcon(new javax.swing.ImageIcon(urlRefresh).getImage()
+                    .getScaledInstance(20, 20, java.awt.Image.SCALE_SMOOTH)));
         }
         btnRefrescar.setToolTipText("Actualizar métricas y datos del Dashboard");
         btnRefrescar.addActionListener(e -> cargarDashboardYClientes());

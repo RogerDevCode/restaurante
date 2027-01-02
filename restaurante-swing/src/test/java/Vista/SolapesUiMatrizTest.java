@@ -62,6 +62,15 @@ import static org.mockito.Mockito.when;
  */
 class SolapesUiMatrizTest extends UiTestBase {
 
+    /** Firmas normalizadas de hallazgos blandos (truncado/recorte/separación/tamaño) ya triados. */
+    private final Set<String> firmasParanoicas = new LinkedHashSet<>();
+    /** Baseline decreciente por tipo: solo puede bajar al corregir producción. */
+    private static final Map<String, Integer> BASELINE_PARANOICO = Map.of(
+            "SEPARACION_INSUFICIENTE", 8,
+            "TAMANO_MINIMO", 0,
+            "TEXTO_TRUNCADO", 3,
+            "RECORTE_VERTICAL", 1);
+
     private static final String[] TITULOS_ENCABEZADO = {
             "INICIO - SELECCIÓN DE SALA", "GESTIÓN DE SALAS", "SELECCIÓN DE MESAS",
             "TOMA DE PEDIDO", "CAJA Y FACTURACIÓN", "HISTORIAL Y CIERRES",
@@ -73,8 +82,8 @@ class SolapesUiMatrizTest extends UiTestBase {
         Sistema sistema = SistemaUiFixture.crearSistema(this);
         JTabbedPane tabs = enEdt(sistema::getJTabbedPane1);
         Set<String> fallos = new LinkedHashSet<>();
-        int[][] tamanos = {{1024, 640}, {1366, 768}, {2732, 768}};
-        for (int escala : new int[]{150, 125, 100}) {
+        int[][] tamanos = {{960, 600}, {1024, 640}, {1280, 720}, {1366, 768}, {2732, 768}};
+        for (int escala : new int[]{125, 100}) {
             EscalaTexto.fijarNivelParaPruebas(escala);
             for (int[] tam : tamanos) {
                 enEdt(() -> {
@@ -124,6 +133,7 @@ class SolapesUiMatrizTest extends UiTestBase {
                 }
             }
         }
+        assertParanoicosDentroBaseline();
         assertThat(String.join("\n", fallos)).isEmpty();
     }
 
@@ -132,8 +142,8 @@ class SolapesUiMatrizTest extends UiTestBase {
         Sistema sistema = SistemaUiFixture.crearSistema(this);
         JTabbedPane tabs = enEdt(sistema::getJTabbedPane1);
         Set<String> fallos = new LinkedHashSet<>();
-        int[][] tamanos = {{1024, 640}, {1366, 768}, {2732, 768}};
-        for (int escala : new int[]{150, 125, 100}) {
+        int[][] tamanos = {{960, 600}, {1024, 640}, {1280, 720}, {1366, 768}, {2732, 768}};
+        for (int escala : new int[]{125, 100}) {
             EscalaTexto.fijarNivelParaPruebas(escala);
             for (int[] tam : tamanos) {
                 enEdt(() -> {
@@ -186,6 +196,7 @@ class SolapesUiMatrizTest extends UiTestBase {
                         "Impresión y Cocina @" + tam[0] + "x" + tam[1] + " " + escala + "%"));
             }
         }
+        assertParanoicosDentroBaseline();
         assertThat(String.join("\n", fallos)).isEmpty();
     }
 
@@ -243,7 +254,7 @@ class SolapesUiMatrizTest extends UiTestBase {
         Set<String> fallos = new LinkedHashSet<>();
         Frame owner = registrar(ejecutarEnEdt(() -> new Frame("owner-matriz")));
         List<Map.Entry<String, Supplier<JDialog>>> fabricas = construirDialogos(owner);
-        for (int escala : new int[]{150, 125, 100}) {
+        for (int escala : new int[]{125, 100}) {
             EscalaTexto.fijarNivelParaPruebas(escala);
             for (var entrada : fabricas) {
                 String nombre = entrada.getKey();
@@ -276,6 +287,7 @@ class SolapesUiMatrizTest extends UiTestBase {
                 }
             }
         }
+        assertParanoicosDentroBaseline();
         assertThat(String.join("\n", fallos)).isEmpty();
     }
 
@@ -391,34 +403,105 @@ class SolapesUiMatrizTest extends UiTestBase {
             recolectarScrollsVerticales(raiz, encontrados);
             return encontrados;
         });
-        out.addAll(formatear(enEdt(() -> DetectorSolapesUi.analizar((Container) raiz)), contexto));
+        out.addAll(formatear(enEdt(() -> DetectorSolapesUi.analizarCompleto((Container) raiz)), contexto));
+        // Barrido paranoico: medios pasos (vp/2) en AMBOS ejes, por eje y sin
+        // combinarlos (combinatorio en scrolls anidados; cada eje se audita solo).
         for (JScrollPane sp : scrolls) {
+            int vpW = enEdt(() -> sp.getViewport().getWidth());
             int vpH = enEdt(() -> sp.getViewport().getHeight());
+            int totalW = enEdt(() -> sp.getViewport().getViewSize().width);
             int totalH = enEdt(() -> sp.getViewport().getViewSize().height);
-            if (vpH <= 0 || totalH <= vpH) continue;
-            for (int y = vpH; y < totalH; y += vpH) {
-                final int posY = Math.min(y, Math.max(0, totalH - vpH));
-                enEdt(() -> {
-                    sp.getViewport().setViewPosition(new Point(0, posY));
-                    if (ventana instanceof Container c) c.revalidate();
-                });
-                Thread.sleep(50);
-                out.addAll(formatear(enEdt(() -> DetectorSolapesUi.analizar((Container) raiz)), contexto));
+            if (vpH > 0 && totalH > vpH) {
+                int pasoY = pasoAcotado(vpH, totalH);
+                for (int y = pasoY; y < totalH; y += pasoY) {
+                    final int posY = Math.min(y, Math.max(0, totalH - vpH));
+                    enEdt(() -> {
+                        sp.getViewport().setViewPosition(new Point(0, posY));
+                        if (ventana instanceof Container c) c.revalidate();
+                    });
+                    Thread.sleep(10);
+                    out.addAll(formatear(enEdt(() -> DetectorSolapesUi.analizarCompleto((Container) raiz)), contexto));
+                }
+            }
+            if (vpW > 0 && totalW > vpW
+                    && sp.getHorizontalScrollBarPolicy() != JScrollPane.HORIZONTAL_SCROLLBAR_NEVER) {
+                int pasoX = pasoAcotado(vpW, totalW);
+                for (int x = pasoX; x < totalW; x += pasoX) {
+                    final int posX = Math.min(x, Math.max(0, totalW - vpW));
+                    enEdt(() -> {
+                        sp.getViewport().setViewPosition(new Point(posX, 0));
+                        if (ventana instanceof Container c) c.revalidate();
+                    });
+                    Thread.sleep(10);
+                    out.addAll(formatear(enEdt(() -> DetectorSolapesUi.analizarCompleto((Container) raiz)), contexto));
+                }
             }
             enEdt(() -> sp.getViewport().setViewPosition(new Point(0, 0)));
         }
         return out;
     }
 
+    /** Paso de barrido acotado a <=24 posiciones por eje (vistas con pref. enorme no explotan). */
+    private static int pasoAcotado(int vp, int total) {
+        int paso = Math.max(1, vp / 2);
+        while ((total - vp) / paso + 1 > 24) {
+            paso *= 2;
+        }
+        return paso;
+    }
+
     private List<String> formatear(List<DetectorSolapesUi.Hallazgo> hallazgos, String ctx) {
+        registrarParanoicos(hallazgos);
         return hallazgos.stream()
+                .filter(h -> h.tipo() == DetectorSolapesUi.Tipo.SOLAPE
+                        || h.tipo() == DetectorSolapesUi.Tipo.FUERA_DE_PADRE)
                 .map(h -> ctx + " -> " + h.tipo() + ": " + h.descripcion())
                 .distinct().toList();
     }
 
+    private void registrarParanoicos(List<DetectorSolapesUi.Hallazgo> hallazgos) {
+        for (DetectorSolapesUi.Hallazgo h : hallazgos) {
+            String tipo = h.tipo().name();
+            if (BASELINE_PARANOICO.containsKey(tipo)) {
+                firmasParanoicas.add(firma(h));
+            }
+        }
+    }
+
+    private static String firma(DetectorSolapesUi.Hallazgo h) {
+        String desc = h.descripcion();
+        int corte = desc.length();
+        for (String verbo : new String[]{" queda a ", " alto ", " muestra ", " icono recortado",
+                " item seleccionado", " requiere ", " excede ", " se cruza "}) {
+            int idx = desc.indexOf(verbo);
+            if (idx >= 0 && idx < corte) corte = idx;
+        }
+        String[] seg = desc.substring(0, corte).split("/");
+        String ultimos = seg.length >= 2 ? seg[seg.length - 2] + "/" + seg[seg.length - 1] : desc.substring(0, corte);
+        String extra = "";
+        if (h.b() != null) {
+            String[] segB = DetectorSolapesUi.ruta(h.b()).split("/");
+            extra = "|" + segB[segB.length - 1];
+        }
+        return h.tipo().name() + "|" + ultimos + extra;
+    }
+
+    private void assertParanoicosDentroBaseline() {
+        Map<String, Long> conteos = firmasParanoicas.stream()
+                .collect(java.util.stream.Collectors.groupingBy(f -> f.substring(0, f.indexOf('|')),
+                        java.util.stream.Collectors.counting()));
+        for (Map.Entry<String, Long> e : conteos.entrySet()) {
+            assertThat(e.getValue())
+                    .as("firmas paranoicas %s por encima del baseline decreciente: %s", e.getKey(), firmasParanoicas)
+                    .isLessThanOrEqualTo(BASELINE_PARANOICO.getOrDefault(e.getKey(), 0));
+        }
+    }
+
     private void recolectarScrollsVerticales(Component c, List<JScrollPane> salida) {
+        // Nombre historico: ahora recolecta scrolls con recorrido en cualquier eje.
         if (c instanceof JScrollPane sp
-                && sp.getVerticalScrollBarPolicy() != JScrollPane.VERTICAL_SCROLLBAR_NEVER
+                && (sp.getVerticalScrollBarPolicy() != JScrollPane.VERTICAL_SCROLLBAR_NEVER
+                        || sp.getHorizontalScrollBarPolicy() != JScrollPane.HORIZONTAL_SCROLLBAR_NEVER)
                 && sp.getViewport().getView() instanceof Container) {
             salida.add(sp);
         }

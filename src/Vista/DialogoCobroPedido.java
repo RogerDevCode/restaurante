@@ -847,7 +847,7 @@ public class DialogoCobroPedido extends JDialog {
         btnClienteDefecto.setToolTipText("Restablecer cliente genérico Consumidor Final (V-00000000)");
         btnClienteDefecto.addActionListener(e -> restablecerClienteDefecto());
 
-        JPanel pnlAccCli = new JPanel(new FlowLayout(FlowLayout.LEFT, 3, 0));
+        JPanel pnlAccCli = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
         pnlAccCli.setOpaque(false);
         pnlAccCli.add(btnClienteDefecto);
         pnlAccCli.add(btnCambiarCliente);

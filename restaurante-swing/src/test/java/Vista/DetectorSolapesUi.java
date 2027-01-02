@@ -20,7 +20,7 @@ final class DetectorSolapesUi {
 
     static final String PROP_TRUNCADO_INTENCIONAL = AjusteTextoUi.PROP_TRUNCADO_INTENCIONAL;
 
-    enum Tipo { SOLAPE, FUERA_DE_PADRE, TEXTO_TRUNCADO, RECORTE_VERTICAL }
+    enum Tipo { SOLAPE, FUERA_DE_PADRE, TEXTO_TRUNCADO, RECORTE_VERTICAL, SEPARACION_INSUFICIENTE, TAMANO_MINIMO }
 
     record Hallazgo(Tipo tipo, String descripcion, Component a, Component b, int area) {}
 
@@ -29,6 +29,19 @@ final class DetectorSolapesUi {
             new ReglaTextoTruncado(),
             new ReglaRecorteVertical(),
             new ReglaSolape());
+
+    /** Reglas paranoicas (separacion/tamano minimo): solo las exige la matriz con baseline decreciente. */
+    static final List<LayoutRule> REGLAS_PARANOICAS = List.of(
+            new ReglaSeparacionMinima(),
+            new ReglaTamanoMinimoAccionable(),
+            new ReglaComboIconoParanoica(),
+            new ReglaRecorteVerticalParanoica());
+
+    static List<Hallazgo> analizarCompleto(Container raiz) {
+        List<LayoutRule> todas = new ArrayList<>(REGLAS);
+        todas.addAll(REGLAS_PARANOICAS);
+        return analizar(raiz, todas);
+    }
 
     private DetectorSolapesUi() {}
 

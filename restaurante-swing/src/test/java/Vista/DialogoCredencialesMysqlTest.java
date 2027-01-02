@@ -88,6 +88,14 @@ class DialogoCredencialesMysqlTest {
         assertTrue(contenido.contains("MYSQL_USER=root\r\n"));
         assertTrue(contenido.contains("MYSQL_PASSWORD=secreta\r\n"));
         assertTrue(contenido.contains("AUTH_TOKEN_SECRET=keep-me\r\n"));
+
+        Path log = tempDir.resolve("logs/conexion-mysql.log");
+        assertTrue(Files.isRegularFile(log), "debe registrar el fallo inicial en logs/conexion-mysql.log");
+        String detalle = Files.readString(log, StandardCharsets.UTF_8);
+        assertTrue(detalle.contains("etapa=conexionInicial"));
+        assertTrue(detalle.contains("Access denied"));
+        assertTrue(detalle.contains("vendorCode=1045"));
+        assertFalse(detalle.contains("secreta"), "el log nunca debe contener la clave");
     }
 
     @Test
@@ -108,6 +116,11 @@ class DialogoCredencialesMysqlTest {
 
         assertFalse(ok);
         assertEquals(original, Files.readString(env, StandardCharsets.UTF_8));
+
+        String detalle = Files.readString(tempDir.resolve("logs/conexion-mysql.log"), StandardCharsets.UTF_8);
+        assertTrue(detalle.contains("etapa=conexionInicial"));
+        assertTrue(detalle.contains("SQLState=28000"));
+        assertFalse(detalle.contains("mala"), "el log nunca debe contener la clave del .env");
     }
 
     @Test

@@ -25,20 +25,29 @@ final class ReglaSolape implements LayoutRule {
     @Override
     public List<DetectorSolapesUi.Hallazgo> verificar(List<Component> visibles, Container raiz) {
         List<DetectorSolapesUi.Hallazgo> salida = new ArrayList<>();
-        for (int i = 0; i < visibles.size(); i++) {
-            Component a = visibles.get(i);
-            if (!esCandidatoSolape(a)) continue;
-            Rectangle ra = rectVisible(a);
-            if (ra == null) continue;
-            for (int j = i + 1; j < visibles.size(); j++) {
-                Component b = visibles.get(j);
+        // Cache por componente: rectVisible recorre ancestros y usa
+        // getLocationOnScreen; repetirlo por pareja dominaba el tiempo de la matriz.
+        java.util.List<Component> candidatos = new ArrayList<>();
+        java.util.Map<Component, Rectangle> rects = new java.util.IdentityHashMap<>();
+        for (Component c : visibles) {
+            if (!esCandidatoSolape(c)) continue;
+            Rectangle r = rectVisible(c);
+            if (r != null) {
+                candidatos.add(c);
+                rects.put(c, r);
+            }
+        }
+        for (int i = 0; i < candidatos.size(); i++) {
+            Component a = candidatos.get(i);
+            Rectangle ra = rects.get(a);
+            for (int j = i + 1; j < candidatos.size(); j++) {
+                Component b = candidatos.get(j);
                 if (SwingUtilities.isDescendingFrom(a, b) || SwingUtilities.isDescendingFrom(b, a)
-                        || !esCandidatoSolape(b) || esInternoDeControl(a, b)) continue;
-                Rectangle rb = rectVisible(b);
-                if (rb == null) continue;
+                        || esInternoDeControl(a, b)) continue;
+                Rectangle rb = rects.get(b);
                 Rectangle interseccion = ra.intersection(rb);
                 int area = interseccion.width * interseccion.height;
-                if (interseccion.width >= 2 && interseccion.height >= 2 && area >= 24) {
+                if (interseccion.width >= 1 && interseccion.height >= 1 && area >= 1) {
                     salida.add(new DetectorSolapesUi.Hallazgo(DetectorSolapesUi.Tipo.SOLAPE,
                             DetectorSolapesUi.ruta(a) + " se cruza con " + DetectorSolapesUi.ruta(b) + " en " + interseccion,
                             a, b, area));

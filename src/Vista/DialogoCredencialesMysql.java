@@ -108,6 +108,7 @@ public final class DialogoCredencialesMysql {
             return true;
         } catch (SQLException | RuntimeException ex) {
             CredencialesMysql sugeridas = leerSugeridas(proveedor);
+            registrarFalloConexion(archivoEnv, sugeridas, "conexionInicial", ex);
             String errorActual = describirErrorConexion(ex);
 
             for (int intento = 1; intento <= Math.max(1, maxIntentos); intento++) {
@@ -130,6 +131,7 @@ public final class DialogoCredencialesMysql {
                     }
                     return true;
                 } catch (SQLException | RuntimeException retryEx) {
+                    registrarFalloConexion(archivoEnv, ingresadas, "reintento" + intento, retryEx);
                     errorActual = describirErrorConexion(retryEx);
                     sugeridas = new CredencialesMysql(
                             ingresadas.host(),
@@ -169,6 +171,62 @@ public final class DialogoCredencialesMysql {
             return "Faltan credenciales de MySQL en el archivo .env.";
         }
         return raw.length() > 180 ? raw.substring(0, 180) + "..." : raw;
+    }
+
+    /** Log de diagnostico junto al .env efectivo: {@code <dir del .env>/logs/conexion-mysql.log}. */
+    static Path rutaLogConexion(Path archivoEnv) {
+        Path destino = archivoEnv != null ? archivoEnv.toAbsolutePath() : Path.of(".env").toAbsolutePath();
+        Path padre = destino.getParent();
+        if (padre == null) {
+            padre = Path.of("").toAbsolutePath();
+        }
+        return padre.resolve("logs").resolve("conexion-mysql.log");
+    }
+
+    /**
+     * Registra el detalle tecnico del fallo de conexion (host/puerto/BD/usuario,
+     * SQLState, codigo de vendor y pila de la causa raiz). Nunca incluye la clave.
+     * Best-effort: si el archivo no se puede escribir solo deja aviso en el log de la app.
+     */
+    static void registrarFalloConexion(Path archivoEnv, CredencialesMysql cred, String etapa, Throwable error) {
+        try {
+            Path log = rutaLogConexion(archivoEnv);
+            Files.createDirectories(log.getParent());
+            Throwable raiz = error;
+            while (raiz != null && raiz.getCause() != null && raiz.getCause() != raiz) {
+                raiz = raiz.getCause();
+            }
+            StringBuilder sqlInfo = new StringBuilder();
+            for (Throwable t = error; t != null; t = t.getCause()) {
+                if (t instanceof SQLException sqlEx) {
+                    sqlInfo.append(" [SQLState=").append(sqlEx.getSQLState())
+                            .append(", vendorCode=").append(sqlEx.getErrorCode()).append(']');
+                }
+                if (t.getCause() == t) break;
+            }
+            java.io.StringWriter pila = new java.io.StringWriter();
+            (raiz != null ? raiz : error).printStackTrace(new java.io.PrintWriter(pila));
+            String entrada = "[" + java.time.LocalDateTime.now() + "] etapa=" + etapa
+                    + " host=" + unaLinea(cred != null ? cred.host() : null)
+                    + " puerto=" + unaLinea(cred != null ? cred.puerto() : null)
+                    + " bd=" + unaLinea(cred != null ? cred.baseDatos() : null)
+                    + " usuario=" + unaLinea(cred != null ? cred.usuario() : null)
+                    + " guardarEnEnv=" + (cred != null && cred.guardarEnEnv())
+                    + " env=" + unaLinea(rutaLogConexion(archivoEnv).getParent().getParent().resolve(".env").toString())
+                    + " errorAmigable=" + unaLinea(describirErrorConexion(error))
+                    + " excepcionRaiz=" + (raiz != null ? raiz.getClass().getName() + ": " + unaLinea(raiz.getMessage()) : "null")
+                    + sqlInfo + System.lineSeparator() + pila + "---" + System.lineSeparator();
+            Files.writeString(log, entrada, StandardCharsets.UTF_8,
+                    java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
+            aplicarPermisosRestringidos(log);
+        } catch (IOException | RuntimeException ioEx) {
+            java.util.logging.Logger.getLogger(DialogoCredencialesMysql.class.getName())
+                    .warning("No se pudo registrar el fallo de conexión MySQL en log: " + ioEx.getMessage());
+        }
+    }
+
+    private static String unaLinea(String valor) {
+        return valor == null ? "" : valor.replaceAll("[\\r\\n]+", " ").trim();
     }
 
     static CredencialesMysql leerSugeridas(ProveedorConexionJdbc proveedor) {
@@ -386,8 +444,13 @@ public final class DialogoCredencialesMysql {
         filaCab.setOpaque(false);
         filaCab.add(lblTitulo, BorderLayout.WEST);
         filaCab.add(new ControlEscalaTexto(Color.WHITE, new Color(0, 76, 76)), BorderLayout.EAST);
+        JLabel lblLog = new JLabel("Detalle técnico del fallo guardado en: "
+                + rutaLogConexion(LectorArchivoEnv.ubicarArchivoEnvPredeterminado()));
+        lblLog.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        lblLog.setForeground(new Color(224, 244, 244));
         cabecera.add(filaCab, BorderLayout.NORTH);
         cabecera.add(lblSub, BorderLayout.CENTER);
+        cabecera.add(lblLog, BorderLayout.SOUTH);
         dialogo.add(cabecera, BorderLayout.NORTH);
 
         JTextField txtHost = new JTextField(sugeridas.host(), 22);

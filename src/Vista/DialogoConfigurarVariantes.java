@@ -371,7 +371,7 @@ public class DialogoConfigurarVariantes extends JDialog {
         form.add(chkGrupoActivo, g);
 
         g.gridy = 4;
-        JPanel pnlAcc = new JPanel(new WrapLayout(FlowLayout.LEFT, 6, 2));
+        JPanel pnlAcc = new JPanel(new WrapLayout(FlowLayout.LEFT, 6, 6));
         pnlAcc.setOpaque(false);
 
         btnGuardarGrupo = new JButton("Guardar");

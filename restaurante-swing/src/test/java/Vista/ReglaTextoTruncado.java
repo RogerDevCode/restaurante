@@ -49,6 +49,9 @@ final class ReglaTextoTruncado implements LayoutRule {
             verticalTextPosition = boton.getVerticalTextPosition();
             horizontalTextPosition = boton.getHorizontalTextPosition();
         } else return;
+        // HTML se excluye a proposito: el View envuelve siempre al ancho asignado
+        // (nunca recorta en X; su desborde real es vertical y lo cubre
+        // ReglaRecorteVertical). Verificado experimentalmente con spans de View.
         if (texto == null || texto.isEmpty() || DetectorSolapesUi.esHtml(componente)
                 || Boolean.TRUE.equals(((javax.swing.JComponent) componente)
                         .getClientProperty(DetectorSolapesUi.PROP_TRUNCADO_INTENCIONAL))) return;
